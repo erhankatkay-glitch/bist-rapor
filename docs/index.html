@@ -593,6 +593,7 @@ async function varlik(kod) {
   if (FV) h += fiboHtml(FV, FD.secim || {}, para);
   if (k.pz === "kripto" || k.pz === "emtia") { const T = await temelAl(k.pz); h += varlikTemelHtml(T && T.satirlar && T.satirlar[k.kod], k.pz, para, T && new Date(T.zaman).toLocaleDateString("tr-TR")); }
   if (k.pz === "bist" || k.pz === "abd") { const T = await temelAl(k.pz); h += temelHtml(T && T.satirlar && T.satirlar[k.kod] && Object.assign({tarih: new Date(T.zaman).toLocaleDateString("tr-TR")}, T.satirlar[k.kod]), para); }
+  if (k.pz === "abd") { const T = await temelAl("abd_sec"); h += secHtml(T && T.satirlar && T.satirlar[k.kod], T && T.zaman); }
   if (k.senaryo && k.senaryo.length) h += `<h2>Senaryolar</h2>` + k.senaryo.map(x => `<div class="kart"><b style="font-size:13.5px">${esc(x[0])}</b><div class="metin" style="margin-top:4px">Koşul: ${esc(x[1])} · hedef ${esc(x[2])}<br><span class="not">${esc(x[3])}</span></div></div>`).join("");
   h += `<h2>Seviyeler (günlük)</h2><div class="kart"><table class="tablo">${sev((g.direnc || []).slice().reverse(), "#EF4444")}<tr><td><b>Son fiyat</b></td><td style="color:var(--a)">${para}${fy(g.fiyat)}</td></tr>${sev(g.destek, "#22C55E")}</table></div>
     <div class="kart"><b style="font-size:13px">Pivot (klasik)</b><table class="tablo">${["R2", "R1", "P", "S1", "S2"].map(x => `<tr><td>${x}</td><td>${fy(g.pivot[x])}</td></tr>`).join("")}</table></div>`;
@@ -987,6 +988,17 @@ function egriSvg(n) {   // vadeli kontrat eğrisi (küçük çizgi)
   const p = v.map((y, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(H - 6 - (b > a ? (y - a) / (b - a) : .5) * (H - 12)).toFixed(1)}`).join(" ");
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:54px;margin-top:6px"><polyline points="${p}" fill="none" stroke="var(--a)" stroke-width="2"/></svg>
     <div class="not" style="display:flex;justify-content:space-between;font-size:10px"><span>${esc(n[0][0])} · ${fy(v[0])}</span><span>${esc(n[n.length - 1][0])} · ${fy(v[v.length - 1])}</span></div>`;
+}
+function secHtml(x, zaman) {   // SEC bilanço okuyucu (10-Q / 10-K; fikir: trader-skill / trader-analyst, MIT)
+  if (!x || !x.ceyrekler) return "";
+  const B = v => v == null ? "–" : Math.abs(v) >= 1e9 ? "$" + tr(v / 1e9, 2) + " mlr" : Math.abs(v) >= 1e6 ? "$" + tr(v / 1e6, 1) + " mn" : "$" + tr(v, 2);
+  const Y = v => v == null ? "" : ` <span class="${rk(v)}" style="font-size:10.5px">${yz(v, 0)}</span>`;
+  const Q = x.ceyrekler.slice(-4).reverse();
+  return `<h2>Bilanço (SEC resmî kayıtları)</h2><div class="kart"><div class="izgara">${[["Ciro (12 ay)", B(x.ttm.ciro) + Y(x.ttm_buyume.ciro)], ["Net kâr (12 ay)", B(x.ttm.net) + Y(x.ttm_buyume.net)], ["HBK (12 ay)", x.ttm.hbk == null ? "–" : "$" + tr(x.ttm.hbk, 2) + Y(x.ttm_buyume.hbk)], ["Net marj", x.ttm_net_marj == null ? "–" : "%" + tr(x.ttm_net_marj * 100, 1)]]
+      .map(([a, b]) => `<div class="mini"><small>${a}</small><b style="font-size:13px">${b}</b></div>`).join("")}</div>
+    <table class="tablo" style="margin-top:8px"><tr><td class="not">Çeyrek</td><td class="not">Ciro</td><td class="not">Net kâr</td><td class="not">HBK</td><td class="not">Net marj</td></tr>
+    ${Q.map(q => `<tr><td>${esc(q.donem.split("-").reverse().join("."))}</td><td>${B(q.ciro)}${Y(q.ciro_yoy)}</td><td>${B(q.net)}${Y(q.net_yoy)}</td><td>${q.hbk == null ? "–" : "$" + tr(q.hbk, 2)}</td><td>${q.net_marj == null ? "–" : "%" + tr(q.net_marj * 100, 1)}</td></tr>`).join("")}</table>
+    <div class="not" style="font-size:10.5px;margin-top:6px">Kaynak: SEC EDGAR (şirketin kendi 10-Q / 10-K bildirimleri). Yüzdeler bir yıl önceki aynı döneme göre. Son dönem ${esc(String(x.son_donem).split("-").reverse().join("."))}${zaman ? " · güncelleme " + new Date(zaman).toLocaleDateString("tr-TR") : ""}.</div></div>`;
 }
 function varlikTemelHtml(t, pz, para, tarih) {
   if (!t) return "";
