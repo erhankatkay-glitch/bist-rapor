@@ -40,6 +40,8 @@ jobs:
       - name: SEC bilanço okuyucu (ABD)
         if: matrix.piyasa == 'abd'
         continue-on-error: true
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
         run: python sec_bilanco.py cikti 300
       - name: Yayınla
         if: always()

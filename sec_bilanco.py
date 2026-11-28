@@ -98,6 +98,8 @@ def main(cikti, adet=300):
     import teknik_bulten as TB
     o = requests.Session(); o.headers.update({"User-Agent": UA, "Accept-Encoding": "gzip, deflate"})
     harita = cik_haritasi(o)
+    if not harita:
+        print("SEC erişimi reddedildi (403). SEC, istekte gerçek ad ve e-posta ister: GitHub Secrets'a SEC_USER_AGENT ekleyin, ör. 'Ad Soyad ad@ornek.com'."); return {}
     kodlar = TB.evren("abd")[:adet]
     sonuc, hata = {}, 0
     for k in kodlar:
