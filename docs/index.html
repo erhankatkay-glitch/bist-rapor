@@ -443,8 +443,10 @@ async function grafikCiz() {
   kutu.innerHTML = ""; const altEski = document.getElementById("tv-alt"); if (altEski) altEski.innerHTML = "";
   const gunluk = G.tf === "G", tam = document.getElementById("tv-sar") && document.getElementById("tv-sar").classList.contains("tam");
   const osil = ["wt", "srsi", "rsi", "macd"].filter(k => kat[k]);
-  const ustH = tam ? Math.max(240, innerHeight - (document.getElementById("tv-arac") || {offsetHeight: 120}).offsetHeight - 16 - osil.length * 96) : 330;
-  const H = ustH + osil.length * (tam ? 96 : 105);
+  const bos_ = tam ? Math.max(200, innerHeight - (document.getElementById("tv-arac") || {offsetHeight: 120}).offsetHeight - 14) : 0;
+  const altH = tam ? Math.max(56, Math.min(110, bos_ * 0.4 / Math.max(1, osil.length))) : 105;
+  const ustH = tam ? bos_ - osil.length * altH : 330;
+  const H = ustH + osil.length * altH;
   const ch = L.createChart(kutu, {height: H, layout: {background: {type: "solid", color: "#0B0B0C"}, textColor: "#A1A1AA", fontSize: 10.5, attributionLogo: true,
       panes: {separatorColor: "#2A2B30", separatorHoverColor: "rgba(232,184,74,.35)", enableResize: true}},
     grid: {vertLines: {color: "#16171A"}, horzLines: {color: "#16171A"}}, crosshair: {mode: 0, vertLine: {color: "#52525B", labelBackgroundColor: "#27272A"}, horzLine: {color: "#52525B", labelBackgroundColor: "#27272A"}},
@@ -460,7 +462,8 @@ async function grafikCiz() {
     ana = ch.addSeries(Ser.CandlestickSeries, {upColor: bos ? "rgba(0,0,0,0)" : yesil, downColor: kirmizi, borderUpColor: yesil, borderDownColor: kirmizi, wickUpColor: yesil, wickDownColor: kirmizi, priceLineColor: "#F4F4F5", priceLineStyle: 2});
     ana.setData(G.tip === "ha" ? heikin(B) : B); }
   const son = B[B.length - 1].time;
-  const cizgi = (t, d, renk, kalin = 1, stil = 0, pane = 0) => { const x = ch.addSeries(Ser.LineSeries, {color: renk, lineWidth: kalin, lineStyle: stil, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false}, pane);
+  const cizgi = (t, d, renk, kalin = 1, stil = 0, pane = 0) => { const x = ch.addSeries(Ser.LineSeries, {color: renk, lineWidth: kalin, lineStyle: stil, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+      ...(pane ? {priceFormat: {type: "custom", formatter: v => tr(v, Math.abs(v) < 10 && v !== 0 ? 2 : 0), minMove: 0.01}} : {})}, pane);
     x.setData(t.map((z, i) => ({time: z, value: d[i]})).filter(z => z.value != null && z.time <= son)); return x; };
   const T = B.map(b => b.time), C = B.map(b => b.close);
   if (kat.sma && !G.replay) { cizgi(T, _sma(C, 20), "#60A5FA", 1); cizgi(T, _sma(C, 50), "#E8B84A", 1); cizgi(T, _sma(C, 200), "#C084FC", 2); }
@@ -493,12 +496,12 @@ async function grafikCiz() {
       Ser.createSeriesMarkers(a, mk.slice(-300)); a.applyOptions({title: "WT"}); }
     if (k === "srsi") { const [K, D] = _stochRsi(C); const a = cizgi(T, K, "#2962FF", 2, 0, pn); cizgi(T, D, "#FF6D00", 1, 0, pn); [[80, "#EF4444", 2], [50, "#787B86", 2], [20, "#22C55E", 2]].forEach(([y, c, st]) => sev(a, y, c, st)); a.applyOptions({title: "StochRSI"}); }
     if (k === "rsi") { const a = cizgi(T, _rsi(C), "#E8B84A", 2, 0, pn); [[70, "#EF4444", 2], [50, "#787B86", 2], [30, "#22C55E", 2]].forEach(([y, c, st]) => sev(a, y, c, st)); a.applyOptions({title: "RSI 14"}); }
-    if (k === "macd") { const [m, sg, hs] = _macd(C); const h = ch.addSeries(Ser.HistogramSeries, {priceLineVisible: false, lastValueVisible: false}, pn);
+    if (k === "macd") { const [m, sg, hs] = _macd(C); const h = ch.addSeries(Ser.HistogramSeries, {priceLineVisible: false, lastValueVisible: false, priceFormat: {type: "custom", formatter: v => tr(v, 2), minMove: 0.0001}}, pn);
       h.setData(T.map((t, i) => ({time: t, value: hs[i], color: hs[i] >= 0 ? "rgba(34,197,94,.55)" : "rgba(239,68,68,.55)"})).filter(z => z.value != null && i0(z)));
       cizgi(T, m, "#60A5FA", 2, 0, pn).applyOptions({title: "MACD"}); cizgi(T, sg, "#FF6D00", 1, 0, pn); }
   });
   function i0(z) { return z.time <= son; }
-  try { const P = ch.panes(); P[0].setStretchFactor(ustH); for (let j = 1; j < P.length; j++) P[j].setStretchFactor(tam ? 96 : 105); } catch (e) {}
+  try { const P = ch.panes(); P[0].setStretchFactor(ustH); for (let j = 1; j < P.length; j++) P[j].setStretchFactor(altH); } catch (e) {}
   const n = B.length; ch.timeScale().setVisibleLogicalRange({from: Math.max(0, n - (G.aralik || 110)), to: n + 5});
   if (G.ro) G.ro.disconnect(); G.ro = new ResizeObserver(() => ch.applyOptions({width: kutu.clientWidth})); G.ro.observe(kutu);
   grafikAraclar();
