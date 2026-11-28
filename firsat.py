@@ -668,6 +668,15 @@ def degerlendir(v, tf, bulunan, pist, piyasa, baglam=None):
         p = plan_kur(a, ana["kod_k"], yon, ana["stop"], form.get("hedef") if form else None)
         if not p or p["risk"] / p["giris"] > MAKS_RISK[tf]: continue   # stop çok uzak: bu zaman dilimi için makul değil
         rler = tuple(round(x["r"], 2) for x in p["hedef"])
+        zm = None
+        try:   # Zaman Makinesi: varlığın kendi mumlarından 10.000 senaryo (H1 hedefine karşı stop)
+            import zaman_makinesi as ZM
+            hh = a["h"]
+            zm = ZM.calistir(hh["Open"].to_numpy(), hh["High"].to_numpy(), hh["Low"].to_numpy(), hh["Close"].to_numpy(),
+                             float(p["giris"]), float(p["stop"]), float(p["hedef"][0]["fiyat"]), yon, MAKS_BAR[tf])
+            if zm: zm["birim"] = {"4S": "mum (4 saat)", "G": "gün", "H": "hafta", "A": "ay"}.get(tf, "mum"); zm["hedef_ad"] = "H1"
+        except Exception:
+            zm = None
         # geçmiş: bu varlıkta aynı kurulum, bu planın R hedefleriyle
         if ana["kod_k"] == "FORM":
             try: vt = form_gecmisi(a, tf, yon, rler)
@@ -753,7 +762,7 @@ def degerlendir(v, tf, bulunan, pist, piyasa, baglam=None):
         aciklama = (form["aciklama"] if ana["kod_k"] == "FORM" else KURULUM[ana["kod_k"]][2 if yon == 1 else 3])
         out.append({"kod": v["kod"], "ad": v.get("ad", v["kod"]), "para": v.get("para", ""), "piyasa": piyasa, "tf": tf, "yon": yon,
                     "kurulum": ana["kod_k"], "kurulum_ad": " + ".join(dict.fromkeys(adlar)), "aciklama": aciklama,
-                    "plan": p, "puan": round(puan, 1), "puan_kural": round(puan_kural, 1), "puan_kaynak": puan_kaynak, "tah_R": tah_R, "gecmis": vt, "piyasa_gecmis": pm, "p1_harman": p1, "beklenen_R": ortR,
+                    "plan": p, "puan": round(puan, 1), "puan_kural": round(puan_kural, 1), "puan_kaynak": puan_kaynak, "tah_R": tah_R, "zm": zm, "gecmis": vt, "piyasa_gecmis": pm, "p1_harman": p1, "beklenen_R": ortR,
                     "teyit": teyit, "risk": riskler, "balina": [(x[0], x[1], x[2]) for x in bal], "balina_ozet": bal_oz,
                     "ust_puan": ust_puan, "rsi": rsi, "adx": adx, "hacim_k": vk if np.isfinite(vk) else None,
                     "mum": a["tarih"].isoformat() if hasattr(a["tarih"], "isoformat") else str(a["tarih"]),
@@ -800,7 +809,7 @@ def kayit(f, simdi):
     else: gun = MAKS_BAR[tf] / BAR_GUN.get((f["piyasa"], tf), 1)
     kid = f"{f['piyasa']}-{f['kod']}-{tf}-{'AL' if f['yon'] == 1 else 'SAT'}-{mum:%Y%m%d%H%M}"
     return {"id": kid, "piyasa": f["piyasa"], "kod": f["kod"], "ad": f["ad"], "para": f["para"], "tf": tf, "yon": f["yon"],
-            "kurulum": f["kurulum_ad"], "puan": f["puan"], "puan_kaynak": f.get("puan_kaynak", "kural"), "puan_kural": f.get("puan_kural"), "giris": p["giris"], "stop": p["stop"], "stop_ilk": p["stop"],
+            "kurulum": f["kurulum_ad"], "puan": f["puan"], "puan_kaynak": f.get("puan_kaynak", "kural"), "puan_kural": f.get("puan_kural"), "zm": f.get("zm"), "giris": p["giris"], "stop": p["stop"], "stop_ilk": p["stop"],
             "risk": float(p["risk"]), "hedef": [float(x["fiyat"]) for x in p["hedef"]], "r": [float(x["r"]) for x in p["hedef"]],
             "olusma": kapanis.isoformat(), "son_kontrol": kapanis.isoformat(),
             "bitis": (kapanis + pd.Timedelta(days=gun)).isoformat(),
@@ -931,6 +940,9 @@ def firsat_metni(f, tl=None):
     else: gs.append("bu varlıkta yeterli örnek yok")
     if pm.get("n", 0) >= 20: gs.append(f"piyasa geneli %{pm['p1'] * 100:.0f} ({pm['n']:,} örnek)".replace(",", "."))
     b.append("Geçmiş: " + " | ".join(gs))
+    if f.get("zm"):
+        import zaman_makinesi as ZM
+        b.append("🔮 Olasılık (H1): " + _e(ZM.cumle(f["zm"], f["zm"].get("birim", "mum"))))
     b.append("Teyit: " + " · ".join(f"{_e(t)} {'✓' if ok else '✗'}" for t, ok in f["teyit"]))
     bal = [x for x in f["balina"]]
     canli = f["ekstra"].get("balina_canli")

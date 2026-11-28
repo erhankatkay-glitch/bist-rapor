@@ -460,6 +460,10 @@ def sade_firsat_gonder(bot, f, anahtar, omur, bag, alt, tl_fn=None):
                 {"sol": "Stop", "sag": f"{F.fy(p['stop'])}  {F.yz((p['stop'] - g) / g)}", "sag_renk": C["kirmizi"], "nokta": C["kirmizi"]}] + plan
         tey = [{"sol": t, "sag": "evet" if ok else "hayır", "sag_renk": C["yesil"] if ok else C["soluk"]} for t, ok in f["teyit"]]
         bol = [{"baslik": "İşlem planı", "renk": C["altin"], "satirlar": plan}, {"baslik": "Teyitler", "renk": C["mavi"], "satirlar": tey}]
+        if f.get("zm"):
+            z = f["zm"]; bol.append({"baslik": "Olasılık · 10.000 senaryo", "renk": C["altin"], "satirlar": [
+                {"sol": "Önce H1", "sag": f"%{z['hedef'] * 100:.0f}", "sag_renk": C["yesil"]}, {"sol": "Önce stop", "sag": f"%{z['stop'] * 100:.0f}", "sag_renk": C["kirmizi"]},
+                {"sol": "İkisi de değil", "sag": f"%{z['yok'] * 100:.0f}", "alt": f"{z['ufuk']} {z.get('birim', 'mum')} içinde"}]})
         if f.get("risk"): bol.append({"baslik": "Riskler", "renk": C["kirmizi"], "satirlar": [{"sol": f"Risk {i_ + 1}", "nokta": C["altin"], "alt": r_} for i_, r_ in enumerate(f["risk"][:4])]})
         os.makedirs(os.path.join(CIKTI, "kartlar"), exist_ok=True)
         yol = os.path.join(CIKTI, "kartlar", re.sub(r"[^A-Za-z0-9]+", "_", f"sade_{f['kod']}_{f['tf']}") + ".png")
