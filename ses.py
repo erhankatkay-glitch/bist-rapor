@@ -2,8 +2,9 @@
 
 * Metin, veriden sohbet olarak kurulur (Merve ve Erhan karşılıklı konuşur; sesler: Emel ve Ahmet nöral sesleri).
 * Kısaltmalar, semboller, sayılar ve yüzdeler okunuşlarına çevrilir; böylece hiçbir kelime harf harf okunmaz.
-* Ses: Microsoft Edge'in ücretsiz nöral sesleri (edge-tts, tr-TR-EmelNeural / tr-TR-AhmetNeural).
-  Ulaşılamazsa gTTS'e düşülür.
+* Ses: önce Gemini'nin çok konuşmacılı doğal konuşma sentezi (GEMINI_API_KEY; iki profesyonel ekonomi spikeri tonu:
+  sakin, net, doğal vurgu ve nefes). Gerçek kişilerin (ör. dublaj sanatçılarının) sesi taklit edilmez; hazır sentetik sesler kullanılır.
+  Olmazsa Microsoft Edge nöral sesleri (edge-tts, tr-TR-EmelNeural / tr-TR-AhmetNeural), o da olmazsa gTTS.
 """
 import asyncio
 import os
@@ -15,7 +16,7 @@ import sys
 import tempfile
 
 SESLER = {"E": "tr-TR-EmelNeural", "A": "tr-TR-AhmetNeural"}
-HIZ = "+14%"
+HIZ = "+6%"
 
 # ----------------------------------------------------------------------------- sayılar
 _B = ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"]
@@ -383,9 +384,74 @@ def _birlestir(yollar, hedef, klasor):
     return hedef
 
 
+GEMINI_SES = {"E": ("Merve", "Kore"), "A": ("Erhan", "Charon")}   # Kore: kararlı kadın sesi · Charon: bilgilendirici erkek sesi
+GEMINI_YON = ("Aşağıdaki Türkçe sabah ekonomi bültenini iki deneyimli haber spikeri seslendiriyor: Merve ve Erhan. "
+              "Profesyonel ekonomi yayını tonu: sakin, güven veren, net diksiyon, doğal vurgu ve nefesler, ne aceleci ne yavaş; "
+              "rakamları açık ve anlaşılır okusunlar, robot gibi değil gerçek bir sabah programındaki gibi konuşsunlar.\n\n")
+
+
+def _gemini_model(anahtar):
+    import llm_katman as L
+    d = L._g("models?pageSize=200", anahtar)
+    ad = [m["name"] for m in d.get("models", []) if "tts" in m["name"] and "generateContent" in m.get("supportedGenerationMethods", [])]
+    ad.sort(key=lambda n: ("preview" not in n, "pro" in n, n))     # kararlı sürüm önde; pro varsa onu tercih et
+    return ad[-1] if ad else None
+
+
+def _gemini(parcalar, klasor):
+    """Gemini çok konuşmacılı TTS → PCM (24 kHz, 16 bit, mono) parçalar → wav dosyaları."""
+    import base64, wave
+    import llm_katman as L
+    anahtar = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not anahtar: raise RuntimeError("GEMINI_API_KEY yok")
+    model = _gemini_model(anahtar)
+    if not model: raise RuntimeError("Gemini TTS modeli bulunamadı")
+    # ~1.800 karakterlik bloklar (konuşma sırası korunur)
+    bloklar, b, n = [], [], 0
+    for k, m in parcalar:
+        satir = f"{GEMINI_SES[k][0]}: {m}"
+        if b and n + len(satir) > 1800: bloklar.append(b); b, n = [], 0
+        b.append(satir); n += len(satir)
+    if b: bloklar.append(b)
+    cfg = {"multiSpeakerVoiceConfig": {"speakerVoiceConfigs": [{"speaker": ad, "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": ses}}}
+                                                               for ad, ses in GEMINI_SES.values()]}}
+    yollar = []
+    for i, bl in enumerate(bloklar):
+        govde = {"contents": [{"parts": [{"text": GEMINI_YON + "\n".join(bl)}]}],
+                 "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": cfg}}
+        d = None
+        for den in range(3):
+            try:
+                d = L._g(f"{model}:generateContent", anahtar, govde); break
+            except Exception:
+                if den == 2: raise
+                import time; time.sleep(5 * (den + 1))
+        pcm = base64.b64decode(d["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
+        y = os.path.join(klasor, f"g{i:03d}.wav")
+        with wave.open(y, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm)
+        yollar.append(y)
+    return yollar, model.split("/")[-1]
+
+
 def seslendir(parcalar, hedef):
-    """parcalar: [(konuşmacı, metin)]. Önce edge-tts (nöral), olmazsa gTTS. Hangi motorun kullanıldığını döndürür."""
+    """parcalar: [(konuşmacı, metin)]. Önce Gemini (doğal, çok konuşmacılı), sonra edge-tts (nöral), en son gTTS. Kullanılan motoru döndürür."""
     with tempfile.TemporaryDirectory() as kl:
+        try:
+            yollar, model = _gemini(parcalar, kl)
+            import wave
+            tek = os.path.join(kl, "tum.wav")
+            with wave.open(tek, "wb") as o:
+                o.setnchannels(1); o.setsampwidth(2); o.setframerate(24000)
+                for y in yollar:
+                    with wave.open(y) as w: o.writeframes(w.readframes(w.getnframes()))
+            if shutil.which("ffmpeg"):
+                subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", tek, "-c:a", "libmp3lame", "-b:a", "64k", hedef], check=True)
+            else:
+                raise RuntimeError("ffmpeg yok (wav → mp3)")
+            return "gemini · " + model
+        except Exception as ex:
+            print("Gemini sesi kullanılamadı, edge-tts'e geçiliyor:", str(ex)[:200], file=sys.stderr)
         try:
             yollar = asyncio.run(_edge(parcalar, kl))
             _birlestir(yollar, hedef, kl)
