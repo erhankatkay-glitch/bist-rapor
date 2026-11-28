@@ -1,0 +1,37 @@
+name: Aşama 17 — fırsat sistemine Stokastik RSI + WaveTrend, puan modeli
+
+on:
+  workflow_dispatch:
+    inputs:
+      isler:
+        description: 'İşler (JSON liste)'
+        required: false
+        default: '["bistg","bist4s","bisth","abdg","abdh","kriptog","kripto4s","emtiag"]'
+
+permissions:
+  contents: write
+
+jobs:
+  arastir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        is: ${{ fromJSON(inputs.isler || '["bistg","bist4s","bisth","abdg","abdh","kriptog","kripto4s","emtiag"]') }}
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      YAYIN_DAL: arastirma-cikti
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt ta
+      - run: python -u arastirma17.py ${{ matrix.is }} 2>&1 | tee f17_log_${{ matrix.is }}.txt
+      - name: Sonuçları arastirma-cikti dalına yaz
+        if: always()
+        run: |
+          mkdir -p cikti/f17 && cp f17/* cikti/f17/ 2>/dev/null; cp f17_log_*.txt cikti/f17/ 2>/dev/null
+          python yayinla.py cikti "Aşama 17 ${{ matrix.is }} $(date -u +%FT%H%M)"

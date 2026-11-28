@@ -362,3 +362,22 @@ def ep_tetik(M):
         clv = (C - L) / np.where(H - L > 0, H - L, np.nan)
         m = (bosluk >= 0.06) & (V >= 3 * v50) & (clv >= 0.5) & (C > pC + 0.5 * (O - pC))
     return np.nan_to_num(m, nan=0).astype(bool), L - 0.1 * at
+
+
+
+# ------------------------------------------------------------------ Aşama 17: Stokastik RSI ve WaveTrend (kullanıcının göstergesindeki ayarlar)
+def stoch_rsi(c, rsi_n=14, sto_n=14, k=3, d=3):
+    """Stokastik RSI: K = sma(stoch(RSI14, 14), 3), D = sma(K, 3). Aşırı satım < 20, aşırı alım > 80."""
+    import bist_teknik as T
+    r = T.rsi(c, rsi_n); lo, hi = r.rolling(sto_n).min(), r.rolling(sto_n).max()
+    st = 100 * (r - lo) / (hi - lo).replace(0, np.nan)
+    K = st.rolling(k).mean(); return K, K.rolling(d).mean()
+
+
+def wavetrend(h, n1=10, n2=21):
+    """WaveTrend (LazyBear WT_CROSS): ap = hlc3, esa = ema(ap,10), d = ema(|ap−esa|,10), ci = (ap−esa)/(0,015·d), wt1 = ema(ci,21), wt2 = sma(wt1,4).
+    Aşırı satım −53 / −60, aşırı alım +53 / +60."""
+    ap = (h["High"] + h["Low"] + h["Close"]) / 3
+    esa = ap.ewm(span=n1, adjust=False).mean(); d = (ap - esa).abs().ewm(span=n1, adjust=False).mean()
+    ci = (ap - esa) / (0.015 * d.replace(0, np.nan))
+    w1 = ci.ewm(span=n2, adjust=False).mean(); return w1, w1.rolling(4).mean()

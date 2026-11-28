@@ -253,6 +253,8 @@ def gostergeler(h):
     import teknik_ek as TE
     G["WMA20"], G["HMA20"] = TE.wma(c, 20), TE.hma(c, 20)
     G["RVOL"] = TE.rvol(v)
+    G["SRSI_K"], G["SRSI_D"] = TE.stoch_rsi(c)           # Aşama 17
+    G["WT1"], G["WT2"] = TE.wavetrend(h)
     return G
 
 

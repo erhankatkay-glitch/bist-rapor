@@ -47,6 +47,15 @@ KURULUM = {
     "MOMENTUM": ("Momentum patlaması", "Aşağı momentum patlaması",
                  "Sakin bir günün ardından en az %4 ve 1,5 ATR'lik yükseliş, artan hacim ve mumun tepesine yakın kapanış.",
                  "Sakin bir günün ardından en az %4 ve 1,5 ATR'lik düşüş, artan hacim ve mumun dibine yakın kapanış."),
+    "WT": ("WaveTrend dip dönüşü", "WaveTrend tepe dönüşü",
+           "WaveTrend aşırı satım bölgesinde (−53 altı) yukarı kesti ve mum alıcıyla kapattı.",
+           "WaveTrend aşırı alım bölgesinde (+53 üstü) aşağı kesti ve mum satıcıyla kapattı."),
+    "WTT": ("Trend içi WaveTrend dönüşü", "Düşüş trendinde WaveTrend dönüşü",
+            "Yükselen trendde (EMA20 > EMA50) WaveTrend sıfırın altında yukarı kesti: geri çekilme bitiyor.",
+            "Düşen trendde (EMA20 < EMA50) WaveTrend sıfırın üstünde aşağı kesti: tepki bitiyor."),
+    "STOCH": ("Trend içi Stokastik RSI dönüşü", "Düşüş trendinde Stokastik RSI dönüşü",
+              "Yükselen trendde Stokastik RSI 20'nin altında yukarı kesti (geri çekilmeden dönüş).",
+              "Düşen trendde Stokastik RSI 80'in üstünde aşağı kesti (tepkiden dönüş)."),
     "EP": ("Episodic pivot (haber boşluğu)", "Aşağı haber boşluğu",
            "Fiyat en az %6 boşlukla açıldı, hacim ortalamanın 3 katını aştı ve boşluk gün boyu korundu (genellikle önemli bir habere tepki).",
            "Fiyat en az %6 aşağı boşlukla açıldı, hacim ortalamanın 3 katını aştı ve boşluk gün boyu korundu."),
@@ -67,7 +76,7 @@ EK_KURULUM[("abd", "G")] |= {("MOMENTUM", 1)}                 # MOMENTUM AL +0,0
 # Elenenler: kripto 4S'te hepsi; OB BIST 4S, ABD G/H'de (eski yarı ≤ 0); tüm SAT yönleri (kripto G harmonik hariç).
 # RVOL: göreli hacim zaten "Hacim x" teyidi ve hacim puanı olarak (medyana göre) skorlanıyor; ayrı filtre eklenmedi.
 DURUM_AD = {"TEYİT": "teyit", "YUKARI KIRILIM": "yukarı kırılım", "AŞAĞI KIRILIM": "aşağı kırılım", "KIRILIM": "kırılım"}
-KALITE = {"VCP": 13, "MOMENTUM": 9, "EP": 11, "FORM": 15, "UYUMSUZ": 12, "KIRILIM": 12, "GERI": 12, "SIKISMA": 10, "AVI": 10, "ST": 8, "OB": 12, "BREAKER": 10, "HARM": 12}
+KALITE = {"VCP": 13, "MOMENTUM": 9, "EP": 11, "FORM": 15, "UYUMSUZ": 12, "KIRILIM": 12, "GERI": 12, "SIKISMA": 10, "AVI": 10, "ST": 8, "OB": 12, "BREAKER": 10, "HARM": 12, "WT": 10, "WTT": 10, "STOCH": 9}
 # Aşama 10b: QuantDinger kütüphanesinden sıkı testi geçen göstergeler (qd_kabul.json; arastirma_qd.py).
 # {"bist|G": [{"ad", "yon", "baslik", "aciklama"}]} — betikler qd_kutuphane/ altında (Apache-2.0, NOTICE).
 try:
@@ -255,6 +264,8 @@ def diziler(h, G):
     A = {k: h[k].to_numpy(float) for k in ("Open", "High", "Low", "Close", "Volume")}
     for k in ("ATR", "EMA20", "EMA50", "SMA200", "RSI", "BB_UST", "BB_ALT", "BB_ORTA", "BB_GEN", "DC_UST", "DC_ALT", "ST", "ST_YON", "ADX"):
         A[k] = G[k].to_numpy(float)
+    for k in ("WT1", "WT2", "SRSI_K", "SRSI_D"):      # Aşama 17
+        A[k] = G[k].to_numpy(float) if k in G else np.full(len(h), np.nan)
     A["hacim_var"] = bool(np.nansum(A["Volume"][-60:]) > 0)
     import teknik_ek as TE
     A["rvol"] = TE.rvol(h["Volume"]).to_numpy(float) if A["hacim_var"] else np.full(len(h), np.nan)
@@ -280,6 +291,8 @@ def ayna(A, yon):
     M["ST_YON"] = -A["ST_YON"]; M["RSI"] = 100 - A["RSI"]
     M["b_al"], M["b_sat"] = A["b_sat"], A["b_al"]
     M["tk"] = 1 - A["tk"]
+    if "WT1" in A:
+        M["WT1"], M["WT2"] = -A["WT1"], -A["WT2"]; M["SRSI_K"], M["SRSI_D"] = 100 - A["SRSI_K"], 100 - A["SRSI_D"]
     return M
 
 
@@ -329,6 +342,13 @@ def tetikler(M, ek=None):
         if "VCP" in ek: out["VCP"] = TE.vcp_tetik(M)
         if "MOMENTUM" in ek: out["MOMENTUM"] = TE.momentum_tetik(M)
         if "EP" in ek: out["EP"] = TE.ep_tetik(M)
+        if {"WT", "WTT", "STOCH"} & set(ek) and "WT1" in M:   # Aşama 17: WaveTrend / Stokastik RSI kurulumları
+            w1, w2, k_, d_ = M["WT1"], M["WT2"], M["SRSI_K"], M["SRSI_D"]
+            wt_al = (w1 > w2) & (_kaydir(w1) <= _kaydir(w2)); st_al = (k_ > d_) & (_kaydir(k_) <= _kaydir(d_))
+            trend = M["EMA20"] > M["EMA50"]; dip5 = _rmin(L, 5) - 0.3 * at
+            if "WT" in ek: out["WT"] = (wt_al & (w1 < -53) & (C > O), dip5)
+            if "WTT" in ek: out["WTT"] = (wt_al & (w1 < 0) & trend & (C > M["EMA50"]), dip5)
+            if "STOCH" in ek: out["STOCH"] = (st_al & (k_ < 20) & trend & (C > M["EMA50"]), dip5)
     # tekrarları ayıkla (son 3 mumda aynı kurulum varsa yeni sayma), risk aralığı 1–3,5 ATR
     for k, (m, stop) in out.items():
         m = np.nan_to_num(m.astype(float)).astype(bool)
