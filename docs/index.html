@@ -372,6 +372,7 @@ document.addEventListener("click", ev => {
 function altRota(h) {   // #piyasa/temel/kripto gibi derin bağlantılar (Telegram düğmeleri): alt sekmeyi seç, bölümü aç
   const [b, alt, mod] = h.split("/");
   if (b === "firsat" && alt) { FR_SEKME = alt; yuklendi.firsat = false; return "firsat"; }
+  if (b === "portfoy" && alt) { PF_SEKME = alt; LS.set("kk_pf_sekme", alt); yuklendi.portfoy = false; return "portfoy"; }
   if (b !== "piyasa" || !alt) return h;
   PY_SEKME = alt; LS.set("kk_py_sekme", alt); if (mod) LS.set("kk_temel_mod", mod); yuklendi.piyasa = false; return "piyasa";
 }
