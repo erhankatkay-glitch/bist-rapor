@@ -542,8 +542,71 @@ def hafif(h, tf):
     return {"h": h, "G": T.gostergeler(h), "tf": tf}
 
 
+_FMODEL = {}
+
+
+def _fmodel():
+    """Aşama 17 araştırmasının çıktısı (firsat_model.json): piyasa|tf → yön başına puan modeli + sınamayı geçen WT / WTT / STOCH kurulumları."""
+    if not _FMODEL:
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "firsat_model.json")
+        try: _FMODEL.update(json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {"_bos": True})
+        except Exception: _FMODEL["_bos"] = True
+    return _FMODEL
+
+
+def puan_modeli(piyasa, tf):
+    return (_fmodel().get(f"{piyasa}|{tf}") or {}).get("model")
+
+
 def ek_kurulumlar(piyasa, tf, yon):
-    return {k for k, y in EK_KURULUM.get((piyasa, tf), set()) if y == yon}
+    k = {k for k, y in EK_KURULUM.get((piyasa, tf), set()) if y == yon}
+    m = _fmodel().get(f"{piyasa}|{tf}") or {}
+    return k | set(m.get("yeni_kurulum" if yon == 1 else "yeni_kurulum_sat") or [])
+
+
+UST_KURAL = {"4S": "D", "G": "W-FRI", "H": "ME"}
+
+
+def ust_trend(d, tf):
+    """Üst zaman diliminin TAMAMLANMIŞ son mumunda trend: +1 (kapanış > EMA20 > EMA50), −1 (tersi), 0 (arastirma17 ile aynı)."""
+    k = UST_KURAL.get(tf)
+    if not k: return np.zeros(len(d))
+    agg = {"Open": "first", "High": "max", "Low": "min", "Close": "last"}
+    u = d[list(agg)].resample(k).agg(agg).dropna()
+    c = u["Close"]; e20, e50 = c.ewm(span=20, adjust=False).mean(), c.ewm(span=50, adjust=False).mean()
+    tr_ = pd.Series(np.where((c > e20) & (e20 > e50), 1, np.where((c < e20) & (e20 < e50), -1, 0)), index=u.index).shift(1)
+    return tr_.reindex(d.index, method="ffill").fillna(0).to_numpy()
+
+
+def model_ozellik(M, t, stop, sal, rj, ut, yon, kume):
+    """arastirma17.ozellik ile birebir aynı (aynalanmış dizilerde)."""
+    C, at = M["Close"], M["ATR"]
+    oz = pa_ozellik(M, stop, t, sal)
+    e50, s200 = M["EMA50"][t], M["SMA200"][t]
+    w1, w2, k_, d_ = (M[x][t] if x in M else np.nan for x in ("WT1", "WT2", "SRSI_K", "SRSI_D"))
+    vk = M["vk"][t]; rv = M["rvol"][t]
+    return {"rsi": float(M["RSI"][t]), "adx": float(M["ADX"][t]), "vk": float(np.clip(vk, 0, 5)) if np.isfinite(vk) else 1.0,
+            "rvol15": float(np.isfinite(rv) and rv >= 1.5),
+            "trend_uyum": float(C[t] > e50 and (not np.isfinite(s200) or e50 > s200)),
+            "e20_atr": float(np.clip((C[t] - M["EMA20"][t]) / at[t], -3, 6)), "risk_atr": float(np.clip((C[t] - stop) / at[t], 0, 4)),
+            "rejim": float(rj or 0), "ust": float(ut * yon), "yapi": float(oz["yapi"]), "mum": float(oz["mum"]), "oda": float(oz["oda"]),
+            "kume": float(kume), "wt1": float(np.clip(w1, -100, 100) / 100) if np.isfinite(w1) else 0.0, "wt_yukari": float(w1 > w2),
+            "wt_os": float(w1 < -53), "wt_ob": float(w1 > 53), "srk": float(k_ / 100) if np.isfinite(k_) else 0.5,
+            "st_yukari": float(k_ > d_), "st_dusuk": float(k_ < 20), "st_yuksek": float(k_ > 80)}
+
+
+def model_puan(oz, kurulum, Mm):
+    """Ridge tahmini → geçmiş dağılımdaki yüzdelik (0-100)."""
+    w, ol, q = Mm["agirlik"], Mm["olcek"], Mm["dagilim"]
+    x = dict(oz); x.update({k: float(k == "k_" + kurulum) for k in w if k.startswith("k_")})
+    z = w["sabit"] + sum(v * (x.get(k, 0.0) - ol["ort"].get(k, 0.0)) / (ol["sd"].get(k, 1.0) or 1.0) for k, v in w.items() if k != "sabit")
+    if z > q[-1]: p = min(100.0, 95 + (z - q[-1]) / max(1e-9, q[-1] - q[-2]) * 20)
+    elif z < q[0]: p = max(0.0, 5 - (q[0] - z) / max(1e-9, q[1] - q[0]) * 20)
+    else: p = float(np.interp(z, q, [5, 25, 50, 75, 95]))
+    return round(p, 1), round(float(z), 3)
+
+
+MODEL_MIN_PUAN = 65   # kullanıcı kararı: model puanıyla fırsat sayılması için en az 65
 
 
 def varlik_tara(v, tf, yonler, pist, olay_topla=True, piyasa=None):
@@ -651,6 +714,16 @@ def degerlendir(v, tf, bulunan, pist, piyasa, baglam=None):
         if ters: riskler.append(f"Üst zaman dilimi ({T.TF_AD[UST_TF[tf]].lower()}) ters yönde: karşı trend işlem, pozisyon küçük tutulmalı")
         if vt.get("n", 0) and vt.get("ort_R", 0) < 0: riskler.append(f"Bu varlıkta bu kurulumun geçmiş ortalaması negatif ({rrs(vt['ort_R'])})"); ceza += 6
         puan = float(np.clip(s_bt + s_mtf + s_tf + s_hb + s_tr + s_k - ceza, 0, 100))
+        puan_kural, puan_kaynak, tah_R = puan, "kural", None
+        Mm = (puan_modeli(piyasa, tf) or {}).get(str(yon)) or {}
+        if Mm.get("gecerli") and ana["kod_k"] != "FORM":   # Aşama 17: veriye dayalı puan (Stokastik RSI + WaveTrend dahil)
+            try:
+                st_m = ana["stop"] * yon
+                ut = ust_trend(a["h"], tf)[-1]
+                oz_m = model_ozellik(Mt, son, st_m, salinimlar(Mt["High"], Mt["Low"]), rj_yon, ut, yon, kume_ok)
+                puan, tah_R = model_puan(oz_m, ana["kod_k"], Mm); puan_kaynak = "model"
+            except Exception:
+                puan, puan_kaynak = puan_kural, "kural"
         teyit = []
         if ust_puan is not None:
             teyit.append((f"{T.TF_AD[UST_TF[tf]]} {T.puan_etiket(ust_puan)} ({ust_puan:.0f})", (ust_puan >= 50) == (yon == 1)))
@@ -667,6 +740,12 @@ def degerlendir(v, tf, bulunan, pist, piyasa, baglam=None):
         teyit.append(("H1'e yer var", pa["oda"] and not p.get("engel")))
         if (baglam or {}).get("kume"): teyit.append(("Toplu sinyal değil", kume_ok))
         if v.get("rs") is not None: teyit.append((f"RS {v['rs']:.0f}", (v["rs"] >= 60) if yon == 1 else (v["rs"] <= 40)))
+        try:   # Aşama 17: Stokastik RSI ve WaveTrend teyitleri (gerçek yönde)
+            w1, w2 = float(G["WT1"].iloc[-1]), float(G["WT2"].iloc[-1]); k_, d_ = float(G["SRSI_K"].iloc[-1]), float(G["SRSI_D"].iloc[-1])
+            teyit.append((f"WaveTrend {w1:.0f}" + (" yukarı" if w1 > w2 else " aşağı"), (w1 > w2) == (yon == 1)))
+            teyit.append((f"Stok. RSI {k_:.0f}" + (" K>D" if k_ > d_ else " K<D"), ((k_ > d_) and k_ < 80) if yon == 1 else ((k_ < d_) and k_ > 20)))
+        except Exception:
+            pass
         adlar = []
         for b in ks:
             if b["kod_k"] == "FORM": adlar.append(f"{b['form']['ad']} – {DURUM_AD.get(b['form']['durum'].split(' (')[0], 'kırılım')}")
@@ -674,7 +753,7 @@ def degerlendir(v, tf, bulunan, pist, piyasa, baglam=None):
         aciklama = (form["aciklama"] if ana["kod_k"] == "FORM" else KURULUM[ana["kod_k"]][2 if yon == 1 else 3])
         out.append({"kod": v["kod"], "ad": v.get("ad", v["kod"]), "para": v.get("para", ""), "piyasa": piyasa, "tf": tf, "yon": yon,
                     "kurulum": ana["kod_k"], "kurulum_ad": " + ".join(dict.fromkeys(adlar)), "aciklama": aciklama,
-                    "plan": p, "puan": round(puan, 1), "gecmis": vt, "piyasa_gecmis": pm, "p1_harman": p1, "beklenen_R": ortR,
+                    "plan": p, "puan": round(puan, 1), "puan_kural": round(puan_kural, 1), "puan_kaynak": puan_kaynak, "tah_R": tah_R, "gecmis": vt, "piyasa_gecmis": pm, "p1_harman": p1, "beklenen_R": ortR,
                     "teyit": teyit, "risk": riskler, "balina": [(x[0], x[1], x[2]) for x in bal], "balina_ozet": bal_oz,
                     "ust_puan": ust_puan, "rsi": rsi, "adx": adx, "hacim_k": vk if np.isfinite(vk) else None,
                     "mum": a["tarih"].isoformat() if hasattr(a["tarih"], "isoformat") else str(a["tarih"]),
@@ -706,7 +785,7 @@ def tara(varliklar, tf, piyasa, yonler=(1,), adet=5, min_puan=MIN_PUAN, ilerleme
         ilerleme(f"teyit filtresi {len(baglam['elenen'])} kurulumu eledi (rejim {rejim_degeri}, küme "
                  f"AL %{baglam['kume'][1] * 100:.0f} / SAT %{baglam['kume'][-1] * 100:.0f})")
     adaylar.sort(key=lambda x: -x["puan"])
-    secilen = [x for x in adaylar if x["puan"] >= min_puan][:adet]
+    secilen = [x for x in adaylar if x["puan"] >= (max(min_puan, MODEL_MIN_PUAN) if x.get("puan_kaynak") == "model" else min_puan)][:adet]
     return secilen, adaylar, pist
 
 

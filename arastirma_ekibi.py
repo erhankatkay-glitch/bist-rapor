@@ -1,4 +1,4 @@
-"""Aşama 14: altı rollü araştırma ekibi (kural tabanlı). Rol ilkeleri erhankatkay-glitch/agency-agents (MIT) dosyalarından uyarlandı:
+"""Aşama 14 (+ Aşama 17: yedinci rol strateji mühendisi): araştırma ekibi (kural tabanlı). Rol ilkeleri erhankatkay-glitch/agency-agents (MIT) dosyalarından uyarlandı:
 finance-investment-researcher, finance-financial-analyst, academic-statistician, testing-test-results-analyzer,
 testing-reality-checker; altıncı rol (risk yöneticisi) bu projenin ilkelerinden.
 
@@ -19,6 +19,8 @@ ROLLER = {
     "test": ("Test sonuçları analisti", "Başarısız sinyaller de raporlanır; isabet oranı ve ortalama sonuç birlikte okunur."),
     "risk": ("Risk yöneticisi", "En kötü durum rakamla: stop gelirse kayıp, geçmiş en kötü günler (VaR), en büyük düşüş."),
     "denetci": ("Gerçeklik denetçisi", "Varsayılan tutum şüphecilik; çelişki ve veri sorunu varsa güven düşer, kusursuz görünüm kırmızı bayraktır."),
+    "strateji": ("Strateji mühendisi", "Strateji elle seçilmez: kurallar binlerce birleşimle geçmişte rastgele girişe karşı sınanır, yalnız ileriye bakmadan "
+                 "da tutanlar kalır; bayatlayan strateji kapatılır. Stokastik RSI ve WaveTrend dahil."),
 }
 PIYASA = {"hisse": "bist", "abd": "abd", "kripto": "kripto", "emtia": "emtia", "endeks": "bist"}
 
@@ -198,6 +200,29 @@ def rapor(s, temel=None, piyasa_ist=None, rejim=None, opsiyon=None, sermaye=10_0
     if guven == "Yüksek" and cel: guven = "Orta"   # şüphecilik: çelişki varken yüksek güven verilmez
     if guven == "Yüksek" and 42 < g["puan"] < 58: guven = "Orta"   # yön yokken yüksek güven anlamsız
     R["denetci"] += (cel or ["Belirgin çelişki bulunmadı; yine de tek bir analiz kesinlik sağlamaz."]) + [f"Güven derecesi: {guven}."]
+    # --- 7) strateji mühendisi: osilatör durumu (Stokastik RSI, WaveTrend) ve bu piyasada geçerli strateji / puan modeli
+    try:
+        GG = g["G"]; w1, w2 = float(GG["WT1"].iloc[-1]), float(GG["WT2"].iloc[-1]); k_, d_ = float(GG["SRSI_K"].iloc[-1]), float(GG["SRSI_D"].iloc[-1])
+        wt_d = ("aşırı satımda" if w1 < -53 else "aşırı alımda" if w1 > 53 else "nötr bölgede") + (", yukarı dönüşte" if w1 > w2 else ", aşağı dönüşte")
+        st_d = ("aşırı satımda" if k_ < 20 else "aşırı alımda" if k_ > 80 else "orta bölgede") + (", K > D (yukarı)" if k_ > d_ else ", K < D (aşağı)")
+        R["strateji"].append(f"WaveTrend {_tl(w1, 0)} / {_tl(w2, 0)}: {wt_d}. Stokastik RSI K {_tl(k_, 0)}, D {_tl(d_, 0)}: {st_d}.")
+    except Exception:
+        pass
+    try:
+        import firsat as F
+        M = F.puan_modeli(piyasa, "G")
+        acik = sorted((F.EK_KURULUM.get((piyasa, "G")) and {k for k, _ in F.EK_KURULUM[(piyasa, "G")]}) or [])
+        yeni = sorted(F.ek_kurulumlar(piyasa, "G", 1) & {"WT", "WTT", "STOCH"}) if F.ek_kurulumlar(piyasa, "G", 1) else []
+        if M and M.get("1", {}).get("gecerli"):
+            sn = M["1"]["sinama"]
+            R["strateji"].append(f"Fırsat puanı bu piyasada (günlük) geçmiş olaylarla kurulan modelden gelir; sınamada 65+ puanlı kurulumlar işlem başına "
+                                 f"{_r(sn['ust65_R'])}, diğerleri {_r(sn['alt_R'])}.")
+        else:
+            R["strateji"].append("Bu piyasada (günlük) veriye dayalı puan modeli sınamayı geçmedi; fırsat puanı kural tabanlı hesaptan gelir.")
+        if yeni: R["strateji"].append("Stokastik RSI / WaveTrend kurulumlarından bu piyasada sınamayı geçen ve taranan: " + ", ".join(F.KURULUM[k][0] for k in yeni) + ".")
+        else: R["strateji"].append("Stokastik RSI / WaveTrend kurulumları bu piyasada tek başına sınamayı geçmedi; yalnız puan modelinde özellik olarak kullanılır.")
+    except Exception:
+        pass
     gorunum = "AL eğilimli" if g["puan"] >= 58 else "SAT eğilimli" if g["puan"] <= 42 else "Nötr / kararsız"
     if guven == "Düşük" and gorunum != "Nötr / kararsız": gorunum += " (kanıt zayıf)"
     return {"kod": s.get("kod"), "ad": s.get("ad"), "fiyat": p, "para": sym, "gorunum": gorunum, "guven": guven, "ufuk": ufuk,

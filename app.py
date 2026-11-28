@@ -357,7 +357,7 @@ def dosya_adi(kod):
 
 
 def ekip_raporu(s, temel=None):
-    """Aşama 14: altı rollü araştırma ekibi (piyasa istatistiği, rejim ve opsiyon verisiyle)."""
+    """Aşama 14: yedi rollü araştırma ekibi (piyasa istatistiği, rejim ve opsiyon verisiyle)."""
     import arastirma_ekibi as EK
     try:
         pz = EK.PIYASA.get(s.get("tur"), "bist")
@@ -409,11 +409,11 @@ def ekip_goster(e, on):
     if not e: return
     renk = "#22C55E" if e["gorunum"].startswith("AL") else "#EF4444" if e["gorunum"].startswith("SAT") else "#E8B84A"
     gr = {"Yüksek": "#22C55E", "Orta": "#E8B84A", "Düşük": "#EF4444"}[e["guven"]]
-    if e.get("yz"):   # dil modeli: 6 rollü araştırma ekibinden AYRI (ekip kural tabanlıdır)
+    if e.get("yz"):   # dil modeli: 7 rollü araştırma ekibinden AYRI (ekip kural tabanlıdır)
         st.markdown(f'<div class="ko"><div class="ko-u"><b>Yapay zekâ yorumu</b><span style="font-size:.66rem;color:#A1A1AA">{_h.escape(e["yz"]["model"])}</span></div>'
-                    f'<div class="ko-y2">{_h.escape(e["yz"]["metin"])}</div><div class="ko-s">Bu metni bir dil modeli yazdı; 6 rollü araştırma ekibinin parçası değildir. '
+                    f'<div class="ko-y2">{_h.escape(e["yz"]["metin"])}</div><div class="ko-s">Bu metni bir dil modeli yazdı; 7 rollü araştırma ekibinin parçası değildir. '
                     'Ekibin kural tabanlı raporunu özetler, içindeki her rakam o rapordan alınır ve otomatik kontrol edilir.</div></div>', unsafe_allow_html=True)
-    with st.expander(":material/groups: Araştırma ekibi (6 rol · kural tabanlı) — senaryolar, tez bozucular, güven", expanded=False):
+    with st.expander(":material/groups: Araştırma ekibi (7 rol · kural tabanlı) — senaryolar, tez bozucular, güven", expanded=False):
         st.markdown(f'<div class="ko" style="border-color:{gr}"><div class="ko-u"><b style="color:{renk}">{_h.escape(e["gorunum"])}</b>'
                     f'<span style="color:{gr}">güven: {e["guven"]}</span></div><div class="ko-y2">{_h.escape(e["ozet"])}</div></div>', unsafe_allow_html=True)
         st.markdown("".join(

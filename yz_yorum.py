@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Yapay zekâ yorumu (hızlı uygulama için hazır): 6 rollü araştırma ekibinin KURAL TABANLI raporunu (karne "ekip") dil modeli
+"""Yapay zekâ yorumu (hızlı uygulama için hazır): 7 rollü araştırma ekibinin KURAL TABANLI raporunu (karne "ekip") dil modeli
 akıcı Türkçe paragrafa çevirir. Ekipten AYRIDIR; yeni bilgi eklemez, her rakam ekip raporundan alınır (llm_katman.dogrula).
 Sağlayıcı: OmniRoute (GitHub Actions'ta yerel sunucu) → Gemini (anahtar GitHub Secrets GEMINI_API_KEY). Modele yalnız herkese açık piyasa
 verisinden üretilmiş rapor gider. Çıktı: bulten/yz/<pz>.json = {zaman, yorumlar: {kod: {metin, model, zaman, karne_zamani}}}.

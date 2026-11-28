@@ -456,7 +456,8 @@ async function grafikCiz() {
     if (fv.stop != null) cz(fv.stop, "#FF6D00", "STOP", 0, 2);
     if (fv.boga != null) cz(fv.boga, "#9C27B0", "Boğa", 0, 2);
     (fv.sin || []).slice(0, 1).forEach(s => { if (s.hedef) cz(s.hedef, yesil, "Hedef", 1, 1); });
-    if ((fv.sin || []).length && gunluk) ana.setMarkers((fv.sin || []).map(s => ({time: s.tarih, position: "belowBar", color: "#E8B84A", shape: "arrowUp", text: "FiboAyna"})).sort((a, b) => a.time < b.time ? -1 : 1));
+    if ((fv.sin || []).length && gunluk) ana.setMarkers((fv.sin || []).map(s => s.yon === "sat" ? {time: s.tarih, position: "aboveBar", color: "#EF4444", shape: "arrowDown", text: "FiboAyna SAT"}
+      : {time: s.tarih, position: "belowBar", color: "#E8B84A", shape: "arrowUp", text: "FiboAyna"}).sort((a, b) => a.time < b.time ? -1 : 1));
   } else if (!fv && gunluk && !G.replay) {
     (G.tfk.destek || []).slice(0, 2).forEach(x => cz(x[0], yesil, "destek")); (G.tfk.direnc || []).slice(0, 2).forEach(x => cz(x[0], kirmizi, "direnç"));
   }
@@ -572,8 +573,8 @@ async function varlik(kod) {
     <div class="kart"><b style="font-size:13px">Pivot (klasik)</b><table class="tablo">${["R2", "R1", "P", "S1", "S2"].map(x => `<tr><td>${x}</td><td>${fy(g.pivot[x])}</td></tr>`).join("")}</table></div>`;
   if (g.fib) h += `<div class="kart"><b style="font-size:13px">Fibonacci (${g.fib.yukari ? "yükseliş" : "düşüş"} dalgası)</b><table class="tablo">${Object.entries(g.fib.seviye).map(([o, v]) => `<tr><td>%${tr(o * 100, 1)}</td><td>${fy(v)}</td></tr>`).join("")}</table></div>`;
   if (e) {
-    { const yzv = yzK || e.yz; if (yzv && yzv.metin) h += `<h2>Yapay zekâ yorumu</h2><div class="kart"><span class="not" style="font-size:10.5px">${esc(yzv.model)} · 6 rollü ekibin parçası değildir; ekibin raporunu özetler, rakamlar o rapordan alınır</span><div class="metin" style="margin-top:6px">${md(yzv.metin)}</div></div>`; }
-    h += `<h2>Araştırma ekibi (6 rol · kural tabanlı)</h2><div class="kart"><div class="satir"><div class="a"><b class="${gor === "al" ? "ust" : gor === "sat" ? "alt" : ""}" style="${gor === "n" ? "color:var(--a)" : ""}">${esc(e.gorunum)}</b><span>güven: ${esc(e.guven)} · ufuk: ${esc(e.ufuk || "")}</span></div></div>
+    { const yzv = yzK || e.yz; if (yzv && yzv.metin) h += `<h2>Yapay zekâ yorumu</h2><div class="kart"><span class="not" style="font-size:10.5px">${esc(yzv.model)} · 7 rollü ekibin parçası değildir; ekibin raporunu özetler, rakamlar o rapordan alınır</span><div class="metin" style="margin-top:6px">${md(yzv.metin)}</div></div>`; }
+    h += `<h2>Araştırma ekibi (${(e.roller || []).length || 7} rol · kural tabanlı)</h2><div class="kart"><div class="satir"><div class="a"><b class="${gor === "al" ? "ust" : gor === "sat" ? "alt" : ""}" style="${gor === "n" ? "color:var(--a)" : ""}">${esc(e.gorunum)}</b><span>güven: ${esc(e.guven)} · ufuk: ${esc(e.ufuk || "")}</span></div></div>
       <div class="metin" style="margin-top:8px">${esc(e.ozet)}</div></div>`;
     h += `<div class="kart"><table class="tablo">${(e.senaryolar || []).map(x => `<tr><td><b>${esc(x.ad)}</b><br><span class="not" style="font-weight:500">${esc(x.kosul)}</span></td><td>${fy(x.fiyat)}<br><span class="${rk(x.degisim)}">${yz(x.degisim)}</span></td></tr>`).join("")}</table></div>
       <details class="kart"><summary>Tez bozucular</summary>${(e.tez_bozucular || []).map(x => `<div class="sin">• ${esc(x)}</div>`).join("")}</details>
@@ -1313,9 +1314,26 @@ const fiboKod = (pz, kod) => kod;   // ABD dahil karne koduyla aynı (ör. AAPL.
 const fiboVKod = (pz, kod) => pz === "abd" && !String(kod).endsWith(".US") ? kod + ".US" : kod;
 const TIP_AD = {dusus: "↘ Düşüş yapısı", gz: "↗ Golden Zone", bant: "↔ Bant", yukselis: "↑ Yükseliş yapısı"};
 const puanEtk = p => p == null ? ["SİNYAL", "n"] : p >= 75 ? ["GÜÇLÜ", "al"] : p >= 50 ? ["ORTA", "n"] : ["ZAYIF", "sat"];
-const CIKIS_AD = {yapi: "hedef: 0/1 seviyesi", bulut: "çıkış: VIDYA 5 < 14", r2: "hedef: 2R"};
+const CIKIS_AD = {yapi: "hedef: 0/1 seviyesi", bulut: "çıkış: VIDYA 5 / 14 kesişimi", r2: "hedef: 2R", r3: "hedef: 3R", boga: "çıkış: Boğa Çizgisi",
+  iz: "iz süren stop (3 ATR)", k1: "1R'de yarısı, kalan bulutla", s10: "10 gün"};
 function fiboPlan(s, para) {
-  return `giriş ≈ ${para}${fy(s.giris)} · stop ${para}${fy(s.stop)} (${yz(-s.risk, 1)})${s.hedef ? ` · hedef ${para}${fy(s.hedef)}` : ""} · ${CIKIS_AD[s.cikis] || ""}`;
+  const sat = s.yon === "sat";
+  return `${sat ? "açığa satış ≈ " : "giriş ≈ "}${para}${fy(s.giris)} · stop ${para}${fy(s.stop)} (${sat ? "+" : "−"}%${tr(s.risk * 100, 1)})${s.hedef ? ` · hedef ${para}${fy(s.hedef)}` : ""} · ${CIKIS_AD[s.cikis] || ""}`;
+}
+const yonEtk = s => s.yon === "sat" ? `<span class="etk sat" style="margin-left:4px">SAT</span>` : `<span class="etk al" style="margin-left:4px">AL</span>`;
+function fiboTest(x) {   // stratejinin geçmiş testi (sürüm 3: 2019-26, rastgele girişe göre fark) ya da eski biçim
+  if (x.egitim && x.egitim.fark != null) return `Geçmiş (2019-26): ${x.egitim.n} işlem · kazanma %${tr(x.egitim.kazanma * 100, 0)} · işlem başı ${tr(x.egitim.R, 2)}R · rastgele girişe göre <b class="${rk(x.egitim.fark)}" style="display:inline;font-size:inherit">${x.egitim.fark >= 0 ? "+" : ""}${tr(x.egitim.fark, 2)}R</b>`
+    + (x.son_yil && x.son_yil.n ? ` · 2026: ${x.son_yil.n} işlem, ${x.son_yil.fark >= 0 ? "+" : ""}${tr(x.son_yil.fark, 2)}R fark` : "")
+    + ((x.kapali_rejim_ad || []).length ? ` · piyasa ${x.kapali_rejim_ad.join("/")} iken kapalı` : "") + (x.askida ? ` · <b style="color:#EF4444;display:inline;font-size:inherit">canlıda bozuldu, askıda</b>` : "");
+  if (x.sinama) return `Sınama (2024-26): ${x.sinama.n} işlem · kazanma %${tr(x.sinama.kazanma * 100, 0)} · işlem başı ${tr(x.sinama.R, 2)}R` + (x.fark_sinama != null ? ` · rastgele girişe göre ${x.fark_sinama >= 0 ? "+" : ""}${tr(x.fark_sinama, 2)}R` : "");
+  return "";
+}
+function fiboIleri(d) {   // ileri yürüyen sınama: her yıl yalnız önceki yıllarla seçilen stratejilerin o yılki sonucu
+  const W = d && d.ileri_yuruyen; if (!W) return "";
+  const hc = (o, k) => o && o[k] ? `${tr(o[k].R, 2)}R <span class="not">(${o[k].n})</span>` : "–";
+  return `<table class="tablo" style="margin-top:6px"><tr><td class="not">Yıl</td><td class="not">AL</td><td class="not">rastgele</td><td class="not">SAT</td><td class="not">rastgele</td></tr>${Object.entries(W).map(([y, v]) =>
+    `<tr><td>${y}</td><td>${hc(v.sonuc, "A")}</td><td>${hc(v.sonuc, "KA")}</td><td>${hc(v.sonuc, "S")}</td><td>${hc(v.sonuc, "KS")}</td></tr>`).join("")}</table>
+    <div class="not" style="font-size:10.5px;margin-top:4px">Her yıl için strateji yalnız önceki yıllara bakılarak seçildi, sonra o yıl sınandı (ileriye bakmadan). "rastgele": aynı kurallarla rastgele günlerde giriş.${d.pbo != null ? ` Aşırı uyum olasılığı (PBO): %${tr(d.pbo * 100, 0)}.` : ""}</div>`;
 }
 async function fiboPerf(el, ust) {   // FiboAyna'nın kendi performans defteri (normal fırsat performansından bağımsız)
   const P = ["bist", "abd", "kripto", "emtia"], AD = {bist: "BIST", abd: "ABD", kripto: "Kripto", emtia: "Emtia"};
@@ -1325,12 +1343,12 @@ async function fiboPerf(el, ust) {   // FiboAyna'nın kendi performans defteri (
   const acik = [], kapali = [];
   P.forEach((pz, i) => { ((K[i] || {}).acik || []).forEach(x => acik.push({...x, pz, sad: adi(i, x.ad)})); ((K[i] || {}).kapali || []).forEach(x => kapali.push({...x, pz, sad: adi(i, x.ad)})); });
   const R = kapali.filter(x => x.R != null), top = R.reduce((t, x) => t + x.R, 0);
-  let h = `<h2>FiboAyna performansı</h2>${ust}<div class="not" style="font-size:11px;margin:-2px 2px 8px">Yalnız FiboAyna sinyalleri: her sinyal oluştuğu gün kaydedilir, ertesi gün açılıştan girilmiş sayılır ve geçmiş testteki kurallarla kapatılır (stop altında kapanış, hedef, bulut çıkışı ya da 40 gün). Normal fırsat performansından ayrıdır.</div>`;
+  let h = `<h2>FiboAyna performansı</h2>${ust}<div class="not" style="font-size:11px;margin:-2px 2px 8px">Yalnız FiboAyna sinyalleri: her sinyal oluştuğu gün kaydedilir, ertesi gün açılıştan girilmiş sayılır ve geçmiş testteki kurallarla birebir aynı benzetimle kapatılır (stop, hedef, Boğa / bulut çıkışı, iz süren stop ya da süre). Canlıda 20 işlemde ortalaması −0,15R'nin altına düşen strateji askıya alınır. Normal fırsat performansından ayrıdır.</div>`;
   h += `<div class="izgara">${[["Kapanan", R.length, ""], ["Kazanma", R.length ? "%" + tr(R.filter(x => x.R > 0).length / R.length * 100, 0) : "–", ""], ["Ort. sonuç", R.length ? tr(top / R.length, 2) + "R" : "–", ""], ["Açık", acik.length, ""]]
     .map(([a, b]) => `<div class="mini"><small>${a}</small><b>${b}</b></div>`).join("")}</div>`;
   const satir = (x, ac) => { const vk = fiboVKod(x.pz, x.kod), k = varlikBul(vk), r = ac ? x.anlik_R : x.R;
     return `<a class="kart dok" href="#v/${encodeURIComponent(vk)}"><div class="satir"><div class="a"><b>${logo(vk, x.pz, k && k.ad)}${esc(x.pz === "kripto" ? x.kod.split("/")[0] : x.kod)} <span class="not" style="font-weight:600">${AD[x.pz]}</span></b>
-      <span>${esc(x.sad)} · sinyal ${esc(String(x.tarih).split("-").reverse().join("."))}${x.puan != null ? " · puan " + x.puan : ""}</span>
+      <span>${x.yon === "sat" ? "SAT · " : ""}${esc(x.sad)} · sinyal ${esc(String(x.tarih).split("-").reverse().join("."))}${x.puan != null ? " · puan " + x.puan : ""}</span>
       <span>${ac ? `giriş ${x.giris == null ? "yarın açılış" : fy(x.giris)} · stop ${fy(x.stop)}${x.hedef ? " · hedef " + fy(x.hedef) : ""}` : `${esc(x.neden || "")} · ${esc(String(x.sonuc_tarih || "").split("-").reverse().join("."))} · giriş ${fy(x.giris)} → ${fy(x.cikis_fiyat)}`}</span></div>
       <div class="f"><b class="${rk(r)}">${r == null ? "–" : (r >= 0 ? "+" : "") + tr(r, 2) + "R"}</b><span class="not">${ac ? "şu an" : yzD(x.getiri, 1)}</span></div></div></a>`; };
   h += `<h2>Açık · ${acik.length}</h2>` + (acik.sort((a, b) => String(b.tarih).localeCompare(a.tarih)).map(x => satir(x, true)).join("") || "<div class='bos'>Açık FiboAyna işlemi yok.</div>");
@@ -1347,31 +1365,37 @@ async function fiboBolum(el) {   // Fırsatlar › FiboAyna
   const mod = LS.get("kk_fibo_pz", "Tümü");
   const L = [];
   P.forEach((pz, i) => Object.entries((D[i] || {}).varliklar || {}).forEach(([kod, v]) => (v.sin || []).forEach(s => L.push({pz, kod, v, s, sec: ((D[i] || {}).secim || {})[s.ad] || {}}))));
+  const yonSec = LS.get("kk_fibo_yon", "al");
   const MIN_PUAN = 65;   // kullanıcı kararı: fırsat sayılması için en az 65 puan
-  const pzUy = L.filter(x => mod === "Tümü" || x.pz === {BIST: "bist", ABD: "abd", Kripto: "kripto", Emtia: "emtia"}[mod]);
+  const pzUy = L.filter(x => (mod === "Tümü" || x.pz === {BIST: "bist", ABD: "abd", Kripto: "kripto", Emtia: "emtia"}[mod]) && (x.s.yon || "al") === yonSec);
   const goster = pzUy.filter(x => x.s.puan != null && x.s.puan >= MIN_PUAN).sort((a, b) => (b.s.puan || 0) - (a.s.puan || 0));
   const elenen = pzUy.length - goster.length;
   const zaman = D.filter(Boolean).map(d => new Date(d.zaman)).sort((a, b) => b - a)[0];
   let h = `<h2>FiboAyna sinyalleri · ${goster.length}</h2>${ust}<div class="cip">${["Tümü", "BIST", "ABD", "Kripto", "Emtia"].map(k => `<button data-fp="${k}" class="${k === mod ? "s" : ""}">${k}</button>`).join("")}</div>
-    <div class="not" style="font-size:11px;margin:-2px 2px 8px">Senin FiboAyna göstergenin çizimi (PDA / Golden Zone / alım bölgesi), Boğa Çizgisi ve 5-8-14 VIDYA bulutu üzerinden ekibin geçmiş testle seçtiği alım sinyalleri.
-    Puan: ekibin her piyasa için ayrı kurduğu modelle işlem başına beklenen sonucun geçmişteki dağılımda yeri (75+ güçlü). Yalnız 65 ve üstü puanlı, son 3 günde oluşmuş, stopu ve hedefi henüz görülmemiş sinyaller fırsat sayılır.${zaman ? " Son tarama " + zaman.toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) + "." : ""}</div>`;
-  const notlar = P.map((pz, i) => (D[i] || {}).puan_gecerli === false ? `${({bist: "BIST", emtia: "Emtia", abd: "ABD", kripto: "Kripto"})[pz]}: ${(D[i] || {}).puan_notu || ""}` : "").filter(Boolean);
+    <div class="cip">${[["al", "AL sinyalleri"], ["sat", "SAT sinyalleri"]].map(([k, a]) => `<button data-fy="${k}" class="${k === yonSec ? "s" : ""}">${a}</button>`).join("")}</div>
+    <div class="not" style="font-size:11px;margin:-2px 2px 8px">Senin FiboAyna göstergenin çizimi (PDA / Golden Zone / alım bölgesi), Boğa Çizgisi, 5-8-14 VIDYA bulutu, Stokastik RSI ve WaveTrend üzerinden ekibin (strateji mühendisi dahil) her piyasa için ayrı kurup ileri yürüyen sınamayla seçtiği stratejiler.
+    ${yonSec === "sat" ? "SAT: elindekinden çıkış uyarısı; kripto vadelide açığa satış. " : ""}Puan: o gün çıkan sinyaller arasındaki yeri ve beklenen sonuç (75+ güçlü). Yalnız 65 ve üstü puanlı, son 3 günde oluşmuş, stopu / hedefi / çıkışı henüz görülmemiş sinyaller fırsat sayılır.${zaman ? " Son tarama " + zaman.toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) + "." : ""}</div>`;
+  const notlar = P.map((pz, i) => { const d = D[i] || {}, ad = ({bist: "BIST", emtia: "Emtia", abd: "ABD", kripto: "Kripto"})[pz];
+    if (d.surum === 3) { const g = yonSec === "sat" ? d.puan_gecerli_sat : d.puan_gecerli;
+      return g ? "" : `${ad}: ${yonSec === "sat" ? "SAT" : "AL"} puan modeli sınamayı geçmedi; bu yönde sinyaller puansız, fırsat sayılmaz.`; }
+    return d.puan_gecerli === false ? `${ad}: ${d.puan_notu || ""}` : ""; }).filter(Boolean);
   if (notlar.length) h += `<div class="not" style="font-size:10.5px;margin:-4px 2px 8px">${notlar.map(esc).join("<br>")}</div>`;
   if (elenen) h += `<div class="not" style="font-size:10.5px;margin:-4px 2px 8px">${elenen} sinyal 65 puanın altında ya da puansız olduğu için listelenmedi (varlık sayfalarında görünür).</div>`;
   h += goster.map(({pz, kod, v, s, sec}) => { const vk = fiboVKod(pz, kod), k = varlikBul(vk), para = k ? ({"₺": "₺", "$": "$"}[k.para] || "") : (pz === "bist" ? "₺" : "$"), [pe, pc] = puanEtk(s.puan);
-    return `<a class="kart dok" href="#v/${encodeURIComponent(vk)}"><div class="satir"><div class="a"><b>${logo(vk, pz, k && k.ad)}${esc(pz === "kripto" ? kod.split("/")[0] : kod)} <span class="etk ${pc}" style="margin-left:4px">${pe}</span></b>
+    return `<a class="kart dok" href="#v/${encodeURIComponent(vk)}"><div class="satir"><div class="a"><b>${logo(vk, pz, k && k.ad)}${esc(pz === "kripto" ? kod.split("/")[0] : kod)}${yonEtk(s)} <span class="etk ${pc}" style="margin-left:4px">${pe}</span></b>
       <span>${esc(sec.ad || s.ad)} · ${s.gun === 0 ? "bugün" : s.gun + " gün önce"} · ${esc(TIP_AD[v.tip] || "")} · ${esc(v.bas || "")}</span>
       <span>${fiboPlan(s, para)}</span></div>
       <div class="f"><b style="color:var(--a)">${s.puan ?? "–"}</b><span class="not">puan</span>${s.tahR != null ? `<small style="display:block;color:var(--s2);font-size:10px">${s.puan == null ? "geçmiş ort." : "beklenen"} ${tr(s.tahR, 2)}R</small>` : ""}</div></div></a>`; }).join("") || "<div class='bos'>Şu an geçerli FiboAyna sinyali yok.</div>";
   // strateji kartları: ekibin seçimi ve geçmiş test
   h += `<h2>Ekibin seçtiği stratejiler</h2>`;
-  P.forEach((pz, i) => { const S = Object.entries((D[i] || {}).secim || {}); if (!S.length) return;
-    h += `<details class="kart"><summary>${{bist: "BIST", abd: "ABD", kripto: "Kripto", emtia: "Emtia"}[pz]} · ${S.length} strateji</summary>${S.map(([ad, x]) => `<div style="margin-top:10px"><b style="font-size:13px">${esc(x.ad)}</b>
+  P.forEach((pz, i) => { const S = Object.entries((D[i] || {}).secim || {}); if (!S.length && !(D[i] || {}).ileri_yuruyen) return;
+    h += `<details class="kart"><summary>${{bist: "BIST", abd: "ABD", kripto: "Kripto", emtia: "Emtia"}[pz]} · ${S.length} strateji</summary>${S.length ? "" : `<div class="not" style="margin-top:8px">Bu ay hiçbir strateji ekibin kapılarından geçmedi; bu piyasada FiboAyna sinyali verilmiyor.</div>`}${S.map(([ad, x]) => `<div style="margin-top:10px"><b style="font-size:13px">${x.yon === "sat" ? "SAT · " : x.yon === "al" ? "AL · " : ""}${esc(x.ad)}</b>
       <div class="metin" style="font-size:12px;margin-top:2px">${esc(x.aciklama)}</div><div class="not" style="font-size:11px;margin-top:2px">${esc(x.cikis_aciklama)}</div>
-      ${x.sinama ? `<div class="not" style="font-size:11px;margin-top:4px">Sınama (${esc(((D[i] || {}).test || {}).sinama || "2024-26")}): ${x.sinama.n} işlem · kazanma %${tr(x.sinama.kazanma * 100, 0)} · işlem başı ${tr(x.sinama.R, 2)}R · rastgele girişe göre <b class="${rk(x.fark_sinama)}" style="display:inline;font-size:inherit">${x.fark_sinama >= 0 ? "+" : ""}${tr(x.fark_sinama, 2)}R</b> (eğitim ${x.fark_egitim >= 0 ? "+" : ""}${tr(x.fark_egitim, 2)}R)</div>` : ""}</div>`).join("")}</details>`; });
+      <div class="not" style="font-size:11px;margin-top:4px">${fiboTest(x)}</div></div>`).join("")}${(D[i] || {}).ileri_yuruyen ? `<div style="margin-top:12px"><b style="font-size:12.5px">İleri yürüyen sınama</b>${fiboIleri(D[i])}</div>` : ""}</details>`; });
   h += `<div class="uyari">Geçmiş test 2019-2026, günlük grafik, ertesi gün açılıştan giriş. Gösterge bazlı analizdir, yatırım tavsiyesi değildir.</div>`;
   el.innerHTML = h;
   el.querySelectorAll("[data-fp]").forEach(b => b.onclick = () => { LS.set("kk_fibo_pz", b.dataset.fp); fiboBolum(el); });
+  el.querySelectorAll("[data-fy]").forEach(b => b.onclick = () => { LS.set("kk_fibo_yon", b.dataset.fy); fiboBolum(el); });
   bagla();
 }
 function fiboHtml(v, sec, para) {   // varlık sayfası: FiboAyna çizimi
@@ -1385,9 +1409,9 @@ function fiboHtml(v, sec, para) {   // varlık sayfası: FiboAyna çizimi
       ${v.tip !== "gz" ? sat("Tepki zirvesi", p(v.R)) : ""}${v.p1 ? sat(bolgeAd, p(v.p1[0]) + " – " + p(v.p1[1])) : ""}${v.p2 ? sat("PDA-2", p(v.p2[0]) + " – " + p(v.p2[1])) : ""}
       ${sat("Stop (altında kapanış)", p(v.stop))}${sat("Boğa Çizgisi", p(v.boga))}${sat("VIDYA 5 / 8 / 14", (v.bulut || []).map(x => fy(x)).join(" / "))}</table></div>`;
   for (const s of v.sin || []) { const x = sec[s.ad] || {}, [pe, pc] = puanEtk(s.puan);
-    h += `<div class="kart"><b style="font-size:13.5px">${esc(x.ad || s.ad)}</b> <span class="etk ${pc}">${pe} · ${s.puan ?? "–"}</span>
+    h += `<div class="kart"><b style="font-size:13.5px">${esc(x.ad || s.ad)}</b>${yonEtk(s)} <span class="etk ${pc}">${pe} · ${s.puan ?? "–"}</span>
       <div class="metin" style="font-size:12px;margin-top:4px">${esc(x.aciklama || "")} ${s.gun === 0 ? "Bugün" : s.gun + " gün önce"} oluştu.</div><div class="metin" style="font-size:12.5px;margin-top:4px">${fiboPlan(s, para)}</div>
-      ${x.sinama ? `<div class="not" style="font-size:11px;margin-top:4px">Geçmiş test (2024-26): işlem başı ${tr(x.sinama.R, 2)}R, kazanma %${tr(x.sinama.kazanma * 100, 0)}, bu sinyalin beklenen sonucu ${tr(s.tahR, 2)}R.</div>` : ""}</div>`; }
+      <div class="not" style="font-size:11px;margin-top:4px">${fiboTest(x)}${s.tahR != null ? ` · bu sinyalin beklenen sonucu ${tr(s.tahR, 2)}R` : ""}</div></div>`; }
   const HO = [5, 8, 14, 21, 34, 55, 89, 144, 233], ho = v.ho || {};
   h += `<details class="kart"><summary>Hareketli ortalamalar (VIDYA · günlük / haftalık / aylık)</summary><table class="tablo">
     <tr><td class="not">HO</td><td class="not">Günlük</td><td class="not">Haftalık</td><td class="not">Aylık</td></tr>${HO.map((n, i) => `<tr><td>${n}</td>${["g", "h", "a"].map(k => { const x = (ho[k] || [])[i];
