@@ -743,7 +743,7 @@ async function pfOto() {
 
 function pfVarlik() {
   const metin = LS.get("kk_pf_metin", "");
-  const sat = metin.split(/\n/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(\S+)\s+([\d.,]+)(?:\s*@\s*([\d.,]+))?/); return m ? {kod: m[1].toUpperCase(), adet: sayiTr(m[2]), mal: m[3] ? sayiTr(m[3]) : null} : null; }).filter(Boolean);
+  const sat = metin.split(/\n/).map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(\S+)\s+([\d.,]+)(?:\s*@\s*([\d.,]+))?(?:\s*%\s*([\d.,]+))?/); return m ? {kod: m[1].toUpperCase(), adet: sayiTr(m[2]), mal: m[3] ? sayiTr(m[3]) : null, hedef: m[4] ? sayiTr(m[4]) / 100 : null} : null; }).filter(Boolean);
   const R = sat.map(x => { const v = varlikBul(x.kod); if (!v) return {...x, yok: true}; const f = fiyatTL(v), tlk = f.tl / f.p;
     return {...x, v, f, deger: x.adet * f.tl, kz: x.mal ? x.adet * (f.p - x.mal) * tlk : null, kzo: x.mal ? f.p / x.mal - 1 : null}; });
   const top = R.reduce((t, x) => t + (x.deger || 0), 0), gun = R.reduce((t, x) => t + (x.deger && x.f.d != null ? x.deger * x.f.d / (1 + x.f.d) : 0), 0);
@@ -759,12 +759,34 @@ function pfVarlik() {
         <div class="f"><b>₺${tr(x.deger, 0)}</b><span class="${rk(x.f.d)}">${yz(x.f.d, 2)}</span><small style="display:block;color:var(--s2);font-size:10px">%${tr(x.deger / top * 100, 0)}</small></div></div>
         ${/SAT/.test(x.v.etiket) ? `<div class="plan" style="color:var(--r)">⚠️ Teknik görünüm ${esc(x.v.etiket)}${x.kzo != null && x.kzo <= -0.08 ? " · maliyete göre %8'den fazla zararda" : ""}</div>` : x.kzo != null && x.kzo >= 0.15 ? `<div class="plan" style="color:var(--g)">Maliyete göre %15+ kârda: stopu yukarı çekmeyi düşün</div>` : ""}</a>`).join("");
   }
-  h += `<h2>Varlıkların</h2><div class="kart"><textarea id="pf-m" class="ara" style="height:130px;font-family:inherit" aria-label="Her satıra bir varlık" placeholder="Her satıra bir varlık:\nTHYAO 1000 @ 280\nNVDA 5 @ 120\nBTC/USDT 0,05\nGRAMALTIN 50">${esc(metin)}</textarea>
+  if (R.filter(x => !x.yok).length >= 2) h += pfDenge(R.filter(x => !x.yok), top);
+  h += `<h2>Varlıkların</h2><div class="kart"><textarea id="pf-m" class="ara" style="height:130px;font-family:inherit" aria-label="Her satıra bir varlık" placeholder="Her satıra bir varlık:\nTHYAO 1000 @ 280 %30\nNVDA 5 @ 120 %30\nBTC/USDT 0,05 %20\nGRAMALTIN 50 %20">${esc(metin)}</textarea>
     <div style="display:flex;gap:8px"><button class="btn" id="pf-k" style="flex:1;border:none;margin:0">Kaydet ve hesapla</button>
     ${metin ? `<a class="btn" style="flex:1;margin:0;background:var(--k);color:var(--y);border:1px solid var(--c)" target="_blank" href="${UYG}/?p=${encodeURIComponent(sat.map(x => `${x.kod} ${String(x.adet).replace(".", ",")}${x.mal ? " @ " + String(x.mal).replace(".", ",") : ""}`).join(";"))}">Risk analizi ›</a>` : ""}</div>
-    <div class="not" style="font-size:11px;margin-top:8px">Liste yalnız bu telefonda saklanır. Biçim: KOD ADET @ MALİYET (maliyet isteğe bağlı). Fiyatlar canlı; BIST ~15 dk gecikmeli.</div></div>`;
+    <div class="not" style="font-size:11px;margin-top:8px">Liste yalnız bu telefonda saklanır. Biçim: KOD ADET @ MALİYET %HEDEF (maliyet ve hedef ağırlık isteğe bağlı; hedef yazarsan dengeleme önerisi çıkar). Fiyatlar canlı; BIST ~15 dk gecikmeli.</div></div>`;
   ic().innerHTML = h;
   document.getElementById("pf-k").onclick = () => { LS.set("kk_pf_metin", document.getElementById("pf-m").value); pfVarlik(); };
+  ic().querySelectorAll("[data-bant]").forEach(b => b.onclick = () => { LS.set("kk_pf_bant", +b.dataset.bant); pfVarlik(); });
+  const es = document.getElementById("pf-esit"); if (es) es.onclick = () => { LS.set("kk_pf_esit", !LS.get("kk_pf_esit", false)); pfVarlik(); };
+}
+// Portföy dengeleme (fikir: trader-skill / trader-rebalance, MIT): hedef ağırlıktan bant kadar sapan varlıklar hedefe çekilir;
+// satışlar alımları finanse eder (nakit nötr), küçük işlemler (≤ ₺1.000) atlanır. Öneridir, emir değildir.
+function pfDenge(R, top) {
+  const bant = LS.get("kk_pf_bant", 5) / 100, esit = LS.get("kk_pf_esit", false) || !R.some(x => x.hedef);
+  let hd = R.map(x => esit ? 1 / R.length : (x.hedef || 0)); const hs = hd.reduce((a, b) => a + b, 0) || 1; hd = hd.map(x => x / hs);
+  const S = R.map((x, i) => ({...x, simdi: x.deger / top, hd: hd[i]})).map(x => ({...x, sapma: x.simdi - x.hd}));
+  const dis = S.filter(x => Math.abs(x.sapma) > bant);
+  let sat = 0; dis.filter(x => x.sapma > 0).forEach(x => { x.islem = -(x.sapma * top); sat += -x.islem; });
+  const al = dis.filter(x => x.sapma < 0), ihtiyac = al.reduce((t, x) => t + -x.sapma * top, 0), oran = ihtiyac > 0 ? Math.min(1, sat / ihtiyac) : 0;
+  al.forEach(x => x.islem = -x.sapma * top * (sat > 0 ? oran : 1));
+  if (!sat) al.forEach(x => x.islem = -x.sapma * top);   // satılacak yoksa: hedefe ulaşmak için gereken ek para
+  const satir = x => { const i = x.islem || 0, adet = i / x.f.tl, buyuk = Math.abs(i) > 1000;
+    return `<tr><td><b>${esc(x.kod)}</b></td><td>%${tr(x.simdi * 100, 0)}</td><td>%${tr(x.hd * 100, 0)}</td><td class="${Math.abs(x.sapma) > bant ? (x.sapma > 0 ? "alt" : "ust") : ""}">${x.sapma >= 0 ? "+" : ""}${tr(x.sapma * 100, 1)}</td>
+      <td>${buyuk ? `<b class="${i < 0 ? "alt" : "ust"}" style="font-size:12px">${i < 0 ? "SAT" : "AL"} ${tr(Math.abs(adet), Math.abs(adet) < 10 ? 3 : 0)}</b><br><span class="not">≈ ₺${tr(Math.abs(i), 0)}</span>` : '<span class="not">–</span>'}</td></tr>`; };
+  return `<h2>Portföy dengeleme</h2><div class="kart"><div class="cip" style="margin:0 0 6px">${[3, 5, 10].map(b => `<button data-bant="${b}" class="${b === bant * 100 ? "s" : ""}">±${b} puan</button>`).join("")}<button id="pf-esit" class="${esit ? "s" : ""}">Eşit ağırlık</button></div>
+    <table class="tablo"><tr><td class="not">Varlık</td><td class="not">Şimdi</td><td class="not">Hedef</td><td class="not">Sapma</td><td class="not">Öneri</td></tr>${S.sort((a, b) => b.sapma - a.sapma).map(satir).join("")}</table>
+    <div class="not" style="font-size:10.5px;margin-top:6px">${dis.length ? `${dis.length} varlık hedefinden ±${bant * 100} puandan fazla saptı. Önce satışlar, sonra alımlar; satış tutarı alımları karşılar${sat && oran < 1 ? " (alımlar orantılı küçültüldü)" : ""}.` : `Tüm varlıklar hedefin ±${bant * 100} puan bandında: dengelemeye gerek yok.`}
+    ${esit && !R.some(x => x.hedef) ? " Hedef yazmadığın için eşit ağırlık varsayıldı; listede satırın sonuna %30 gibi hedef ekleyebilirsin." : ""} Vergi ve komisyon dahil değildir; öneridir, emir değildir.</div></div>`;
 }
 
 function pfTakip() {
