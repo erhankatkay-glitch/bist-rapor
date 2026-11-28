@@ -407,7 +407,7 @@ def kur_yillik(D):
         L = sorted(L, key=lambda x: -x["skor"])[:n[p]]
         try:
             h_ = hrp(L) if len(L) > 2 else None
-            YONTEM["son"] = "hrp" if h_ is not None else "erc"
+            if h_ is not None or YONTEM["son"] != "hrp": YONTEM["son"] = "hrp" if h_ is not None else "erc"   # bir sınıfta HRP çalıştıysa o yazılır
             w0 = (h_ or erc([max(0.005, x["sigma"]) for x in L], korelasyon(L))) if len(L) > 1 else [1.0]
         except Exception:
             w0 = [1 / len(L)] * len(L)
@@ -454,7 +454,7 @@ def ekip(ad, sec, D, onceki_sonuc):
     for a in sec: kay[a["kaynak"].split(" · ")[0]] = kay.get(a["kaynak"].split(" · ")[0], 0) + 1
     R["Strateji mühendisi"].append("Kaynaklar: " + ", ".join(f"{k} ({v})" for k, v in kay.items()) + ". Ağırlık yöntemi: "
                                    + (("sınıf payı + sınıf içinde " if ad == "yillik" and not KAPSAM["pz"] else "")
-                                    + ("hiyerarşik risk paritesi (Riskfolio-Lib; korelasyon kümeleri)" if YONTEM["son"] == "hrp"
+                                    + ("hiyerarşik risk paritesi (Riskfolio-Lib; korelasyon kümeleri)" + ("; 2-3 varlıklı sınıflarda eşit risk katkısı" if ad == "yillik" and not KAPSAM["pz"] else "") if YONTEM["son"] == "hrp"
                                        else "stop mesafesi ve gerçek korelasyonla eşit risk katkısı" if ad == "gunluk" else "oynaklık ve gerçek korelasyonla eşit risk katkısı")) + ".")
     return [{"rol": k, "bulgular": v} for k, v in R.items()], round(nakit, 4), round(vol, 4)
 
