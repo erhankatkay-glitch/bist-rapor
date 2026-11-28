@@ -72,12 +72,15 @@ def gemini(metin, anahtar):
     return "".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"]).strip(), m.split("/")[-1]
 
 
+OMNI_KAPALI = {"v": False}
+
+
 def omniroute(metin, url):
     """OmniRoute (kullanıcının fork'u; GitHub Actions'ta yerel sunucu, sağlayıcı Gemini): OpenAI uyumlu uç nokta."""
     model = os.environ.get("OMNIROUTE_MODEL", "gemini/gemini-flash-latest")
     d = _istek(url.rstrip("/") + "/chat/completions",
                {"model": model, "temperature": 0.3, "max_tokens": 1500,
-                "messages": [{"role": "system", "content": TALIMAT}, {"role": "user", "content": "RAPOR:\n" + metin}]}, zaman_asimi=120)
+                "messages": [{"role": "system", "content": TALIMAT}, {"role": "user", "content": "RAPOR:\n" + metin}]}, zaman_asimi=75)
     return d["choices"][0]["message"]["content"].strip(), "OmniRoute · " + str(d.get("model") or model).split("/")[-1]
 
 
@@ -125,7 +128,7 @@ def yorum_metinden(girdi, gemini_anahtar=None, groq_anahtar=None):
     if not (gemini_anahtar or groq_anahtar or omni): return None
     SON_HATA["metin"] = None
     for ad, fn, k in (("omniroute", omniroute, omni), ("gemini", gemini, gemini_anahtar), ("groq", groq, groq_anahtar)):
-        if not k: continue
+        if not k or (ad == "omniroute" and OMNI_KAPALI["v"]): continue
         try:
             metin, model = fn(girdi, k)
             ok, fazla = dogrula(metin, girdi)
@@ -133,6 +136,8 @@ def yorum_metinden(girdi, gemini_anahtar=None, groq_anahtar=None):
             SON_HATA["metin"] = f"{ad}: metin uydurma rakam kontrolünden geçmedi ({', '.join(fazla[:4])})"
             print("yorum katmanı:", SON_HATA["metin"])
         except Exception as ex:
+            if ad == "omniroute":   # yerel yönlendirici yanıt vermiyorsa bu çalıştırmada bir daha bekleme, doğrudan Gemini'ye geç
+                OMNI_KAPALI["v"] = True; print("yorum katmanı: OmniRoute bu çalıştırmada devre dışı, doğrudan sağlayıcıya geçiliyor")
             SON_HATA["metin"] = f"{ad}: {str(ex)[:200]}"
             print("yorum katmanı:", SON_HATA["metin"])
     return {"hata": SON_HATA["metin"]}

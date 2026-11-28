@@ -42,10 +42,12 @@ jobs:
           export JWT_SECRET=$(openssl rand -base64 48) API_KEY_SECRET=$(openssl rand -hex 32) INITIAL_PASSWORD=$(openssl rand -hex 16)
           (OMNIROUTE_SERVER_HOST=127.0.0.1 OMNIROUTE_HEADLESS=1 omniroute serve --headless --port 20128 > /tmp/or_log.txt 2>&1 &)
           for i in $(seq 1 60); do curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:20128/api/monitoring/health | grep -q 200 && break; sleep 3; done
-          OMNIROUTE_API_KEY=$GEMINI_API_KEY omniroute setup --non-interactive --password "$INITIAL_PASSWORD" --add-provider --provider gemini --default-model gemini-flash-latest > /dev/null 2>&1
-          echo "OmniRoute hazır"
+          OMNIROUTE_API_KEY=$GEMINI_API_KEY omniroute setup --non-interactive --password "$INITIAL_PASSWORD" --add-provider --provider gemini --default-model gemini-flash-latest 2>&1 | tail -5 || true
+          echo "models: $(curl -s -m 20 -o /tmp/m.json -w '%{http_code}' http://127.0.0.1:20128/v1/models) $(python3 -c "import json;d=json.load(open('/tmp/m.json'));print([m['id'] for m in d.get('data',[]) if 'gemini' in m['id']][:8])" 2>/dev/null)"
+          k=$(curl -s -m 90 -o /tmp/c.json -w '%{http_code}' http://127.0.0.1:20128/v1/chat/completions -H 'Content-Type: application/json' -d '{"model":"gemini/gemini-flash-latest","max_tokens":20,"messages":[{"role":"user","content":"Merhaba de"}]}') || k=zaman
+          echo "deneme isteği: $k $(head -c 300 /tmp/c.json 2>/dev/null)"
+          if [ "$k" = 200 ]; then echo "OMNIROUTE_URL=http://127.0.0.1:20128/v1" >> $GITHUB_ENV; echo "OmniRoute hazır"
+          else echo "OmniRoute yanıt vermedi; yorumlar doğrudan Gemini ile üretilecek"; grep -iv "key\|secret\|token" /tmp/or_log.txt | tail -25; fi
       - name: Yorumlar
-        env:
-          OMNIROUTE_URL: http://127.0.0.1:20128/v1
         run: python -u yz_yorum.py cikti ${{ inputs.sinir || '140' }}
       - run: python yayinla.py cikti "Yapay zekâ yorumu $(date -u +%FT%H%M)"
