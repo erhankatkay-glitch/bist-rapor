@@ -836,9 +836,9 @@ def karne_mesaji(bot, D_kripto):
             sag, sr = F.rrs(ph["ort_R"]), (C["yesil"] if ph["ort_R"] >= 0 else C["kirmizi"])
         else:
             alt, sag, sr = "Son 7 günde kapanan kurulum yok", "–", C["soluk"]
-        if pt: alt += f" · başlangıçtan beri {pt['n']} kurulum, ort. {F.rrs(pt['ort_R'])}"
-        kart_s.append({"sol": f"{PIYASA_AD[p]} · açık {len(acik)}", "sag": sag, "sag_renk": sr, "nokta": sr, "alt": alt})
-        satir.append(f"• <b>{PIYASA_AD[p]}</b>: {alt} · ort. {sag}")
+        bas = f" · başlangıçtan beri {pt['n']} kurulum, ort. {F.rrs(pt['ort_R'])}" if pt else ""
+        kart_s.append({"sol": f"{PIYASA_AD[p]} · açık {len(acik)}", "sag": sag, "sag_renk": sr, "nokta": sr, "alt": alt + bas})
+        satir.append(f"• <b>{PIYASA_AD[p]}</b>: {alt}" + (f" · 7 gün ort. {sag}" if ph else "") + bas)
     satir.append("\n<i>R: stop mesafesi kadar risk birimi.</i>")
     kart_gonder(bot, "karne", 46.5, "HAFTALIK FIRSAT KARNESİ", "Sistem nasıl performans gösterdi?", f"{t.astimezone(TSI):%d.%m.%Y} itibarıyla",
                 [{"baslik": "Piyasalara göre", "renk": C["altin"], "satirlar": kart_s}], f"📈 <b>Haftalık fırsat karnesi</b> · {t.astimezone(TSI):%d.%m.%Y}", "altin",
