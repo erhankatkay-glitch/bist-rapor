@@ -18,7 +18,7 @@ Veri: Yahoo Finance. Otomatik model çıktısıdır, yatırım tavsiyesi değild
 
 Kapanan her mumda (4 saatlik, günlük, haftalık, aylık) taze oluşan işlem kurulumları taranır. Her fırsat şunları içerir:
 giriş bölgesi, stop (yapı + ATR), 3 hedef (R oranlarıyla), süre, geçmiş başarı, üst zaman dilimi teyidi, balina izleri ve riskler.
-Kriptoda AL ve SAT (vadeli), BIST ve emtiada yalnızca AL. Her piyasa ve zaman diliminde en fazla 5 fırsat (puan ≥ 55).
+Kriptoda AL ve SAT (vadeli), BIST ve emtiada yalnızca AL. Her piyasa ve zaman diliminde en fazla 5 fırsat (puan ≥ 65).
 
 | Tur | Zaman (TSİ) | İş akışı |
 |---|---|---|

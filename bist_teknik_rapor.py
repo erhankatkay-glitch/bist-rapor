@@ -241,6 +241,11 @@ SOZLUK_TEKNIK = [
      "4 dönemin en az 3'ünde ve son kör dönemde daha iyi olanlar kullanılır."),
     ("Hareketli ortalama (SMA/EMA)", "Belirli dönemin ortalama fiyatı. Fiyat ortalamanın üzerindeyse eğilim yukarı kabul edilir. EMA son fiyatlara daha fazla ağırlık verir."),
     ("RSI / Stokastik / Williams %R", "Momentum osilatörleri. Aşırı alım (RSI>70) ve aşırı satım (RSI<30) bölgelerini gösterir."),
+    ("WaveTrend (10,21)", "LazyBear'ın osilatörü: fiyatın kendi ortalamasından sapmasını yumuşatır. −53 altı aşırı satım, +53 üstü aşırı alım; "
+     "WT1'in WT2'yi aşırı bölgede kesmesi dönüş sinyali sayılır."),
+    ("Stokastik RSI (14,14,3,3)", "RSI'ın kendi 14 dönemlik aralığındaki yeri (0–100). 20 altı aşırı satım, 80 üstü aşırı alım; K'nin D'yi kesmesi kısa vadeli ivme değişimidir."),
+    ("Model puanı", "Fırsatlarda, geçmiş kurulumların sonuçlarından öğrenilen ve ileri yürüyen sınamayla doğrulanan puan (0–100). Doğrulanmayan piyasa/zaman diliminde kural puanı kullanılır; fırsat için en az 65 gerekir."),
+    ("Zaman Makinesi", "Varlığın geçmiş getirilerinden 5 mumluk bloklarla 10.000 olası gelecek yolu üretir; hedefe stoptan önce ulaşma olasılığını verir. Kehanet değil, geçmiş oynaklığın tekrarı varsayımıdır."),
     ("MACD", "İki üssel ortalama farkı; sinyal çizgisini yukarı kesmesi al, aşağı kesmesi sat sinyali sayılır."),
     ("ADX / DMI", "Trendin gücünü (ADX>25 güçlü) ve yönünü (+DI / −DI) ölçer."),
     ("Bollinger / Keltner", "Fiyatın ortalamadan sapma bantları. Bantların daralması sert hareket öncesi sıkışmayı gösterir."),

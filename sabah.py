@@ -55,6 +55,7 @@ def en_iyi_firsatlar(n=3):
             except Exception:
                 continue
             for f in x.get("firsatlar", []):
+                if (f.get("puan") or 0) < 65: continue   # eşik değişmeden önceki eski kayıtlar sabah özetine girmesin
                 if p == "kripto":
                     try:
                         import bist_kripto as BK
