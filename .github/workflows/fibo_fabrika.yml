@@ -1,0 +1,135 @@
+name: FiboAyna strateji fabrikası (aylık yeniden araştırma)
+
+# Ekip + strateji mühendisi: FiboAyna bölgeleri, Boğa Çizgisi, 5-8-14 bulutu, Stokastik RSI ve WaveTrend ile tüm stratejileri
+# baştan kurar (ileri yürüyen sınama). Kurallar ve sonuçlar şifreli (FIBO_ANAHTAR); model fibo-sonuc dalına fibo-model3.enc olarak yazılır,
+# günlük tarama onu kullanır. Her ayın 1'inde kendiliğinden yenilenir (bayatlayan strateji düşer, yenisi girer).
+on:
+  schedule:
+    - cron: "0 20 1 * *"
+  workflow_dispatch:
+    inputs:
+      piyasalar:
+        description: 'Piyasalar (JSON liste)'
+        required: false
+        default: '["bist","abd","kripto","emtia"]'
+      adet:
+        description: 'Piyasa başına sembol'
+        required: false
+        default: '400'
+      yalniz_fabrika:
+        description: 'Panelleri yeniden üretme, yalnız fabrikayı çalıştır (1)'
+        required: false
+        default: '0'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fibo-fabrika
+  cancel-in-progress: false
+
+jobs:
+  panel:
+    if: ${{ inputs.yalniz_fabrika != '1' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        piyasa: ${{ fromJSON(inputs.piyasalar || '["bist","abd","kripto","emtia"]') }}
+    env:
+      FIBO_ANAHTAR: ${{ secrets.FIBO_ANAHTAR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt cryptography numba
+      - name: Panel (tetik × filtre × çıkış)
+        run: python -u -X faulthandler fibo_yukle.py fibo_arastirma fibo_panel ${{ matrix.piyasa }} ${{ inputs.adet || '400' }} v3
+      - name: Şifrele ve fibo-sonuc dalına yaz
+        env:
+          GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+          YAYIN_DAL: fibo-sonuc
+        run: |
+          mkdir -p sifreli && python fibo_yukle.py sifrele fibo_panel sifreli/fibo-panel-${{ matrix.piyasa }}.enc
+          ls -la sifreli
+          python yayinla.py sifreli "FiboAyna panel ${{ matrix.piyasa }} $(date -u +%FT%H%M)"
+
+  fabrika:
+    needs: panel
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        piyasa: ${{ fromJSON(inputs.piyasalar || '["bist","abd","kripto","emtia"]') }}
+    env:
+      FIBO_ANAHTAR: ${{ secrets.FIBO_ANAHTAR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt cryptography numba
+      - name: Paneli al ve çöz
+        run: |
+          git clone -q --depth 1 --branch fibo-sonuc "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gelen
+          python - <<'PY'
+          import io, zipfile, fibo_yukle as Y
+          zipfile.ZipFile(io.BytesIO(Y.coz_dosya("gelen/fibo-panel-${{ matrix.piyasa }}.enc"))).extractall("panel")
+          PY
+      - name: Fabrika
+        run: |
+          python -u -X faulthandler fibo_yukle.py fibo_fabrika panel ${{ matrix.piyasa }} m3 > fabrika_log.txt 2>&1 || true
+          grep -c . fabrika_log.txt; tail -1 fabrika_log.txt | cut -c1-20
+          cp fabrika_log.txt m3/ 2>/dev/null || (mkdir -p m3 && cp fabrika_log.txt m3/)
+      - name: Şifrele ve yaz
+        env:
+          GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+          YAYIN_DAL: fibo-sonuc
+        run: |
+          mkdir -p sifreli && python fibo_yukle.py sifrele m3 sifreli/fibo-m3-${{ matrix.piyasa }}.enc
+          python yayinla.py sifreli "FiboAyna fabrika ${{ matrix.piyasa }} $(date -u +%FT%H%M)"
+
+  birlestir:
+    needs: fabrika
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FIBO_ANAHTAR: ${{ secrets.FIBO_ANAHTAR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install cryptography requests
+      - name: Piyasa modellerini tek modelde birleştir
+        run: |
+          git clone -q --depth 1 --branch fibo-sonuc "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" gelen
+          python - <<'PY'
+          import glob, io, json, os, zipfile, fibo_yukle as Y
+          M = {"surum": 3, "piyasalar": {}}
+          try:   # önceki model: bir piyasanın fabrikası bu ay başarısızsa onun eski modeli kalır
+              z = zipfile.ZipFile(io.BytesIO(Y.coz_dosya("gelen/fibo-model3.enc"))); M = json.loads(z.read("fibo_model3.json"))
+          except Exception as x: print("önceki model yok", type(x).__name__)
+          for p in glob.glob("gelen/fibo-m3-*.enc"):
+              pz = os.path.basename(p)[8:-4]
+              try:
+                  z = zipfile.ZipFile(io.BytesIO(Y.coz_dosya(p))); m = json.loads(z.read(f"model_{pz}.json"))
+                  M["piyasalar"][pz] = m; print(pz, len(m["stratejiler"]), "strateji")
+              except Exception as x: print(pz, "model yok", type(x).__name__)
+          import datetime as dt
+          M["zaman"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
+          os.makedirs("m", exist_ok=True); json.dump(M, open("m/fibo_model3.json", "w"), ensure_ascii=False)
+          PY
+          mkdir -p sifreli && python fibo_yukle.py sifrele m sifreli/fibo-model3.enc
+      - name: Yaz
+        env:
+          GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+          YAYIN_DAL: fibo-sonuc
+        run: python yayinla.py sifreli "FiboAyna model $(date -u +%FT%H%M)"
