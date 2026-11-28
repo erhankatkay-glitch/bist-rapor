@@ -800,7 +800,7 @@ def kayit(f, simdi):
     else: gun = MAKS_BAR[tf] / BAR_GUN.get((f["piyasa"], tf), 1)
     kid = f"{f['piyasa']}-{f['kod']}-{tf}-{'AL' if f['yon'] == 1 else 'SAT'}-{mum:%Y%m%d%H%M}"
     return {"id": kid, "piyasa": f["piyasa"], "kod": f["kod"], "ad": f["ad"], "para": f["para"], "tf": tf, "yon": f["yon"],
-            "kurulum": f["kurulum_ad"], "puan": f["puan"], "giris": p["giris"], "stop": p["stop"], "stop_ilk": p["stop"],
+            "kurulum": f["kurulum_ad"], "puan": f["puan"], "puan_kaynak": f.get("puan_kaynak", "kural"), "puan_kural": f.get("puan_kural"), "giris": p["giris"], "stop": p["stop"], "stop_ilk": p["stop"],
             "risk": float(p["risk"]), "hedef": [float(x["fiyat"]) for x in p["hedef"]], "r": [float(x["r"]) for x in p["hedef"]],
             "olusma": kapanis.isoformat(), "son_kontrol": kapanis.isoformat(),
             "bitis": (kapanis + pd.Timedelta(days=gun)).isoformat(),

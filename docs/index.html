@@ -1444,7 +1444,7 @@ async function firsatlar() {
           <div class="satir"><div class="a"><b><span class="etk ${al_ ? "al" : "sat"}">${al_ ? "AL" : "SAT"}</span>${logo(x.kod, x.piyasa, x.ad)}${esc(x.kod.replace(".US", ""))}</b>
           <span>${PZ_AD[x.piyasa]} · ${esc(x.tf)} · ${esc(x.kurulum)}</span></div>
           <div class="f"><b>${fy(x.son_fiyat)}</b><span class="${rk(R)}">${R == null ? "" : (R >= 0 ? "+" : "") + tr(R, 2) + "R"}</span></div></div>
-          <div class="plan"><i>Giriş</i> ${fy(x.giris)} · <i>Stop</i> ${fy(x.stop)} · <i>H1</i> ${fy((x.hedef || [])[0])} · <i>puan</i> ${tr(x.puan, 0)}</div>
+          <div class="plan"><i>Giriş</i> ${fy(x.giris)} · <i>Stop</i> ${fy(x.stop)} · <i>H1</i> ${fy((x.hedef || [])[0])} · <i>puan</i> ${tr(x.puan, 0)}${x.puan_kaynak === "model" ? ' <span class="not" style="font-size:10px">(veri modeli)</span>' : ""}</div>
           <div class="cub"><div style="width:${Math.min(100, x.puan)}%"></div></div></a>`;
       }).join("") : "<div class='bos'>Bu piyasada şu an açık fırsat yok.</div>");
     el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { F_PZ = b.dataset.f; ciz(); });
