@@ -100,11 +100,12 @@ def oto():
 
 def model():
     out = []
-    for u in ("gunluk", "haftalik", "aylik", "yillik"):
-        d = al(f"model/{u}.json") or {}
+    for pz in ("karma", "bist", "abd", "kripto", "emtia"):
+      for u in ("gunluk", "haftalik", "aylik", "yillik"):
+        d = al(f"model/{u}{'' if pz == 'karma' else '_' + pz}.json") or {}
         P = d.get("aktif") or {}; oz = d.get("ozet") or {}
         seyir = [(t, 1 + g) for t, g, _ in (P.get("seyir") or [])]
-        out.append({"ufuk": u, "aktif_getiri": P.get("getiri"), "aktif_kiyas": P.get("kiyas"), "donem": oz.get("donem"), "toplam": oz.get("toplam"),
+        out.append({"pazar": pz, "ufuk": u, "aktif_getiri": P.get("getiri"), "aktif_kiyas": P.get("kiyas"), "donem": oz.get("donem"), "toplam": oz.get("toplam"),
                     "kiyas_toplam": oz.get("kiyas_toplam"), "yenen": oz.get("yenen"), "qs": qs_metrik(seyir) if len(seyir) >= 6 else None})
     return out
 
