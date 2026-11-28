@@ -783,12 +783,14 @@ const UFUK_NOT = {gunluk: "1-5 gün · taze, puanı ≥65 sinyaller; olasılık 
   aylik: "1-3 ay · teknik %35, temel %35, momentum %15, sinyal %15 · ayın ilk günü yenilenir",
   yillik: "6-12 ay · önce varlık sınıfı dağılımı (rejim + değerleme), sınıf içinde kaliteli ve makul fiyatlı varlıklar · yılın ilk günü yenilenir"};
 async function pfModel() {
-  const u = LS.get("kk_model_ufuk", "haftalik"), d = await al(`model/${u}.json`); await karneListe();
-  let h = `<div class="cip">${Object.entries(UFUK_AD).map(([k, a]) => `<button data-mu="${k}" class="${k === u ? "s" : ""}">${a}</button>`).join("")}</div>`;
+  const u = LS.get("kk_model_ufuk", "haftalik"), pz = LS.get("kk_model_pazar", "karma");
+  const d = await al(`model/${u}${pz === "karma" ? "" : "_" + pz}.json`); await karneListe();
+  let h = `<div class="cip">${[["karma", "Karma"], ["bist", "BIST"], ["abd", "ABD"], ["kripto", "Kripto"], ["emtia", "Emtia"]].map(([k, a]) => `<button data-mp="${k}" class="${k === pz ? "s" : ""}">${a}</button>`).join("")}</div>
+    <div class="cip">${Object.entries(UFUK_AD).map(([k, a]) => `<button data-mu="${k}" class="${k === u ? "s" : ""}">${a}</button>`).join("")}</div>`;
   if (!d || !d.aktif) { ic().innerHTML = h + "<div class='bos'>Model portföy henüz oluşturulmadı; her akşam 20:40'ta güncellenir.</div>"; return mBagla(); }
   const P = d.aktif, oz = d.ozet || {}, tarih = x => new Date(x).toLocaleDateString("tr-TR", {day: "2-digit", month: "2-digit", year: "numeric"});
-  h += `<div class="not" style="font-size:11px;margin:-2px 2px 8px">${esc(UFUK_NOT[u])}. Ekibin model portföyüdür, yatırım tavsiyesi değildir.</div>
-    <div class="kart"><div class="satir"><div class="a"><b style="font-size:15px">${UFUK_AD[u]} model portföy</b><span>kuruluş ${tarih(P.kurulus)} · ${P.pozisyonlar.length} varlık · nakit %${tr(P.nakit * 100, 0)}</span>
+  h += `<div class="not" style="font-size:11px;margin:-2px 2px 8px">${esc(UFUK_NOT[u])}.${pz === "karma" ? " Karma: tüm piyasalar birlikte; zayıf piyasanın payı nakde döner." : ` Yalnız ${PZ_AD[pz]}: piyasa zayıf olsa da ekip en iyi varlıkları seçer ve en az bir kısmı yatırımda kalır; "nakitsiz" oran tamamını bu piyasaya yatırmak isteyen içindir.`} Ekibin model portföyüdür, yatırım tavsiyesi değildir.</div>
+    <div class="kart"><div class="satir"><div class="a"><b style="font-size:15px">${pz === "karma" ? "Karma" : PZ_AD[pz]} · ${UFUK_AD[u]} model portföy</b><span>kuruluş ${tarih(P.kurulus)} · ${P.pozisyonlar.length} varlık · nakit %${tr(P.nakit * 100, 0)}</span>
       <span class="not" style="font-size:11px">${Object.entries(P.piyasa || {}).filter(([, w]) => w > 0).map(([p, w]) => `${PZ_AD[p] || p} %${tr(w * 100, 0)}`).join(" · ")}${P.vol ? ` · tahmini oynaklık %${tr(P.vol * 100, 0)}` : ""}</span></div>
       <div class="f"><b class="${rk(P.getiri)}" style="font-size:20px">${yz(P.getiri || 0, 2)}</b><span class="not">kıyas ${yz(P.kiyas || 0, 2)}</span></div></div>
       <div class="not" style="font-size:10.5px;margin-top:4px">Getiri kuruluştan bu yana, TL bazında (kur dahil). Kıyas: aynı piyasa ağırlıklarıyla BIST 100, S&P 500, Bitcoin ve ons altın.${P.olcum ? " Ölçüm " + tarih(P.olcum) + "." : ""}</div></div>`;
@@ -796,7 +798,7 @@ async function pfModel() {
     return `<a class="kart dok" href="#v/${encodeURIComponent(vk)}"><div class="satir"><div class="a"><b>${logo(vk, x.pz, k && k.ad)}${esc(String(x.kod).replace(".US", "").split("/")[0])} <span class="not" style="font-weight:600">${PZ_AD[x.pz] || ""}</span></b>
       <span>${esc(x.neden || "")}</span><span>giriş ${para}${fy(x.giris)}${x.stop ? ` · stop ${para}${fy(x.stop)}` : ""}${x.hedef ? ` · hedef ${para}${fy(x.hedef)}` : ""}</span>
       <div class="cub" style="margin-top:5px"><div style="width:${Math.min(100, x.agirlik * 400).toFixed(0)}%"></div></div></div>
-      <div class="f"><b>%${tr(x.agirlik * 100, 1)}</b><span class="${rk(x.getiri)}">${x.getiri == null ? "" : yz(x.getiri, 1)}</span></div></div></a>`; }).join("") || "<div class='bos'>Bu ufukta koşulları sağlayan varlık yok; portföy nakitte.</div>";
+      <div class="f"><b>%${tr(x.agirlik * 100, 1)}</b>${x.tam_agirlik != null && pz !== "karma" ? `<small style="display:block;color:var(--s2);font-size:10px">nakitsiz %${tr(x.tam_agirlik * 100, 0)}</small>` : ""}<span class="${rk(x.getiri)}">${x.getiri == null ? "" : yz(x.getiri, 1)}</span></div></div></a>`; }).join("") || "<div class='bos'>Bu ufukta koşulları sağlayan varlık yok; portföy nakitte.</div>";
   if ((P.izleme || []).length) h += `<details class="kart"><summary>İzleme listesi · ${P.izleme.length}</summary>${P.izleme.map(x => `<div class="sin"><b>${esc(String(x.kod).replace(".US", ""))}</b> <span class="not">${esc(x.neden)}</span></div>`).join("")}</details>`;
   h += `<h2>Ekibin notları</h2>` + (P.ekip || []).map(r => `<details class="kart"><summary>${esc(r.rol)}</summary>${r.bulgular.map(b => `<div class="sin">• ${esc(b)}</div>`).join("")}</details>`).join("");
   h += `<h2>Performans geçmişi</h2><div class="izgara">${[["Dönem", oz.donem || 0], ["Toplam", oz.toplam == null ? "–" : yz(oz.toplam, 1)], ["Kıyas", oz.kiyas_toplam == null ? "–" : yz(oz.kiyas_toplam, 1)], ["Kıyası yenen", oz.yenen == null ? "–" : "%" + tr(oz.yenen * 100, 0)]]
@@ -805,7 +807,8 @@ async function pfModel() {
     : `<div class="not" style="margin-top:6px">İlk dönem sonuçları ${UFUK_AD[u].toLowerCase()} dönem kapandığında burada görünecek.</div>`;
   ic().innerHTML = h; mBagla();
 }
-function mBagla() { ic().querySelectorAll("[data-mu]").forEach(b => b.onclick = () => { LS.set("kk_model_ufuk", b.dataset.mu); pfModel(); }); }
+function mBagla() { ic().querySelectorAll("[data-mu]").forEach(b => b.onclick = () => { LS.set("kk_model_ufuk", b.dataset.mu); pfModel(); });
+  ic().querySelectorAll("[data-mp]").forEach(b => b.onclick = () => { LS.set("kk_model_pazar", b.dataset.mp); pfModel(); }); }
 
 // ---------------------------------------------------------------- Çıkış uyarıları (uygulama içinde; Telegram'a gönderilmez)
 async function cikislar(gun = 4) {

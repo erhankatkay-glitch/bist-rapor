@@ -2751,8 +2751,10 @@ def model_oku(ufuk, zaman):
 
 with tab_pf:
     with st.expander(":material/donut_large: Model portföyler (ekibin günlük · haftalık · aylık · yıllık portföyleri ve performansı)", expanded=False):
+        _pz = st.radio("Piyasa", ["Karma", "BIST", "ABD", "Kripto", "Emtia"], horizontal=True, key="mp_pz")
         _u = st.radio("Ufuk", ["Günlük", "Haftalık", "Aylık", "Yıllık"], index=1, horizontal=True, key="mp_u")
-        _d = model_oku({"Günlük": "gunluk", "Haftalık": "haftalik", "Aylık": "aylik", "Yıllık": "yillik"}[_u], ZAMAN)
+        _d = model_oku({"Günlük": "gunluk", "Haftalık": "haftalik", "Aylık": "aylik", "Yıllık": "yillik"}[_u]
+                       + ("" if _pz == "Karma" else "_" + {"BIST": "bist", "ABD": "abd", "Kripto": "kripto", "Emtia": "emtia"}[_pz]), ZAMAN)
         if not _d or not _d.get("aktif"):
             st.info("Model portföy henüz oluşturulmadı; her akşam 20:40'ta güncellenir.")
         else:
@@ -2762,7 +2764,7 @@ with tab_pf:
             c2.metric("Nakit", f"%{_P['nakit'] * 100:.0f}"); c3.metric("Tahmini oynaklık", f"%{(_P.get('vol') or 0) * 100:.0f}")
             st.caption(f"Kuruluş {_P['kurulus'][:10]} · " + " · ".join(f"{k.upper()} %{v * 100:.0f}" for k, v in (_P.get('piyasa') or {}).items() if v))
             st.dataframe(pd.DataFrame([{"Varlık": str(x["kod"]).replace(".US", ""), "Piyasa": x["pz"].upper(), "Ağırlık %": round(x["agirlik"] * 100, 1),
-                                        "Giriş": x.get("giris"), "Stop": x.get("stop"), "Hedef": x.get("hedef"),
+                                        "Nakitsiz %": round((x.get("tam_agirlik") or x["agirlik"]) * 100, 1), "Giriş": x.get("giris"), "Stop": x.get("stop"), "Hedef": x.get("hedef"),
                                         "Getiri %": None if x.get("getiri") is None else round(x["getiri"] * 100, 1), "Neden": x.get("neden")} for x in _P["pozisyonlar"]]),
                          hide_index=True, use_container_width=True)
             for r_ in _P.get("ekip", []):
