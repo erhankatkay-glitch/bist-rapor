@@ -390,3 +390,11 @@ Araştırma aracı: `arastirma_firsat.py`. Mevcut kurulumların tüm geçmiş ol
   ayrı hesaplar; işlem yaşam döngüsü kaynaktan (R), hesap yalnız para yönetimi: BIST 100 bin TL / 20 bin, diğer 1000 $ / 200 $, en çok 5,
   puan sırası. Kripto spot yalnız AL; vadeli izole, kaldıraç 20/10/5 içinden stop×L ≤ 0,5 ve tasfiye ≥ 1,5×stop olan en yüksek (yoksa girilmez).
   Hesaplar 28.11.2026'dan sonraki sinyallerle başlar. PWA: Portföy › Oto hesaplar. Elle sanal defterden (kk_sanal) ayrı.
+
+## 28.11.2026 akşam — puan modelleri, yapay zekâ, bildirimler
+- FiboAyna puanı: ekip her piyasa için ayrı ridge modeli kurdu (piyasa bağlamı: endeks Boğa/bulut, endeks r20/r60, göreli güç, hacim; ayrıca StochRSI K ve WaveTrend özellik olarak). Fırsat = yalnız 65+ puan (PWA fiboBolum filtresi, oto_sanal MIN_PUAN=65).
+  - Sınama (2024-26) 65+ puanlı: kripto +0,32R (altı −0,17R), BIST +0,23R (altı +0,06R; 2026'da −0,36R zayıf), ABD +0,38R (altı +0,15R, her yıl artı). Emtia: veri az, model sıralamadı → puansız, fırsata girmez.
+  - ABD seçimi: T2 bulut, T1 bulut, T4 bulut (Boğa+bulut+WaveTrend), B6 r2 (bölge + WaveTrend aşırı satım dönüşü). WT/StochRSI sinyalleri diğer piyasalarda sınamayı geçmedi.
+- Yapay zekâ yorumu (yz_yorum.yml): OmniRoute (npm, headless, 127.0.0.1) rastgele istemci anahtarıyla (OMNIROUTE_ISTEMCI, maskeli); model doğrudan Gemini'nin seçtiği açık flash modeli (gemini/<ad>). Ön deneme 200 değilse ya da bir istek zaman aşımına uğrarsa o çalıştırmada doğrudan Gemini'ye geçilir.
+- Bildirimler: alarm.py tekrar_suz — aynı olay (sayılar ayıklanmış metin) 20 saat içinde ikinci kez gönderilmez (iğne 4 saat). PWA üst bant: türe göre süre (portföy 24s, formasyon 18s, hareket 10s, iğne 2s), aynı olay tekilleştirilir, en çok 3, her biri telefonda bir kez düşer (kk_bant_gorulen), ✕ ile kapanır.
+- skills reposu (vercel-labs/skills fork): yalnız yetenek kurma CLI'ı ve find-skills; projeye eklenmedi.
