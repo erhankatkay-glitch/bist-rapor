@@ -1313,13 +1313,17 @@ async function fiboBolum(el) {   // Fırsatlar › FiboAyna
   const mod = LS.get("kk_fibo_pz", "Tümü");
   const L = [];
   P.forEach((pz, i) => Object.entries((D[i] || {}).varliklar || {}).forEach(([kod, v]) => (v.sin || []).forEach(s => L.push({pz, kod, v, s, sec: ((D[i] || {}).secim || {})[s.ad] || {}}))));
-  const goster = L.filter(x => mod === "Tümü" || x.pz === {BIST: "bist", ABD: "abd", Kripto: "kripto", Emtia: "emtia"}[mod]).sort((a, b) => (b.s.puan || 0) - (a.s.puan || 0));
+  const MIN_PUAN = 65;   // kullanıcı kararı: fırsat sayılması için en az 65 puan
+  const pzUy = L.filter(x => mod === "Tümü" || x.pz === {BIST: "bist", ABD: "abd", Kripto: "kripto", Emtia: "emtia"}[mod]);
+  const goster = pzUy.filter(x => x.s.puan != null && x.s.puan >= MIN_PUAN).sort((a, b) => (b.s.puan || 0) - (a.s.puan || 0));
+  const elenen = pzUy.length - goster.length;
   const zaman = D.filter(Boolean).map(d => new Date(d.zaman)).sort((a, b) => b - a)[0];
   let h = `<h2>FiboAyna sinyalleri · ${goster.length}</h2>${ust}<div class="cip">${["Tümü", "BIST", "ABD", "Kripto", "Emtia"].map(k => `<button data-fp="${k}" class="${k === mod ? "s" : ""}">${k}</button>`).join("")}</div>
     <div class="not" style="font-size:11px;margin:-2px 2px 8px">Senin FiboAyna göstergenin çizimi (PDA / Golden Zone / alım bölgesi), Boğa Çizgisi ve 5-8-14 VIDYA bulutu üzerinden ekibin geçmiş testle seçtiği alım sinyalleri.
-    Puan: işlem başına beklenen sonucun geçmişteki dağılımda yeri (75+ güçlü). Sinyal son 3 gün içinde oluşmuş, stopu ve hedefi henüz görülmemiş olanlar listelenir.${zaman ? " Son tarama " + zaman.toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) + "." : ""}</div>`;
+    Puan: ekibin her piyasa için ayrı kurduğu modelle işlem başına beklenen sonucun geçmişteki dağılımda yeri (75+ güçlü). Yalnız 65 ve üstü puanlı, son 3 günde oluşmuş, stopu ve hedefi henüz görülmemiş sinyaller fırsat sayılır.${zaman ? " Son tarama " + zaman.toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) + "." : ""}</div>`;
   const notlar = P.map((pz, i) => (D[i] || {}).puan_gecerli === false ? `${({bist: "BIST", emtia: "Emtia", abd: "ABD", kripto: "Kripto"})[pz]}: ${(D[i] || {}).puan_notu || ""}` : "").filter(Boolean);
   if (notlar.length) h += `<div class="not" style="font-size:10.5px;margin:-4px 2px 8px">${notlar.map(esc).join("<br>")}</div>`;
+  if (elenen) h += `<div class="not" style="font-size:10.5px;margin:-4px 2px 8px">${elenen} sinyal 65 puanın altında ya da puansız olduğu için listelenmedi (varlık sayfalarında görünür).</div>`;
   h += goster.map(({pz, kod, v, s, sec}) => { const vk = fiboVKod(pz, kod), k = varlikBul(vk), para = k ? ({"₺": "₺", "$": "$"}[k.para] || "") : (pz === "bist" ? "₺" : "$"), [pe, pc] = puanEtk(s.puan);
     return `<a class="kart dok" href="#v/${encodeURIComponent(vk)}"><div class="satir"><div class="a"><b>${logo(vk, pz, k && k.ad)}${esc(pz === "kripto" ? kod.split("/")[0] : kod)} <span class="etk ${pc}" style="margin-left:4px">${pe}</span></b>
       <span>${esc(sec.ad || s.ad)} · ${s.gun === 0 ? "bugün" : s.gun + " gün önce"} · ${esc(TIP_AD[v.tip] || "")} · ${esc(v.bas || "")}</span>
