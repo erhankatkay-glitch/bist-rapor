@@ -210,7 +210,13 @@ def rapor(s, temel=None, piyasa_ist=None, rejim=None, opsiyon=None, sermaye=10_0
         pass
     try:
         import firsat as F
-        M = F.puan_modeli(piyasa, "G")
+        for tf_, tfa in (("G", "günlük"), ("4S", "4 saatlik")):   # Aşama 18: strateji fabrikası seçimi (varsa eski kurallar yerine geçer)
+            fb = F.fabrika(piyasa, tf_, 1)
+            if fb and fb["secim"]:
+                ornek = ", ".join(x.get("ad", "").split(" · ")[0] for x in fb["secim"][:3])
+                R["strateji"].append(f"Strateji fabrikası ({tfa}, AL): {len(fb['secim'])} kurulum+filtre birleşimi ileri yürüyen sınamayı geçti (ör. {ornek}); "
+                                     f"bu zaman diliminde fırsat yalnız bunlardan çıkar, puan {'veri modelinden' if (fb['model'] or {}).get('gecerli') else 'kural tabanlı hesaptan'} gelir.")
+        M = F.puan_modeli(piyasa, "G") if not F.fabrika(piyasa, "G", 1) else None
         acik = sorted((F.EK_KURULUM.get((piyasa, "G")) and {k for k, _ in F.EK_KURULUM[(piyasa, "G")]}) or [])
         yeni = sorted(F.ek_kurulumlar(piyasa, "G", 1) & {"WT", "WTT", "STOCH"}) if F.ek_kurulumlar(piyasa, "G", 1) else []
         if M and M.get("1", {}).get("gecerli"):
@@ -218,8 +224,10 @@ def rapor(s, temel=None, piyasa_ist=None, rejim=None, opsiyon=None, sermaye=10_0
             R["strateji"].append(f"Fırsat puanı bu piyasada (günlük) geçmiş olaylarla kurulan modelden gelir; sınamada 65+ puanlı kurulumlar işlem başına "
                                  f"{_r(sn['ust65_R'])}, diğerleri {_r(sn['alt_R'])}.")
         else:
-            R["strateji"].append("Bu piyasada (günlük) veriye dayalı puan modeli sınamayı geçmedi; fırsat puanı kural tabanlı hesaptan gelir.")
-        if yeni: R["strateji"].append("Stokastik RSI / WaveTrend kurulumlarından bu piyasada sınamayı geçen ve taranan: " + ", ".join(F.KURULUM[k][0] for k in yeni) + ".")
+            if not F.fabrika(piyasa, "G", 1):
+                R["strateji"].append("Bu piyasada (günlük) veriye dayalı puan modeli sınamayı geçmedi; fırsat puanı kural tabanlı hesaptan gelir.")
+        if F.fabrika(piyasa, "G", 1): pass   # fabrika seçimi yukarıda; eski kurulum listesi geçersiz
+        elif yeni: R["strateji"].append("Stokastik RSI / WaveTrend kurulumlarından bu piyasada sınamayı geçen ve taranan: " + ", ".join(F.KURULUM[k][0] for k in yeni) + ".")
         else: R["strateji"].append("Stokastik RSI / WaveTrend kurulumları bu piyasada tek başına sınamayı geçmedi; yalnız puan modelinde özellik olarak kullanılır.")
     except Exception:
         pass
