@@ -11,6 +11,8 @@ Hesap kuralları (kullanıcının isteği):
 - BIST: 100.000 TL, işlem başına 20.000 TL, aynı anda en çok 5 işlem (puanı en yüksek sinyaller).
 - ABD ve emtia: 1.000 $, işlem başına 200 $, en çok 5.
 - Kripto spot: 1.000 USDT, işlem başına 200 USDT, en çok 5; spotta açığa satış olmadığı için yalnız AL.
+- Risk yöneticisi (hesap düzeyi): spot hesaplar yalnız AL; vadelide aynı yönde en çok 3 işlem; hesap tepeden %15 düşünce yalnız 75+ puan,
+  %25 düşünce toparlanana dek yeni işlem yok. Özet: en büyük düşüş, kâr faktörü, ortalama R, en uzun kayıp serisi.
 - Kripto vadeli (izole marjin): 1.000 USDT, işlem başına 200 USDT marjin, AL ve SAT. Kaldıraç ekip kararıyla işlem başına seçilir:
   5x / 10x / 20x içinden, stop gelirse marjinin en fazla yarısı gidecek (stop% × kaldıraç ≤ 0,5) ve tasfiye fiyatı stopun en az
   1,5 katı uzakta kalacak EN YÜKSEK kaldıraç. Hiçbiri uymuyorsa (stop çok uzak) işlem vadeliye girilmez. Sabit 20x'te tasfiye stoptan
@@ -37,6 +39,9 @@ KALDIRAC = (20, 10, 5)
 MMR = 0.005          # bakım marjini (tasfiye hesabı)
 STOP_MARJIN = 0.5    # stopta marjinin en fazla yarısı
 TASFIYE_PAY = 1.5    # tasfiye mesafesi ≥ 1,5 × stop mesafesi
+# Risk yöneticisinin portföy kuralları (hesap düzeyinde):
+AYNI_YON_MAKS = 3    # vadelide aynı yönde en çok 3 işlem (hepsi aynı piyasa hareketine bağlı olmasın)
+FREN_1, FREN_2 = -0.15, -0.25   # tepeden düşüş %15'i geçerse yalnız 75+ puan; %25'i geçerse yeni işlem yok (toparlanana dek)
 
 
 def kaldirac_sec(stop_yuzde):
@@ -77,10 +82,11 @@ def kaynak_islemler(kaynak, pz):
         K = _al(f"fibo/kayit_{pz}.json") or {}
         for x in K.get("acik", []) + K.get("kapali", []):
             if x.get("giris") is None: continue          # giriş ertesi açılışta dolacak
-            g, st = float(x["giris"]), float(x["stop"]); risk = g - st
+            yon = -1 if x.get("yon") == "sat" else 1
+            g, st = float(x["giris"]), float(x["stop"]); risk = (g - st) * yon
             if not risk > 0: continue
             kapali = "sonuc_tarih" in x
-            out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": 1, "giris": g, "risk_yuzde": risk / g, "puan": x.get("puan"),
+            out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": yon, "giris": g, "risk_yuzde": risk / g, "puan": x.get("puan"),
                             "acilis": x.get("tarih"), "acik": not kapali, "R_simdi": x.get("R") if kapali else x.get("anlik_R"),
                             "R_son": x.get("R") if kapali else None, "sebep": x.get("neden"), "ad": x.get("ad")}
     return out
@@ -115,11 +121,18 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
     alinan = set(S["alinan"])
     aday = [x for x in I.values() if x["acik"] and x["id"] not in alinan and x["acilis"] and str(x["acilis"])[:10] >= S["baslama"]
             and x["puan"] is not None and float(x["puan"]) >= MIN_PUAN]
-    if not H["vadeli"] and H["piyasa"] == "kripto": aday = [x for x in aday if x["yon"] == 1]     # spotta açığa satış yok
+    if not H["vadeli"]: aday = [x for x in aday if x["yon"] == 1]     # spot hesaplarda açığa satış yok (yalnız kripto vadeli)
+    # düşüş freni: hesabın tepeden düşüşü
+    ozk0 = S["nakit"] + sum(p["tutar"] + (p.get("kar_simdi") or 0) for p in S["acik"])
+    tepe0 = max([H["baslangic"]] + [v for _, v in S["egri"]]); dd0 = ozk0 / tepe0 - 1
+    S["fren"] = None
+    if dd0 <= FREN_2: aday = []; S["fren"] = f"Hesap tepeden %{-dd0 * 100:.0f} düştü: toparlanana dek yeni işlem açılmıyor."
+    elif dd0 <= FREN_1: aday = [x for x in aday if float(x["puan"]) >= 75]; S["fren"] = f"Hesap tepeden %{-dd0 * 100:.0f} düştü: yalnız 75+ puanlı sinyaller."
     aday.sort(key=lambda x: -(x["puan"] or 0))
     for x in aday:
         if len(S["acik"]) >= H["maks"] or S["nakit"] < H["tutar"]: break
         if any(p["kod"] == x["kod"] for p in S["acik"]): continue
+        if H["vadeli"] and sum(1 for p in S["acik"] if p["yon"] == x["yon"]) >= AYNI_YON_MAKS: continue
         L = None
         if H["vadeli"]:
             L = kaldirac_sec(x["risk_yuzde"])
@@ -144,8 +157,14 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
         tepe = max(tepe, v); dd = min(dd, v / tepe - 1)
     S["ozet"] = {"ozkaynak": round(ozk, 2), "getiri": round(ozk / H["baslangic"] - 1, 4), "acik": len(S["acik"]), "kapanan": len(kp),
                  "kazanma": round(sum(1 for x in kp if x["kar"] > 0) / len(kp), 3) if kp else None,
-                 "toplam_kar": round(sum(x["kar"] for x in kp), 2), "en_buyuk_dusus": round(dd, 4)}
+                 "toplam_kar": round(sum(x["kar"] for x in kp), 2), "en_buyuk_dusus": round(dd, 4),
+                 "kar_faktoru": (round(sum(x["kar"] for x in kp if x["kar"] > 0) / -sum(x["kar"] for x in kp if x["kar"] < 0), 2)
+                                 if any(x["kar"] < 0 for x in kp) else None),
+                 "ort_R": round(sum((x.get("R") or 0) for x in kp) / len(kp), 3) if kp else None,
+                 "en_uzun_kayip": max([0] + [len(g) for g in "".join("k" if x["kar"] < 0 else "-" for x in kp).split("-")])}
     S["kurallar"] = {k: H[k] for k in ("baslangic", "tutar", "maks", "kom", "vadeli")}; S["kurallar"]["min_puan"] = MIN_PUAN
+    S["kurallar"]["fren"] = "tepeden %15 düşüşte yalnız 75+ puan, %25'te yeni işlem yok"
+    if H["vadeli"]: S["kurallar"]["ayni_yon"] = AYNI_YON_MAKS
     if H["vadeli"]: S["kurallar"]["kaldirac"] = "5x/10x/20x içinden: stopta marjin kaybı ≤ %50 ve tasfiye ≥ 1,5 × stop mesafesi olan en yüksek"
     S["zaman"] = simdi
     return S
