@@ -42,6 +42,8 @@ jobs:
           YAYIN_DAL: fibo-sonuc
         run: |
           mkdir -p sifreli && python fibo_yukle.py sifrele fibo_cikti sifreli/fibo-${{ matrix.piyasa }}.enc
+          # eski tek parça / parçalar silinsin diye aynı adla boş işaret bırakılmaz; yayinla birim bazında değiştirir
+          ls -la sifreli
           python yayinla.py sifreli "FiboAyna ${{ matrix.piyasa }} $(date -u +%FT%H%M)"
 
   analiz:
@@ -67,13 +69,14 @@ jobs:
           python - <<'PY'
           import glob, io, os, zipfile
           from cryptography.fernet import Fernet
-          f = Fernet(os.environ["FIBO_ANAHTAR"].strip().encode())
-          for p in [x for x in glob.glob("gelen/fibo-*.enc") if not x.endswith("fibo-analiz.enc")]:
-              zipfile.ZipFile(io.BytesIO(f.decrypt(open(p, "rb").read()))).extractall("veri/" + os.path.basename(p)[:-4])
+          import re, fibo_yukle as Y
+          adlar = sorted({re.sub(r"\.p\d\d$", "", x) for x in glob.glob("gelen/fibo-*.enc*")} - {"gelen/fibo-analiz.enc"})
+          for p in adlar:
+              zipfile.ZipFile(io.BytesIO(Y.coz_dosya(p))).extractall("veri/" + os.path.basename(p)[:-4])
           PY
           python fibo_yukle.py fibo_analiz veri > veri/rapor.txt 2>&1 || true
           tail -3 veri/rapor.txt | cut -c1-40
-          mkdir -p sifreli && python fibo_yukle.py sifrele veri sifreli/fibo-analiz.enc
+          mkdir -p ozet sifreli && cp veri/ozet.json veri/rapor.txt ozet/ 2>/dev/null; python fibo_yukle.py sifrele ozet sifreli/fibo-analiz.enc
       - name: Analizi yaz
         env:
           GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git

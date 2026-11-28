@@ -34,7 +34,21 @@ def sifrele_klasor(klasor, hedef):
         for kok, _, dosyalar in os.walk(klasor):
             for f in dosyalar:
                 yol = os.path.join(kok, f); z.write(yol, os.path.relpath(yol, klasor))
-    open(hedef, "wb").write(Fernet(os.environ["FIBO_ANAHTAR"].strip().encode()).encrypt(b.getvalue()))
+    veri = Fernet(os.environ["FIBO_ANAHTAR"].strip().encode()).encrypt(b.getvalue())
+    PARCA = 40 * 1024 * 1024          # GitHub dosya sınırı 100 MB: 40 MB'lık parçalar (hedef.p00, hedef.p01, …)
+    if len(veri) <= PARCA:
+        open(hedef, "wb").write(veri); return
+    for i in range(0, len(veri), PARCA):
+        open(f"{hedef}.p{i // PARCA:02d}", "wb").write(veri[i:i + PARCA])
+
+
+def coz_dosya(yol):
+    """Tek dosya ya da parçalı (yol.p00, yol.p01, …) şifreli çıktıyı çözer → zip baytları."""
+    import glob
+    from cryptography.fernet import Fernet
+    parcalar = sorted(glob.glob(yol + ".p[0-9][0-9]"))
+    veri = b"".join(open(p, "rb").read() for p in parcalar) if parcalar else open(yol, "rb").read()
+    return Fernet(os.environ["FIBO_ANAHTAR"].strip().encode()).decrypt(veri)
 
 
 if __name__ == "__main__":
