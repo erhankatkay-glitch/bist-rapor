@@ -253,8 +253,8 @@ def kur_yillik(D):
             skor = (t.get("Skor") or 2.5) / 5 + 0.2 * min(1, max(0, t.get("Potansiyel") or 0))
         ad[p].append({"pz": p, "kod": kod, "kaynak": "Temel kalite + değerleme", "puan": v.get("puan"), "fiyat": v.get("fiyat"), "giris": v.get("fiyat"),
                       "sigma": sigma(v), "skor": skor, "hedef": None,
-                      "neden": (f"sağlık {t.get('Sağlık skoru', 0):.1f}/5 · potansiyel %{(t.get('Potansiyel') or 0) * 100:.0f} · fırsat skoru {t.get('Fırsat skoru') or 0:.0f}"
-                                if p in ("bist", "abd") else f"temel skor {t.get('Skor') or 0:.1f}/5 · model değere göre %{(t.get('Potansiyel') or 0) * 100:.0f}")})
+                      "neden": (f"sağlık {str(round(t.get('Sağlık skoru') or 0, 1)).replace('.', ',')}/5 · potansiyel %{(t.get('Potansiyel') or 0) * 100:.0f} · fırsat skoru {t.get('Fırsat skoru') or 0:.0f}"
+                                if p in ("bist", "abd") else f"temel skor {str(round(t.get('Skor') or 0, 1)).replace('.', ',')}/5 · model değere göre %{(t.get('Potansiyel') or 0) * 100:.0f}")})
     if ad["emtia"] and max(x["skor"] for x in ad["emtia"]) < 0.55: sinif["emtia"] *= 0.5   # emtia temeli zayıf: payı yarıya
     n = {"bist": 6, "abd": 6, "emtia": 2, "kripto": 2}; sec = []
     for p, L in ad.items():
