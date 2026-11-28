@@ -385,39 +385,36 @@ def _birlestir(yollar, hedef, klasor):
 
 
 GEMINI_SES = {"E": ("Merve", "Kore"), "A": ("Erhan", "Charon")}   # Kore: kararlı kadın sesi · Charon: bilgilendirici erkek sesi
-GEMINI_YON = ("Aşağıdaki Türkçe sabah ekonomi bültenini iki deneyimli haber spikeri seslendiriyor: Merve ve Erhan. "
-              "Profesyonel ekonomi yayını tonu: sakin, güven veren, net diksiyon, doğal vurgu ve nefesler, ne aceleci ne yavaş; "
-              "rakamları açık ve anlaşılır okusunlar, robot gibi değil gerçek bir sabah programındaki gibi konuşsunlar.\n\n")
+GEMINI_USLUP = ("Türkçe sabah ekonomi bülteni sunan deneyimli haber spikeri: sakin, güven veren, net diksiyon, doğal vurgu ve nefes; "
+                "ne aceleci ne yavaş, rakamları açık okur, gerçek bir sabah programındaki gibi sıcak ama profesyonel")
 
 
 def _gemini_model(anahtar):
     import llm_katman as L
     d = L._g("models?pageSize=200", anahtar)
     ad = [m["name"] for m in d.get("models", []) if "tts" in m["name"] and "generateContent" in m.get("supportedGenerationMethods", [])]
-    ad.sort(key=lambda n: ("preview" not in n, "pro" in n, n))     # kararlı sürüm önde; pro varsa onu tercih et
+    ad.sort(key=lambda n: ("lite" not in n, "preview" not in n, n))   # tam model (lite değil), kararlı, en yeni
     return ad[-1] if ad else None
 
 
 def _gemini(parcalar, klasor):
-    """Gemini çok konuşmacılı TTS → PCM (24 kHz, 16 bit, mono) parçalar → wav dosyaları."""
-    import base64, wave
+    """Gemini çok konuşmacılı TTS: her konuşma sırası ayrı parça (speech_metadata: konuşmacı + üslup) → wav dosyaları."""
+    import base64, io, wave
     import llm_katman as L
     anahtar = os.environ.get("GEMINI_API_KEY", "").strip()
     if not anahtar: raise RuntimeError("GEMINI_API_KEY yok")
     model = _gemini_model(anahtar)
     if not model: raise RuntimeError("Gemini TTS modeli bulunamadı")
-    # ~1.800 karakterlik bloklar (konuşma sırası korunur)
-    bloklar, b, n = [], [], 0
+    bloklar, b, n = [], [], 0          # ~1.800 karakterlik bloklar (konuşma sırası korunur)
     for k, m in parcalar:
-        satir = f"{GEMINI_SES[k][0]}: {m}"
-        if b and n + len(satir) > 1800: bloklar.append(b); b, n = [], 0
-        b.append(satir); n += len(satir)
+        if b and n + len(m) > 1800: bloklar.append(b); b, n = [], 0
+        b.append((k, m)); n += len(m)
     if b: bloklar.append(b)
     cfg = {"multiSpeakerVoiceConfig": {"speakerVoiceConfigs": [{"speaker": ad, "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": ses}}}
                                                                for ad, ses in GEMINI_SES.values()]}}
     yollar = []
     for i, bl in enumerate(bloklar):
-        govde = {"contents": [{"parts": [{"text": GEMINI_YON + "\n".join(bl)}]}],
+        govde = {"contents": [{"role": "user", "parts": [{"text": m, "speech_metadata": {"speaker": GEMINI_SES[k][0], "style": GEMINI_USLUP}} for k, m in bl]}],
                  "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": cfg}}
         d = None
         for den in range(3):
@@ -426,10 +423,14 @@ def _gemini(parcalar, klasor):
             except Exception:
                 if den == 2: raise
                 import time; time.sleep(5 * (den + 1))
-        pcm = base64.b64decode(d["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
+        ham = base64.b64decode(d["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
         y = os.path.join(klasor, f"g{i:03d}.wav")
+        if ham[:4] == b"RIFF":                                   # yeni modeller doğrudan WAV döndürür
+            with wave.open(io.BytesIO(ham)) as w: kare, hz, gen, kn = w.readframes(w.getnframes()), w.getframerate(), w.getsampwidth(), w.getnchannels()
+        else:
+            kare, hz, gen, kn = ham, 24000, 2, 1                 # eski modeller ham PCM (24 kHz, 16 bit, mono)
         with wave.open(y, "wb") as w:
-            w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm)
+            w.setnchannels(kn); w.setsampwidth(gen); w.setframerate(hz); w.writeframes(kare)
         yollar.append(y)
     return yollar, model.split("/")[-1]
 
@@ -441,8 +442,9 @@ def seslendir(parcalar, hedef):
             yollar, model = _gemini(parcalar, kl)
             import wave
             tek = os.path.join(kl, "tum.wav")
+            with wave.open(yollar[0]) as w0: prm = (w0.getnchannels(), w0.getsampwidth(), w0.getframerate())
             with wave.open(tek, "wb") as o:
-                o.setnchannels(1); o.setsampwidth(2); o.setframerate(24000)
+                o.setnchannels(prm[0]); o.setsampwidth(prm[1]); o.setframerate(prm[2])
                 for y in yollar:
                     with wave.open(y) as w: o.writeframes(w.readframes(w.getnframes()))
             if shutil.which("ffmpeg"):
