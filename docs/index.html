@@ -346,69 +346,143 @@ function lwcYukle() {
 }
 const FIB_RENK = {"2": "#E91E63", "1.618": "#FF9800", "1": "#787B86", "0.786": "#2962FF", "0.618": "#089981", "0.5": "#4CAF50", "0.382": "#81C784", "0": "#787B86",
   "-0.382": "#F57C00", "-0.5": "#FF5252", "-0.618": "#F23645", "-0.786": "#F23645", "-1": "#787B86", "-1.618": "#E91E63", "-2": "#673AB7"};
+const TF_ADI = {"1S": "1 saat", "4S": "4 saat", G: "Günlük", H: "Haftalık", A: "Aylık"};
+const TIP_ADI = {mum: "Mum", bos: "İçi boş", ha: "Heikin Ashi", bar: "Bar", cizgi: "Çizgi", alan: "Alan"};
+let GD = null;   // açık grafiğin durumu
+function gunMum(g) { return g.t.map((t, i) => ({time: t, open: g.o[i], high: g.h[i], low: g.l[i], close: g.c[i]})).filter(x => x.close != null && x.open != null); }
+function birlestir(B, tf) {   // günlükten haftalık / aylık
+  const out = [];
+  for (const b of B) { const d = new Date(b.time + "T00:00:00Z");
+    const key = tf === "A" ? b.time.slice(0, 7) : (() => { const x = new Date(d); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10); })();
+    const s = out[out.length - 1];
+    if (s && s.k === key) { s.high = Math.max(s.high, b.high); s.low = Math.min(s.low, b.low); s.close = b.close; }
+    else out.push({k: key, time: tf === "A" ? key + "-01" : key, open: b.open, high: b.high, low: b.low, close: b.close}); }
+  return out.map(({k, ...x}) => x);
+}
+function heikin(B) { const o = []; B.forEach((b, i) => { const c = (b.open + b.high + b.low + b.close) / 4, op = i ? (o[i - 1].open + o[i - 1].close) / 2 : (b.open + b.close) / 2;
+  o.push({time: b.time, open: op, close: c, high: Math.max(b.high, op, c), low: Math.min(b.low, op, c)}); }); return o; }
+async function binanceMum(kod, tf) {
+  const s = String(kod).split("@")[0].replace("/", ""), iv = {"1S": "1h", "4S": "4h", G: "1d", H: "1w", A: "1M"}[tf];
+  try { const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${iv}&limit=1000`); if (!r.ok) return null;
+    const d = await r.json(); return d.map(x => ({time: tf === "1S" || tf === "4S" ? Math.floor(x[0] / 1000) + 10800 : new Date(x[0]).toISOString().slice(0, 10),
+      open: +x[1], high: +x[2], low: +x[3], close: +x[4]})); } catch (e) { return null; }
+}
+async function grafikVeri(G, tf) {
+  if (G.k.pz === "kripto") { const b = await binanceMum(G.k.kod, tf); if (b && b.length) return b; }
+  if (tf === "1S" || tf === "4S") return null;
+  let g = gunMum(G.g);
+  if (G.S && G.S.o) { const s = G.S.t.map((t, i) => ({time: t, open: G.S.o[i], high: G.S.h[i], low: G.S.l[i], close: G.S.c[i]})).filter(x => x.close != null && x.open != null);
+    const son = s.length ? s[s.length - 1].time : ""; g = s.concat(g.filter(x => x.time > son)); }
+  return tf === "G" ? g : birlestir(g, tf);
+}
 async function tvGrafik(kutu, g, tf, k, fv) {
   try { await lwcYukle(); } catch (e) { return false; }
-  const L = window.LightweightCharts; kutu.innerHTML = "";
-  const kat = LS.get("kk_grafik_kat", {sma: true, fibo: true, bulut: true});
+  const S = fv ? await al(`fibo/s_${k.pz}/${fiboKod(k.pz, k.kod).replace("/", "-").replace(/\./g, "_")}.json`) : null;
+  GD = {kutu, g, tfk: tf, k, fv, S, tf: LS.get("kk_grafik_tf", "G"), tip: LS.get("kk_grafik_tip", "mum"), replay: null};
+  if (k.pz !== "kripto" && (GD.tf === "1S" || GD.tf === "4S")) GD.tf = "G";
+  await grafikCiz();
+  return true;
+}
+async function grafikCiz() {
+  const G = GD, L = window.LightweightCharts, kutu = G.kutu; if (!G) return;
+  const kat = Object.assign({sma: true, fibo: true, bulut: true, osil: true}, LS.get("kk_grafik_kat", {}));
+  let B = await grafikVeri(G, G.tf); if (!B || !B.length) { G.tf = "G"; B = await grafikVeri(G, "G"); }
+  G.tumu = B;
+  if (G.replay) B = B.slice(0, G.replay.i + 1);
+  if (G.ch) { try { G.ch.remove(); } catch (e) {} } if (G.c2) { try { G.c2.remove(); } catch (e) {} }
+  kutu.innerHTML = "";
+  const gunluk = G.tf === "G";
   const ch = L.createChart(kutu, {height: 340, layout: {background: {type: "solid", color: "#0B0B0C"}, textColor: "#A1A1AA", fontSize: 11, attributionLogo: true},
     grid: {vertLines: {color: "#17181B"}, horzLines: {color: "#17181B"}}, crosshair: {mode: 0},
-    rightPriceScale: {borderColor: "#2A2B30", scaleMargins: {top: 0.08, bottom: 0.08}}, timeScale: {borderColor: "#2A2B30", rightOffset: 6, barSpacing: 7},
+    rightPriceScale: {borderColor: "#2A2B30", scaleMargins: {top: 0.08, bottom: 0.08}}, timeScale: {borderColor: "#2A2B30", rightOffset: 6, barSpacing: 7, timeVisible: G.tf === "1S" || G.tf === "4S"},
     localization: {locale: "tr-TR", priceFormatter: p => fy(p)}, handleScale: {axisPressedMouseMove: true}, kineticScroll: {touch: true}});
-  const mum = ch.addCandlestickSeries({upColor: "#22C55E", downColor: "#EF4444", borderUpColor: "#22C55E", borderDownColor: "#EF4444", wickUpColor: "#22C55E", wickDownColor: "#EF4444",
-    priceLineColor: "#F4F4F5", priceLineStyle: 2});
-  mum.setData(g.t.map((t, i) => ({time: t, open: g.o[i], high: g.h[i], low: g.l[i], close: g.c[i]})).filter(x => x.close != null));
-  const cizgi = (t, d, renk, kalin = 1, stil = 0, ad = "") => { const s = ch.addLineSeries({color: renk, lineWidth: kalin, lineStyle: stil, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false, title: ad});
-    s.setData(t.map((x, i) => ({time: x, value: d[i]})).filter(x => x.value != null)); return s; };
-  if (kat.sma) { cizgi(g.t, g.sma20, "#60A5FA", 1, 0); cizgi(g.t, g.sma50, "#E8B84A", 1, 0); cizgi(g.t, g.sma200, "#C084FC", 2, 0); }
-  const cz = (fiyat, renk, ad, stil = 2, kalin = 1, eks = true) => fiyat != null && mum.createPriceLine({price: fiyat, color: renk, lineWidth: kalin, lineStyle: stil, axisLabelVisible: eks, title: ad});
-  if (fv && kat.fibo) {
-    const ana = ["2", "1.618", "1", "0.786", "0.618", "0.5", "0.382", "0", "-0.382", "-0.5", "-0.618", "-0.786", "-1"];
-    const fmin = Math.min(...g.l.filter(x => x != null)), fmax = Math.max(...g.h.filter(x => x != null)), pay = (fmax - fmin) * 0.35;
-    ana.forEach(r => { const p = (fv.sv || {})[r]; if (p != null && p > fmin - pay && p < fmax + pay) cz(p, FIB_RENK[r] || "#787B86", r, ["0", "1", "0.618", "0.786", "0.5"].includes(r) ? 0 : 2, ["0", "1"].includes(r) ? 2 : 1, false); });
+  G.ch = ch;
+  const yesil = "#22C55E", kirmizi = "#EF4444";
+  let ana;
+  if (G.tip === "cizgi") { ana = ch.addLineSeries({color: "#E8B84A", lineWidth: 2}); ana.setData(B.map(b => ({time: b.time, value: b.close}))); }
+  else if (G.tip === "alan") { ana = ch.addAreaSeries({lineColor: "#E8B84A", topColor: "rgba(232,184,74,.35)", bottomColor: "rgba(232,184,74,0)", lineWidth: 2}); ana.setData(B.map(b => ({time: b.time, value: b.close}))); }
+  else if (G.tip === "bar") { ana = ch.addBarSeries({upColor: yesil, downColor: kirmizi, thinBars: false}); ana.setData(B); }
+  else { const bos = G.tip === "bos";
+    ana = ch.addCandlestickSeries({upColor: bos ? "rgba(0,0,0,0)" : yesil, downColor: kirmizi, borderUpColor: yesil, borderDownColor: kirmizi, wickUpColor: yesil, wickDownColor: kirmizi, priceLineColor: "#F4F4F5", priceLineStyle: 2});
+    ana.setData(G.tip === "ha" ? heikin(B) : B); }
+  const cizgi = (t, d, renk, kalin = 1, stil = 0) => { const s = ch.addLineSeries({color: renk, lineWidth: kalin, lineStyle: stil, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
+    const son = B[B.length - 1].time; s.setData(t.map((x, i) => ({time: x, value: d[i]})).filter(x => x.value != null && x.time <= son)); return s; };
+  if (kat.sma && gunluk && !G.replay) { cizgi(G.g.t, G.g.sma20, "#60A5FA", 1); cizgi(G.g.t, G.g.sma50, "#E8B84A", 1); cizgi(G.g.t, G.g.sma200, "#C084FC", 2); }
+  const cz = (fiyat, renk, ad, stil = 2, kalin = 1, eks = true) => fiyat != null && ana.createPriceLine({price: fiyat, color: renk, lineWidth: kalin, lineStyle: stil, axisLabelVisible: eks, title: ad});
+  const fv = G.fv;
+  if (fv && kat.fibo && !G.replay) {
+    const fmin = Math.min(...B.map(b => b.low)), fmax = Math.max(...B.map(b => b.high)), pay = (fmax - fmin) * 0.35;
+    ["2", "1.618", "1", "0.786", "0.618", "0.5", "0.382", "0", "-0.382", "-0.5", "-0.618", "-0.786", "-1"].forEach(r => { const p = (fv.sv || {})[r];
+      if (p != null && p > fmin - pay && p < fmax + pay) cz(p, FIB_RENK[r] || "#787B86", r, ["0", "1", "0.618", "0.786", "0.5"].includes(r) ? 0 : 2, ["0", "1"].includes(r) ? 2 : 1, false); });
     const bad = fv.tip === "gz" ? "GZ" : fv.tip === "bant" ? "Alım" : "PDA-1";
     if (fv.p1) { cz(fv.p1[0], "#FF9800", bad + " üst", 0, 2); cz(fv.p1[1], "#FF9800", bad + " alt", 0, 2); }
     if (fv.p2) { cz(fv.p2[0], "#9C27B0", "PDA-2 üst", 0, 2); cz(fv.p2[1], "#9C27B0", "PDA-2 alt", 0, 2); }
     if (fv.stop != null) cz(fv.stop, "#FF6D00", "STOP", 0, 2);
     if (fv.boga != null) cz(fv.boga, "#9C27B0", "Boğa", 0, 2);
-    (fv.sin || []).slice(0, 1).forEach(s => { if (s.hedef) cz(s.hedef, "#22C55E", "Hedef", 1, 1); });
-  } else {
-    (tf.destek || []).slice(0, 2).forEach(x => cz(x[0], "#22C55E", "destek")); (tf.direnc || []).slice(0, 2).forEach(x => cz(x[0], "#EF4444", "direnç"));
+    (fv.sin || []).slice(0, 1).forEach(s => { if (s.hedef) cz(s.hedef, yesil, "Hedef", 1, 1); });
+    if ((fv.sin || []).length && gunluk) ana.setMarkers((fv.sin || []).map(s => ({time: s.tarih, position: "belowBar", color: "#E8B84A", shape: "arrowUp", text: "FiboAyna"})).sort((a, b) => a.time < b.time ? -1 : 1));
+  } else if (!fv && gunluk && !G.replay) {
+    (G.tfk.destek || []).slice(0, 2).forEach(x => cz(x[0], yesil, "destek")); (G.tfk.direnc || []).slice(0, 2).forEach(x => cz(x[0], kirmizi, "direnç"));
   }
-  const S = fv ? await al(`fibo/s_${k.pz}/${fiboKod(k.pz, k.kod).replace("/", "-").replace(/\./g, "_")}.json`) : null;
-  const ilk = g.t[0], i0 = S && S.t ? Math.max(0, S.t.findIndex(t => t >= ilk)) : 0;
-  if (S && S.t && kat.bulut) { const t = S.t.slice(i0);
-    cizgi(t, S.v5.slice(i0), "#F4F4F5", 2, 1, ""); cizgi(t, S.v8.slice(i0), "#4CAF50", 2, 2, ""); cizgi(t, S.v14.slice(i0), "#2E7D32", 2, 0, ""); }
-  // alt panel (göstergedeki gibi): WT_CROSS_LB (WT1/WT2, OB/OS ±60/±53) + Stokastik RSI (K/D, +150 kaydırmalı; 170/200/230)
+  const S = G.S;
+  if (S && S.t && kat.bulut && gunluk) { cizgi(S.t, S.v5, "#F4F4F5", 2, 1); cizgi(S.t, S.v8, "#4CAF50", 2, 2); cizgi(S.t, S.v14, "#2E7D32", 2, 0); }
+  // alt panel (göstergedeki gibi): WT_CROSS_LB + Stokastik RSI (+150 kaydırmalı), yalnız günlük
   const alt = document.getElementById("tv-alt"); if (alt) alt.innerHTML = "";
-  if (alt && S && S.wt1 && kat.osil !== false) {
+  if (alt && S && S.wt1 && kat.osil && gunluk) {
     const c2 = L.createChart(alt, {height: 150, layout: {background: {type: "solid", color: "#0B0B0C"}, textColor: "#A1A1AA", fontSize: 10, attributionLogo: false},
       grid: {vertLines: {color: "#17181B"}, horzLines: {color: "#17181B"}}, rightPriceScale: {borderColor: "#2A2B30"}, timeScale: {visible: false}, crosshair: {mode: 0},
       localization: {locale: "tr-TR", priceFormatter: p => tr(p, 0)}, handleScale: false, handleScroll: false});
-    const t = S.t.slice(i0), ln = (d, renk, kal = 1, ofs = 0) => { const x = c2.addLineSeries({color: renk, lineWidth: kal, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
-      x.setData(t.map((z, i) => ({time: z, value: d[i] == null ? null : d[i] + ofs})).filter(z => z.value != null)); return x; };
-    const w1 = ln(S.wt1.slice(i0), "#22C55E", 2); ln(S.wt2.slice(i0), "#EF4444", 1);
-    if (S.srK) { ln(S.srK.slice(i0), "#2962FF", 1, 150); ln(S.srD.slice(i0), "#FF6D00", 1, 150); }
+    G.c2 = c2; const son = B[B.length - 1].time;
+    const ln = (d, renk, kal = 1, ofs = 0) => { const x = c2.addLineSeries({color: renk, lineWidth: kal, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
+      x.setData(S.t.map((z, i) => ({time: z, value: d[i] == null ? null : d[i] + ofs})).filter(z => z.value != null && z.time <= son)); return x; };
+    const w1 = ln(S.wt1, "#22C55E", 2); ln(S.wt2, "#EF4444", 1);
+    if (S.srK) { ln(S.srK, "#2962FF", 1, 150); ln(S.srD, "#FF6D00", 1, 150); }
     [[0, "#787B86", 2], [60, "#EF4444", 0], [53, "#EF4444", 2], [-60, "#22C55E", 0], [-53, "#22C55E", 2], [230, "#787B86", 0], [200, "#787B86", 2], [170, "#787B86", 0]]
       .forEach(([y, c, st]) => w1.createPriceLine({price: y, color: c, lineWidth: 1, lineStyle: st, axisLabelVisible: false}));
-    const mk = []; for (let i = 1; i < t.length; i++) { const a = S.wt1[i0 + i - 1], b = S.wt2[i0 + i - 1], c = S.wt1[i0 + i], d = S.wt2[i0 + i];
-      if ([a, b, c, d].some(v => v == null)) continue; if (a <= b && c > d) mk.push({time: t[i], position: "belowBar", color: "#22C55E", shape: "circle", size: 0.5});
-      if (a >= b && c < d) mk.push({time: t[i], position: "aboveBar", color: "#EF4444", shape: "circle", size: 0.5}); }
+    const mk = []; for (let i = 1; i < S.t.length && S.t[i] <= son; i++) { const a = S.wt1[i - 1], b = S.wt2[i - 1], c = S.wt1[i], d = S.wt2[i];
+      if ([a, b, c, d].some(v => v == null)) continue; if (a <= b && c > d) mk.push({time: S.t[i], position: "belowBar", color: "#22C55E", shape: "circle", size: 0.5});
+      if (a >= b && c < d) mk.push({time: S.t[i], position: "aboveBar", color: "#EF4444", shape: "circle", size: 0.5}); }
     w1.setMarkers(mk);
     const es = () => { const r = ch.timeScale().getVisibleLogicalRange(); if (r) c2.timeScale().setVisibleLogicalRange(r); };
     ch.timeScale().subscribeVisibleLogicalRangeChange(es); setTimeout(es, 50);
     new ResizeObserver(() => c2.applyOptions({width: alt.clientWidth})).observe(alt);
   }
-  // sinyal işareti
-  if (fv && (fv.sin || []).length) mum.setMarkers((fv.sin || []).map(s => ({time: s.tarih, position: "belowBar", color: "#E8B84A", shape: "arrowUp", text: "FiboAyna"})).sort((a, b) => a.time < b.time ? -1 : 1));
-  const n = g.t.length; ch.timeScale().setVisibleLogicalRange({from: Math.max(0, n - 110), to: n + 5});
+  const n = B.length; ch.timeScale().setVisibleLogicalRange({from: Math.max(0, n - (G.aralik || 110)), to: n + 5});
   new ResizeObserver(() => ch.applyOptions({width: kutu.clientWidth})).observe(kutu);
-  return true;
+  grafikAraclar();
 }
-function tvAraclar(fv) {   // grafik katmanları (telefonda saklanır)
-  const kat = Object.assign({osil: true}, LS.get("kk_grafik_kat", {sma: true, fibo: true, bulut: true}));
-  const d = [["sma", "SMA 20/50/200"], ...(fv ? [["fibo", "FiboAyna seviyeleri"], ["bulut", "VIDYA 5-8-14"], ["osil", "WT + StochRSI"]] : [])];
-  return `<div class="cip" style="margin:6px 0 4px">${d.map(([k, a]) => `<button data-gk="${k}" class="${kat[k] ? "s" : ""}">${a}</button>`).join("")}</div>`;
+function grafikAraclar() {   // zaman dilimi, tür, katmanlar, aralık, tarihe git, replay
+  const G = GD, arac = document.getElementById("tv-arac"); if (!G || !arac) return;
+  const kat = Object.assign({sma: true, fibo: true, bulut: true, osil: true}, LS.get("kk_grafik_kat", {}));
+  const tfs = (G.k.pz === "kripto" ? ["1S", "4S"] : []).concat(["G", "H", "A"]);
+  const kd = [["sma", "SMA"], ...(G.fv ? [["fibo", "FiboAyna"], ["bulut", "VIDYA 5-8-14"], ["osil", "WT + StochRSI"]] : [])];
+  const r = G.replay;
+  arac.innerHTML = `<div class="cip" style="margin:6px 0 2px">${tfs.map(t => `<button data-gtf="${t}" class="${t === G.tf ? "s" : ""}" title="${TF_ADI[t]}">${t}</button>`).join("")}
+      <select id="g-tip" aria-label="Grafik türü" style="background:var(--k);color:var(--y);border:1px solid var(--c);border-radius:999px;padding:6px 10px">${Object.entries(TIP_ADI).map(([k, a]) => `<option value="${k}"${k === G.tip ? " selected" : ""}>${a}</option>`).join("")}</select></div>
+    <div class="cip" style="margin:2px 0">${kd.map(([k, a]) => `<button data-gk="${k}" class="${kat[k] ? "s" : ""}">${a}</button>`).join("")}</div>
+    <div class="cip" style="margin:2px 0 6px">${[["1A", 22], ["3A", 66], ["6A", 130], ["1Y", 260], ["Tümü", 5000]].map(([a, n]) => `<button data-gr="${n}">${a}</button>`).join("")}
+      <input type="date" id="g-tarih" aria-label="Tarihe git" style="background:var(--k);color:var(--y);border:1px solid var(--c);border-radius:999px;padding:5px 8px">
+      <button id="g-replay" class="${r ? "s" : ""}">${r ? "Replay'den çık" : "▶ Replay"}</button></div>
+    ${r ? `<div class="kart" style="margin:4px 0 6px;padding:10px"><div class="satir" style="align-items:center"><span class="not" style="font-size:12px">Replay · ${esc(typeof G.tumu[r.i].time === "number" ? new Date(G.tumu[r.i].time * 1000).toISOString().slice(0, 16).replace("T", " ") : String(G.tumu[r.i].time).split("-").reverse().join("."))} · ${r.i + 1}/${G.tumu.length}</span>
+      <span><button class="btn" id="g-geri" style="display:inline-block;width:auto;margin:0 4px;padding:8px 14px" aria-label="Bir mum geri">◀</button><button class="btn" id="g-ileri" style="display:inline-block;width:auto;margin:0 4px;padding:8px 14px" aria-label="Bir mum ileri">▶</button><button class="btn" id="g-oynat" style="display:inline-block;width:auto;margin:0;padding:8px 14px" aria-label="Oynat / durdur">${r.oto ? "⏸" : "⏩"}</button></span></div>
+      <div class="not" style="font-size:10.5px;margin-top:4px">Gelecek mumlar gizli; ▶ ile mum mum ilerle. Seviyeler ve göstergeler o güne kadarki veriyle (FiboAyna çizimi replay'de gösterilmez, bugünkü çizimdir).</div></div>` : ""}`;
+  const yen = () => grafikCiz();
+  arac.querySelectorAll("[data-gtf]").forEach(b => b.onclick = () => { G.tf = b.dataset.gtf; LS.set("kk_grafik_tf", G.tf); G.replay = null; yen(); });
+  arac.querySelector("#g-tip").onchange = e => { G.tip = e.target.value; LS.set("kk_grafik_tip", G.tip); yen(); };
+  arac.querySelectorAll("[data-gk]").forEach(b => b.onclick = () => { const kt = Object.assign({sma: true, fibo: true, bulut: true, osil: true}, LS.get("kk_grafik_kat", {})); kt[b.dataset.gk] = !kt[b.dataset.gk]; LS.set("kk_grafik_kat", kt); yen(); });
+  arac.querySelectorAll("[data-gr]").forEach(b => b.onclick = () => { G.aralik = +b.dataset.gr; const n = (G.replay ? G.replay.i + 1 : G.tumu.length); G.ch.timeScale().setVisibleLogicalRange({from: Math.max(0, n - G.aralik), to: n + 5}); });
+  arac.querySelector("#g-tarih").onchange = e => { const t = e.target.value; if (!t) return; const i = G.tumu.findIndex(b => String(typeof b.time === "number" ? new Date((b.time - 10800) * 1000).toISOString() : b.time).slice(0, 10) >= t);
+    if (i >= 0) G.ch.timeScale().setVisibleLogicalRange({from: Math.max(0, i - 40), to: i + 40}); };
+  arac.querySelector("#g-replay").onclick = () => { if (G.replay) { clearInterval(G.replay.oto); G.replay = null; return yen(); }
+    const t = arac.querySelector("#g-tarih").value; let i = t ? G.tumu.findIndex(b => (typeof b.time === "number" ? new Date(b.time * 1000).toISOString() : String(b.time)).slice(0, 10) >= t) : -1; if (i < 20) i = Math.max(20, G.tumu.length - 120);
+    G.replay = {i, oto: null}; yen(); };
+  if (r) {
+    const adim = d => { r.i = Math.max(20, Math.min(G.tumu.length - 1, r.i + d)); if (r.i >= G.tumu.length - 1 && r.oto) { clearInterval(r.oto); r.oto = null; } yen(); };
+    arac.querySelector("#g-ileri").onclick = () => adim(1); arac.querySelector("#g-geri").onclick = () => adim(-1);
+    arac.querySelector("#g-oynat").onclick = () => { if (r.oto) { clearInterval(r.oto); r.oto = null; grafikAraclar(); } else { r.oto = setInterval(() => adim(1), 700); grafikAraclar(); } };
+  }
 }
+function tvAraclar() { return ""; }
 function grafikSvg(g, tf) {
   const n = g.c.length, W = 360, H = 230, ust = 10, alt = 18;
   const deg = [...g.l, ...g.h, ...(tf.destek || []).map(x => x[0]), ...(tf.direnc || []).map(x => x[0])].filter(x => x != null);
@@ -475,10 +549,7 @@ async function varlik(kod) {
     <a class="btn" target="_blank" rel="noopener" href="${ac(k.kod, k.pz)}" style="background:var(--k);color:var(--y);border:1px solid var(--c)">Canlı analiz (tam uygulama) ›</a>
     <div class="uyari">Karne ${new Date(k.zaman).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} itibarıyla hesaplandı (veri: ${esc(k.fiyat_zamani)}).</div>`;
   el.innerHTML = h;
-  { const kutu = document.getElementById("tv-kutu"), arac = document.getElementById("tv-arac");
-    const ciz = () => tvGrafik(kutu, k.grafik, g, k, FV).then(ok => { if (ok) { arac.innerHTML = tvAraclar(FV);
-      arac.querySelectorAll("[data-gk]").forEach(b => b.onclick = () => { const kt = LS.get("kk_grafik_kat", {sma: true, fibo: true, bulut: true}); kt[b.dataset.gk] = !(kt[b.dataset.gk] ?? true); LS.set("kk_grafik_kat", kt); ciz(); }); } });
-    if (kutu && k.grafik && k.grafik.t) ciz(); }
+  { const kutu = document.getElementById("tv-kutu"); if (kutu && k.grafik && k.grafik.t) tvGrafik(kutu, k.grafik, g, k, FV); }
   { const c = canliAl({kod: k.kod, pz: k.pz, tarih: k.grafik.t[k.grafik.t.length - 1]});
     if (c && k.pz !== "kripto") { document.getElementById("v-fiyat").textContent = para + fy(c.p); const d = document.getElementById("v-deg"); d.textContent = yz(c.d, 2); d.className = rk(c.d); }
     document.getElementById("v-not").innerHTML = c ? `<span class="canli"><i></i>${k.pz === "kripto" ? "fiyat anlık" : c.saat === "kapanış" ? "kapanış fiyatı" : "fiyat " + c.saat + (k.pz === "bist" ? " (~15 dk gecikmeli)" : "")}</span> · analiz ${tarihTr(k.grafik.t[k.grafik.t.length - 1])} kapanışıyla` : `analiz ${tarihTr(k.grafik.t[k.grafik.t.length - 1])} kapanışıyla`; }
