@@ -80,7 +80,8 @@ def omniroute(metin, url):
     model = os.environ.get("OMNIROUTE_MODEL", "gemini/gemini-flash-latest")
     d = _istek(url.rstrip("/") + "/chat/completions",
                {"model": model, "temperature": 0.3, "max_tokens": 1500,
-                "messages": [{"role": "system", "content": TALIMAT}, {"role": "user", "content": "RAPOR:\n" + metin}]}, zaman_asimi=75)
+                "messages": [{"role": "system", "content": TALIMAT}, {"role": "user", "content": "RAPOR:\n" + metin}]},
+               {"Authorization": "Bearer " + os.environ["OMNIROUTE_ISTEMCI"]} if os.environ.get("OMNIROUTE_ISTEMCI") else None, zaman_asimi=75)
     return d["choices"][0]["message"]["content"].strip(), "OmniRoute · " + str(d.get("model") or model).split("/")[-1]
 
 
