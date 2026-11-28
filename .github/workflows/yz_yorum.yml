@@ -45,7 +45,9 @@ jobs:
           for i in $(seq 1 60); do curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:20128/api/monitoring/health | grep -q 200 && break; sleep 3; done
           OMNIROUTE_API_KEY=$GEMINI_API_KEY omniroute setup --non-interactive --password "$INITIAL_PASSWORD" --add-provider --provider gemini --default-model gemini-flash-latest 2>&1 | tail -5 || true
           echo "models: $(curl -s -m 20 -o /tmp/m.json -w '%{http_code}' -H "Authorization: Bearer $IST" http://127.0.0.1:20128/v1/models) $(python3 -c "import json;d=json.load(open('/tmp/m.json'));print(len(d.get('data',[])),[m['id'] for m in d.get('data',[]) if 'flash' in m['id']][:10])" 2>/dev/null)"
-          k=$(curl -s -m 90 -o /tmp/c.json -w '%{http_code}' http://127.0.0.1:20128/v1/chat/completions -H 'Content-Type: application/json' -H "Authorization: Bearer $IST" -d '{"model":"gemini/gemini-flash-latest","max_tokens":20,"messages":[{"role":"user","content":"Merhaba de"}]}') || k=zaman
+          GM=$(python3 -c "import llm_katman as L,os;print('gemini/'+L.gemini_model(os.environ['GEMINI_API_KEY']).split('/')[-1])" 2>/dev/null || echo gemini/gemini-flash-latest)
+          echo "OMNIROUTE_MODEL=$GM" >> $GITHUB_ENV; echo "model: $GM; omniroute gemini listesi: $(python3 -c "import json;print([m['id'] for m in json.load(open('/tmp/m.json')).get('data',[]) if m['id'].startswith('gemini/')][:12])" 2>/dev/null)"
+          k=$(curl -s -m 90 -o /tmp/c.json -w '%{http_code}' http://127.0.0.1:20128/v1/chat/completions -H 'Content-Type: application/json' -H "Authorization: Bearer $IST" -d '{"model":"'"$GM"'","max_tokens":20,"messages":[{"role":"user","content":"Merhaba de"}]}') || k=zaman
           echo "deneme isteği: $k $(head -c 300 /tmp/c.json 2>/dev/null)"
           if [ "$k" = 200 ]; then echo "OMNIROUTE_URL=http://127.0.0.1:20128/v1" >> $GITHUB_ENV; echo "OmniRoute hazır"
           else echo "OmniRoute yanıt vermedi; yorumlar doğrudan Gemini ile üretilecek"; grep -iv "key\|secret\|token" /tmp/or_log.txt | tail -25; fi
