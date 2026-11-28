@@ -87,7 +87,7 @@ def kaynak_islemler(kaynak, pz):
             if not risk > 0: continue
             kapali = "sonuc_tarih" in x
             out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": yon, "giris": g, "risk_yuzde": risk / g, "puan": x.get("puan"),
-                            "acilis": x.get("tarih"), "acik": not kapali, "R_simdi": x.get("R") if kapali else x.get("anlik_R"),
+                            "acilis": x.get("giris_tarih") or x.get("tarih"),   # giriş (ertesi açılış) başlangıçtan sonraysa hesaba alınır "acik": not kapali, "R_simdi": x.get("R") if kapali else x.get("anlik_R"),
                             "R_son": x.get("R") if kapali else None, "sebep": x.get("neden"), "ad": x.get("ad")}
     return out
 

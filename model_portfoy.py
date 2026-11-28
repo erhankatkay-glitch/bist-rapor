@@ -1,0 +1,381 @@
+# -*- coding: utf-8 -*-
+"""Model portföyler (günlük · haftalık · aylık · yıllık): 7 rollü ekibin kararı, performansı ölçülür.
+
+Kaynaklar (hepsi bülten dalında hazır): Fırsatlar (açık kurulumlar, puan, Zaman Makinesi olasılığı), FiboAyna sinyalleri (ekibin
+ileri yürüyen sınamayla seçtiği stratejiler, puan), teknik karne (çok zaman dilimli puan, son 30 kapanış), temel analiz (BIST / ABD
+değerleme, sağlık, fırsat skoru; kripto / emtia temel skoru ve model değer), piyasa rejimi (önerilen hisse oranı), döviz.
+
+Ufka göre ekip farklı bilgi kullanır (kısa ufukta sinyal ve olasılık, uzun ufukta temel ve risk dağılımı):
+- Günlük (1-5 gün): yalnız taze, puanı ≥65 sinyaller; olasılık ve beklenen R ile sıralanır; risk eşitlenir (stop mesafesine göre ağırlık).
+- Haftalık (1-4 hafta): sinyal + teknik puan + temel; oynaklığa göre ağırlık.
+- Aylık (1-3 ay): teknik (%35) + temel (%35) + momentum (%15) + sinyal (%15); risk eşitleme, piyasa başına üst sınır.
+- Yıllık (6-12 ay): önce varlık sınıfı dağılımı (BIST, ABD, altın/emtia, kripto, nakit: rejim ve değerlemeye göre), sınıf içinde
+  kaliteli ve makul fiyatlı şirketler (sağlık, potansiyel, güven).
+Piyasa rejimi düşüşteyse o piyasanın payı düşer, kalan nakitte (TL) bekler. Yeniden kurma: günlük her gün, haftalık pazartesi,
+aylık ayın ilk günü, yıllık yılın ilk günü (ilk kez kurulurken hemen). Arada her gün performans ölçülür (TL bazında, kur dahil);
+kıyas: aynı piyasa ağırlıklarıyla endeksler (BIST 100, S&P 500, Bitcoin, ons altın). Geçmiş portföylerin sonuçları saklanır.
+Kullanım: python model_portfoy.py <cikti>"""
+import datetime as dt
+import json
+import math
+import os
+import sys
+
+import requests
+
+HAM = "https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/"
+TSI = dt.timezone(dt.timedelta(hours=3))
+PZ = ("bist", "abd", "kripto", "emtia")
+ENDEKS = {"bist": "XU100", "abd": "SP500", "kripto": "BTC/USDT", "emtia": "ALTIN"}
+PZ_AD = {"bist": "BIST", "abd": "ABD", "kripto": "Kripto", "emtia": "Emtia", "nakit": "Nakit (TL)"}
+UFUK = {"gunluk": ("Günlük", 3), "haftalik": ("Haftalık", 10), "aylik": ("Aylık", 42), "yillik": ("Yıllık", 250)}
+
+
+def al(yol):
+    try:
+        r = requests.get(HAM + yol, timeout=40)
+        return r.json() if r.status_code == 200 else None
+    except Exception:
+        return None
+
+
+# ------------------------------------------------------------------ veri
+def veri():
+    D = {"karne": {}, "temel": {}, "rejim": {}, "firsat": [], "fibo": [], "fibo_secim": {}}
+    for p in PZ:
+        k = al(f"karne/{p}/liste.json") or {}
+        for v in k.get("varliklar", []): D["karne"][(p, v["kod"])] = v
+        t = al(f"temel/{p}.json") or {}
+        s = t.get("satirlar") or {}
+        if isinstance(s, list): s = dict(s)
+        for kod, x in s.items(): D["temel"][(p, kod)] = x
+        if p in ("bist", "abd"): D["rejim"][p] = al(f"rejim/{p}.json") or {}
+        for f in al(f"firsat/{p}/acik.json") or []:
+            if f.get("durum") == "açık": D["firsat"].append({**f, "pz": p})
+        fb = al(f"fibo/{p}.json") or {}
+        D["fibo_secim"][p] = fb.get("secim") or {}
+        for kod, v in (fb.get("varliklar") or {}).items():
+            for s_ in v.get("sin", []): D["fibo"].append({**s_, "kod": kod, "pz": p})
+    dn = al("dunya/ozet.json") or {}
+    D["usdtry"] = next((x["son"] for x in dn.get("doviz", []) if x.get("ad") == "USD/TRY"), None)
+    return D
+
+
+def kv(D, p, kod):
+    """Karne kaydı (ABD kodları '.US' ile ya da onsuz)."""
+    return D["karne"].get((p, kod)) or D["karne"].get((p, kod + ".US")) or D["karne"].get((p, str(kod).replace(".US", "")))
+
+
+def tv(D, p, kod):
+    return D["temel"].get((p, kod)) or D["temel"].get((p, kod + ".US")) or D["temel"].get((p, str(kod).replace(".US", "")))
+
+
+def usd_mu(p, v):
+    return p in ("abd", "kripto") or (p == "emtia" and (v or {}).get("para") == "$")
+
+
+def sigma(v):
+    """Son 30 kapanıştan günlük oynaklık."""
+    s = [x for x in (v or {}).get("seri", []) if x]
+    if len(s) < 10: return 0.03
+    r = [math.log(s[i] / s[i - 1]) for i in range(1, len(s)) if s[i - 1] > 0 and s[i] > 0]
+    m = sum(r) / len(r); return max(0.005, math.sqrt(sum((x - m) ** 2 for x in r) / max(1, len(r) - 1)))
+
+
+def mom(v):
+    s = [x for x in (v or {}).get("seri", []) if x]
+    return (s[-1] / s[0] - 1) if len(s) >= 10 and s[0] else 0.0
+
+
+def temel_puan(p, t):
+    """0-1 arası temel puan: BIST/ABD fırsat skoru (0-100) ya da kripto/emtia skoru (0-5)."""
+    if not t: return None
+    if p in ("bist", "abd"):
+        f = t.get("Fırsat skoru")
+        return None if f is None else max(0.0, min(1.0, f / 100))
+    s = t.get("Skor"); return None if s is None else max(0.0, min(1.0, s / 5))
+
+
+def maruziyet(D, p):
+    """Piyasa rejimine göre o piyasaya ayrılabilecek en çok pay (0-1)."""
+    if p in ("bist", "abd"):
+        r = D["rejim"].get(p) or {}; m = r.get("maruziyet")
+        if m is None: return {"yukselis": 0.8, "ralli": 0.6, "baski": 0.5, "duzeltme": 0.2}.get(r.get("durum"), 0.6)
+        return max(0.0, min(1.0, m / 100))
+    if p == "kripto":
+        b = kv(D, "kripto", "BTC/USDT") or {}
+        return 0.6 if b.get("puan", 50) >= 55 else 0.35 if b.get("puan", 50) >= 40 else 0.15
+    return 0.6
+
+
+# ------------------------------------------------------------------ adaylar
+def sinyaller(D, taze_gun):
+    """Fırsat + FiboAyna (yalnız AL, puan ≥ 65) → {anahtar: aday}."""
+    bugun = dt.datetime.now(TSI).date(); A = {}
+    for f in D["firsat"]:
+        if f.get("yon") != 1 or (f.get("puan") or 0) < 65: continue
+        try: yas = (bugun - dt.date.fromisoformat(str(f["olusma"])[:10])).days
+        except Exception: yas = 99
+        if yas > taze_gun: continue
+        z = f.get("zm") or {}
+        A[(f["pz"], f["kod"])] = {"pz": f["pz"], "kod": f["kod"], "kaynak": "Fırsat · " + str(f.get("kurulum", ""))[:40], "puan": f["puan"],
+                                  "giris": f["giris"], "stop": f["stop"], "hedef": (f.get("hedef") or [None])[0], "p_hedef": z.get("hedef"),
+                                  "p_stop": z.get("stop"), "ortR": z.get("ort_R")}
+    for s in D["fibo"]:
+        if s.get("yon", "al") != "al" or (s.get("puan") or 0) < 65 or s.get("askida"): continue
+        if s.get("gun", 9) > taze_gun: continue
+        z = s.get("zm") or {}; k = (s["pz"], s["kod"])
+        ad = ((D["fibo_secim"].get(s["pz"]) or {}).get(s["ad"]) or {}).get("ad") or s["ad"]
+        a = {"pz": s["pz"], "kod": s["kod"], "kaynak": "FiboAyna · " + ad[:40], "puan": s["puan"], "giris": s["giris"], "stop": s["stop"],
+             "hedef": s.get("hedef"), "p_hedef": z.get("hedef"), "p_stop": z.get("stop"), "ortR": z.get("ort_R")}
+        if k not in A or a["puan"] > A[k]["puan"]: A[k] = a
+        elif k in A: A[k]["kaynak"] += " + FiboAyna"
+    return A
+
+
+def _secim(adaylar, n, piyasa_maks):
+    sec, say = [], {}
+    for a in sorted(adaylar, key=lambda x: -x["skor"]):
+        if len(sec) >= n: break
+        if say.get(a["pz"], 0) >= piyasa_maks: continue
+        sec.append(a); say[a["pz"]] = say.get(a["pz"], 0) + 1
+    return sec
+
+
+def _agirlik(sec, risk_alan, tavan, D):
+    """Risk eşitleme (ağırlık ∝ 1 / risk), varlık tavanı ve piyasa rejimi sınırı; sınıra takılan payın artanı sınırı olmayanlara
+    dağıtılır (su doldurma). Rejimi düşüşteki piyasada pay 0 olabilir: o varlıklar 'izleme listesi'ne düşer. Kalan nakitte."""
+    if not sec: return []
+    ham = {id(a): 1.0 / max(0.01, a[risk_alan]) for a in sec}
+    mk = {p: maruziyet(D, p) for p in {a["pz"] for a in sec}}
+    w = {id(a): 0.0 for a in sec}; acik = {id(a) for a in sec if mk[a["pz"]] > 0}; kalan = 1.0
+    for _ in range(30):
+        if not acik or kalan <= 1e-6: break
+        t = sum(ham[i] for i in acik); dagit = {i: kalan * ham[i] / t for i in acik}; kalan = 0.0
+        for a in sec:
+            i = id(a)
+            if i not in acik: continue
+            w[i] += dagit[i]
+            if w[i] > tavan: kalan += w[i] - tavan; w[i] = tavan; acik.discard(i)
+        for p, m in mk.items():
+            top = sum(w[id(a)] for a in sec if a["pz"] == p)
+            if top > m + 1e-9:
+                f = m / top
+                for a in sec:
+                    if a["pz"] == p: kalan += w[id(a)] * (1 - f); w[id(a)] *= f; acik.discard(id(a))
+    for a in sec: a["agirlik"] = round(w[id(a)], 4)
+    return sec
+
+
+def _vol(sec, D, rho=0.4):
+    """Portföy oynaklığı (yıllık), varlıklar arası ortalama korelasyon 0,4 varsayımıyla."""
+    x = [a["agirlik"] * a.get("sigma", sigma(kv(D, a["pz"], a["kod"]))) for a in sec]
+    return math.sqrt(max(0.0, (1 - rho) * sum(v * v for v in x) + rho * sum(x) ** 2)) * math.sqrt(252)
+
+
+def kur_gunluk(D):
+    A = sinyaller(D, 2)
+    ad = []
+    for a in A.values():
+        v = kv(D, a["pz"], a["kod"]); p = (v or {}).get("fiyat") or a["giris"]
+        if not (a["giris"] and a["stop"] and a["stop"] < a["giris"]): continue
+        ph, ps = a.get("p_hedef"), a.get("p_stop")
+        olas = (ph - ps) if ph is not None and ps is not None else 0.0
+        a["skor"] = a["puan"] / 100 + 0.5 * olas + 0.2 * (a.get("ortR") or 0)
+        a["risk"] = (a["giris"] - a["stop"]) / a["giris"]; a["fiyat"] = p
+        a["neden"] = f"{a['kaynak']} · puan {a['puan']:.0f}" + (f" · olasılık hedef %{ph * 100:.0f} / stop %{ps * 100:.0f}" if ph is not None else "")
+        ad.append(a)
+    return _agirlik(_secim(ad, 8, 3), "risk", 0.25, D)
+
+
+def kur_haftalik(D):
+    A = sinyaller(D, 5); ad = []
+    for (p, kod), a in A.items():
+        v = kv(D, p, kod) or {}; t = temel_puan(p, tv(D, p, kod))
+        if (v.get("puan") or 50) < 50: continue
+        a["skor"] = 0.5 * a["puan"] / 100 + 0.3 * (v.get("puan") or 50) / 100 + 0.2 * (t if t is not None else 0.5)
+        a["fiyat"] = v.get("fiyat") or a["giris"]; a["sigma"] = sigma(v)
+        a["neden"] = f"{a['kaynak']} · teknik {v.get('puan', 0):.0f}" + (f" · temel %{t * 100:.0f}" if t is not None else "")
+        ad.append(a)
+    # sinyal azsa: teknik puanı güçlü ve trendi yukarı olanlarla tamamla
+    if len(ad) < 8:
+        for (p, kod), v in D["karne"].items():
+            if kod in ENDEKS.values() or (p, kod) in A or (v.get("puan") or 0) < 70 or mom(v) <= 0: continue
+            T = tv(D, p, kod); t = temel_puan(p, T)
+            if p == "kripto" and (not T or T.get("Not") or "@" in kod): continue
+            if p in ("bist", "abd") and t is not None and t < 0.4: continue
+            ad.append({"pz": p, "kod": kod, "kaynak": "Teknik karne", "puan": v["puan"], "fiyat": v.get("fiyat"), "giris": v.get("fiyat"),
+                       "stop": None, "hedef": None, "sigma": sigma(v),
+                       "skor": 0.3 * v["puan"] / 100 + 0.2 * (t if t is not None else 0.5) + 0.1 * min(1, max(-1, mom(v) * 5)),
+                       "neden": f"teknik {v['puan']:.0f} · 30 günlük getiri %{mom(v) * 100:.0f}" + (f" · temel %{t * 100:.0f}" if t is not None else "")})
+    sec = _secim(ad, 10, 4)
+    for a in sec:
+        if not a.get("stop"): a["stop"] = round(a["fiyat"] * (1 - 2 * a["sigma"] * math.sqrt(10)), 6)
+    return _agirlik(sec, "sigma", 0.2, D)
+
+
+def kur_aylik(D):
+    sin = sinyaller(D, 10); ad = []
+    for (p, kod), v in D["karne"].items():
+        if kod in ENDEKS.values() or (v.get("puan") or 0) < 55: continue
+        T = tv(D, p, kod); t = temel_puan(p, T)
+        if p in ("bist", "abd") and (t is None or t < 0.5): continue
+        if p == "kripto" and (not T or T.get("Not") or "@" in kod): continue   # stabil coin, hisse tokeni, temeli olmayan, Binance dışı
+        m = mom(v); s = sin.get((p, kod))
+        skor = 0.35 * v["puan"] / 100 + 0.35 * (t if t is not None else 0.5) + 0.15 * max(0, min(1, 0.5 + m * 3)) + (0.15 if s else 0)
+        ad.append({"pz": p, "kod": kod, "kaynak": ("Sinyal + " if s else "") + "teknik + temel", "puan": v["puan"], "fiyat": v.get("fiyat"),
+                   "giris": v.get("fiyat"), "sigma": sigma(v), "skor": skor, "hedef": None,
+                   "neden": f"teknik {v['puan']:.0f} · temel %{(t or 0) * 100:.0f} · 30 gün %{m * 100:.0f}" + (f" · {s['kaynak']}" if s else "")})
+    sec = _secim(ad, 12, 5)
+    for a in sec: a["stop"] = round(a["fiyat"] * (1 - 2.2 * a["sigma"] * math.sqrt(21)), 6)
+    return _agirlik(sec, "sigma", 0.15, D)
+
+
+def kur_yillik(D):
+    """Önce sınıf dağılımı (rejim + değerleme), sınıf içinde kalite + makul fiyat; eşit ağırlık."""
+    sinif = {"bist": 0.35, "abd": 0.30, "emtia": 0.15, "kripto": 0.10}
+    for p in ("bist", "abd"): sinif[p] *= 0.5 + 0.5 * maruziyet(D, p)          # düzeltmedeki piyasa yarıya kadar azalır
+    b = tv(D, "kripto", "BTC/USDT") or {}
+    if (b.get("Potansiyel") or 0) > 0.3: sinif["kripto"] *= 1.3                 # model değerin belirgin altında
+    ad = {p: [] for p in sinif}
+    for (p, kod), t in D["temel"].items():
+        v = kv(D, p, kod)
+        if not v or kod in ENDEKS.values(): continue
+        if p in ("bist", "abd"):
+            if (t.get("Güven") or "") == "DÜŞÜK" or (t.get("Sağlık skoru") or 0) < 3 or (t.get("Potansiyel") or -1) < 0: continue
+            if (t.get("Piyasa değeri") or 0) < (5e9 if p == "bist" else 2e10): continue      # büyük ve likit
+            skor = 0.4 * min(1, (t.get("Sağlık skoru") or 0) / 5) + 0.3 * min(1, max(0, t.get("Potansiyel") or 0) / 0.6) + 0.3 * (t.get("Fırsat skoru") or 50) / 100
+        elif p == "kripto":
+            if kod not in ("BTC/USDT", "ETH/USDT", "SOL/USDT", "BNB/USDT"): continue        # yıllık ufukta yalnız büyükler
+            skor = (t.get("Skor") or 2.5) / 5 + 0.2 * min(1, max(0, t.get("Potansiyel") or 0))
+        else:
+            if kod not in ("ALTIN", "GUMUS"): continue                                    # gram altın onsla aynı (TL karşılığı)
+            skor = (t.get("Skor") or 2.5) / 5 + 0.2 * min(1, max(0, t.get("Potansiyel") or 0))
+        ad[p].append({"pz": p, "kod": kod, "kaynak": "Temel kalite + değerleme", "puan": v.get("puan"), "fiyat": v.get("fiyat"), "giris": v.get("fiyat"),
+                      "sigma": sigma(v), "skor": skor, "hedef": None,
+                      "neden": (f"sağlık {t.get('Sağlık skoru', 0):.1f}/5 · potansiyel %{(t.get('Potansiyel') or 0) * 100:.0f} · fırsat skoru {t.get('Fırsat skoru') or 0:.0f}"
+                                if p in ("bist", "abd") else f"temel skor {t.get('Skor') or 0:.1f}/5 · model değere göre %{(t.get('Potansiyel') or 0) * 100:.0f}")})
+    if ad["emtia"] and max(x["skor"] for x in ad["emtia"]) < 0.55: sinif["emtia"] *= 0.5   # emtia temeli zayıf: payı yarıya
+    n = {"bist": 6, "abd": 6, "emtia": 2, "kripto": 2}; sec = []
+    for p, L in ad.items():
+        L = sorted(L, key=lambda x: -x["skor"])[:n[p]]
+        for x in L: x["agirlik"] = round(sinif[p] / len(L), 4); x["stop"] = None
+        sec += L
+    return sec
+
+
+# ------------------------------------------------------------------ ekip notları
+def ekip(ad, sec, D, onceki_sonuc):
+    w = {}
+    for a in sec: w[a["pz"]] = w.get(a["pz"], 0) + a["agirlik"]
+    nakit = max(0.0, 1 - sum(w.values()))
+    vol = _vol(sec, D) if sec else 0
+    en_kotu = sum(a["agirlik"] * max(0.0, (a["fiyat"] - a["stop"]) / a["fiyat"]) for a in sec if a.get("stop") and a.get("fiyat"))
+    rj = {p: (D["rejim"].get(p) or {}).get("durum_ad") for p in ("bist", "abd")}
+    R = {
+        "Yatırım araştırmacısı": [f"{UFUK[ad][0]} ufukta {len(sec)} varlık seçildi: " + ", ".join(f"{PZ_AD[p]} %{v * 100:.0f}" for p, v in sorted(w.items(), key=lambda x: -x[1]))
+                                  + f", nakit %{nakit * 100:.0f}.", "Tez: " + {"gunluk": "taze ve puanı yüksek sinyallerin kısa vadeli hareketi.",
+                                                                                "haftalik": "sinyali teknik ve temelle teyit edilen trendler.",
+                                                                                "aylik": "teknik görünümü ve temeli birlikte güçlü varlıklar.",
+                                                                                "yillik": "kaliteli, makul fiyatlı şirketler ve değerlemesi cazip varlık sınıfları."}[ad]],
+        "Finansal analist": [f"Seçimde kullanılan ağırlıklar: " + {"gunluk": "sinyal puanı + 10.000 senaryoluk olasılık + beklenen R.",
+                                                                   "haftalik": "sinyal %50 · teknik %30 · temel %20.",
+                                                                   "aylik": "teknik %35 · temel %35 · momentum %15 · sinyal %15.",
+                                                                   "yillik": "sağlık %40 · potansiyel %30 · fırsat skoru %30 (hisse); temel skor + model değer (kripto, emtia)."}[ad]],
+        "İstatistikçi": [f"Sinyaller yalnız ekibin sınamasını geçen stratejilerden (puan ≥ 65) alınır; geçmiş başarı kesinlik değildir.",
+                         "Model portföylerin kendi sonucu aşağıda dönem dönem ölçülür; az dönemle yapılan değerlendirme yanıltıcı olabilir."],
+        "Test sonuçları analisti": ([f"Bir önceki {UFUK[ad][0].lower()} portföy: %{onceki_sonuc['getiri'] * 100:+.1f} (kıyas %{onceki_sonuc['kiyas'] * 100:+.1f})."]
+                                    if onceki_sonuc else ["Bu ufukta henüz kapanmış portföy yok; ilk sonuç dönem sonunda görünecek."]),
+        "Risk yöneticisi": [f"Tahmini yıllık oynaklık %{vol * 100:.0f} (varlıklar arası korelasyon 0,4 varsayımıyla); tek varlık en çok %{max([a['agirlik'] for a in sec] or [0]) * 100:.0f}."
+                            + (f" Tüm stoplar gelirse portföy kaybı ≈ %{en_kotu * 100:.1f}." if en_kotu else ""),
+                            "Piyasa rejimi: " + ", ".join(f"{PZ_AD[p]} {v}" for p, v in rj.items() if v) + "; düşüşteki piyasanın payı otomatik azaltılır, kalan nakitte bekler."],
+        "Gerçeklik denetçisi": [], "Strateji mühendisi": [],
+    }
+    if nakit > 0.5: R["Gerçeklik denetçisi"].append(f"Nakit %{nakit * 100:.0f}: piyasa koşulları zayıf ya da yeterli güçlü sinyal yok; zorla yatırım yapılmadı.")
+    if any(v > 0.6 for v in w.values()): R["Gerçeklik denetçisi"].append("Tek piyasaya yoğunlaşma yüksek; o piyasadaki ortak düşüş tüm portföyü etkiler.")
+    if not R["Gerçeklik denetçisi"]: R["Gerçeklik denetçisi"].append("Belirgin çelişki yok; yine de model portföy öneridir, yatırım tavsiyesi değildir.")
+    kay = {}
+    for a in sec: kay[a["kaynak"].split(" · ")[0]] = kay.get(a["kaynak"].split(" · ")[0], 0) + 1
+    R["Strateji mühendisi"].append("Kaynaklar: " + ", ".join(f"{k} ({v})" for k, v in kay.items()) + ". Ağırlık yöntemi: "
+                                   + ("stop mesafesine göre risk eşitleme" if ad == "gunluk" else "eşit ağırlık (sınıf içinde)" if ad == "yillik" else "oynaklığa göre risk eşitleme") + ".")
+    return [{"rol": k, "bulgular": v} for k, v in R.items()], round(nakit, 4), round(vol, 4)
+
+
+# ------------------------------------------------------------------ performans
+def fiyat_tl(D, p, kod):
+    v = kv(D, p, kod)
+    if not v or not v.get("fiyat"): return None
+    return v["fiyat"] * (D["usdtry"] if usd_mu(p, v) and D["usdtry"] else 1.0)
+
+
+def deger(D, P):
+    """Portföyün kuruluştan bu yana TL getirisi ve aynı piyasa ağırlıklarıyla endeks kıyası."""
+    g = k = 0.0
+    for x in P["pozisyonlar"]:
+        f = fiyat_tl(D, x["pz"], x["kod"])
+        if f and x.get("giris_tl"): x["son_tl"] = f; x["getiri"] = round(f / x["giris_tl"] - 1, 4)
+        g += x["agirlik"] * (x.get("getiri") or 0.0)
+    for p, w in P.get("piyasa", {}).items():
+        e0 = P.get("endeks0", {}).get(p); e1 = fiyat_tl(D, p, ENDEKS[p])
+        if e0 and e1: k += w * (e1 / e0 - 1)
+    return round(g, 4), round(k, 4)
+
+
+def kur(ad, D, onceki):
+    sec = {"gunluk": kur_gunluk, "haftalik": kur_haftalik, "aylik": kur_aylik, "yillik": kur_yillik}[ad](D)
+    gecmis = (onceki or {}).get("gecmis", [])
+    notlar, nakit, vol = ekip(ad, [a for a in sec if a["agirlik"]], D, gecmis[-1] if gecmis else None)
+    izle = [{"pz": a["pz"], "kod": a["kod"], "neden": a["neden"] + f" · {PZ_AD[a['pz']]} piyasa rejimi nedeniyle şimdilik pay verilmedi"} for a in sec if not a["agirlik"]]
+    sec = [a for a in sec if a["agirlik"]]
+    poz = []
+    for a in sec:
+        v = kv(D, a["pz"], a["kod"]) or {}
+        poz.append({"pz": a["pz"], "kod": a["kod"], "ad": v.get("ad", a["kod"]), "agirlik": a["agirlik"], "kaynak": a["kaynak"], "neden": a["neden"],
+                    "giris": a.get("giris") or v.get("fiyat"), "stop": a.get("stop"), "hedef": a.get("hedef"), "para": v.get("para", ""),
+                    "giris_tl": fiyat_tl(D, a["pz"], a["kod"])})
+    piyasa = {}
+    for x in poz: piyasa[x["pz"]] = round(piyasa.get(x["pz"], 0) + x["agirlik"], 4)
+    simdi = dt.datetime.now(TSI)
+    return {"ufuk": ad, "ad": UFUK[ad][0], "kurulus": simdi.isoformat(timespec="minutes"), "pozisyonlar": poz, "piyasa": piyasa, "nakit": nakit,
+            "vol": vol, "ekip": notlar, "izleme": izle, "endeks0": {p: fiyat_tl(D, p, ENDEKS[p]) for p in piyasa}, "usdtry0": D["usdtry"]}
+
+
+def yenile_mi(ad, P, simdi):
+    if not P or not P.get("kurulus"): return True
+    k = dt.datetime.fromisoformat(P["kurulus"]).date(); b = simdi.date()
+    if ad == "gunluk": return b > k
+    if ad == "haftalik": return b.isocalendar()[:2] != k.isocalendar()[:2]
+    if ad == "aylik": return (b.year, b.month) != (k.year, k.month)
+    return b.year != k.year
+
+
+def calistir(cikti):
+    D = veri(); simdi = dt.datetime.now(TSI)
+    os.makedirs(os.path.join(cikti, "model"), exist_ok=True)
+    for ad in UFUK:
+        onceki = al(f"model/{ad}.json") or {}
+        P = onceki.get("aktif")
+        gecmis = onceki.get("gecmis", [])
+        if P:
+            P["getiri"], P["kiyas"] = deger(D, P); P["olcum"] = simdi.isoformat(timespec="minutes")
+        if yenile_mi(ad, P, simdi):
+            if P and P.get("pozisyonlar") is not None:      # dönemi kapat, sonucunu sakla
+                gecmis.append({"kurulus": P["kurulus"], "kapanis": simdi.isoformat(timespec="minutes"), "getiri": P.get("getiri", 0.0),
+                               "kiyas": P.get("kiyas", 0.0), "adet": len(P["pozisyonlar"]), "nakit": P.get("nakit"),
+                               "en_iyi": max(P["pozisyonlar"], key=lambda x: x.get("getiri") or -9, default={}).get("kod"),
+                               "en_kotu": min(P["pozisyonlar"], key=lambda x: x.get("getiri") or 9, default={}).get("kod")})
+            P = kur(ad, D, {"gecmis": gecmis}); P["getiri"], P["kiyas"] = 0.0, 0.0; P["olcum"] = P["kurulus"]
+        gecmis = gecmis[-400:]
+        top = {"donem": len(gecmis), "toplam": None, "kiyas_toplam": None, "yenen": None}
+        if gecmis:
+            t = k = 1.0
+            for x in gecmis: t *= 1 + x["getiri"]; k *= 1 + x["kiyas"]
+            top = {"donem": len(gecmis), "toplam": round(t - 1, 4), "kiyas_toplam": round(k - 1, 4),
+                   "yenen": round(sum(1 for x in gecmis if x["getiri"] > x["kiyas"]) / len(gecmis), 3)}
+        json.dump({"zaman": simdi.isoformat(timespec="minutes"), "aktif": P, "gecmis": gecmis, "ozet": top},
+                  open(os.path.join(cikti, "model", f"{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), default=float)
+        print(ad, len(P["pozisyonlar"]), "pozisyon, nakit", P["nakit"], "getiri", P.get("getiri"), "kıyas", P.get("kiyas"), "dönem", len(gecmis))
+
+
+if __name__ == "__main__":
+    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti")

@@ -1,0 +1,29 @@
+name: Model portföyler (günlük · haftalık · aylık · yıllık)
+
+# 7 rollü ekibin model portföyleri ve performans ölçümü → bulten/model/<ufuk>.json. Akşam kapanış taramalarından sonra.
+on:
+  schedule:
+    - cron: "40 17 * * *"     # 20:40 TSİ (BIST, FiboAyna ve fırsat taramalarından sonra; hafta sonu kripto için de)
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: model-portfoy
+  cancel-in-progress: false
+
+jobs:
+  model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - run: python model_portfoy.py cikti
+      - run: python yayinla.py cikti "Model portföy $(date -u +%FT%H%M)"

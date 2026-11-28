@@ -739,9 +739,9 @@ async function portfoy() {
   const el = document.getElementById("s-portfoy");
   el.innerHTML = "<div class='bos'>Yükleniyor…</div>";
   await karneListe(); await kurAl();
-  el.innerHTML = `<div class="cip" style="margin-top:4px">${[["varlik", "Varlıklarım"], ["sanal", "Sanal işlem"], ["oto", "Oto hesaplar"], ["takip", "Takip"], ["risk", "Risk hesap"]].map(([k, a]) => `<button data-p="${k}" class="${k === PF_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="pf-ic"></div>`;
+  el.innerHTML = `<div class="cip" style="margin-top:4px">${[["varlik", "Varlıklarım"], ["model", "Model portföy"], ["sanal", "Sanal işlem"], ["oto", "Oto hesaplar"], ["takip", "Takip"], ["risk", "Risk hesap"]].map(([k, a]) => `<button data-p="${k}" class="${k === PF_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="pf-ic"></div>`;
   el.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { PF_SEKME = b.dataset.p; LS.set("kk_pf_sekme", PF_SEKME); portfoy(); });
-  ({varlik: pfVarlik, sanal: pfSanal, oto: pfOto, takip: pfTakip, risk: pfRisk})[PF_SEKME]();
+  ({varlik: pfVarlik, model: pfModel, sanal: pfSanal, oto: pfOto, takip: pfTakip, risk: pfRisk})[PF_SEKME]();
 }
 const ic = () => document.getElementById("pf-ic");
 const durumRenk = {ok: "var(--g)", uyari: "var(--a)", hata: "var(--r)"};
@@ -774,6 +774,60 @@ async function pfOto() {
     </details>`; });
   ic().innerHTML = h;
   ic().querySelectorAll("[data-ok]").forEach(b => b.onclick = () => { LS.set("kk_oto_kaynak", b.dataset.ok); pfOto(); });
+}
+
+// ---------------------------------------------------------------- Model portföyler (7 rollü ekip; bulten/model/<ufuk>.json)
+const UFUK_AD = {gunluk: "Günlük", haftalik: "Haftalık", aylik: "Aylık", yillik: "Yıllık"};
+const UFUK_NOT = {gunluk: "1-5 gün · taze, puanı ≥65 sinyaller; olasılık ve beklenen R; stop mesafesine göre risk eşitleme · her gün yenilenir",
+  haftalik: "1-4 hafta · sinyal %50, teknik %30, temel %20; oynaklığa göre ağırlık · her pazartesi yenilenir",
+  aylik: "1-3 ay · teknik %35, temel %35, momentum %15, sinyal %15 · ayın ilk günü yenilenir",
+  yillik: "6-12 ay · önce varlık sınıfı dağılımı (rejim + değerleme), sınıf içinde kaliteli ve makul fiyatlı varlıklar · yılın ilk günü yenilenir"};
+async function pfModel() {
+  const u = LS.get("kk_model_ufuk", "haftalik"), d = await al(`model/${u}.json`); await karneListe();
+  let h = `<div class="cip">${Object.entries(UFUK_AD).map(([k, a]) => `<button data-mu="${k}" class="${k === u ? "s" : ""}">${a}</button>`).join("")}</div>`;
+  if (!d || !d.aktif) { ic().innerHTML = h + "<div class='bos'>Model portföy henüz oluşturulmadı; her akşam 20:40'ta güncellenir.</div>"; return mBagla(); }
+  const P = d.aktif, oz = d.ozet || {}, tarih = x => new Date(x).toLocaleDateString("tr-TR", {day: "2-digit", month: "2-digit", year: "numeric"});
+  h += `<div class="not" style="font-size:11px;margin:-2px 2px 8px">${esc(UFUK_NOT[u])}. Ekibin model portföyüdür, yatırım tavsiyesi değildir.</div>
+    <div class="kart"><div class="satir"><div class="a"><b style="font-size:15px">${UFUK_AD[u]} model portföy</b><span>kuruluş ${tarih(P.kurulus)} · ${P.pozisyonlar.length} varlık · nakit %${tr(P.nakit * 100, 0)}</span>
+      <span class="not" style="font-size:11px">${Object.entries(P.piyasa || {}).filter(([, w]) => w > 0).map(([p, w]) => `${PZ_AD[p] || p} %${tr(w * 100, 0)}`).join(" · ")}${P.vol ? ` · tahmini oynaklık %${tr(P.vol * 100, 0)}` : ""}</span></div>
+      <div class="f"><b class="${rk(P.getiri)}" style="font-size:20px">${yz(P.getiri || 0, 2)}</b><span class="not">kıyas ${yz(P.kiyas || 0, 2)}</span></div></div>
+      <div class="not" style="font-size:10.5px;margin-top:4px">Getiri kuruluştan bu yana, TL bazında (kur dahil). Kıyas: aynı piyasa ağırlıklarıyla BIST 100, S&P 500, Bitcoin ve ons altın.${P.olcum ? " Ölçüm " + tarih(P.olcum) + "." : ""}</div></div>`;
+  h += P.pozisyonlar.map(x => { const vk = fiboVKod(x.pz, x.kod), k = varlikBul(vk), para = x.para === "$" || ["abd", "kripto"].includes(x.pz) ? "$" : "₺";
+    return `<a class="kart dok" href="#v/${encodeURIComponent(vk)}"><div class="satir"><div class="a"><b>${logo(vk, x.pz, k && k.ad)}${esc(String(x.kod).replace(".US", "").split("/")[0])} <span class="not" style="font-weight:600">${PZ_AD[x.pz] || ""}</span></b>
+      <span>${esc(x.neden || "")}</span><span>giriş ${para}${fy(x.giris)}${x.stop ? ` · stop ${para}${fy(x.stop)}` : ""}${x.hedef ? ` · hedef ${para}${fy(x.hedef)}` : ""}</span>
+      <div class="cub" style="margin-top:5px"><div style="width:${Math.min(100, x.agirlik * 400).toFixed(0)}%"></div></div></div>
+      <div class="f"><b>%${tr(x.agirlik * 100, 1)}</b><span class="${rk(x.getiri)}">${x.getiri == null ? "" : yz(x.getiri, 1)}</span></div></div></a>`; }).join("") || "<div class='bos'>Bu ufukta koşulları sağlayan varlık yok; portföy nakitte.</div>";
+  if ((P.izleme || []).length) h += `<details class="kart"><summary>İzleme listesi · ${P.izleme.length}</summary>${P.izleme.map(x => `<div class="sin"><b>${esc(String(x.kod).replace(".US", ""))}</b> <span class="not">${esc(x.neden)}</span></div>`).join("")}</details>`;
+  h += `<h2>Ekibin notları</h2>` + (P.ekip || []).map(r => `<details class="kart"><summary>${esc(r.rol)}</summary>${r.bulgular.map(b => `<div class="sin">• ${esc(b)}</div>`).join("")}</details>`).join("");
+  h += `<h2>Performans geçmişi</h2><div class="izgara">${[["Dönem", oz.donem || 0], ["Toplam", oz.toplam == null ? "–" : yz(oz.toplam, 1)], ["Kıyas", oz.kiyas_toplam == null ? "–" : yz(oz.kiyas_toplam, 1)], ["Kıyası yenen", oz.yenen == null ? "–" : "%" + tr(oz.yenen * 100, 0)]]
+    .map(([a, b]) => `<div class="mini"><small>${a}</small><b>${b}</b></div>`).join("")}</div>`;
+  h += (d.gecmis || []).length ? `<table class="tablo" style="margin-top:8px"><tr><td class="not">Dönem</td><td class="not">Portföy</td><td class="not">Kıyas</td><td class="not">En iyi / kötü</td></tr>${d.gecmis.slice(-15).reverse().map(x => `<tr><td>${tarih(x.kurulus)}</td><td class="${rk(x.getiri)}">${yz(x.getiri, 1)}</td><td class="${rk(x.kiyas)}">${yz(x.kiyas, 1)}</td><td class="not">${esc(String(x.en_iyi || "").replace(".US", ""))} / ${esc(String(x.en_kotu || "").replace(".US", ""))}</td></tr>`).join("")}</table>`
+    : `<div class="not" style="margin-top:6px">İlk dönem sonuçları ${UFUK_AD[u].toLowerCase()} dönem kapandığında burada görünecek.</div>`;
+  ic().innerHTML = h; mBagla();
+}
+function mBagla() { ic().querySelectorAll("[data-mu]").forEach(b => b.onclick = () => { LS.set("kk_model_ufuk", b.dataset.mu); pfModel(); }); }
+
+// ---------------------------------------------------------------- Çıkış uyarıları (uygulama içinde; Telegram'a gönderilmez)
+async function cikislar(gun = 4) {
+  const P = ["bist", "abd", "kripto", "emtia"], esik = Date.now() - gun * 864e5, L = [];
+  const [K, G, D] = await Promise.all([Promise.all(P.map(p => al(`fibo/kayit_${p}.json`))), Promise.all(P.map(p => al(`firsat/${p}/gecmis.json`))), Promise.all(P.map(fiboAl))]);
+  P.forEach((pz, i) => {
+    ((K[i] || {}).kapali || []).forEach(x => { if (x.sonuc_tarih && new Date(x.sonuc_tarih) >= esik && x.R != null)
+      L.push({pz, kod: x.kod, kaynak: "FiboAyna", ad: (((D[i] || {}).secim || {})[x.ad] || {}).ad || x.ad, yon: x.yon === "sat" ? -1 : 1, neden: x.neden, fiyat: x.cikis_fiyat, R: x.R, zaman: x.sonuc_tarih}); });
+    ((G[i] || [])).forEach(x => { const z = x.kapanis && new Date(String(x.kapanis).replace(" ", "T")); if (z && z >= esik)
+      L.push({pz, kod: x.kod, kaynak: "Fırsat", ad: x.kurulum, yon: x.yon, neden: x.sebep, fiyat: x.cikis, R: x.R, zaman: String(x.kapanis).slice(0, 10)}); });
+  });
+  const benim = new Set(LS.get("kk_pf_metin", "").split(/\n/).map(x => (x.trim().split(/\s+/)[0] || "").toUpperCase()).filter(Boolean));
+  L.forEach(x => x.benim = benim.has(String(x.kod).replace(".US", "").toUpperCase()));
+  return L.sort((a, b) => (b.benim - a.benim) || String(b.zaman).localeCompare(a.zaman));
+}
+function cikisHtml(L, n = 6) {
+  if (!L.length) return "";
+  return `<h2>Çıkış uyarıları</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Son 4 günde çıkış koşulu oluşan Fırsat ve FiboAyna işlemleri (stop, hedef ya da stratejinin çıkış kuralı). Portföyündekiler üstte.</div>`
+    + L.slice(0, n).map(x => { const vk = fiboVKod(x.pz, x.kod), k = varlikBul(vk);
+      return `<a class="kart dok" href="#v/${encodeURIComponent(vk)}" style="${x.benim ? "border-color:var(--a)" : ""}"><div class="satir"><div class="a"><b>${logo(vk, x.pz, k && k.ad)}${esc(String(x.kod).replace(".US", "").split("/")[0])}${x.benim ? ' <span class="etk n">portföyünde</span>' : ""} <span class="etk ${x.yon < 0 ? "sat" : "al"}">${x.yon < 0 ? "SAT kapandı" : "AL kapandı"}</span></b>
+        <span>${esc(x.kaynak)} · ${esc(String(x.ad || "").slice(0, 46))}</span><span>${esc(x.neden || "")} · ${esc(String(x.zaman).split("-").reverse().join("."))}${x.fiyat ? " · çıkış " + fy(x.fiyat) : ""}</span></div>
+        <div class="f"><b class="${rk(x.R)}">${x.R >= 0 ? "+" : ""}${tr(x.R, 2)}R</b></div></div></a>`; }).join("");
 }
 
 function pfVarlik() {
@@ -1366,6 +1420,7 @@ async function ozet() {
   // son 3 bildirim
   const bl = await al("alarm/son.json");
   if (bl && bl.length) h += "<h2>Son bildirimler</h2>" + bildirimTekil(bl).slice(0, 3).map(bildirimHtml).join("");
+  try { const C = await cikislar(); h += cikisHtml(C.filter(x => x.benim).concat(C.filter(x => !x.benim)).slice(0, 3), 3); } catch (e) {}
   el.innerHTML = h || "<div class='bos'>Veri alınamadı.</div>";
   SEM.forEach(x => kutuYaz(x, false)); canliBasla(); cuzdan(); pfTemelUyari().catch(() => {});
   document.getElementById("oara").oninput = async e => {
@@ -1543,7 +1598,8 @@ let BILD = [];
 async function bildirimler() {
   const el = document.getElementById("s-bildirim");
   BILD = (await al("alarm/son.json")) || [];
-  el.innerHTML = "<h2>Bildirimler</h2><input class='ara' id='bara' placeholder='Ara (ör. ASELS, altın, formasyon)'><div id='bliste'></div>";
+  let cx = ""; try { cx = cikisHtml(await cikislar(), 12); } catch (e) {}
+  el.innerHTML = cx + "<h2>Bildirimler</h2><input class='ara' id='bara' placeholder='Ara (ör. ASELS, altın, formasyon)'><div id='bliste'></div>";
   const ciz = q => document.getElementById("bliste").innerHTML = BILD.filter(x => !q || (x.mesaj || "").toLocaleLowerCase("tr").includes(q)).slice(0, 80).map(bildirimHtml).join("") || "<div class='bos'>Bildirim yok.</div>";
   ciz(""); document.getElementById("bara").oninput = e => ciz(e.target.value.toLocaleLowerCase("tr").trim());
 }
