@@ -96,7 +96,8 @@ def temel_puan(p, t):
     s = t.get("Skor"); return None if s is None else max(0.0, min(1.0, s / 5))
 
 
-KAPSAM = {"pz": None, "taban": 0.0}   # tek piyasa portföyünde: pz ve en az yatırım oranı (ekip "en iyisini" seçmeye zorlanır)
+KAPSAM = {"pz": None, "taban": 0.0}
+YONTEM = {"son": None}    # ağırlıkta gerçekten kullanılan yöntem (HRP olmazsa ERC'ye düşülür; notta doğrusu yazılır)   # tek piyasa portföyünde: pz ve en az yatırım oranı (ekip "en iyisini" seçmeye zorlanır)
 TABAN = {"gunluk": 0.4, "haftalik": 0.45, "aylik": 0.5, "yillik": 0.6}
 EN_AZ = {"gunluk": 5, "haftalik": 8, "aylik": 10, "yillik": 10}
 
@@ -166,6 +167,8 @@ def seri(p, kod):
     k = (p, kod)
     if k not in _SERI:
         d = al(f"fibo/s_{p}/" + str(kod).replace("/", "-").replace(".", "_") + ".json") or {}
+        if not d.get("t"):        # FiboAyna evreninde değilse: teknik karnenin grafik verisi (son ~160 gün)
+            d = ((al(f"karne/{p}/" + str(kod).replace("/", "-") + ".json") or {}).get("grafik")) or {}
         _SERI[k] = {t: c for t, c in zip(d.get("t", []), d.get("c", [])) if c} if d else {}
     return _SERI[k]
 
@@ -193,7 +196,7 @@ def getiriler(sec):
     S = {a["kod"]: seri(a["pz"], a["kod"]) for a in sec}
     if any(not v for v in S.values()): return None
     df = pd.DataFrame({k: pd.Series(v) for k, v in S.items()}).sort_index().dropna().tail(261)
-    return df.pct_change().dropna() if len(df) >= 60 else None
+    return df.pct_change().dropna() if len(df) >= 40 else None
 
 
 def hrp(sec):
@@ -238,6 +241,7 @@ def _agirlik(sec, risk_alan, tavan, D, yontem="erc"):
     if not sec: return []
     try:      # gerçek korelasyonla eşit risk katkısı; aynı yöne giden varlıklar daha az pay alır
         w0 = hrp(sec) if yontem == "hrp" else None
+        YONTEM["son"] = "hrp" if w0 is not None else "erc"
         if w0 is None: C = korelasyon(sec); w0 = erc([max(0.005, a[risk_alan]) for a in sec], C)
         ham = {id(a): float(x) for a, x in zip(sec, w0)}
         for a, x in zip(sec, w0): a["_C"] = C
@@ -402,7 +406,9 @@ def kur_yillik(D):
     for p, L in ad.items():
         L = sorted(L, key=lambda x: -x["skor"])[:n[p]]
         try:
-            w0 = (hrp(L) or erc([max(0.005, x["sigma"]) for x in L], korelasyon(L))) if len(L) > 1 else [1.0]
+            h_ = hrp(L) if len(L) > 2 else None
+            YONTEM["son"] = "hrp" if h_ is not None else "erc"
+            w0 = (h_ or erc([max(0.005, x["sigma"]) for x in L], korelasyon(L))) if len(L) > 1 else [1.0]
         except Exception:
             w0 = [1 / len(L)] * len(L)
         for x, w_ in zip(L, w0): x["agirlik"] = round(sinif[p] * float(w_), 4); x["stop"] = None
@@ -447,8 +453,9 @@ def ekip(ad, sec, D, onceki_sonuc):
     kay = {}
     for a in sec: kay[a["kaynak"].split(" · ")[0]] = kay.get(a["kaynak"].split(" · ")[0], 0) + 1
     R["Strateji mühendisi"].append("Kaynaklar: " + ", ".join(f"{k} ({v})" for k, v in kay.items()) + ". Ağırlık yöntemi: "
-                                   + ("stop mesafesi ve gerçek korelasyonla eşit risk katkısı" if ad == "gunluk" else "sınıf payı + sınıf içinde hiyerarşik risk paritesi (Riskfolio-Lib)" if ad == "yillik"
-                                    else "hiyerarşik risk paritesi (Riskfolio-Lib; korelasyon kümeleri)" if ad == "aylik" else "oynaklık ve gerçek korelasyonla eşit risk katkısı") + ".")
+                                   + (("sınıf payı + sınıf içinde " if ad == "yillik" and not KAPSAM["pz"] else "")
+                                    + ("hiyerarşik risk paritesi (Riskfolio-Lib; korelasyon kümeleri)" if YONTEM["son"] == "hrp"
+                                       else "stop mesafesi ve gerçek korelasyonla eşit risk katkısı" if ad == "gunluk" else "oynaklık ve gerçek korelasyonla eşit risk katkısı")) + ".")
     return [{"rol": k, "bulgular": v} for k, v in R.items()], round(nakit, 4), round(vol, 4)
 
 
@@ -473,6 +480,7 @@ def deger(D, P):
 
 
 def kur(ad, D, onceki):
+    YONTEM["son"] = None
     sec = {"gunluk": kur_gunluk, "haftalik": kur_haftalik, "aylik": kur_aylik, "yillik": kur_yillik}[ad](D)
     gecmis = (onceki or {}).get("gecmis", [])
     notlar, nakit, vol = ekip(ad, [a for a in sec if a["agirlik"]], D, gecmis[-1] if gecmis else None)
