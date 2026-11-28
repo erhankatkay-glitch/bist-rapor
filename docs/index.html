@@ -6,6 +6,9 @@
 <title>KATKAY Yatırım</title>
 <meta name="description" content="BIST, ABD, kripto ve emtia için fırsatlar, alarmlar, piyasa rejimi ve haberler.">
 <meta name="theme-color" content="#0B0B0C">
+<link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin>
+<link rel="preconnect" href="https://img.logo.dev">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -94,6 +97,13 @@ details.kart summary{font-weight:800;font-size:13.5px;list-style:none;cursor:poi
 header{position:relative;z-index:1}
 .lg{border-radius:7px;object-fit:contain;background:#fff1;vertical-align:-4px;margin-right:7px;flex:none}
 .mini .lg{position:absolute;top:8px;right:8px;margin:0;border-radius:6px}
+
+/* web-design-guidelines (Vercel, MIT) denetimiyle eklenenler */
+:root{color-scheme:dark}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px;border-radius:8px}
+.f b,.tablo td,.mini b,.izgara b{font-variant-numeric:tabular-nums}
+h1,h2{text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
@@ -271,8 +281,8 @@ function bnPanel() {
     <b>1.</b> Binance › Profil › <b>API Yönetimi</b> › API Oluştur › <i>Sistem tarafından oluşturulan</i>.<br>
     <b>2.</b> İzinlerde yalnız <b>Enable Reading</b> kalsın. <b>IP kısıtlaması ekleme</b>: IP kısıtsız anahtar Binance kuralı gereği zaten yalnız okuyabilir, işlem ve para çekme yapamaz.<br>
     <b>3.</b> API Key ve Secret Key'i aşağıya yapıştır. İkisi de <b>yalnız bu telefonda</b> saklanır; bana ya da başka bir yere göndermene gerek yok.
-    <input class="ara" id="bn-k" placeholder="API Key" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:10px">
-    <input class="ara" id="bn-g" placeholder="Secret Key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input class="ara" id="bn-k" aria-label="API Key" placeholder="API Key" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin-top:10px">
+    <input class="ara" id="bn-g" aria-label="Secret Key" placeholder="Secret Key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div style="display:flex;gap:8px"><button id="bn-kaydet" style="flex:1;border:none;border-radius:11px;padding:10px;font-weight:900;background:linear-gradient(180deg,var(--a2),#C99A2E);color:#0B0B0C">Bağla</button>
     <button id="bn-vazgec" style="background:none;border:1px solid var(--c);color:var(--s);border-radius:11px;padding:10px 14px">Vazgeç</button></div></div>`;
   document.getElementById("bn-vazgec").onclick = cuzdan;
@@ -640,7 +650,7 @@ function pfVarlik() {
         <div class="f"><b>₺${tr(x.deger, 0)}</b><span class="${rk(x.f.d)}">${yz(x.f.d, 2)}</span><small style="display:block;color:var(--s2);font-size:10px">%${tr(x.deger / top * 100, 0)}</small></div></div>
         ${/SAT/.test(x.v.etiket) ? `<div class="plan" style="color:var(--r)">⚠️ Teknik görünüm ${esc(x.v.etiket)}${x.kzo != null && x.kzo <= -0.08 ? " · maliyete göre %8'den fazla zararda" : ""}</div>` : x.kzo != null && x.kzo >= 0.15 ? `<div class="plan" style="color:var(--g)">Maliyete göre %15+ kârda: stopu yukarı çekmeyi düşün</div>` : ""}</a>`).join("");
   }
-  h += `<h2>Varlıkların</h2><div class="kart"><textarea id="pf-m" class="ara" style="height:130px;font-family:inherit" placeholder="Her satıra bir varlık:\nTHYAO 1000 @ 280\nNVDA 5 @ 120\nBTC/USDT 0,05\nGRAMALTIN 50">${esc(metin)}</textarea>
+  h += `<h2>Varlıkların</h2><div class="kart"><textarea id="pf-m" class="ara" style="height:130px;font-family:inherit" aria-label="Her satıra bir varlık" placeholder="Her satıra bir varlık:\nTHYAO 1000 @ 280\nNVDA 5 @ 120\nBTC/USDT 0,05\nGRAMALTIN 50">${esc(metin)}</textarea>
     <div style="display:flex;gap:8px"><button class="btn" id="pf-k" style="flex:1;border:none;margin:0">Kaydet ve hesapla</button>
     ${metin ? `<a class="btn" style="flex:1;margin:0;background:var(--k);color:var(--y);border:1px solid var(--c)" target="_blank" href="${UYG}/?p=${encodeURIComponent(sat.map(x => `${x.kod} ${String(x.adet).replace(".", ",")}${x.mal ? " @ " + String(x.mal).replace(".", ",") : ""}`).join(";"))}">Risk analizi ›</a>` : ""}</div>
     <div class="not" style="font-size:11px;margin-top:8px">Liste yalnız bu telefonda saklanır. Biçim: KOD ADET @ MALİYET (maliyet isteğe bağlı). Fiyatlar canlı; BIST ~15 dk gecikmeli.</div></div>`;
@@ -651,7 +661,7 @@ function pfVarlik() {
 function pfTakip() {
   const L = LS.get("kk_takip", ["XU100", "THYAO", "BTC/USDT", "GRAMALTIN"]);
   const R = L.map(varlikBul).filter(Boolean);
-  ic().innerHTML = `<h2>Takip listem · ${R.length}</h2><input class="ara" id="tk-a" placeholder="Eklemek için ara (ör. ASELS, AAPL, SOL)"><div id="tk-s"></div>
+  ic().innerHTML = `<h2>Takip listem · ${R.length}</h2><input class="ara" id="tk-a" aria-label="Eklemek için ara (ör. ASELS, AAPL, SOL)" placeholder="Eklemek için ara (ör. ASELS, AAPL, SOL)"><div id="tk-s"></div>
     ${R.map(v => `<div style="position:relative">${karneSatir(v)}<button data-sil="${esc(v.kod)}" style="position:absolute;right:-4px;top:-6px;background:var(--k2);border:1px solid var(--c);color:var(--s);border-radius:50%;width:22px;height:22px;font-size:12px">×</button></div>`).join("") || "<div class='bos'>Liste boş.</div>"}`;
   ic().querySelectorAll("[data-sil]").forEach(b => b.onclick = e => { e.preventDefault(); LS.set("kk_takip", L.filter(x => x !== b.dataset.sil)); pfTakip(); });
   document.getElementById("tk-a").oninput = e => { const q = e.target.value.trim().toLocaleUpperCase("tr");
@@ -706,7 +716,7 @@ async function pfSanal() {
       ${g ? `<div class="plan">${g.plana_uydum === true ? "✓ plana uydum" : g.plana_uydum === false ? "✗ plana uymadım" : ""} · ${esc(g.duygu || "")}${g.ders ? " · " + esc(g.ders) : ""}</div>` :
       `<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><select class="ara" data-gp="${a.id}" style="flex:1;margin:0;padding:7px;min-width:120px"><option value="">Plana uydum mu?</option><option value="1">Evet</option><option value="0">Hayır</option></select>
        <select class="ara" data-gd="${a.id}" style="flex:1;margin:0;padding:7px;min-width:120px">${SNL.DUYGU.map(x => `<option>${x}</option>`).join("")}</select>
-       <input class="ara" data-gx="${a.id}" placeholder="Ders (isteğe bağlı)" style="margin:0;padding:7px;flex-basis:100%"><button data-gk="${a.id}" style="border:none;border-radius:10px;padding:8px 12px;font-weight:800;background:var(--k2);color:var(--a);border:1px solid var(--c)">Günlüğe kaydet</button></div>`}</div>`; }).join("") || "<div class='bos'>Henüz kapanan işlem yok.</div>");
+       <input class="ara" data-gx="${a.id}" aria-label="Ders (isteğe bağlı)" placeholder="Ders (isteğe bağlı)" style="margin:0;padding:7px;flex-basis:100%"><button data-gk="${a.id}" style="border:none;border-radius:10px;padding:8px 12px;font-weight:800;background:var(--k2);color:var(--a);border:1px solid var(--c)">Günlüğe kaydet</button></div>`}</div>`; }).join("") || "<div class='bos'>Henüz kapanan işlem yok.</div>");
   h += `<details class="kart"><summary>Disiplin ayarları ve yedek</summary>
     ${[["baslangic", "Başlangıç bakiyesi (TL)", d.baslangic], ["maks_risk", "İşlem başına en çok risk (%)", A.maks_risk * 100], ["maks_toplam_risk", "Toplam açık risk sınırı (%)", A.maks_toplam_risk * 100],
        ["min_kr", "En az kazanç/risk", A.min_kr], ["sigorta_dd", "Sigorta: tepeden düşüş (%)", A.sigorta_dd * 100], ["sigorta_ardisik", "Sigorta: üst üste zarar", A.sigorta_ardisik]].map(([k, a, v]) =>
@@ -734,10 +744,10 @@ async function snForm(f) {
   f = f || {kod: "", yon: 1, giris: "", stop: "", hedef: "", adet: "", neden: ""}; SNL_FORM = f;
   const el = document.getElementById("sn-form");
   el.innerHTML = `<div class="kart"><b style="font-size:13.5px">Yeni sanal işlem</b>
-    <label class="etiket" style="display:block;margin-top:8px">Varlık</label><input class="ara" id="sf-kod" placeholder="ör. THYAO, BTC/USDT" value="${esc(f.kod)}" autocapitalize="characters">
+    <label class="etiket" style="display:block;margin-top:8px">Varlık</label><input class="ara" id="sf-kod" aria-label="ör. THYAO, BTC/USDT" placeholder="ör. THYAO, BTC/USDT" value="${esc(f.kod)}" autocapitalize="characters">
     <div class="cip"><button data-y="1" class="${f.yon == 1 ? "s" : ""}">AL</button><button data-y="-1" class="${f.yon == -1 ? "s" : ""}">SAT (yalnız kripto)</button></div>
-    ${[["giris", "Giriş fiyatı", "boş = şimdiki fiyat"], ["stop", "Stop", "zorunlu"], ["hedef", "Hedef", "kâr alacağın fiyat"], ["adet", "Adet", "boş = risk kuralına göre"]].map(([k, a, ph]) => `<label class="etiket">${a}</label><input class="ara" id="sf-${k}" placeholder="${ph}" value="${esc(f[k])}" inputmode="decimal">`).join("")}
-    <label class="etiket">Neden açıyorum?</label><input class="ara" id="sf-neden" placeholder="bir cümle (günlük için)" value="${esc(f.neden)}">
+    ${[["giris", "Giriş fiyatı", "boş = şimdiki fiyat"], ["stop", "Stop", "zorunlu"], ["hedef", "Hedef", "kâr alacağın fiyat"], ["adet", "Adet", "boş = risk kuralına göre"]].map(([k, a, ph]) => `<label class="etiket">${a}</label><input class="ara" id="sf-${k}" aria-label="${ph}" placeholder="${ph}" value="${esc(f[k])}" inputmode="decimal">`).join("")}
+    <label class="etiket">Neden açıyorum?</label><input class="ara" id="sf-neden" aria-label="bir cümle (günlük için)" placeholder="bir cümle (günlük için)" value="${esc(f.neden)}">
     <div id="sf-kl"></div><div style="display:flex;gap:8px"><button class="btn" id="sf-ac" style="flex:1;border:none;margin:0">İşlemi aç</button><button id="sf-v" style="background:none;border:1px solid var(--c);color:var(--s);border-radius:12px;padding:0 14px">Vazgeç</button></div></div>`;
   const oku = () => { ["kod", "giris", "stop", "hedef", "adet", "neden"].forEach(k => f[k] = document.getElementById("sf-" + k).value); return f; };
   el.querySelectorAll("[data-y]").forEach(b => b.onclick = () => { oku(); f.yon = +b.dataset.y; snForm(f); });
@@ -1065,7 +1075,7 @@ async function tarayiciBolum(el) {
     <div class="cip">${Object.entries(TR_PZ).map(([k]) => `<button data-tp="${k}" class="${k === D.pz ? "s" : ""}">${PZ_AD[k]}</button>`).join("")}</div>
     <div class="cip">${Object.keys(PV.hazir).map(h => `<button data-th="${esc(h)}">${esc(h)}</button>`).join("")}</div>
     <div class="kart">${D.kosul.map((k, i) => { const A = PV.alanlar[k.alan] || [k.alan, "sayi"];
-      return `<div class="sin" style="display:flex;gap:6px;align-items:center"><b style="flex:1;font-size:12.5px">${esc(A[0])}</b>${A[1] === "sayi" ? `<input class="ara" data-kmin="${i}" placeholder="en az" value="${k.min ?? ""}" inputmode="decimal" style="width:70px;margin:0;padding:6px"><input class="ara" data-kmax="${i}" placeholder="en çok" value="${k.max ?? ""}" inputmode="decimal" style="width:70px;margin:0;padding:6px">` :
+      return `<div class="sin" style="display:flex;gap:6px;align-items:center"><b style="flex:1;font-size:12.5px">${esc(A[0])}</b>${A[1] === "sayi" ? `<input class="ara" data-kmin="${i}" aria-label="en az" placeholder="en az" value="${k.min ?? ""}" inputmode="decimal" style="width:70px;margin:0;padding:6px"><input class="ara" data-kmax="${i}" aria-label="en çok" placeholder="en çok" value="${k.max ?? ""}" inputmode="decimal" style="width:70px;margin:0;padding:6px">` :
         A[1] === "secim" ? `<select class="ara" data-ksec="${i}" style="width:150px;margin:0;padding:6px">${secenek(k.alan).map(o => `<option ${[].concat(k.deger || []).includes(o) ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>` : `<span class="not">evet</span>`}
         <button data-ksil="${i}" style="background:none;border:none;color:var(--r);font-size:16px">×</button></div>`; }).join("") || "<div class='not' style='font-size:12px'>Koşul yok: hazır bir tarama seç ya da koşul ekle.</div>"}
       <div style="display:flex;gap:6px;margin-top:8px"><select class="ara" id="t-al" style="flex:1;margin:0;padding:7px">${alanSec}</select><button id="t-ek" style="border:none;border-radius:10px;padding:0 12px;font-weight:800;background:var(--a);color:#0B0B0C">＋ Koşul</button></div>
@@ -1101,7 +1111,7 @@ async function karsilastirBolum(el) {
   const satirlar = [["Görünüm", k => k.etiket], ["Teknik puan", k => tr(k.puan, 0)], ["Günlük değişim", k => yz(k.tf.G.degisim, 2)], ["RSI", k => tr(k.tf.G.rsi, 0)],
     ["Haftalık", k => (k.tf.H || {}).etiket || "–"], ["Yapı", k => k.tf.G.yapi || "–"], ["Ekip görünümü", k => (k.ekip || {}).gorunum || "–"], ["ATR (oynaklık)", k => k.tf.G.atr && k.tf.G.fiyat ? "%" + tr(k.tf.G.atr / k.tf.G.fiyat * 100, 1) : "–"]];
   el.innerHTML = `<h2>Karşılaştır</h2><div class="cip">${KS.map((k, i) => `<button style="border-color:${renk[i]}" data-ksil="${i}">${esc(k)} ×</button>`).join("")}</div>
-    ${KS.length < 4 ? `<input class="ara" id="ks-a" placeholder="Varlık ekle (en çok 4): ör. THYAO, NVDA, ETH"><div id="ks-s"></div>` : ""}
+    ${KS.length < 4 ? `<input class="ara" id="ks-a" aria-label="Varlık ekle (en çok 4)" placeholder="Varlık ekle (en çok 4): ör. THYAO, NVDA, ETH"><div id="ks-s"></div>` : ""}
     ${svg}<div class="lej">${K.map((k, i) => `<span><i style="background:${renk[i]}"></i>${esc(k.kod)}</span>`).join("")}</div>
     <div class="kart" style="overflow-x:auto;margin-top:8px"><table class="tablo"><tr><td></td>${K.map((k, i) => `<td style="color:${renk[i]};text-align:right">${esc(String(k.kod).replace(".US", ""))}</td>`).join("")}</tr>
     ${satirlar.map(([a, f]) => `<tr><td>${a}</td>${K.map(k => `<td style="text-align:right">${esc(String(f(k)))}</td>`).join("")}</tr>`).join("")}</table></div>`;
@@ -1151,7 +1161,7 @@ async function sabahKart() {
 async function ozet() {
   const el = document.getElementById("s-ozet");
   let h = "";
-  h += `<input class="ara" id="oara" placeholder="🔍 Herhangi bir varlığı ara: THYAO, NVDA, BTC, altın…" style="margin-top:2px"><div id="osonuc"></div>`;
+  h += `<input class="ara" id="oara" aria-label="Herhangi bir varlığı ara" placeholder="🔍 Herhangi bir varlığı ara: THYAO, NVDA, BTC, altın…" style="margin-top:2px"><div id="osonuc" aria-live="polite"></div>`;
   h += "<div id='cuzdan'></div>";
   h += await sabahKart();
   h += "<div id='pf-temel'></div>";
@@ -1366,7 +1376,7 @@ async function karneBolum(el) {
       + (sec.length > goster.length ? `<div class="bos">${goster.length} / ${sec.length} gösteriliyor (puana göre). Diğerleri için yukarıdan ara.</div>` : "");
     el.querySelectorAll("[data-k]").forEach(b => b.classList.toggle("s", !q && b.dataset.k === K_PZ));
   };
-  el.insertAdjacentHTML("afterbegin", `<h2>Tüm varlıklar · ${L.length}</h2><input class="ara" id="kara" placeholder="Varlık ara (ör. THYAO, NVDA, BTC, altın)">
+  el.insertAdjacentHTML("afterbegin", `<h2>Tüm varlıklar · ${L.length}</h2><input class="ara" id="kara" aria-label="Varlık ara (ör. THYAO, NVDA, BTC, altın)" placeholder="Varlık ara (ör. THYAO, NVDA, BTC, altın)">
     <div class="cip">${[["bist", "BIST"], ["abd", "ABD"], ["kripto", "Kripto"], ["emtia", "Emtia"]].map(([k, a]) => `<button data-k="${k}">${a}</button>`).join("")}</div><div id="kliste"></div>`);
   el.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { K_PZ = b.dataset.k; document.getElementById("kara").value = ""; ciz(); });
   document.getElementById("kara").oninput = ciz; ciz();
