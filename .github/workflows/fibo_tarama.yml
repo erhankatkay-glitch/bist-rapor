@@ -53,7 +53,16 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt cryptography numba
+      - name: Fabrika modelini al (aylık strateji fabrikası; yoksa eski seçim kullanılır)
+        run: |
+          mkdir -p gelen && curl -sfL -o gelen/fibo-model3.enc "https://raw.githubusercontent.com/${{ github.repository }}/fibo-sonuc/fibo-model3.enc" || true
+          python - <<'PY' || true
+          import io, os, zipfile, fibo_yukle as Y, tempfile
+          z = zipfile.ZipFile(io.BytesIO(Y.coz_dosya("gelen/fibo-model3.enc"))); d = tempfile.mkdtemp(); z.extractall(d)
+          open(os.environ["GITHUB_ENV"], "a").write(f"FIBO_MODEL3={d}/fibo_model3.json\n"); print("model3 hazır")
+          PY
+          rm -rf gelen
       - name: Tara
-        run: python -u fibo_yukle.py fibo_tarama tara cikti ${{ matrix.piyasa }} 700
+        run: python -u fibo_yukle.py fibo_tarama tara3 cikti ${{ matrix.piyasa }} 700
       - name: Yayınla
         run: python yayinla.py cikti "FiboAyna ${{ matrix.piyasa }} $(date -u +%FT%H%M)"
