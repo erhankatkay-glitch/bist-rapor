@@ -2728,7 +2728,35 @@ def _ekstre_aktar(varsayilan):
                                        + ". Adetleri ekstreyle karşılaştır.")
 
 
+@st.cache_data(ttl=600, show_spinner=False)
+def model_oku(ufuk, zaman):
+    import requests
+    try: return requests.get(f"https://raw.githubusercontent.com/{REPO}/bulten/model/{ufuk}.json?t={zaman}", timeout=20).json()
+    except Exception: return None
+
+
 with tab_pf:
+    with st.expander(":material/donut_large: Model portföyler (ekibin günlük · haftalık · aylık · yıllık portföyleri ve performansı)", expanded=False):
+        _u = st.radio("Ufuk", ["Günlük", "Haftalık", "Aylık", "Yıllık"], index=1, horizontal=True, key="mp_u")
+        _d = model_oku({"Günlük": "gunluk", "Haftalık": "haftalik", "Aylık": "aylik", "Yıllık": "yillik"}[_u], ZAMAN)
+        if not _d or not _d.get("aktif"):
+            st.info("Model portföy henüz oluşturulmadı; her akşam 20:40'ta güncellenir.")
+        else:
+            _P = _d["aktif"]; _oz = _d.get("ozet") or {}
+            c1, c2, c3 = st.columns(3)
+            c1.metric("Getiri (kuruluştan beri, TL)", f"%{(_P.get('getiri') or 0) * 100:+.2f}".replace(".", ","), f"kıyas %{(_P.get('kiyas') or 0) * 100:+.2f}".replace(".", ","))
+            c2.metric("Nakit", f"%{_P['nakit'] * 100:.0f}"); c3.metric("Tahmini oynaklık", f"%{(_P.get('vol') or 0) * 100:.0f}")
+            st.caption(f"Kuruluş {_P['kurulus'][:10]} · " + " · ".join(f"{k.upper()} %{v * 100:.0f}" for k, v in (_P.get('piyasa') or {}).items() if v))
+            st.dataframe(pd.DataFrame([{"Varlık": str(x["kod"]).replace(".US", ""), "Piyasa": x["pz"].upper(), "Ağırlık %": round(x["agirlik"] * 100, 1),
+                                        "Giriş": x.get("giris"), "Stop": x.get("stop"), "Hedef": x.get("hedef"),
+                                        "Getiri %": None if x.get("getiri") is None else round(x["getiri"] * 100, 1), "Neden": x.get("neden")} for x in _P["pozisyonlar"]]),
+                         hide_index=True, use_container_width=True)
+            for r_ in _P.get("ekip", []):
+                st.markdown(f"**{r_['rol']}**: " + " ".join(r_["bulgular"]))
+            if _oz.get("donem"):
+                st.caption(f"Geçmiş: {_oz['donem']} dönem · toplam %{(_oz.get('toplam') or 0) * 100:+.1f} · kıyas %{(_oz.get('kiyas_toplam') or 0) * 100:+.1f} · "
+                           f"kıyası yendiği dönem oranı %{(_oz.get('yenen') or 0) * 100:.0f}")
+            st.caption("Ekibin model portföyüdür, yatırım tavsiyesi değildir.")
     st.caption("Elinizdeki hisse, kripto ve emtiaları yazın; portföyün TL değeri, dağılımı, riski (oynaklık, VaR), korelasyonları, "
                "risk katkıları ve teknik görünümü hesaplanır. Her satıra: KOD MİKTAR (isteğe bağlı @ maliyet).")
     varsayilan = st.query_params.get("p", "").replace(";", "\n") or "THYAO 100\nASELS 50\nBTC/TRY 0,01\nGRAMALTIN 10"
