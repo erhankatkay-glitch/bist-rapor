@@ -45,7 +45,7 @@ h2:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(232,
 .etk.al{background:rgba(34,197,94,.16);color:var(--g)}.etk.sat{background:rgba(239,68,68,.16);color:var(--r)}.etk.n{background:rgba(255,255,255,.08);color:var(--s)}
 .plan{font-size:12px;color:var(--y);margin-top:5px;font-variant-numeric:tabular-nums}.plan i{font-style:normal;color:var(--s2)}
 .cub{height:5px;border-radius:3px;background:#2A2B30;margin-top:7px;overflow:hidden}.cub div{height:100%;background:linear-gradient(90deg,#B8862B,var(--a2))}
-.cip{display:flex;gap:6px;overflow-x:auto;margin:2px 0 8px;scrollbar-width:none}.cip::-webkit-scrollbar{display:none}
+.cip{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;margin:2px 0 8px;scrollbar-width:none}.cip::-webkit-scrollbar{display:none}
 .cip button{flex:none;border:1px solid var(--c);background:var(--k);color:var(--y);border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700}
 .cip button.s{background:linear-gradient(180deg,var(--a2),#C99A2E);color:#0B0B0C;border-color:transparent}
 .ara{width:100%;background:var(--k);border:1px solid var(--c);border-radius:14px;color:var(--y);padding:11px 13px;font-size:14px;margin-bottom:8px}
@@ -105,6 +105,7 @@ header{position:relative;z-index:1}
 .f b,.tablo td,.mini b,.izgara b{font-variant-numeric:tabular-nums}
 h1,h2{text-wrap:balance}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+#tv-sar.tam{position:fixed;inset:0;z-index:9999;background:#0B0B0C;padding:calc(env(safe-area-inset-top) + 4px) 6px calc(env(safe-area-inset-bottom) + 4px);overflow:hidden}#tv-sar.tam #tv-kutu{border-radius:0}.cip>button{flex:none}
 </style>
 </head>
 <body>
@@ -376,7 +377,7 @@ let LWC = null;
 function lwcYukle() {
   if (window.LightweightCharts) return Promise.resolve();
   if (!LWC) LWC = new Promise((ok, no) => { const s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js";
+    s.src = "https://cdn.jsdelivr.net/npm/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.production.js";
     s.onload = ok; s.onerror = () => { LWC = null; no(); }; document.head.appendChild(s); });
   return LWC;
 }
@@ -419,86 +420,109 @@ async function tvGrafik(kutu, g, tf, k, fv) {
   await grafikCiz();
   return true;
 }
+// ---- göstergeler (tarayıcıda, her zaman dilimi için mumlardan hesaplanır)
+const _ema = (x, n) => { const a = 2 / (n + 1); let v = null; return x.map(y => y == null ? v : (v = v == null ? y : a * y + (1 - a) * v)); };
+const _sma = (x, n) => x.map((_, i) => { if (i < n - 1) return null; let t = 0; for (let k = i - n + 1; k <= i; k++) { if (x[k] == null) return null; t += x[k]; } return t / n; });
+function _rsi(c, n = 14) { const o = Array(c.length).fill(null); let up = 0, dn = 0;
+  for (let i = 1; i < c.length; i++) { const d = c[i] - c[i - 1], u = Math.max(d, 0), w = Math.max(-d, 0);
+    if (i <= n) { up += u / n; dn += w / n; if (i === n) o[i] = dn === 0 ? 100 : 100 - 100 / (1 + up / dn); }
+    else { up = (up * (n - 1) + u) / n; dn = (dn * (n - 1) + w) / n; o[i] = dn === 0 ? 100 : 100 - 100 / (1 + up / dn); } } return o; }
+function _stochRsi(c) { const r = _rsi(c), st = r.map((v, i) => { if (i < 13 || v == null) return null; const w = r.slice(i - 13, i + 1); if (w.some(x => x == null)) return null;
+  const lo = Math.min(...w), hi = Math.max(...w); return hi === lo ? null : 100 * (v - lo) / (hi - lo); }); const K = _sma(st, 3); return [K, _sma(K, 3)]; }
+function _wt(B) { const ap = B.map(b => (b.high + b.low + b.close) / 3), esa = _ema(ap, 10), d = _ema(ap.map((v, i) => Math.abs(v - esa[i])), 10);
+  const ci = ap.map((v, i) => d[i] ? (v - esa[i]) / (0.015 * d[i]) : null), w1 = _ema(ci, 21); return [w1, _sma(w1, 4)]; }
+function _macd(c) { const e26 = _ema(c, 26), mm = _ema(c, 12).map((v, i) => v - e26[i]), sg = _ema(mm, 9); return [mm, sg, mm.map((v, i) => v - sg[i])]; }
+const KAT0 = {sma: true, fibo: true, bulut: true, wt: true, srsi: true, rsi: false, macd: false};
 async function grafikCiz() {
   const G = GD, L = window.LightweightCharts, kutu = G.kutu; if (!G) return;
-  const kat = Object.assign({sma: true, fibo: true, bulut: true, osil: true}, LS.get("kk_grafik_kat", {}));
+  const kat = Object.assign({}, KAT0, LS.get("kk_grafik_kat2", {}));
   let B = await grafikVeri(G, G.tf); if (!B || !B.length) { G.tf = "G"; B = await grafikVeri(G, "G"); }
   G.tumu = B;
   if (G.replay) B = B.slice(0, G.replay.i + 1);
-  if (G.ch) { try { G.ch.remove(); } catch (e) {} } if (G.c2) { try { G.c2.remove(); } catch (e) {} }
-  kutu.innerHTML = "";
-  const gunluk = G.tf === "G";
-  const ch = L.createChart(kutu, {height: 340, layout: {background: {type: "solid", color: "#0B0B0C"}, textColor: "#A1A1AA", fontSize: 11, attributionLogo: true},
-    grid: {vertLines: {color: "#17181B"}, horzLines: {color: "#17181B"}}, crosshair: {mode: 0},
-    rightPriceScale: {borderColor: "#2A2B30", scaleMargins: {top: 0.08, bottom: 0.08}}, timeScale: {borderColor: "#2A2B30", rightOffset: 6, barSpacing: 7, timeVisible: G.tf === "1S" || G.tf === "4S"},
+  if (G.ch) { try { G.ch.remove(); } catch (e) {} }
+  kutu.innerHTML = ""; const altEski = document.getElementById("tv-alt"); if (altEski) altEski.innerHTML = "";
+  const gunluk = G.tf === "G", tam = document.getElementById("tv-sar") && document.getElementById("tv-sar").classList.contains("tam");
+  const osil = ["wt", "srsi", "rsi", "macd"].filter(k => kat[k]);
+  const ustH = tam ? Math.max(240, innerHeight - (document.getElementById("tv-arac") || {offsetHeight: 120}).offsetHeight - 16 - osil.length * 96) : 330;
+  const H = ustH + osil.length * (tam ? 96 : 105);
+  const ch = L.createChart(kutu, {height: H, layout: {background: {type: "solid", color: "#0B0B0C"}, textColor: "#A1A1AA", fontSize: 10.5, attributionLogo: true,
+      panes: {separatorColor: "#2A2B30", separatorHoverColor: "rgba(232,184,74,.35)", enableResize: true}},
+    grid: {vertLines: {color: "#16171A"}, horzLines: {color: "#16171A"}}, crosshair: {mode: 0, vertLine: {color: "#52525B", labelBackgroundColor: "#27272A"}, horzLine: {color: "#52525B", labelBackgroundColor: "#27272A"}},
+    rightPriceScale: {borderColor: "#2A2B30", scaleMargins: {top: 0.06, bottom: 0.06}, minimumWidth: 64}, timeScale: {borderColor: "#2A2B30", rightOffset: 6, barSpacing: 7, timeVisible: G.tf === "1S" || G.tf === "4S"},
     localization: {locale: "tr-TR", priceFormatter: p => fy(p)}, handleScale: {axisPressedMouseMove: true}, kineticScroll: {touch: true}});
   G.ch = ch;
-  const yesil = "#22C55E", kirmizi = "#EF4444";
+  const yesil = "#22C55E", kirmizi = "#EF4444", Ser = L;
   let ana;
-  if (G.tip === "cizgi") { ana = ch.addLineSeries({color: "#E8B84A", lineWidth: 2}); ana.setData(B.map(b => ({time: b.time, value: b.close}))); }
-  else if (G.tip === "alan") { ana = ch.addAreaSeries({lineColor: "#E8B84A", topColor: "rgba(232,184,74,.35)", bottomColor: "rgba(232,184,74,0)", lineWidth: 2}); ana.setData(B.map(b => ({time: b.time, value: b.close}))); }
-  else if (G.tip === "bar") { ana = ch.addBarSeries({upColor: yesil, downColor: kirmizi, thinBars: false}); ana.setData(B); }
+  if (G.tip === "cizgi") { ana = ch.addSeries(Ser.LineSeries, {color: "#E8B84A", lineWidth: 2}); ana.setData(B.map(b => ({time: b.time, value: b.close}))); }
+  else if (G.tip === "alan") { ana = ch.addSeries(Ser.AreaSeries, {lineColor: "#E8B84A", topColor: "rgba(232,184,74,.35)", bottomColor: "rgba(232,184,74,0)", lineWidth: 2}); ana.setData(B.map(b => ({time: b.time, value: b.close}))); }
+  else if (G.tip === "bar") { ana = ch.addSeries(Ser.BarSeries, {upColor: yesil, downColor: kirmizi, thinBars: false}); ana.setData(B); }
   else { const bos = G.tip === "bos";
-    ana = ch.addCandlestickSeries({upColor: bos ? "rgba(0,0,0,0)" : yesil, downColor: kirmizi, borderUpColor: yesil, borderDownColor: kirmizi, wickUpColor: yesil, wickDownColor: kirmizi, priceLineColor: "#F4F4F5", priceLineStyle: 2});
+    ana = ch.addSeries(Ser.CandlestickSeries, {upColor: bos ? "rgba(0,0,0,0)" : yesil, downColor: kirmizi, borderUpColor: yesil, borderDownColor: kirmizi, wickUpColor: yesil, wickDownColor: kirmizi, priceLineColor: "#F4F4F5", priceLineStyle: 2});
     ana.setData(G.tip === "ha" ? heikin(B) : B); }
-  const cizgi = (t, d, renk, kalin = 1, stil = 0) => { const s = ch.addLineSeries({color: renk, lineWidth: kalin, lineStyle: stil, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
-    const son = B[B.length - 1].time; s.setData(t.map((x, i) => ({time: x, value: d[i]})).filter(x => x.value != null && x.time <= son)); return s; };
-  if (kat.sma && gunluk && !G.replay) { cizgi(G.g.t, G.g.sma20, "#60A5FA", 1); cizgi(G.g.t, G.g.sma50, "#E8B84A", 1); cizgi(G.g.t, G.g.sma200, "#C084FC", 2); }
+  const son = B[B.length - 1].time;
+  const cizgi = (t, d, renk, kalin = 1, stil = 0, pane = 0) => { const x = ch.addSeries(Ser.LineSeries, {color: renk, lineWidth: kalin, lineStyle: stil, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false}, pane);
+    x.setData(t.map((z, i) => ({time: z, value: d[i]})).filter(z => z.value != null && z.time <= son)); return x; };
+  const T = B.map(b => b.time), C = B.map(b => b.close);
+  if (kat.sma && !G.replay) { cizgi(T, _sma(C, 20), "#60A5FA", 1); cizgi(T, _sma(C, 50), "#E8B84A", 1); cizgi(T, _sma(C, 200), "#C084FC", 2); }
   const cz = (fiyat, renk, ad, stil = 2, kalin = 1, eks = true) => fiyat != null && ana.createPriceLine({price: fiyat, color: renk, lineWidth: kalin, lineStyle: stil, axisLabelVisible: eks, title: ad});
   const fv = G.fv;
   if (fv && kat.fibo && !G.replay) {
     const fmin = Math.min(...B.map(b => b.low)), fmax = Math.max(...B.map(b => b.high)), pay = (fmax - fmin) * 0.35;
     ["2", "1.618", "1", "0.786", "0.618", "0.5", "0.382", "0", "-0.382", "-0.5", "-0.618", "-0.786", "-1"].forEach(r => { const p = (fv.sv || {})[r];
       if (p != null && p > fmin - pay && p < fmax + pay) cz(p, FIB_RENK[r] || "#787B86", r, ["0", "1", "0.618", "0.786", "0.5"].includes(r) ? 0 : 2, ["0", "1"].includes(r) ? 2 : 1, false); });
-    const bad = fv.tip === "gz" ? "GZ" : fv.tip === "bant" ? "Alım" : "PDA-1";
-    if (fv.p1) { cz(fv.p1[0], "#FF9800", bad + " üst", 0, 2); cz(fv.p1[1], "#FF9800", bad + " alt", 0, 2); }
-    if (fv.p2) { cz(fv.p2[0], "#9C27B0", "PDA-2 üst", 0, 2); cz(fv.p2[1], "#9C27B0", "PDA-2 alt", 0, 2); }
-    if (fv.stop != null) cz(fv.stop, "#FF6D00", "STOP", 0, 2);
-    if (fv.boga != null) cz(fv.boga, "#9C27B0", "Boğa", 0, 2);
+    const bad = fv.tip === "gz" ? "GZ" : fv.tip === "bant" ? "Alım" : "PDA1";
+    if (fv.p1) { cz(fv.p1[0], "#FF9800", bad + "↑", 0, 2); cz(fv.p1[1], "#FF9800", bad + "↓", 0, 2); }
+    if (fv.p2) { cz(fv.p2[0], "#9C27B0", "PDA2↑", 0, 2); cz(fv.p2[1], "#9C27B0", "PDA2↓", 0, 2); }
+    if (fv.stop != null) cz(fv.stop, "#FF6D00", "Stop", 0, 2);
+    if (fv.boga != null) cz(fv.boga, "#B388FF", "Boğa", 0, 2);
     (fv.sin || []).slice(0, 1).forEach(s => { if (s.hedef) cz(s.hedef, yesil, "Hedef", 1, 1); });
-    if ((fv.sin || []).length && gunluk) ana.setMarkers((fv.sin || []).map(s => s.yon === "sat" ? {time: s.tarih, position: "aboveBar", color: "#EF4444", shape: "arrowDown", text: "FiboAyna SAT"}
+    if ((fv.sin || []).length && gunluk) Ser.createSeriesMarkers(ana, (fv.sin || []).map(s => s.yon === "sat" ? {time: s.tarih, position: "aboveBar", color: "#EF4444", shape: "arrowDown", text: "FiboAyna SAT"}
       : {time: s.tarih, position: "belowBar", color: "#E8B84A", shape: "arrowUp", text: "FiboAyna"}).sort((a, b) => a.time < b.time ? -1 : 1));
   } else if (!fv && gunluk && !G.replay) {
     (G.tfk.destek || []).slice(0, 2).forEach(x => cz(x[0], yesil, "destek")); (G.tfk.direnc || []).slice(0, 2).forEach(x => cz(x[0], kirmizi, "direnç"));
   }
   const S = G.S;
   if (S && S.t && kat.bulut && gunluk) { cizgi(S.t, S.v5, "#F4F4F5", 2, 1); cizgi(S.t, S.v8, "#4CAF50", 2, 2); cizgi(S.t, S.v14, "#2E7D32", 2, 0); }
-  // alt panel (göstergedeki gibi): WT_CROSS_LB + Stokastik RSI (+150 kaydırmalı), yalnız günlük
-  const alt = document.getElementById("tv-alt"); if (alt) alt.innerHTML = "";
-  if (alt && S && S.wt1 && kat.osil && gunluk) {
-    const c2 = L.createChart(alt, {height: 150, layout: {background: {type: "solid", color: "#0B0B0C"}, textColor: "#A1A1AA", fontSize: 10, attributionLogo: false},
-      grid: {vertLines: {color: "#17181B"}, horzLines: {color: "#17181B"}}, rightPriceScale: {borderColor: "#2A2B30"}, timeScale: {visible: false}, crosshair: {mode: 0},
-      localization: {locale: "tr-TR", priceFormatter: p => tr(p, 0)}, handleScale: false, handleScroll: false});
-    G.c2 = c2; const son = B[B.length - 1].time;
-    const ln = (d, renk, kal = 1, ofs = 0) => { const x = c2.addLineSeries({color: renk, lineWidth: kal, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false});
-      x.setData(S.t.map((z, i) => ({time: z, value: d[i] == null ? null : d[i] + ofs})).filter(z => z.value != null && z.time <= son)); return x; };
-    const w1 = ln(S.wt1, "#22C55E", 2); ln(S.wt2, "#EF4444", 1);
-    if (S.srK) { ln(S.srK, "#2962FF", 1, 150); ln(S.srD, "#FF6D00", 1, 150); }
-    [[0, "#787B86", 2], [60, "#EF4444", 0], [53, "#EF4444", 2], [-60, "#22C55E", 0], [-53, "#22C55E", 2], [230, "#787B86", 0], [200, "#787B86", 2], [170, "#787B86", 0]]
-      .forEach(([y, c, st]) => w1.createPriceLine({price: y, color: c, lineWidth: 1, lineStyle: st, axisLabelVisible: false}));
-    const mk = []; for (let i = 1; i < S.t.length && S.t[i] <= son; i++) { const a = S.wt1[i - 1], b = S.wt2[i - 1], c = S.wt1[i], d = S.wt2[i];
-      if ([a, b, c, d].some(v => v == null)) continue; if (a <= b && c > d) mk.push({time: S.t[i], position: "belowBar", color: "#22C55E", shape: "circle", size: 0.5});
-      if (a >= b && c < d) mk.push({time: S.t[i], position: "aboveBar", color: "#EF4444", shape: "circle", size: 0.5}); }
-    w1.setMarkers(mk);
-    const es = () => { const r = ch.timeScale().getVisibleLogicalRange(); if (r) c2.timeScale().setVisibleLogicalRange(r); };
-    ch.timeScale().subscribeVisibleLogicalRangeChange(es); setTimeout(es, 50);
-    new ResizeObserver(() => c2.applyOptions({width: alt.clientWidth})).observe(alt);
-  }
+  // alt paneller (TradingView gibi aynı grafikte, aynı zaman ekseni): WaveTrend, Stokastik RSI, RSI, MACD
+  const sev = (x, y, c, st) => x.createPriceLine({price: y, color: c, lineWidth: 1, lineStyle: st, axisLabelVisible: false});
+  osil.forEach((k, j) => { const pn = j + 1;
+    if (k === "wt") { const [w1, w2] = _wt(B); const a = cizgi(T, w1, "#22C55E", 2, 0, pn); cizgi(T, w2, "#EF4444", 1, 0, pn);
+      [[0, "#787B86", 2], [60, "#EF4444", 0], [53, "#EF4444", 2], [-60, "#22C55E", 0], [-53, "#22C55E", 2]].forEach(([y, c, st]) => sev(a, y, c, st));
+      const mk = []; for (let i = 1; i < T.length; i++) { const p1 = w1[i - 1], p2 = w2[i - 1], c1 = w1[i], c2 = w2[i]; if ([p1, p2, c1, c2].some(v => v == null)) continue;
+        if (p1 <= p2 && c1 > c2) mk.push({time: T[i], position: "belowBar", color: "#22C55E", shape: "circle", size: 0.4}); if (p1 >= p2 && c1 < c2) mk.push({time: T[i], position: "aboveBar", color: "#EF4444", shape: "circle", size: 0.4}); }
+      Ser.createSeriesMarkers(a, mk.slice(-300)); a.applyOptions({title: "WT"}); }
+    if (k === "srsi") { const [K, D] = _stochRsi(C); const a = cizgi(T, K, "#2962FF", 2, 0, pn); cizgi(T, D, "#FF6D00", 1, 0, pn); [[80, "#EF4444", 2], [50, "#787B86", 2], [20, "#22C55E", 2]].forEach(([y, c, st]) => sev(a, y, c, st)); a.applyOptions({title: "StochRSI"}); }
+    if (k === "rsi") { const a = cizgi(T, _rsi(C), "#E8B84A", 2, 0, pn); [[70, "#EF4444", 2], [50, "#787B86", 2], [30, "#22C55E", 2]].forEach(([y, c, st]) => sev(a, y, c, st)); a.applyOptions({title: "RSI 14"}); }
+    if (k === "macd") { const [m, sg, hs] = _macd(C); const h = ch.addSeries(Ser.HistogramSeries, {priceLineVisible: false, lastValueVisible: false}, pn);
+      h.setData(T.map((t, i) => ({time: t, value: hs[i], color: hs[i] >= 0 ? "rgba(34,197,94,.55)" : "rgba(239,68,68,.55)"})).filter(z => z.value != null && i0(z)));
+      cizgi(T, m, "#60A5FA", 2, 0, pn).applyOptions({title: "MACD"}); cizgi(T, sg, "#FF6D00", 1, 0, pn); }
+  });
+  function i0(z) { return z.time <= son; }
+  try { const P = ch.panes(); P[0].setStretchFactor(ustH); for (let j = 1; j < P.length; j++) P[j].setStretchFactor(tam ? 96 : 105); } catch (e) {}
   const n = B.length; ch.timeScale().setVisibleLogicalRange({from: Math.max(0, n - (G.aralik || 110)), to: n + 5});
-  new ResizeObserver(() => ch.applyOptions({width: kutu.clientWidth})).observe(kutu);
+  if (G.ro) G.ro.disconnect(); G.ro = new ResizeObserver(() => ch.applyOptions({width: kutu.clientWidth})); G.ro.observe(kutu);
   grafikAraclar();
 }
+function grafikTam() {   // tam ekran (iPhone Safari'de öğe tam ekranı yok: sayfa üstüne kaplanan katman; telefonu yatay çevirince geniş)
+  const sar = document.getElementById("tv-sar"); if (!sar) return;
+  const ac = !sar.classList.contains("tam"); sar.classList.toggle("tam", ac); document.body.style.overflow = ac ? "hidden" : "";
+  try { if (ac && sar.requestFullscreen && !/iPhone/.test(navigator.userAgent)) sar.requestFullscreen().catch(() => {}); else if (!ac && document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
+  grafikCiz();
+}
+addEventListener("resize", () => { const sar = document.getElementById("tv-sar"); if (sar && sar.classList.contains("tam") && GD) { clearTimeout(GD.rz); GD.rz = setTimeout(grafikCiz, 250); } });
 function grafikAraclar() {   // zaman dilimi, tür, katmanlar, aralık, tarihe git, replay
   const G = GD, arac = document.getElementById("tv-arac"); if (!G || !arac) return;
-  const kat = Object.assign({sma: true, fibo: true, bulut: true, osil: true}, LS.get("kk_grafik_kat", {}));
+  const kat = Object.assign({}, KAT0, LS.get("kk_grafik_kat2", {}));
   const tfs = (G.k.pz === "kripto" ? ["1S", "4S"] : []).concat(["G", "H", "A"]);
-  const kd = [["sma", "SMA"], ...(G.fv ? [["fibo", "FiboAyna"], ["bulut", "VIDYA 5-8-14"], ["osil", "WT + StochRSI"]] : [])];
+  const kd = [["sma", "SMA"], ...(G.fv ? [["fibo", "FiboAyna"], ["bulut", "VIDYA 5-8-14"]] : []), ["wt", "WaveTrend"], ["srsi", "Stok. RSI"], ["rsi", "RSI"], ["macd", "MACD"]];
+  const tam = document.getElementById("tv-sar") && document.getElementById("tv-sar").classList.contains("tam");
   const r = G.replay;
   arac.innerHTML = `<div class="cip" style="margin:6px 0 2px">${tfs.map(t => `<button data-gtf="${t}" class="${t === G.tf ? "s" : ""}" title="${TF_ADI[t]}">${t}</button>`).join("")}
-      <select id="g-tip" aria-label="Grafik türü" style="background:var(--k);color:var(--y);border:1px solid var(--c);border-radius:999px;padding:6px 10px">${Object.entries(TIP_ADI).map(([k, a]) => `<option value="${k}"${k === G.tip ? " selected" : ""}>${a}</option>`).join("")}</select></div>
+      <select id="g-tip" aria-label="Grafik türü" style="background:var(--k);color:var(--y);border:1px solid var(--c);border-radius:999px;padding:6px 10px;flex:none">${Object.entries(TIP_ADI).map(([k, a]) => `<option value="${k}"${k === G.tip ? " selected" : ""}>${a}</option>`).join("")}</select>
+      <button id="g-tam" class="${tam ? "s" : ""}" aria-label="Tam ekran" style="margin-left:auto">${tam ? "✕ Kapat" : "⛶ Tam ekran"}</button></div>
     <div class="cip" style="margin:2px 0">${kd.map(([k, a]) => `<button data-gk="${k}" class="${kat[k] ? "s" : ""}">${a}</button>`).join("")}</div>
     <div class="cip" style="margin:2px 0 6px">${[["1A", 22], ["3A", 66], ["6A", 130], ["1Y", 260], ["Tümü", 5000]].map(([a, n]) => `<button data-gr="${n}">${a}</button>`).join("")}
-      <input type="date" id="g-tarih" aria-label="Tarihe git" style="background:var(--k);color:var(--y);border:1px solid var(--c);border-radius:999px;padding:5px 8px">
+      <label style="position:relative;flex:none;display:inline-flex;align-items:center;background:var(--k);color:var(--y);border:1px solid var(--c);border-radius:999px;padding:6px 12px;font-size:13px">📅 Tarih<input type="date" id="g-tarih" aria-label="Tarihe git" style="position:absolute;inset:0;opacity:0;width:100%"></label>
       <button id="g-replay" class="${r ? "s" : ""}">${r ? "Replay'den çık" : "▶ Replay"}</button></div>
     ${r ? `<div class="kart" style="margin:4px 0 6px;padding:10px"><div class="satir" style="align-items:center"><span class="not" style="font-size:12px">Replay · ${esc(typeof G.tumu[r.i].time === "number" ? new Date(G.tumu[r.i].time * 1000).toISOString().slice(0, 16).replace("T", " ") : String(G.tumu[r.i].time).split("-").reverse().join("."))} · ${r.i + 1}/${G.tumu.length}</span>
       <span><button class="btn" id="g-geri" style="display:inline-block;width:auto;margin:0 4px;padding:8px 14px" aria-label="Bir mum geri">◀</button><button class="btn" id="g-ileri" style="display:inline-block;width:auto;margin:0 4px;padding:8px 14px" aria-label="Bir mum ileri">▶</button><button class="btn" id="g-oynat" style="display:inline-block;width:auto;margin:0;padding:8px 14px" aria-label="Oynat / durdur">${r.oto ? "⏸" : "⏩"}</button></span></div>
@@ -506,7 +530,8 @@ function grafikAraclar() {   // zaman dilimi, tür, katmanlar, aralık, tarihe g
   const yen = () => grafikCiz();
   arac.querySelectorAll("[data-gtf]").forEach(b => b.onclick = () => { G.tf = b.dataset.gtf; LS.set("kk_grafik_tf", G.tf); G.replay = null; yen(); });
   arac.querySelector("#g-tip").onchange = e => { G.tip = e.target.value; LS.set("kk_grafik_tip", G.tip); yen(); };
-  arac.querySelectorAll("[data-gk]").forEach(b => b.onclick = () => { const kt = Object.assign({sma: true, fibo: true, bulut: true, osil: true}, LS.get("kk_grafik_kat", {})); kt[b.dataset.gk] = !kt[b.dataset.gk]; LS.set("kk_grafik_kat", kt); yen(); });
+  arac.querySelectorAll("[data-gk]").forEach(b => b.onclick = () => { const kt = Object.assign({}, KAT0, LS.get("kk_grafik_kat2", {})); kt[b.dataset.gk] = !kt[b.dataset.gk]; LS.set("kk_grafik_kat2", kt); yen(); });
+  arac.querySelector("#g-tam").onclick = grafikTam;
   arac.querySelectorAll("[data-gr]").forEach(b => b.onclick = () => { G.aralik = +b.dataset.gr; const n = (G.replay ? G.replay.i + 1 : G.tumu.length); G.ch.timeScale().setVisibleLogicalRange({from: Math.max(0, n - G.aralik), to: n + 5}); });
   arac.querySelector("#g-tarih").onchange = e => { const t = e.target.value; if (!t) return; const i = G.tumu.findIndex(b => String(typeof b.time === "number" ? new Date((b.time - 10800) * 1000).toISOString() : b.time).slice(0, 10) >= t);
     if (i >= 0) G.ch.timeScale().setVisibleLogicalRange({from: Math.max(0, i - 40), to: i + 40}); };
@@ -561,7 +586,7 @@ async function varlik(kod) {
       <span class="rozet ${etkSinif(k.etiket)}">${esc(k.etiket)} · ${tr(k.puan, 0)}/100</span></div>
       <div class="f"><b id="v-fiyat">${para}${fy(g.fiyat)}</b><span id="v-deg" class="${rk(g.degisim)}">${yz(g.degisim, 2)}</span><br><span class="not" style="font-size:10.5px;font-weight:600">gün ${fy(k.gun.dusuk)} – ${fy(k.gun.yuksek)}</span></div></div>
       <div class="metin" style="margin-top:8px;color:var(--s)">${esc(k.baslik)}</div><div id="v-not" style="font-size:10.5px;color:var(--s2);margin-top:6px"></div></div>
-    <div id="tv-arac"></div><div id="tv-kutu" style="width:100%;min-height:340px;border-radius:14px 14px 0 0;overflow:hidden;background:#0B0B0C">${grafikSvg(k.grafik, g)}</div><div id="tv-alt" style="width:100%;border-radius:0 0 14px 14px;overflow:hidden;background:#0B0B0C"></div>
+    <div id="tv-sar"><div id="tv-arac"></div><div id="tv-kutu" style="width:100%;min-height:340px;border-radius:14px;overflow:hidden;background:#0B0B0C">${grafikSvg(k.grafik, g)}</div><div id="tv-alt"></div></div>
     <h2>Zaman dilimleri</h2><div class="tfk">${Object.entries(k.tf).map(([t, a]) => `<div><small>${TF_AD[t] || t}</small><b class="${rk(a.puan - 50)}">${esc(a.etiket)}</b><div class="cub"><div style="width:${a.puan}%"></div></div></div>`).join("")}</div>
     <h2>Teknik yorum</h2><div class="kart metin">${md(k.yorum)}</div>`;
   const FD = await fiboAl(k.pz), FV = FD && FD.varliklar ? FD.varliklar[fiboKod(k.pz, k.kod)] : null;
