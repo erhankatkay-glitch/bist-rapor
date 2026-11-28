@@ -1,0 +1,39 @@
+name: Fırsat strateji fabrikası (Aşama 18 — her zaman dilimi ayrı)
+
+on:
+  schedule:
+    - cron: "0 22 2 * *"      # her ayın 2'si 01:00 TSİ (FiboAyna fabrikasından bir gün sonra)
+  workflow_dispatch:
+    inputs:
+      isler:
+        description: 'İşler (JSON liste)'
+        required: false
+        default: '["bist_4S","bist_G","bist_H","bist_A","abd_G","abd_H","abd_A","kripto_4S","kripto_G","kripto_H","kripto_A","emtia_G","emtia_H","emtia_A"]'
+
+permissions:
+  contents: write
+
+jobs:
+  fabrika:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        is: ${{ fromJSON(inputs.isler || '["bist_4S","bist_G","bist_H","bist_A","abd_G","abd_H","abd_A","kripto_4S","kripto_G","kripto_H","kripto_A","emtia_G","emtia_H","emtia_A"]') }}
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      YAYIN_DAL: arastirma-cikti
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt ta
+      - run: python -u firsat_fabrika.py ${{ matrix.is }} 2>&1 | tee f18_log_${{ matrix.is }}.txt
+      - name: Sonuçlar
+        if: always()
+        run: |
+          mkdir -p cikti/f18 && cp f18/* cikti/f18/ 2>/dev/null; cp f18_log_*.txt cikti/f18/
+          python yayinla.py cikti "Aşama 18 ${{ matrix.is }} $(date -u +%FT%H%M)"
