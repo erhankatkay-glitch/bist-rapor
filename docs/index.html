@@ -72,6 +72,7 @@ nav button svg{width:22px;height:22px}nav button.s{color:#0B0B0C;background:radi
 @keyframes nb{0%{box-shadow:0 0 0 0 rgba(34,197,94,.7)}100%{box-shadow:0 0 0 8px rgba(34,197,94,0)}}
 #dus{display:none;background:linear-gradient(180deg,#1E1F23,#151619);border:1px solid rgba(232,184,74,.45);border-left:4px solid var(--a);border-radius:14px;padding:9px 12px;margin-bottom:10px}
 #dus.ac{display:block;animation:dus .55s cubic-bezier(.2,.9,.3,1.2)}#dus.y{border-left-color:var(--g)}#dus.k{border-left-color:var(--r)}
+#dus{position:relative}#dus .dk{position:absolute;top:4px;right:4px;background:none;border:0;color:var(--s2);font-size:13px;width:32px;height:32px;cursor:pointer}#dus b{padding-right:26px}
 #dus b{display:block;font-size:13px;font-weight:650;line-height:1.35}#dus small{color:var(--s2);font-size:10.5px}
 @keyframes dus{0%{transform:translateY(-120%);opacity:0}100%{transform:none;opacity:1}}
 .kart{transition:transform .12s}a.kart:active{transform:scale(.98)}
@@ -199,19 +200,54 @@ async function canliBasla() {
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (!WS || WS.readyState > 1)) canliBasla(); });
 
-// üstten düşen bildirim: son alarmlar sırayla birbirinin yerini alır
+// üstten düşen bildirim — ekip kuralları (araştırmacı: türler; analist: öncelik; istatistikçi: tekrar ayıklama;
+// test analisti: geçerlilik süresi; risk yöneticisi: portföy önce, en çok 3; gerçeklik denetçisi: aynı şey iki kez gösterilmez)
 let BANT_T = null;
+const BANT_GORULEN = "kk_bant_gorulen";
+const bZaman = x => { const m = String(x.zaman || "").match(/(\d\d)\.(\d\d)\.(\d{4}) (\d\d):(\d\d)/); return m ? +new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:00+03:00`) : 0; };
+const bMetin = x => String(x.mesaj || "").replace(/⟦.+?⟧$/, "").trim();
+function bTur(m) {   // tür → geçerlilik (saat) ve öncelik (büyük önce)
+  if (/^💼/.test(m)) return {tur: "portfoy", saat: 24, onc: 5};
+  if (/iğne/i.test(m)) return {tur: "igne", saat: 2, onc: 2};            // kısa süreli iğne beklentisi birkaç saatte bayatlar
+  if (/bugün .*hareket etti/i.test(m)) return {tur: "hareket", saat: 10, onc: 1};
+  if (/^(🟢|🔴)/.test(m)) return {tur: "formasyon", saat: 18, onc: 3};
+  return {tur: "diger", saat: 12, onc: 1};
+}
+// aynı varlık + aynı olay = tek bildirim (fiyat/yüzde/saat farkı yeni olay sayılmaz)
+const bAnahtar = m => m.replace(/[-+]?%?\d[\d.,]*/g, "#").replace(/\s+/g, " ").slice(0, 90);
+function bantSec(liste) {
+  let gor = {}; try { gor = JSON.parse(localStorage.getItem(BANT_GORULEN) || "{}"); } catch (e) {}
+  const simdi = Date.now(), tek = new Map();
+  for (const x of liste) {
+    const m = bMetin(x), t = bTur(m), z = bZaman(x); if (!z || simdi - z > t.saat * 3600e3) continue;
+    const a = bAnahtar(m); if (!tek.has(a) || bZaman(tek.get(a).x) < z) tek.set(a, {x, m, t, z, a});
+  }
+  return [...tek.values()].filter(o => !gor[o.a] || gor[o.a] < o.z)          // daha önce gösterilen düşmez
+    .sort((p, q) => q.t.onc - p.t.onc || q.z - p.z).slice(0, 3);
+}
+function bantGordu(o) {
+  try { const g = JSON.parse(localStorage.getItem(BANT_GORULEN) || "{}"); g[o.a] = o.z;
+    const es = Date.now() - 3 * 864e5; for (const k in g) if (g[k] < es) delete g[k];
+    localStorage.setItem(BANT_GORULEN, JSON.stringify(g)); } catch (e) {}
+}
 function bant(l) {
-  const el = document.getElementById("dus"); if (!el || !l.length) return;
-  let i = 0; clearInterval(BANT_T);
+  const el = document.getElementById("dus"); clearInterval(BANT_T); if (!el) return;
+  const sec = bantSec(l); if (!sec.length) { el.className = ""; return; }
+  let i = 0;
+  const kapat = () => { clearInterval(BANT_T); el.className = ""; };
   const goster = () => {
-    const x = l[i++ % l.length], m = String(x.mesaj || "").replace(/⟦.+?⟧$/, "").trim();
+    if (i >= sec.length) return kapat();                 // her yeni bildirim bir kez düşer, sonra bant kapanır
+    const o = sec[i++]; bantGordu(o);
     el.classList.remove("ac"); void el.offsetWidth;
-    el.innerHTML = `<b>${esc(m)}</b><small>${esc(x.zaman)}</small>`; el.className = "ac " + (/^🟢/.test(m) ? "y" : /^(🔴|💼)/.test(m) ? "k" : "");
+    el.innerHTML = `<button class="dk" aria-label="Kapat">✕</button><b>${esc(o.m)}</b><small>${esc(o.x.zaman)}${sec.length > 1 ? ` · ${i}/${sec.length}` : ""}</small>`;
+    el.className = "ac " + (/^🟢/.test(o.m) ? "y" : /^(🔴|💼)/.test(o.m) ? "k" : "");
+    el.querySelector(".dk").onclick = e => { e.stopPropagation(); sec.slice(i).forEach(bantGordu); kapat(); };
   };
   goster(); BANT_T = setInterval(goster, 7000);
-  el.onclick = () => git("bildirim");
+  el.onclick = () => { kapat(); git("bildirim"); };
 }
+// "Son bildirimler" listesi için: aynı olayın tekrarları ayıklanır
+function bildirimTekil(l) { const g = new Set(); return (l || []).filter(x => { const a = bAnahtar(bMetin(x)); if (g.has(a)) return false; g.add(a); return true; }); }
 
 // ---------------------------------------------------------------- Binance cüzdanı (Aşama 16, yalnız okuma)
 // Anahtar YALNIZ bu telefonda (localStorage) durur; sunucuya, depoya, kimseye gitmez. İstek doğrudan telefondan Binance'e gider
@@ -1260,16 +1296,14 @@ async function ozet() {
   }
   // son 3 bildirim
   const bl = await al("alarm/son.json");
-  if (bl && bl.length) h += "<h2>Son bildirimler</h2>" + bl.slice(0, 3).map(bildirimHtml).join("");
+  if (bl && bl.length) h += "<h2>Son bildirimler</h2>" + bildirimTekil(bl).slice(0, 3).map(bildirimHtml).join("");
   el.innerHTML = h || "<div class='bos'>Veri alınamadı.</div>";
   SEM.forEach(x => kutuYaz(x, false)); canliBasla(); cuzdan(); pfTemelUyari().catch(() => {});
   document.getElementById("oara").oninput = async e => {
     const q = e.target.value.trim().toLocaleUpperCase("tr"), L = (await karneListe()).varliklar;
     document.getElementById("osonuc").innerHTML = q.length < 2 ? "" : (ara(q, 12).map(karneSatir).join("") || "<div class='bos'>Bulunamadı.</div>");
   };
-  const taze = (bl || []).filter(x => { const m = String(x.zaman || "").match(/(\d\d)\.(\d\d)\.(\d{4}) (\d\d):(\d\d)/);
-    return m && Date.now() - new Date(`${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:00+03:00`) < 18 * 3600e3; });
-  if (taze.length) bant(taze.slice(0, 5)); else { clearInterval(BANT_T); const d = document.getElementById("dus"); if (d) d.className = ""; }
+  bant(bl || []);
 }
 
 // ---------------------------------------------------------------- FiboAyna (kullanıcının göstergesi; kurallar şifreli, burada yalnız sonuçlar: bulten/fibo/<pz>.json)

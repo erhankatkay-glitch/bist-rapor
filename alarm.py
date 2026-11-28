@@ -321,6 +321,24 @@ def portfoy_riski(esik, fiyat_fn):
 IGNE_AKTIF = []     # bu turda tetiklenen iğne uyarıları (uygulamadaki üst bant için alarm/igne.json'a yazılır)
 
 
+def _tekrar_anahtar(m):
+    """Aynı varlık + aynı olay: fiyat, yüzde ve tarih farkları yeni olay sayılmaz."""
+    return "tekrar|" + re.sub(r"\s+", " ", re.sub(r"[-+]?%?\d[\d.,:]*", "#", m))[:120]
+
+
+def tekrar_suz(bildir, durum, yeni, saat=20, simdi=None):
+    """Son kontrol: aynı bildirim 20 saat içinde ikinci kez gönderilmez (gece yarısı/seans günü kaymaları ve elle tetiklenen
+    turlar dahil). Anahtar zaman damgasıyla tutulur; 30 günlük temizlik onu da siler."""
+    simdi = simdi or dt.datetime.now(TSI); kalan = []
+    for m in bildir:
+        a = _tekrar_anahtar(m); onceki = durum.get(a); h = 4 if "iğne" in m else saat   # iğne beklentisi kısa ömürlü
+        try: yakin = onceki and simdi - dt.datetime.fromisoformat(onceki) < dt.timedelta(hours=h)
+        except Exception: yakin = False
+        if yakin: continue
+        kalan.append(m); yeni[a] = simdi.isoformat(timespec="minutes")
+    return kalan
+
+
 def tara(K, durum):
     """Kuralları değerlendirir → (bildirimler, yeni durum)."""
     import bist_teknik as T
@@ -458,9 +476,11 @@ def tara(K, durum):
     except Exception as ex:
         print("Portföy kontrolü:", ex, file=sys.stderr)
     bildir = list(dict.fromkeys(bildir))
+    bildir = tekrar_suz(bildir, durum, yeni)
     # eski günlük anahtarları temizle
     sinir = (dt.datetime.now(TSI) - dt.timedelta(days=30)).strftime("%Y-%m-%d")
     yeni = {k: v for k, v in yeni.items() if not re.search(r"\d{4}-\d{2}-\d{2}", k) or max(re.findall(r"\d{4}-\d{2}-\d{2}", k)) >= sinir}
+    yeni = {k: v for k, v in yeni.items() if not k.startswith("tekrar|") or str(v)[:10] >= (dt.datetime.now(TSI) - dt.timedelta(days=3)).strftime("%Y-%m-%d")}
     return bildir, yeni
 
 

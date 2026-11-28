@@ -641,3 +641,13 @@ def test_oto_sanal_kaldirac_ve_hesap():
     I2 = {"x": {"id": "x", "kod": "BTC/USDT", "yon": -1, "giris": 100, "risk_yuzde": 0.03, "puan": 70, "acilis": "2026-11-28", "acik": True, "R_simdi": 0, "R_son": None}}
     assert O.guncelle({}, "firsat", "kripto_spot", O.HESAP["kripto_spot"], I2, s)["acik"] == []   # spotta SAT yok
     assert O.guncelle({}, "firsat", "kripto_vadeli", O.HESAP["kripto_vadeli"], I2, s)["acik"][0]["kaldirac"] == 10
+
+
+def test_alarm_tekrar_suz():
+    import datetime as dt, alarm as A
+    t0 = dt.datetime(2026, 11, 27, 21, 46, tzinfo=A.TSI); d, y = {}, {}
+    m = "⚡ Nasdaq bugün +%2,3 hareket etti (fiyat 24.129,50)"
+    assert A.tekrar_suz([m], d, y, simdi=t0) == [m]
+    d = dict(y)   # gece yarısından sonra aynı hareket (seans günü kayması) tekrar gönderilmez
+    assert A.tekrar_suz(["⚡ Nasdaq bugün +%2,3 hareket etti (fiyat 24.129,50)"], d, dict(d), simdi=t0 + dt.timedelta(hours=3)) == []
+    assert A.tekrar_suz([m], d, dict(d), simdi=t0 + dt.timedelta(hours=25)) == [m]
