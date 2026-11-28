@@ -561,7 +561,28 @@ def puan_modeli(piyasa, tf):
 def ek_kurulumlar(piyasa, tf, yon):
     k = {k for k, y in EK_KURULUM.get((piyasa, tf), set()) if y == yon}
     m = _fmodel().get(f"{piyasa}|{tf}") or {}
-    return k | set(m.get("yeni_kurulum" if yon == 1 else "yeni_kurulum_sat") or [])
+    k |= set(m.get("yeni_kurulum" if yon == 1 else "yeni_kurulum_sat") or [])
+    v2 = fabrika(piyasa, tf, yon)
+    if v2: k |= {s["kurulum"] for s in v2["secim"]} & {"OB", "BREAKER", "HARM", "VCP", "MOMENTUM", "EP", "WT", "WTT", "STOCH"}
+    return k
+
+
+def fabrika(piyasa, tf, yon):
+    """Aşama 18 strateji fabrikası: bu piyasa / zaman dilimi / yön ileri yürüyen sınamayı geçtiyse {secim, model} (yoksa None)."""
+    v2 = (_fmodel().get(f"{piyasa}|{tf}") or {}).get("v2")
+    if not v2 or str(yon) not in (v2.get("aktif_yonler") or []): return None
+    return {"secim": [s for s in v2["secim"] if s["yon"] == yon], "model": (v2.get("model") or {}).get(str(yon)) or {}}
+
+
+def bayrak(oz, f):
+    """Fabrika filtreleri (firsat_fabrika.bayraklar ile aynı) — model_ozellik çıktısından."""
+    if f == "rejim_uyum": return oz["rejim"] > 0
+    if f == "rejim_ters_degil": return oz["rejim"] >= 0
+    if f == "ust_uyum": return oz["ust"] > 0
+    if f == "adx20": return oz["adx"] >= 20
+    if f == "rsi_orta": return 40 <= oz["rsi"] <= 65
+    if f == "e20_yakin": return oz["e20_atr"] <= 2
+    return oz.get(f, 0) > 0.5
 
 
 UST_KURAL = {"4S": "D", "G": "W-FRI", "H": "ME"}
@@ -604,6 +625,12 @@ def model_puan(oz, kurulum, Mm):
     elif z < q[0]: p = max(0.0, 5 - (q[0] - z) / max(1e-9, q[1] - q[0]) * 20)
     else: p = float(np.interp(z, q, [5, 25, 50, 75, 95]))
     return round(p, 1), round(float(z), 3)
+
+
+def _yuzde(z, q):
+    if z > q[-1]: return min(100.0, 95 + (z - q[-1]) / max(1e-9, q[-1] - q[-2]) * 20)
+    if z < q[0]: return max(0.0, 5 - (q[0] - z) / max(1e-9, q[1] - q[0]) * 20)
+    return float(np.interp(z, q, [5, 25, 50, 75, 95]))
 
 
 MODEL_MIN_PUAN = 65   # kullanıcı kararı: model puanıyla fırsat sayılması için en az 65
@@ -658,6 +685,19 @@ def degerlendir(v, tf, bulunan, pist, piyasa, baglam=None):
         rj_yon = None if rj is None else rj * yon
         kume_ok = (baglam or {}).get("kume", {}).get(yon, 0) <= KUME_ORAN
         eleme = []
+        FB = fabrika(piyasa, tf, yon)
+        if FB:   # fabrika etkin: teyit filtrelerini fabrikanın seçtiği birleşimler belirler (eski Aşama 2 filtreleri yerine)
+            flt = {}
+            try:
+                oz_f = model_ozellik(Mt, son, ana["stop"] * yon, salinimlar(Mt["High"], Mt["Low"]), rj_yon, ust_trend(a["h"], tf)[-1], yon, kume_ok)
+                kodlar = {b["kod_k"] for b in ks}
+                uyan = [x for x in FB["secim"] if x["kurulum"] in kodlar and all(bayrak(oz_f, f_) for f_ in x["filtre"])]
+            except Exception:
+                uyan = []
+            if not uyan:
+                if baglam is not None: baglam.setdefault("elenen", []).append((v["kod"], yon, ana["kod_k"], ["fabrika seçimine uymuyor"]))
+                continue
+            ana = next((b for b in ks if b["kod_k"] == uyan[0]["kurulum"]), ana)
         if "rejim" in flt and rj_yon is not None and rj_yon < flt["rejim"]: eleme.append("piyasa yönü ters")
         for k_ in ("yapi", "mum", "oda"):
             if flt.get(k_) and not pa[k_]: eleme.append(k_)
@@ -725,6 +765,16 @@ def degerlendir(v, tf, bulunan, pist, piyasa, baglam=None):
         puan = float(np.clip(s_bt + s_mtf + s_tf + s_hb + s_tr + s_k - ceza, 0, 100))
         puan_kural, puan_kaynak, tah_R = puan, "kural", None
         Mm = (puan_modeli(piyasa, tf) or {}).get(str(yon)) or {}
+        v2z = None
+        if FB:   # fabrika etkin: v2 puan modeli geçerliyse o, değilse kural puanı (v1 modeli bu dağılım için kurulmadı)
+            Mm = FB["model"] if (FB["model"] or {}).get("gecerli") else {}
+            if Mm:
+                try:
+                    puan, tah_R = model_puan(oz_f, ana["kod_k"], Mm); puan_kaynak = "model"
+                    v2z = {"z": tah_R, "tur": Mm.get("tur"), "q": Mm["dagilim"], "qr": Mm.get("dagilim_goreli")}
+                except Exception:
+                    puan, puan_kaynak = puan_kural, "kural"
+                Mm = {}
         if Mm.get("gecerli") and ana["kod_k"] != "FORM":   # Aşama 17: veriye dayalı puan (Stokastik RSI + WaveTrend dahil)
             try:
                 st_m = ana["stop"] * yon
@@ -762,7 +812,7 @@ def degerlendir(v, tf, bulunan, pist, piyasa, baglam=None):
         aciklama = (form["aciklama"] if ana["kod_k"] == "FORM" else KURULUM[ana["kod_k"]][2 if yon == 1 else 3])
         out.append({"kod": v["kod"], "ad": v.get("ad", v["kod"]), "para": v.get("para", ""), "piyasa": piyasa, "tf": tf, "yon": yon,
                     "kurulum": ana["kod_k"], "kurulum_ad": " + ".join(dict.fromkeys(adlar)), "aciklama": aciklama,
-                    "plan": p, "puan": round(puan, 1), "puan_kural": round(puan_kural, 1), "puan_kaynak": puan_kaynak, "tah_R": tah_R, "zm": zm, "gecmis": vt, "piyasa_gecmis": pm, "p1_harman": p1, "beklenen_R": ortR,
+                    "plan": p, "puan": round(puan, 1), "puan_kural": round(puan_kural, 1), "puan_kaynak": puan_kaynak, "tah_R": tah_R, "zm": zm, "_v2z": v2z, "fabrika": bool(FB), "gecmis": vt, "piyasa_gecmis": pm, "p1_harman": p1, "beklenen_R": ortR,
                     "teyit": teyit, "risk": riskler, "balina": [(x[0], x[1], x[2]) for x in bal], "balina_ozet": bal_oz,
                     "ust_puan": ust_puan, "rsi": rsi, "adx": adx, "hacim_k": vk if np.isfinite(vk) else None,
                     "mum": a["tarih"].isoformat() if hasattr(a["tarih"], "isoformat") else str(a["tarih"]),
@@ -793,6 +843,15 @@ def tara(varliklar, tf, piyasa, yonler=(1,), adet=5, min_puan=MIN_PUAN, ilerleme
     if ilerleme and baglam.get("elenen"):
         ilerleme(f"teyit filtresi {len(baglam['elenen'])} kurulumu eledi (rejim {rejim_degeri}, küme "
                  f"AL %{baglam['kume'][1] * 100:.0f} / SAT %{baglam['kume'][-1] * 100:.0f})")
+    # Aşama 18: göreli / karışık puan — aynı taramadaki (aynı mum) adayların ortancasına göre
+    for y in (1, -1):
+        L = [x for x in adaylar if x.get("_v2z") and x["yon"] == y]
+        if not L: continue
+        med = float(np.median([x["_v2z"]["z"] for x in L]))
+        for x in L:
+            z = x["_v2z"]; pm = _yuzde(z["z"], z["q"]); pg = _yuzde(z["z"] - med, z["qr"]) if z.get("qr") else pm
+            x["puan"] = round({"mutlak": pm, "goreli": pg, "karisik": 0.5 * pm + 0.5 * pg}.get(z["tur"], pm), 1)
+    for x in adaylar: x.pop("_v2z", None)
     adaylar.sort(key=lambda x: -x["puan"])
     secilen = [x for x in adaylar if x["puan"] >= (max(min_puan, MODEL_MIN_PUAN) if x.get("puan_kaynak") == "model" else min_puan)][:adet]
     return secilen, adaylar, pist
