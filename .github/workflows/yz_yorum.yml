@@ -1,0 +1,51 @@
+name: Yapay zekâ yorumu (OmniRoute + Gemini)
+
+# Ekibin kural tabanlı raporunu dil modeli özetler (ekipten ayrı) → bulten/yz/<pz>.json. Karneler tazelendikten sonra.
+on:
+  schedule:
+    - cron: "40 9 * * *"      # 12:40 TSİ (12:10 karnelerinden sonra)
+    - cron: "40 15 * * 1-5"   # 18:40 TSİ (18:10 karnelerinden sonra)
+  workflow_dispatch:
+    inputs:
+      sinir:
+        description: 'En çok yeni istek'
+        required: false
+        default: '140'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: yz-yorum
+  cancel-in-progress: false
+
+jobs:
+  yorum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: OmniRoute (kullanıcının fork'u değil, npm paketi; yalnız 127.0.0.1)
+        run: |
+          [ -n "$GEMINI_API_KEY" ] || { echo "GEMINI_API_KEY yok"; exit 1; }
+          npm install -g --no-fund --allow-scripts=omniroute,keytar,onnxruntime-node,@parcel/watcher,@swc/core,protobufjs,esbuild omniroute > /dev/null 2>&1
+          export JWT_SECRET=$(openssl rand -base64 48) API_KEY_SECRET=$(openssl rand -hex 32) INITIAL_PASSWORD=$(openssl rand -hex 16)
+          (OMNIROUTE_SERVER_HOST=127.0.0.1 OMNIROUTE_HEADLESS=1 omniroute serve --headless --port 20128 > /tmp/or_log.txt 2>&1 &)
+          for i in $(seq 1 60); do curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:20128/api/monitoring/health | grep -q 200 && break; sleep 3; done
+          OMNIROUTE_API_KEY=$GEMINI_API_KEY omniroute setup --non-interactive --password "$INITIAL_PASSWORD" --add-provider --provider gemini --default-model gemini-flash-latest > /dev/null 2>&1
+          echo "OmniRoute hazır"
+      - name: Yorumlar
+        env:
+          OMNIROUTE_URL: http://127.0.0.1:20128/v1
+        run: python -u yz_yorum.py cikti ${{ inputs.sinir || '140' }}
+      - run: python yayinla.py cikti "Yapay zekâ yorumu $(date -u +%FT%H%M)"

@@ -441,6 +441,7 @@ async function varlik(kod) {
   if (!k) { el.innerHTML = `<button class="geri" onclick="history.back()">‹ Geri</button><div class="kart"><div class="metin">${esc(kod)} için hazır karne yok.</div>
       <a class="btn" target="_blank" href="${ac(kod, "bist")}">Tam uygulamada analiz et ›</a></div>`; return; }
   const g = k.tf.G || Object.values(k.tf)[0], para = {"₺": "₺", "$": "$"}[k.para] || "";
+  const YZD = await al(`yz/${k.pz}.json`), yzK = ((YZD || {}).yorumlar || {})[k.kod];
   const PDFD = await pdfDizin();
   const e = k.ekip, gor = e ? (e.gorunum.startsWith("AL") ? "al" : e.gorunum.startsWith("SAT") ? "sat" : "n") : "";
   const sev = (l, renk) => (l || []).map(x => `<tr><td><span style="color:${renk}">●</span> ${x[1]} temas</td><td>${para}${fy(x[0])}</td></tr>`).join("");
@@ -461,7 +462,7 @@ async function varlik(kod) {
     <div class="kart"><b style="font-size:13px">Pivot (klasik)</b><table class="tablo">${["R2", "R1", "P", "S1", "S2"].map(x => `<tr><td>${x}</td><td>${fy(g.pivot[x])}</td></tr>`).join("")}</table></div>`;
   if (g.fib) h += `<div class="kart"><b style="font-size:13px">Fibonacci (${g.fib.yukari ? "yükseliş" : "düşüş"} dalgası)</b><table class="tablo">${Object.entries(g.fib.seviye).map(([o, v]) => `<tr><td>%${tr(o * 100, 1)}</td><td>${fy(v)}</td></tr>`).join("")}</table></div>`;
   if (e) {
-    if (e.yz && e.yz.metin) h += `<h2>Yapay zekâ yorumu</h2><div class="kart"><span class="not" style="font-size:10.5px">${esc(e.yz.model)} · 6 rollü ekibin parçası değildir; ekibin raporunu özetler, rakamlar o rapordan alınır</span><div class="metin" style="margin-top:6px">${md(e.yz.metin)}</div></div>`;
+    { const yzv = yzK || e.yz; if (yzv && yzv.metin) h += `<h2>Yapay zekâ yorumu</h2><div class="kart"><span class="not" style="font-size:10.5px">${esc(yzv.model)} · 6 rollü ekibin parçası değildir; ekibin raporunu özetler, rakamlar o rapordan alınır</span><div class="metin" style="margin-top:6px">${md(yzv.metin)}</div></div>`; }
     h += `<h2>Araştırma ekibi (6 rol · kural tabanlı)</h2><div class="kart"><div class="satir"><div class="a"><b class="${gor === "al" ? "ust" : gor === "sat" ? "alt" : ""}" style="${gor === "n" ? "color:var(--a)" : ""}">${esc(e.gorunum)}</b><span>güven: ${esc(e.guven)} · ufuk: ${esc(e.ufuk || "")}</span></div></div>
       <div class="metin" style="margin-top:8px">${esc(e.ozet)}</div></div>`;
     h += `<div class="kart"><table class="tablo">${(e.senaryolar || []).map(x => `<tr><td><b>${esc(x.ad)}</b><br><span class="not" style="font-weight:500">${esc(x.kosul)}</span></td><td>${fy(x.fiyat)}<br><span class="${rk(x.degisim)}">${yz(x.degisim)}</span></td></tr>`).join("")}</table></div>

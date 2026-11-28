@@ -72,6 +72,15 @@ def gemini(metin, anahtar):
     return "".join(p.get("text", "") for p in d["candidates"][0]["content"]["parts"]).strip(), m.split("/")[-1]
 
 
+def omniroute(metin, url):
+    """OmniRoute (kullanıcının fork'u; GitHub Actions'ta yerel sunucu, sağlayıcı Gemini): OpenAI uyumlu uç nokta."""
+    model = os.environ.get("OMNIROUTE_MODEL", "gemini/gemini-flash-latest")
+    d = _istek(url.rstrip("/") + "/chat/completions",
+               {"model": model, "temperature": 0.3, "max_tokens": 1500,
+                "messages": [{"role": "system", "content": TALIMAT}, {"role": "user", "content": "RAPOR:\n" + metin}]}, zaman_asimi=120)
+    return d["choices"][0]["message"]["content"].strip(), "OmniRoute · " + str(d.get("model") or model).split("/")[-1]
+
+
 def groq(metin, anahtar):
     d = _istek("https://api.groq.com/openai/v1/chat/completions",
                {"model": "llama-3.3-70b-versatile", "temperature": 0.3, "max_tokens": 700,
@@ -112,9 +121,10 @@ def yorum(e, gemini_anahtar=None, groq_anahtar=None):
 
 def yorum_metinden(girdi, gemini_anahtar=None, groq_anahtar=None):
     gemini_anahtar = gemini_anahtar or os.environ.get("GEMINI_API_KEY"); groq_anahtar = groq_anahtar or os.environ.get("GROQ_API_KEY")
-    if not (gemini_anahtar or groq_anahtar): return None
+    omni = os.environ.get("OMNIROUTE_URL")
+    if not (gemini_anahtar or groq_anahtar or omni): return None
     SON_HATA["metin"] = None
-    for ad, fn, k in (("gemini", gemini, gemini_anahtar), ("groq", groq, groq_anahtar)):
+    for ad, fn, k in (("omniroute", omniroute, omni), ("gemini", gemini, gemini_anahtar), ("groq", groq, groq_anahtar)):
         if not k: continue
         try:
             metin, model = fn(girdi, k)
