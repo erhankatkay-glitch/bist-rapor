@@ -1997,6 +1997,20 @@ with tab_f:
     son = FD.get("son") or {}
     if not son:
         st.info("Bu piyasa için henüz fırsat taraması yayınlanmadı. Tarama kapanışlardan ~30 dk sonra otomatik çalışır.")
+    with st.expander(":material/fact_check: Gerçeklik raporu (geçmiş testte beklenen ↔ canlıda gerçekleşen)"):
+        try:
+            import requests as _rq
+            _g = _rq.get(f"https://raw.githubusercontent.com/{REPO}/bulten/gerceklik/rapor.json?t={ZAMAN}", timeout=20).json()
+        except Exception:
+            _g = None
+        if not _g:
+            st.caption("Rapor henüz oluşmadı; her akşam 20:40'tan sonra güncellenir.")
+        else:
+            st.caption("En az 10 canlı işlem olmadan karar verilmez; beklenenin 0,5R'den fazla altında kalan 'sapıyor' sayılır.")
+            st.dataframe(pd.DataFrame([{"Piyasa": x["pz"].upper(), "Strateji": x["ad"], "Beklenen R": x.get("beklenen_R"), "Canlı işlem": x["canli_n"],
+                                        "Canlı R": x.get("canli_R"), "Karar": x["karar"]} for x in _g.get("fibo", [])]), hide_index=True, use_container_width=True)
+            st.dataframe(pd.DataFrame([{"Piyasa": x["pz"].upper(), "Dilim": x["tf"], "Kurulum": x["kurulum"], "Beklenen R": x.get("beklenen_R"),
+                                        "Canlı işlem": x["canli_n"], "Canlı R": x.get("canli_R"), "Karar": x["karar"]} for x in _g.get("firsat", [])]), hide_index=True, use_container_width=True)
     f1, f2, f3, f4 = st.tabs(["Son fırsatlar", "Açık kurulumlar", "Performans karnesi", "Kurulum istatistikleri"])
     with f1:
         for tf in ("4S", "G", "H", "A"):
