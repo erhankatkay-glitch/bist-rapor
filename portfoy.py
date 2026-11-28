@@ -32,9 +32,41 @@ def ayristir(metin):
     for s in metin.splitlines():
         s = s.split("#")[0].strip().upper().replace(",", ".")
         if not s: continue
-        m = re.match(r"^(\S+)\s+([\d.]+)(?:\s*@\s*([\d.]+))?$", s)
+        m = re.match(r"^(\S+)\s+([\d.]+)(?:\s*@\s*([\d.]+))?(?:\s*%\s*[\d.]+)?$", s)
         if m: out.append((m.group(1), float(m.group(2)), float(m.group(3)) if m.group(3) else None))
     return out
+
+
+def hedefler(metin):
+    """Satır sonundaki hedef ağırlıklar: 'THYAO 1000 @ 280 %30' → {"THYAO": 0.30}."""
+    out = {}
+    for s in metin.splitlines():
+        s = s.split("#")[0].strip().upper().replace(",", ".")
+        m = re.match(r"^(\S+)\s+[\d.]+(?:\s*@\s*[\d.]+)?\s*%\s*([\d.]+)$", s)
+        if m: out[m.group(1)] = float(m.group(2)) / 100
+    return out
+
+
+def dengele(satirlar, hedef=None, bant=0.05, min_islem=1000.0):
+    """Portföy dengeleme (fikir: trader-skill / trader-rebalance, MIT). satirlar: [{kod, deger (TL), fiyat (TL)}].
+    Hedeften ±bant'tan fazla sapan varlıklar hedefe çekilir; satışlar alımları finanse eder (nakit nötr); küçük işlemler atlanır.
+    → [{kod, simdi, hedef, sapma, islem_tl, adet, yon}] (hedef verilmemişse eşit ağırlık)."""
+    top = sum(x["deger"] for x in satirlar) or 1.0
+    h = {x["kod"]: (hedef or {}).get(x["kod"]) for x in satirlar}
+    if not any(v for v in h.values()): h = {k: 1.0 / len(satirlar) for k in h}
+    hs = sum(v or 0 for v in h.values()) or 1.0
+    S = [{"kod": x["kod"], "fiyat": x["fiyat"], "simdi": x["deger"] / top, "hedef": (h[x["kod"]] or 0) / hs} for x in satirlar]
+    for x in S: x["sapma"] = x["simdi"] - x["hedef"]; x["islem_tl"] = 0.0
+    dis = [x for x in S if abs(x["sapma"]) > bant]
+    sat = sum(x["sapma"] * top for x in dis if x["sapma"] > 0)
+    ihtiyac = sum(-x["sapma"] * top for x in dis if x["sapma"] < 0)
+    oran = min(1.0, sat / ihtiyac) if ihtiyac > 0 and sat > 0 else 1.0
+    for x in dis: x["islem_tl"] = -x["sapma"] * top * (oran if x["sapma"] < 0 else 1.0)
+    for x in S:
+        if abs(x["islem_tl"]) < min_islem: x["islem_tl"] = 0.0
+        x["adet"] = abs(x["islem_tl"]) / x["fiyat"] if x["fiyat"] else None
+        x["yon"] = "AL" if x["islem_tl"] > 0 else "SAT" if x["islem_tl"] < 0 else ""
+    return sorted(S, key=lambda x: -x["sapma"])
 
 
 TAKIP_DOSYA = "portfoy.txt"

@@ -2011,6 +2011,9 @@ with tab_f:
                 with st.container(border=True):
                     if (tf, f["kod"]) in FD["graf"]:
                         st.image(FD["graf"][(tf, f["kod"])], use_container_width=True)
+                        if f.get("zm"):
+                            import zaman_makinesi as ZM
+                            st.caption("🔮 Olasılık (H1): " + ZM.cumle(f["zm"], f["zm"].get("birim", "mum")))
                     else:
                         try: st.markdown(_md(FR.firsat_metni(f)))
                         except Exception as ex: st.write(f.get("kod"), ex)
@@ -2789,6 +2792,20 @@ with tab_pf:
         st.caption("Ağırlık, risk katkısı, volatilite ve K/Z yüzde olarak gösterilir.")
         for g_ in ("g_deger", "g_agirlik", "g_kor"): st.image(r[g_], use_container_width=True)
         if r["hata"]: st.caption("Verisi alınamayanlar: " + ", ".join(r["hata"]))
+        # Portföy dengeleme (hızlı uygulamadaki ile aynı kural)
+        st.markdown(TS.bb("Portföy dengeleme"), unsafe_allow_html=True)
+        st.caption("Satırın sonuna hedef ağırlık yaz (ör. THYAO 1000 @ 280 %30); yazmazsan eşit ağırlık varsayılır. "
+                   "Hedefinden bant kadar sapan varlıklar hedefe çekilir; satışlar alımları karşılar. Vergi ve komisyon dahil değildir; öneridir, emir değildir.")
+        _bant = st.radio("Bant", ["±3 puan", "±5 puan", "±10 puan"], index=1, horizontal=True, key="pf_bant")
+        _sat = [{"kod": x["Kod"], "deger": float(x["Değer (TL)"] or 0), "fiyat": float(x.get("Fiyat (TL)") or 0)} for x in r["tablo"] if x.get("Değer (TL)")]
+        if len(_sat) >= 2:
+            _D = PF.dengele(_sat, PF.hedefler(pf_metin), bant=int(_bant.split()[0][1:]) / 100)
+            st.dataframe(pd.DataFrame([{"Varlık": x["kod"], "Şimdi %": round(x["simdi"] * 100, 1), "Hedef %": round(x["hedef"] * 100, 1),
+                                        "Sapma (puan)": round(x["sapma"] * 100, 1), "Öneri": x["yon"] or "–",
+                                        "Adet": None if not x["yon"] else round(x["adet"], 4 if x["adet"] < 10 else 0),
+                                        "Tutar (TL)": None if not x["yon"] else round(abs(x["islem_tl"]))} for x in _D]),
+                         hide_index=True, use_container_width=True)
+            if not any(x["yon"] for x in _D): st.caption("Tüm varlıklar hedef bandında: dengelemeye gerek yok.")
 
 # ================= ALARM =================
 
