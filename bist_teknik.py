@@ -283,6 +283,10 @@ def oylama(h, G):
     k, d = _son(G["STOCH_K"]), _son(G["STOCH_D"])
     ek("Stokastik (14,3,3)", k, None if k is None else "SAT" if k > 80 else "AL" if k < 20 else ("AL" if d is not None and k > d else "SAT"))
     s = _son(G["STOCHRSI"]); ek("Stokastik RSI", s, None if s is None else "SAT" if s > 80 else "AL" if s < 20 else "NÖTR")
+    if "WT1" in G:   # Aşama 17: WaveTrend (LazyBear; kullanıcının göstergesindeki −53/+53 eşikleri)
+        w1, w2 = _son(G["WT1"]), _son(G["WT2"])
+        ek("WaveTrend (10,21)", w1, None if w1 is None or w2 is None else
+           ("AL" if w1 > w2 else "NÖTR") if w1 < -53 else ("SAT" if w1 < w2 else "NÖTR") if w1 > 53 else ("AL" if w1 > w2 else "SAT"))
     m, ms = _son(G["MACD"]), _son(G["MACD_SIG"]); ek("MACD (12,26,9)", m, None if m is None or ms is None else "AL" if m > ms else "SAT")
     a, p, n_ = _son(G["ADX"]), _son(G["PDI"]), _son(G["MDI"])
     ek("ADX (14)", a, None if a is None else "NÖTR" if a < 20 else "AL" if p > n_ else "SAT")
@@ -795,6 +799,14 @@ def durumlar(h, G):
         elif va: ek("Hacim / 20 dönem ort.", tr(vo / va) + "x", "Ortalamanın çok üzerinde hacim" if vo > 1.8 * va else "Normal hacim" if vo > 0.6 * va else "Düşük hacim", 0)
     hm = _son(G["HMA20"]) if "HMA20" in G else None
     if hm: ek("Hull ortalaması (HMA 20)", sayi(hm), "Fiyat HMA üzerinde, kısa vadeli eğilim yukarı" if c > hm else "Fiyat HMA altında, kısa vadeli eğilim aşağı", 1 if c > hm else -1)
+    if "WT1" in G:   # Aşama 17
+        w1, w2 = _son(G["WT1"]), _son(G["WT2"]); k_, d_ = _son(G["SRSI_K"]), _son(G["SRSI_D"])
+        if w1 is not None and w2 is not None:
+            ek("WaveTrend (10,21)", f"{w1:.0f} / {w2:.0f}", ("Aşırı satım" if w1 < -53 else "Aşırı alım" if w1 > 53 else "Nötr bölge")
+               + (", yukarı kesişim / yukarı eğilim" if w1 > w2 else ", aşağı kesişim / aşağı eğilim"), (1 if w1 > w2 else -1) if -53 <= w1 <= 53 else (1 if w1 < -53 and w1 > w2 else -1 if w1 > 53 and w1 < w2 else 0))
+        if k_ is not None and d_ is not None:
+            ek("Stokastik RSI (14,14,3,3)", f"K {k_:.0f} / D {d_:.0f}", ("Aşırı satım" if k_ < 20 else "Aşırı alım" if k_ > 80 else "Orta bölge") + (", K D'nin üstünde" if k_ > d_ else ", K D'nin altında"),
+               1 if k_ > d_ and k_ < 80 else -1 if k_ < d_ and k_ > 20 else 0)
     tr_ = _son(G["TRIX"])
     if tr_ is not None: ek("TRIX (15)", ("+" if tr_ > 0 else "") + tr(tr_, 3), "Pozitif momentum" if tr_ > 0 else "Negatif momentum", 1 if tr_ > 0 else -1)
     return S
