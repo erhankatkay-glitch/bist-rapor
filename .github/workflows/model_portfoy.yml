@@ -1,4 +1,4 @@
-name: Model portföyler (günlük · haftalık · aylık · yıllık)
+name: Model portföyler ve gerçeklik raporu
 
 # 7 rollü ekibin model portföyleri ve performans ölçümü → bulten/model/<ufuk>.json. Akşam kapanış taramalarından sonra.
 on:
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   model:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
@@ -29,6 +29,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests
+      - run: pip install -r requirements.txt riskfolio-lib quantstats
       - run: MODEL_YENIDEN=$([ "${{ inputs.yeniden }}" = 1 ] && echo 1) python model_portfoy.py cikti
       - run: python yayinla.py cikti "Model portföy $(date -u +%FT%H%M)"
+      - name: Gerçeklik raporu (beklenen ↔ canlı)
+        continue-on-error: true
+        run: rm -rf cikti2 && python gerceklik.py cikti2 && python yayinla.py cikti2 "Gerçeklik $(date -u +%FT%H%M)"

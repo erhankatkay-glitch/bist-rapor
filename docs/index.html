@@ -1522,6 +1522,24 @@ async function fiboBolum(el) {   // Fırsatlar › FiboAyna
   el.querySelectorAll("[data-fy]").forEach(b => b.onclick = () => { LS.set("kk_fibo_yon", b.dataset.fy); fiboBolum(el); });
   bagla();
 }
+async function gerceklik(el) {   // beklenen (geçmiş test) ↔ gerçekleşen (canlı)
+  const d = await al("gerceklik/rapor.json");
+  if (!d) { el.innerHTML = "<div class='bos'>Gerçeklik raporu henüz oluşmadı; her akşam 20:40'tan sonra güncellenir.</div>"; return; }
+  const KR = {"uyumlu": ["UYUMLU", "al"], "sapıyor": ["SAPIYOR", "sat"], "askıda": ["ASKIDA", "sat"], "az veri": ["AZ VERİ", "n"]};
+  const rr = x => x == null ? "–" : (x >= 0 ? "+" : "") + tr(x, 2) + "R", yy = x => x == null ? "–" : yz(x, 1);
+  const say = o => Object.entries(o || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
+  let h = `<h2>Gerçeklik raporu</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Geçmiş testte beklenen ile canlıda gerçekleşen yan yana. En az 10 canlı işlem olmadan karar verilmez ("az veri"); beklenenin 0,5R'den fazla altında kalan "sapıyor" olarak işaretlenir. Güncelleme ${new Date(d.zaman).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}.</div>`;
+  const kart = x => { const [e, c] = KR[x.karar] || ["–", "n"]; return `<span class="etk ${c}">${e}</span>`; };
+  h += `<h2>FiboAyna stratejileri</h2><div class="not" style="font-size:11px;margin:-4px 2px 6px">${esc(say((d.ozet || {}).fibo))}</div>` + (d.fibo || []).map(x => `<div class="kart"><div class="satir"><div class="a"><b style="font-size:12.5px">${PZ_AD[x.pz] || ""} · ${x.yon === "sat" ? "SAT · " : ""}${esc(x.ad)}</b>
+      <span>beklenen ${rr(x.beklenen_R)}${x.beklenen_kazanma != null ? ` · kazanma %${tr(x.beklenen_kazanma * 100, 0)}` : ""} · canlı ${x.canli_n} işlem ${rr(x.canli_R)}${x.canli_kazanma != null ? ` · %${tr(x.canli_kazanma * 100, 0)}` : ""}</span></div><div class="f">${kart(x)}</div></div></div>`).join("");
+  h += `<h2>Fırsat kurulumları</h2><div class="not" style="font-size:11px;margin:-4px 2px 6px">${esc(say((d.ozet || {}).firsat))}</div>` + ((d.firsat || []).slice(0, 30).map(x => `<div class="kart"><div class="satir"><div class="a"><b style="font-size:12.5px">${PZ_AD[x.pz] || ""} · ${esc(TF_AD[x.tf] || x.tf)} · ${esc(x.kurulum)}</b>
+      <span>beklenen ${rr(x.beklenen_R)} · canlı ${x.canli_n} işlem ${rr(x.canli_R)} · kazanma %${tr(x.canli_kazanma * 100, 0)}</span></div><div class="f">${kart(x)}</div></div></div>`).join("") || "<div class='bos'>Henüz kapanan fırsat yok.</div>");
+  const qs = q => q && !q.hata ? ` · Sharpe ${tr(q.sharpe, 2)} · Sortino ${tr(q.sortino, 2)} · en büyük düşüş ${yy(q.en_buyuk_dusus)}` : "";
+  h += `<h2>Oto hesaplar</h2>` + (d.oto || []).map(x => `<div class="sin"><b>${x.kaynak === "fibo" ? "FiboAyna" : "Fırsatlar"} · ${esc((OTO_AD[x.hesap] || x.hesap).split(" · ")[0])}</b> <span class="not">getiri ${yy(x.getiri)} · ${x.kapanan || 0} kapanan${x.kar_faktoru != null ? " · kâr faktörü " + tr(x.kar_faktoru, 2) : ""}${qs(x.qs)}</span></div>`).join("");
+  h += `<h2>Model portföyler</h2>` + (d.model || []).map(x => `<div class="sin"><b>${UFUK_AD[x.ufuk] || x.ufuk}</b> <span class="not">şu an ${yy(x.aktif_getiri)} (kıyas ${yy(x.aktif_kiyas)})${x.donem ? ` · ${x.donem} dönem toplam ${yy(x.toplam)} / kıyas ${yy(x.kiyas_toplam)} · yendiği dönem %${tr((x.yenen || 0) * 100, 0)}` : " · ilk dönem sürüyor"}${qs(x.qs)}</span></div>`).join("");
+  h += `<div class="uyari">Performans ölçümleri QuantStats (Apache-2.0) ile. Canlı sonuçlar az örnekle yanıltıcı olabilir; karar için en az birkaç hafta beklenmeli.</div>`;
+  el.innerHTML = h;
+}
 function fiboHtml(v, sec, para) {   // varlık sayfası: FiboAyna çizimi
   if (!v) return "";
   const sat = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`, p = x => x == null ? "–" : para + fy(x);
@@ -1549,11 +1567,12 @@ let FIRSAT = [], F_PZ = "Tümü";
 var FR_SEKME = "acik";
 async function firsatlar() {
   const ust = document.getElementById("s-firsat");
-  ust.innerHTML = `<div class="cip" style="margin-top:4px">${[["acik", "Açık kurulumlar"], ["fibo", "FiboAyna"], ["son", "Son taramalar"], ["perf", "Performans"]].map(([k, a]) => `<button data-fr="${k}" class="${k === FR_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="fr-ic"></div>`;
+  ust.innerHTML = `<div class="cip" style="margin-top:4px">${[["acik", "Açık kurulumlar"], ["fibo", "FiboAyna"], ["son", "Son taramalar"], ["perf", "Performans"], ["gercek", "Gerçeklik"]].map(([k, a]) => `<button data-fr="${k}" class="${k === FR_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="fr-ic"></div>`;
   ust.querySelectorAll("[data-fr]").forEach(b => b.onclick = () => { FR_SEKME = b.dataset.fr; firsatlar(); });
   const el = document.getElementById("fr-ic");
   if (FR_SEKME === "son") return sonTarama(el);
   if (FR_SEKME === "fibo") return fiboBolum(el);
+  if (FR_SEKME === "gercek") return gerceklik(el);
   if (FR_SEKME === "perf") return firsatPerformans(el);
   const l = await Promise.all(["bist", "abd", "kripto", "emtia"].map(async p => ((await al(`firsat/${p}/acik.json`)) || []).map(x => ({...x, piyasa: p}))));
   FIRSAT = l.flat().filter(x => x.durum === "açık").sort((a, b) => b.puan - a.puan);

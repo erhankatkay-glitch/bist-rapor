@@ -171,6 +171,41 @@ def korelasyon(sec, rho0=0.4, daralt=0.4):
     return C
 
 
+def getiriler(sec):
+    """Seçilenlerin ortak günlerdeki günlük getirileri (DataFrame) ya da None."""
+    import pandas as pd
+    S = {a["kod"]: seri(a["pz"], a["kod"]) for a in sec}
+    if any(not v for v in S.values()): return None
+    df = pd.DataFrame({k: pd.Series(v) for k, v in S.items()}).sort_index().dropna().tail(261)
+    return df.pct_change().dropna() if len(df) >= 60 else None
+
+
+def hrp(sec):
+    """Hiyerarşik risk paritesi (Riskfolio-Lib, Dany Cajas, BSD-3; kullanıcının fork'u erhankatkay-glitch/Riskfolio-Lib):
+    varlıklar korelasyona göre kümelenir, risk kümeler arasında dengelenir. Olmazsa None."""
+    try:
+        import riskfolio as rp
+        Y = getiriler(sec)
+        if Y is None or Y.shape[1] < 3: return None
+        w = rp.HCPortfolio(returns=Y).optimization(model="HRP", codependence="pearson", rm="MV", rf=0, linkage="ward", leaf_order=True)
+        return [float(w.loc[a["kod"], "weights"]) for a in sec]
+    except Exception as x:
+        print("HRP kullanılamadı:", str(x)[:120]); return None
+
+
+def cvar(sec):
+    """Portföyün tarihsel günlük CVaR %95'i (en kötü %5 günlerin ortalama kaybı; Riskfolio-Lib)."""
+    try:
+        import numpy as np
+        import riskfolio as rp
+        Y = getiriler(sec)
+        if Y is None: return None
+        w = np.array([a["agirlik"] for a in sec]); X = Y[[a["kod"] for a in sec]].to_numpy() @ w
+        return float(rp.RiskFunctions.CVaR_Hist(X.reshape(-1, 1), alpha=0.05))
+    except Exception:
+        return None
+
+
 def erc(sig, C, iter_=300):
     """Eşit risk katkısı (her varlık portföy riskine eşit katkı): w ← w · (hedef / katkı)^½ yinelemesi."""
     import numpy as np
@@ -181,12 +216,13 @@ def erc(sig, C, iter_=300):
     return w
 
 
-def _agirlik(sec, risk_alan, tavan, D):
+def _agirlik(sec, risk_alan, tavan, D, yontem="erc"):
     """Risk eşitleme (ağırlık ∝ 1 / risk), varlık tavanı ve piyasa rejimi sınırı; sınıra takılan payın artanı sınırı olmayanlara
     dağıtılır (su doldurma). Rejimi düşüşteki piyasada pay 0 olabilir: o varlıklar 'izleme listesi'ne düşer. Kalan nakitte."""
     if not sec: return []
     try:      # gerçek korelasyonla eşit risk katkısı; aynı yöne giden varlıklar daha az pay alır
-        C = korelasyon(sec); w0 = erc([max(0.005, a[risk_alan]) for a in sec], C)
+        w0 = hrp(sec) if yontem == "hrp" else None
+        if w0 is None: C = korelasyon(sec); w0 = erc([max(0.005, a[risk_alan]) for a in sec], C)
         ham = {id(a): float(x) for a, x in zip(sec, w0)}
         for a, x in zip(sec, w0): a["_C"] = C
     except Exception:
@@ -275,7 +311,7 @@ def kur_aylik(D):
                    "neden": f"teknik {v['puan']:.0f} · temel %{(t or 0) * 100:.0f} · 30 gün %{m * 100:.0f}" + (f" · {s['kaynak']}" if s else "")})
     sec = _secim(ad, 12, 5)
     for a in sec: a["stop"] = round(a["fiyat"] * (1 - 2.2 * a["sigma"] * math.sqrt(21)), 6)
-    return _agirlik(sec, "sigma", 0.15, D)
+    return _agirlik(sec, "sigma", 0.15, D, "hrp")
 
 
 def kur_yillik(D):
@@ -307,7 +343,7 @@ def kur_yillik(D):
     for p, L in ad.items():
         L = sorted(L, key=lambda x: -x["skor"])[:n[p]]
         try:
-            w0 = erc([max(0.005, x["sigma"]) for x in L], korelasyon(L)) if len(L) > 1 else [1.0]
+            w0 = (hrp(L) or erc([max(0.005, x["sigma"]) for x in L], korelasyon(L))) if len(L) > 1 else [1.0]
         except Exception:
             w0 = [1 / len(L)] * len(L)
         for x, w_ in zip(L, w0): x["agirlik"] = round(sinif[p] * float(w_), 4); x["stop"] = None
@@ -338,7 +374,8 @@ def ekip(ad, sec, D, onceki_sonuc):
         "Test sonuçları analisti": ([f"Bir önceki {UFUK[ad][0].lower()} portföy: %{onceki_sonuc['getiri'] * 100:+.1f} (kıyas %{onceki_sonuc['kiyas'] * 100:+.1f})."]
                                     if onceki_sonuc else ["Bu ufukta henüz kapanmış portföy yok; ilk sonuç dönem sonunda görünecek."]),
         "Risk yöneticisi": [f"Tahmini yıllık oynaklık %{vol * 100:.0f} (gerçek korelasyonlarla); tek varlık en çok %{max([a['agirlik'] for a in sec] or [0]) * 100:.0f}."
-                            + (f" Tüm stoplar gelirse portföy kaybı ≈ %{en_kotu * 100:.1f}." if en_kotu else ""),
+                            + (f" Tüm stoplar gelirse portföy kaybı ≈ %{en_kotu * 100:.1f}." if en_kotu else "")
+                            + ((lambda c: f" Geçmiş bir yılda en kötü %5 günlerin ortalama kaybı (CVaR) ≈ %{c * 100:.1f}." if c else "")(cvar(sec)) if sec else ""),
                             "Piyasa rejimi: " + ", ".join(f"{PZ_AD[p]} {v}" for p, v in rj.items() if v) + "; düşüşteki piyasanın payı otomatik azaltılır, kalan nakitte bekler."],
         "Gerçeklik denetçisi": [], "Strateji mühendisi": [],
     }
@@ -348,7 +385,8 @@ def ekip(ad, sec, D, onceki_sonuc):
     kay = {}
     for a in sec: kay[a["kaynak"].split(" · ")[0]] = kay.get(a["kaynak"].split(" · ")[0], 0) + 1
     R["Strateji mühendisi"].append("Kaynaklar: " + ", ".join(f"{k} ({v})" for k, v in kay.items()) + ". Ağırlık yöntemi: "
-                                   + ("stop mesafesi ve gerçek korelasyonla eşit risk katkısı" if ad == "gunluk" else "sınıf payı + sınıf içinde eşit risk katkısı" if ad == "yillik" else "oynaklık ve gerçek korelasyonla eşit risk katkısı") + ".")
+                                   + ("stop mesafesi ve gerçek korelasyonla eşit risk katkısı" if ad == "gunluk" else "sınıf payı + sınıf içinde hiyerarşik risk paritesi (Riskfolio-Lib)" if ad == "yillik"
+                                    else "hiyerarşik risk paritesi (Riskfolio-Lib; korelasyon kümeleri)" if ad == "aylik" else "oynaklık ve gerçek korelasyonla eşit risk katkısı") + ".")
     return [{"rol": k, "bulgular": v} for k, v in R.items()], round(nakit, 4), round(vol, 4)
 
 
@@ -409,14 +447,17 @@ def calistir(cikti):
         gecmis = onceki.get("gecmis", [])
         if P:
             P["getiri"], P["kiyas"] = deger(D, P); P["olcum"] = simdi.isoformat(timespec="minutes")
+            sy = [x for x in P.get("seyir", []) if x[0] != simdi.date().isoformat()]
+            P["seyir"] = (sy + [[simdi.date().isoformat(), P["getiri"], P["kiyas"]]])[-400:]
         ayni_gun = P and os.environ.get("MODEL_YENIDEN") and P.get("kurulus", "")[:10] == simdi.date().isoformat()
         if ayni_gun or yenile_mi(ad, P, simdi):
             if P and P.get("pozisyonlar") is not None and not ayni_gun:      # dönemi kapat, sonucunu sakla
                 gecmis.append({"kurulus": P["kurulus"], "kapanis": simdi.isoformat(timespec="minutes"), "getiri": P.get("getiri", 0.0),
-                               "kiyas": P.get("kiyas", 0.0), "adet": len(P["pozisyonlar"]), "nakit": P.get("nakit"),
+                               "kiyas": P.get("kiyas", 0.0), "adet": len(P["pozisyonlar"]), "nakit": P.get("nakit"), "seyir": P.get("seyir", [])[-60:],
                                "en_iyi": max(P["pozisyonlar"], key=lambda x: x.get("getiri") or -9, default={}).get("kod"),
                                "en_kotu": min(P["pozisyonlar"], key=lambda x: x.get("getiri") or 9, default={}).get("kod")})
             P = kur(ad, D, {"gecmis": gecmis}); P["getiri"], P["kiyas"] = 0.0, 0.0; P["olcum"] = P["kurulus"]
+            P["seyir"] = [[simdi.date().isoformat(), 0.0, 0.0]]
         gecmis = gecmis[-400:]
         top = {"donem": len(gecmis), "toplam": None, "kiyas_toplam": None, "yenen": None}
         if gecmis:
