@@ -2020,7 +2020,7 @@ with tab_f:
             st.markdown(TS.bb(f"{TK.TF_AD[tf]} · {len(x['firsatlar'])} fırsat"), unsafe_allow_html=True)
             st.caption(f"Tarama: {z:%d.%m.%Y %H:%M} TSİ · {x.get('taranan', 0)} likit varlık")
             if not x["firsatlar"]:
-                st.write("Bu turda eşiği (puan ≥ 55, risk/ödül ≥ 2R) geçen yeni kurulum çıkmadı.")
+                st.write("Bu turda eşiği (puan ≥ 65) geçen yeni kurulum çıkmadı.")
             for f in x["firsatlar"]:
                 with st.container(border=True):
                     if (tf, f["kod"]) in FD["graf"]:
@@ -2109,12 +2109,18 @@ with tab_f:
             "- **Akıllı para ve harmonik (Aşama 7):** emir bloğu geri testi, kırıcı blok geri testi, harmonik dönüş (Gartley, Bat, Butterfly, Crab, "
             "Deep Crab, Shark, Cypher, AB=CD). Yalnızca geçmiş testte hem eski hem yeni dönemde kâr getiren piyasa/zaman dilimlerinde açıktır: "
             "BIST günlük ve 4 saatlik, ABD günlük ve haftalık, kripto günlük (harmonik SAT).\n"
+            "- **WaveTrend ve Stokastik RSI kurulumları (Aşama 17):** WaveTrend dip dönüşü, trend içi WaveTrend dönüşü, trend içi Stokastik RSI dönüşü; "
+            "yalnız sınamayı geçtikleri yerlerde açık (ABD günlük, BIST 4 saatlik ve haftalık, emtia günlük, kripto günlük SAT). Her fırsatta WaveTrend ve Stokastik RSI teyidi gösterilir.\n"
             "- **Stop:** Kurulumu bozan yapı seviyesi + ATR payı (en az 1, en fazla 3,5 ATR).\n"
             "- **Hedefler:** Direnç/destek, aşılmamış önceki tepeler, Fibonacci seviye ve uzantıları, pivotlar ve formasyonun ölçtüğü hedef; "
             "her biri R (risk katı) ile. H1'de yarısı, H2'de %30'u, H3'te kalanı kapatılır; H1 sonrası stop girişe çekilir.\n"
             "- **Geçmiş testi:** Aynı kural ve aynı stop/hedef mesafeleriyle o varlığın geçmişinde ve tüm piyasada stoptan önce hedefe ulaşma oranı.\n"
             "- **Puan (0–100):** geçmiş başarı, üst zaman dilimi teyidi, hacim ve balina izleri, trend gücü, kurulum kalitesi; "
-            "aşırı alım, yakın direnç, yaklaşan bilanço gibi riskler puanı düşürür. 55 altı gönderilmez, her piyasa ve dilimde en fazla 5 fırsat.\n"
+            "aşırı alım, yakın direnç, yaklaşan bilanço gibi riskler puanı düşürür. Veri modelinin sınamayı geçtiği yerlerde (BIST 4 saatlik, kripto günlük) "
+            "puan, geçmiş olaylarla kurulan modelden gelir (WaveTrend ve Stokastik RSI dahil). 65 altı gönderilmez, her piyasa ve dilimde en fazla 5 fırsat.\n"
+            "- **Strateji fabrikası (Aşama 18):** Her piyasa ve zaman dilimi (4 saatlik, günlük, haftalık, aylık) ayrı sınanır; ileri yürüyen sınamayı geçen "
+            "yerlerde (BIST 4 saatlik ve günlük, kripto günlük AL) yalnız seçilen kurulum + teyit birleşimleri fırsat sayılır. Her ay yenilenir.\n"
+            "- **Olasılık (Zaman Makinesi):** Varlığın kendi geçmiş mumlarından 10.000 senaryo: önce H1, önce stop, ikisi de değil.\n"
             "- **Balina:** Hacmin 20 mumluk medyanın 3 katını aşıp yönün net olduğu mumlar (kriptoda gerçek agresif alış/satış oranıyla), "
             "yüksek hacimli emilim fitilleri, fiyat yatayken tek yönlü hacim akışı (sessiz birikim/dağıtım); kriptoda ayrıca canlı büyük işlemler.\n"
             "- **Kripto SAT:** Vadeli/kaldıraçlı işlem içindir; spot piyasada açığa satış yapılamaz.")

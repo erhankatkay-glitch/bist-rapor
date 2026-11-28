@@ -35,3 +35,14 @@ jobs:
       - name: Gerçeklik raporu (beklenen ↔ canlı)
         continue-on-error: true
         run: rm -rf cikti2 && python gerceklik.py cikti2 && python yayinla.py cikti2 "Gerçeklik $(date -u +%FT%H%M)"
+      - name: Haftalık Telegram özeti (yalnız haftalık portföy yenilendiği akşam)
+        continue-on-error: true
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DURUM_CIKTI: cikti3
+        run: |
+          rm -rf cikti3 onceki && mkdir -p cikti3
+          git clone -q --depth 1 -b bulten "$GH_URL" onceki || true
+          python model_tg.py cikti cikti2
+          if [ -d cikti3/durum ]; then python yayinla.py cikti3 "Model TG $(date -u +%FT%H%M)"; fi

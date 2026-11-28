@@ -158,7 +158,7 @@ BAR_GUN = {("kripto", "4S"): 6, ("kripto", "G"): 1, ("bist", "4S"): 2 * 5 / 7, (
 UST_TF = {"4S": "G", "G": "H", "H": "A", "A": "H"}
 AGIRLIK = (0.5, 0.3, 0.2)                   # H1/H2/H3'te kapatılan pozisyon payı
 GECMIS_BAR = 1500
-MIN_PUAN = 55
+MIN_PUAN = 65                                # kullanıcı kararı (28.11): fırsat sayılması için en az 65 puan (kural ve model puanı)
 BEKLENEN_R_MIN = 0.02                       # geçmiş testte işlem başına beklenen sonuç bunun altındaysa fırsat sayılmaz
 PIYASA_ONCEL = 15                           # varlık örneği azken piyasa geneli istatistiğine verilen ağırlık
 
@@ -984,7 +984,8 @@ def firsat_metni(f, tl=None):
     p = f["plan"]; yon = f["yon"]; g = p["giris"]; para = f["para"]
     b = []
     renk = "🟢" if yon == 1 else "🔴"
-    b.append(f"{renk} <b>{_e(gorunen(f['kod'], f.get('ad')))} · {'AL' if yon == 1 else 'SAT'}</b> · Puan <b>{f['puan']:.0f}</b>/100")
+    b.append(f"{renk} <b>{_e(gorunen(f['kod'], f.get('ad')))} · {'AL' if yon == 1 else 'SAT'}</b> · Puan <b>{f['puan']:.0f}</b>/100"
+             + (" (veri modeli)" if f.get("puan_kaynak") == "model" else ""))
     b.append(f"Kurulum: {_e(f['kurulum_ad'])}")
     bol = p["bolge"]
     b.append(f"Giriş: <b>{fy(g)}</b> (bölge {fy(bol[0])} – {fy(bol[1])})")
