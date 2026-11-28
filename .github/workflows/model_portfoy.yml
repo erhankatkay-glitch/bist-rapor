@@ -4,7 +4,12 @@ name: Model portföyler (günlük · haftalık · aylık · yıllık)
 on:
   schedule:
     - cron: "40 17 * * *"     # 20:40 TSİ (BIST, FiboAyna ve fırsat taramalarından sonra; hafta sonu kripto için de)
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      yeniden:
+        description: 'Bugün kurulanları yeniden kur (1)'
+        required: false
+        default: '0'
 
 permissions:
   contents: write
@@ -25,5 +30,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - run: python model_portfoy.py cikti
+      - run: MODEL_YENIDEN=$([ "${{ inputs.yeniden }}" = 1 ] && echo 1) python model_portfoy.py cikti
       - run: python yayinla.py cikti "Model portföy $(date -u +%FT%H%M)"

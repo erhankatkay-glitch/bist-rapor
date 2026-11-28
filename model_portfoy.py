@@ -358,8 +358,9 @@ def calistir(cikti):
         gecmis = onceki.get("gecmis", [])
         if P:
             P["getiri"], P["kiyas"] = deger(D, P); P["olcum"] = simdi.isoformat(timespec="minutes")
-        if yenile_mi(ad, P, simdi):
-            if P and P.get("pozisyonlar") is not None:      # dönemi kapat, sonucunu sakla
+        ayni_gun = P and os.environ.get("MODEL_YENIDEN") and P.get("kurulus", "")[:10] == simdi.date().isoformat()
+        if ayni_gun or yenile_mi(ad, P, simdi):
+            if P and P.get("pozisyonlar") is not None and not ayni_gun:      # dönemi kapat, sonucunu sakla
                 gecmis.append({"kurulus": P["kurulus"], "kapanis": simdi.isoformat(timespec="minutes"), "getiri": P.get("getiri", 0.0),
                                "kiyas": P.get("kiyas", 0.0), "adet": len(P["pozisyonlar"]), "nakit": P.get("nakit"),
                                "en_iyi": max(P["pozisyonlar"], key=lambda x: x.get("getiri") or -9, default={}).get("kod"),
