@@ -651,3 +651,14 @@ def test_alarm_tekrar_suz():
     d = dict(y)   # gece yarısından sonra aynı hareket (seans günü kayması) tekrar gönderilmez
     assert A.tekrar_suz(["⚡ Nasdaq bugün +%2,3 hareket etti (fiyat 24.129,50)"], d, dict(d), simdi=t0 + dt.timedelta(hours=3)) == []
     assert A.tekrar_suz([m], d, dict(d), simdi=t0 + dt.timedelta(hours=25)) == [m]
+
+
+def test_mum_formasyonu():
+    import numpy as np, pandas as pd, tarayici as T
+    def df(rows):
+        pre = [(120 - i * 1.5, 121 - i * 1.5, 118.5 - i * 1.5, 119 - i * 1.5) for i in range(16)]
+        return pd.DataFrame(np.array(pre + rows), columns=["Open", "High", "Low", "Close"])
+    assert T.mum_formasyonu(df([(96, 96.5, 94, 94.5), (94, 98, 93.8, 97.5)]))["Mum formasyonu"] == "Yutan boğa"
+    assert T.mum_formasyonu(df([(96, 96.2, 91, 95.8)]))["Mum formasyonu"] == "Çekiç"
+    assert T.mum_formasyonu(df([(98, 98.2, 93, 97.8)]))["Mum yönü"] in ("Yükseliş", "")
+    assert T.mum_formasyonu(df([]).iloc[:5]) == {}

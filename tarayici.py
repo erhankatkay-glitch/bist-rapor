@@ -144,6 +144,7 @@ def _pro_alanlar(G, h, c):
     out.update(weinstein(h))
     out.update(hacim_radari(h))
     out.update(cvd(h))
+    out.update(mum_formasyonu(h))
     # 12 madde için ham koşullar (RS tabloda eklenince puan hesaplanır)
     cl = h["Close"]; s150 = cl.rolling(150).mean()
     out["_m"] = {"s50": bool(sma50 and c > sma50), "s150": bool(len(cl) > 150 and c > s150.iloc[-1]), "s200": bool(sma200 and c > sma200),
@@ -193,6 +194,62 @@ def cvd(h, n=20):
         fd = float(C.iloc[-1] / C.iloc[-n - 1] - 1)
         uy = "Birikim (fiyat ↓, CVD ↑)" if fd < -0.02 and egim > 0.05 else "Dağıtım (fiyat ↑, CVD ↓)" if fd > 0.02 and egim < -0.05 else ""
         return {"Alış hacmi payı": round(float(P.iloc[-n:].mul(V.iloc[-n:]).sum() / V.iloc[-n:].sum()), 3), "CVD eğimi": round(egim, 3), "Fiyat–CVD uyumsuzluğu": uy}
+    except Exception:
+        return {}
+
+
+MUM_YON = {"Yutan boğa": "Yükseliş", "Yutan ayı": "Düşüş", "Çekiç": "Yükseliş", "Asılı adam": "Düşüş", "Ters çekiç": "Yükseliş",
+           "Kayan yıldız": "Düşüş", "Delen mum": "Yükseliş", "Kara bulut": "Düşüş", "Sabah yıldızı": "Yükseliş", "Akşam yıldızı": "Düşüş",
+           "Üç beyaz asker": "Yükseliş", "Üç kara karga": "Düşüş", "Boğa haramisi": "Yükseliş", "Ayı haramisi": "Düşüş", "Doji": "Kararsız"}
+
+
+def mum_formasyonu(h):
+    """Son kapanmış mumdaki klasik mum formasyonu (TA-Lib'deki tanımların sade, kendi uygulamamız).
+    Önce 3 mumluk, sonra 2 mumluk, en son tek mumluk formasyonlara bakılır; dönüş formasyonları önceki 5 mumun yönüyle birlikte okunur.
+    Dönüş: {"Mum formasyonu": ad, "Mum yönü": Yükseliş / Düşüş / Kararsız} ya da {}."""
+    try:
+        if len(h) < 15: return {}
+        O, H, L, C = (h[k].astype(float).values for k in ("Open", "High", "Low", "Close"))
+        govde = np.abs(C - O); aralik = np.maximum(H - L, 1e-12)
+        ust = H - np.maximum(O, C); alt = np.minimum(O, C) - L
+        ort = float(np.mean(govde[-11:-1])) or 1e-12
+        boga = lambda i: C[i] > O[i]; ayi = lambda i: C[i] < O[i]
+        uzun = lambda i: govde[i] >= ort * 1.0; kucuk = lambda i: govde[i] <= ort * 0.35
+        dus = C[-2] < C[-7] * 0.985     # önceki 5 mumda düşüş
+        yuk = C[-2] > C[-7] * 1.015     # önceki 5 mumda yükseliş
+        ad = ""
+        # 3 mumluk
+        if ayi(-3) and uzun(-3) and kucuk(-2) and max(O[-2], C[-2]) <= C[-3] + govde[-3] * 0.1 and boga(-1) and C[-1] > (O[-3] + C[-3]) / 2 and dus:
+            ad = "Sabah yıldızı"
+        elif boga(-3) and uzun(-3) and kucuk(-2) and min(O[-2], C[-2]) >= C[-3] - govde[-3] * 0.1 and ayi(-1) and C[-1] < (O[-3] + C[-3]) / 2 and yuk:
+            ad = "Akşam yıldızı"
+        elif all(boga(i) for i in (-3, -2, -1)) and C[-3] < C[-2] < C[-1] and all(O[i] > O[i - 1] and O[i] <= C[i - 1] for i in (-2, -1)) \
+                and all(govde[i] >= ort * 0.6 and ust[i] <= govde[i] * 0.4 for i in (-3, -2, -1)):
+            ad = "Üç beyaz asker"
+        elif all(ayi(i) for i in (-3, -2, -1)) and C[-3] > C[-2] > C[-1] and all(O[i] < O[i - 1] and O[i] >= C[i - 1] for i in (-2, -1)) \
+                and all(govde[i] >= ort * 0.6 and alt[i] <= govde[i] * 0.4 for i in (-3, -2, -1)):
+            ad = "Üç kara karga"
+        # 2 mumluk
+        elif ayi(-2) and boga(-1) and O[-1] <= C[-2] and C[-1] >= O[-2] and govde[-1] > govde[-2] and dus:
+            ad = "Yutan boğa"
+        elif boga(-2) and ayi(-1) and O[-1] >= C[-2] and C[-1] <= O[-2] and govde[-1] > govde[-2] and yuk:
+            ad = "Yutan ayı"
+        elif ayi(-2) and uzun(-2) and boga(-1) and O[-1] < C[-2] and (O[-2] + C[-2]) / 2 < C[-1] < O[-2] and dus:
+            ad = "Delen mum"
+        elif boga(-2) and uzun(-2) and ayi(-1) and O[-1] > C[-2] and O[-2] < C[-1] < (O[-2] + C[-2]) / 2 and yuk:
+            ad = "Kara bulut"
+        elif ayi(-2) and uzun(-2) and boga(-1) and govde[-1] <= govde[-2] * 0.5 and O[-1] > C[-2] and C[-1] < O[-2] and dus:
+            ad = "Boğa haramisi"
+        elif boga(-2) and uzun(-2) and ayi(-1) and govde[-1] <= govde[-2] * 0.5 and O[-1] < C[-2] and C[-1] > O[-2] and yuk:
+            ad = "Ayı haramisi"
+        # tek mum
+        elif govde[-1] > 0 and alt[-1] >= 2 * govde[-1] and ust[-1] <= max(govde[-1], aralik[-1] * 0.1) and (dus or yuk):
+            ad = "Çekiç" if dus else "Asılı adam"
+        elif govde[-1] > 0 and ust[-1] >= 2 * govde[-1] and alt[-1] <= max(govde[-1], aralik[-1] * 0.1) and (dus or yuk):
+            ad = "Ters çekiç" if dus else "Kayan yıldız"
+        elif govde[-1] <= aralik[-1] * 0.1:
+            ad = "Doji"
+        return {"Mum formasyonu": ad, "Mum yönü": MUM_YON.get(ad, "")} if ad else {"Mum formasyonu": "", "Mum yönü": ""}
     except Exception:
         return {}
 
@@ -273,6 +330,7 @@ ALANLAR = {
     "Hacim z-skoru": ("Hacim z-skoru (olağan dışılık)", "sayi", 1), "Olağan dışı hacim": ("Olağan dışı hacim", "secim", None),
     "Alış hacmi payı": ("Tahmini alış hacmi payı (20 mum) %", "sayi", 100), "CVD eğimi": ("CVD eğimi (net alış payı, 20 mum)", "sayi", 1),
     "Fiyat–CVD uyumsuzluğu": ("Fiyat–CVD uyumsuzluğu", "secim", None),
+    "Mum formasyonu": ("Son mumdaki formasyon", "secim", None), "Mum yönü": ("Mum formasyonunun yönü", "secim", None),
 }
 
 
@@ -329,6 +387,10 @@ HAZIR = {
     "Dağıtım (fiyat yükselirken satış hacmi artıyor)": [{"alan": "Fiyat–CVD uyumsuzluğu", "deger": ["Dağıtım (fiyat ↑, CVD ↓)"]}],
     "Olağan dışı hacim (alıcılı)": [{"alan": "Olağan dışı hacim", "deger": ["Alıcılı"]}],
     "Olağan dışı hacim (satıcılı)": [{"alan": "Olağan dışı hacim", "deger": ["Satıcılı"]}],
+    "Destekte yükseliş mumu (çekiç, yutan boğa, sabah yıldızı…)": [{"alan": "Mum yönü", "deger": ["Yükseliş"]}, {"alan": "Desteğe uzaklık", "max": 4}],
+    "Hacimli yutan boğa": [{"alan": "Mum formasyonu", "deger": ["Yutan boğa"]}, {"alan": "RVOL", "min": 1.5}],
+    "Trend içinde yükseliş mumu": [{"alan": "Mum yönü", "deger": ["Yükseliş"]}, {"alan": "SMA200 üstünde", "deger": True}],
+    "Dirençte düşüş mumu (kayan yıldız, yutan ayı, akşam yıldızı…)": [{"alan": "Mum yönü", "deger": ["Düşüş"]}, {"alan": "Dirence uzaklık", "max": 3}],
     "Ortalamaya geri çekilme (trend içinde)": [{"alan": "SMA200 üstünde", "deger": True}, {"alan": "EMA20'ye uzaklık", "min": -2, "max": 1.5},
                                                {"alan": "ADX", "min": 20}],
 }
