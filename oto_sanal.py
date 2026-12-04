@@ -227,6 +227,8 @@ def model_hesap(onceki, pz, uf, simdi, fibo=False):
     poz = {x["kod"]: {**x, "son_tl": x.get("son_tl") or x["giris_tl"]} for x in (A.get("pozisyonlar") or []) if x.get("giris_tl")}
     def _deger(p):
         x = poz.get(p["kod"]) if S["kurulus"] == A.get("kurulus") else None
+        # alış fiyatı = listenin giriş fiyatı (kartta görünenle aynı; önceden canlı fiyatla açılan pozisyonlar da hizalanır)
+        if x and x.get("giris_tl") and p.get("acilis") == A.get("kurulus"): p["giris_tl"] = float(x["giris_tl"])
         c = canli_tl(p.get("pz") if p.get("pz") in PZ_TUM else pz, p["kod"])
         son = c if c else (float(x["son_tl"]) if x else p.get("son_tl", p["giris_tl"]))
         p["son_tl"] = son
@@ -244,8 +246,9 @@ def model_hesap(onceki, pz, uf, simdi, fibo=False):
         tutar = min(H["tutar"], S["nakit"] / max(1, len(en_iyi)))
         for x in en_iyi:
             c = canli_tl(x.get("pz", pz), x["kod"])
+            # alış listenin giriş fiyatından (kartta görünen fiyat); son fiyat canlı
             p = {"id": f"{A['kurulus']}_{x['kod']}", "kod": x["kod"], "ad": x.get("ad"), "pz": x.get("pz", pz), "yon": 1,
-                 "giris_tl": float(c or x["giris_tl"]), "son_tl": float(c or x["son_tl"]), "agirlik": x.get("agirlik"), "tutar": round(tutar, 2),
+                 "giris_tl": float(x["giris_tl"]), "son_tl": float(c or x["son_tl"]), "agirlik": x.get("agirlik"), "tutar": round(tutar, 2),
                  "acilis": A["kurulus"], "neden": x.get("neden")}
             p["deger"] = p["tutar"] * p["son_tl"] / p["giris_tl"]; p["kar_simdi"] = round(p["deger"] - p["tutar"] - p["tutar"] * H["kom"], 2)
             S["nakit"] -= p["tutar"]; S["acik"].append(p)

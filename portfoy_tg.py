@@ -124,7 +124,8 @@ def sabah_icerik(aile, durum, simdi, pzl):
             poz = sorted(A.get("pozisyonlar") or [], key=lambda x: -(x.get("agirlik") or 0))[:MAKS]
             tarih_ = f"Giriş {_tarih(kur)} · planlanan çıkış {cikis_plan(uf, kur):%d.%m.%Y} 20:40"
             sat = [{"sol": str(x["kod"]).replace(".US", "").split("/")[0], "sag": f"%{round((x.get('agirlik') or 0) * 100)}",
-                    "alt": f"giriş {_fy(x.get('giris'))}{' ' + x['para'] if x.get('para') else ''}", "logo": (x["kod"], pz)} for x in poz]
+                    "alt": f"giriş ₺{_fy(x.get('giris_tl') or x.get('giris'))}" + (f" · {x['para']}{_fy(x['giris'])}" if x.get("para") not in (None, "₺") and x.get("giris") else ""),
+                    "logo": (x["kod"], pz)} for x in poz]
             bas_ = UF_AD[uf].upper() + ("" if len(pzl) == 1 else f" · {PZ_AD[pz].upper()}") + ("" if uf == "gunluk" else " · YENİ LİSTE")
             if not sat:
                 bolum = {"baslik": bas_, "aciklama": tarih_, "satirlar": [{"sol": "Bu dönem pozisyon yok", "alt": f"ekip nakitte bekliyor (nakit %{round((A.get('nakit') or 0) * 100)})"}]}
