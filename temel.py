@@ -12,6 +12,7 @@ import os
 import sys
 
 import numpy as np
+import pandas as pd
 
 ABD_ADET = 300
 
@@ -47,6 +48,44 @@ def _sabirli(fn, deneme=6):
     return sar
 
 
+
+# Bilanço kartları için çeyreklik seriler (İş Yatırım / Yahoo; veri_cek'in yfinance biçimli tabloları)
+BIL_GEL = {"ciro": ("Total Revenue", "Operating Revenue"), "brut": ("Gross Profit",), "favok": ("EBITDA", "Normalized EBITDA"),
+           "faal": ("Operating Income",), "net": ("Net Income Common Stockholders", "Net Income")}
+BIL_BIL = {"varlik": ("Total Assets",), "ozk": ("Stockholders Equity", "Common Stock Equity"), "borc": ("Total Debt",),
+           "nakit": ("Cash And Cash Equivalents", "Cash Cash Equivalents And Short Term Investments")}
+BILANCO = {}
+
+
+def bilanco_seri(dd, n=12):
+    """→ {"d": [dönem tarihleri, eskiden yeniye], "ciro": [...], ...} (en çok n çeyrek). Eksik kalem None."""
+    def tablo(ad):
+        t = dd.get(ad)
+        return t if isinstance(t, pd.DataFrame) and not t.empty else None
+    g, b = tablo("q_gelir"), tablo("q_bilanco")
+    if g is None: return None
+    kol = sorted(g.columns)[-n:]
+    out = {"d": [str(c)[:10] for c in kol]}
+    for k, adlar in BIL_GEL.items():
+        ad = next((a for a in adlar if a in g.index), None)
+        out[k] = [_temiz(pd.to_numeric(g.loc[ad, c], errors="coerce")) if ad else None for c in kol]
+    for k, adlar in BIL_BIL.items():
+        ad = next((a for a in adlar if b is not None and a in b.index), None)
+        out[k] = [_temiz(pd.to_numeric(b.loc[ad, c], errors="coerce")) if ad and c in b.columns else None for c in kol]
+    return out if any(v is not None for v in out["ciro"] + out["net"]) else None
+
+
+def _kaydeden(fn):
+    def sar(k, **kw):
+        dd = fn(k, **kw)
+        try:
+            s_ = bilanco_seri(dd)
+            if s_: BILANCO[k] = s_
+        except Exception:
+            pass
+        return dd
+    return sar
+
 def main(klasor, pz):
     if pz in ("kripto", "emtia"):          # bilançosuz varlıklar: arz/likidite, türev, vade eğrisi, COT (temel_varlik.py)
         import temel_varlik as TV
@@ -60,7 +99,7 @@ def main(klasor, pz):
     else:
         br.baglam("THYAO")
     print(pz, len(kodlar), "hisse taranıyor…")
-    satirlar, hatalar = br.tara(kodlar, veri_fn=_sabirli(br.veri_cek), isci=3 if pz == "bist" else 6)
+    satirlar, hatalar = br.tara(kodlar, veri_fn=_kaydeden(_sabirli(br.veri_cek)), isci=3 if pz == "bist" else 6)
     if hatalar:
         import collections
         print("hata nedenleri:", collections.Counter(str(v)[:70] for v in hatalar.values()).most_common(6))
@@ -74,6 +113,13 @@ def main(klasor, pz):
         json.dump({"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "pz": pz, "satirlar": out,
                    "hata": len(hatalar)}, f, ensure_ascii=False, separators=(",", ":"))
     print(f"Temel ({pz}): {len(out)} hisse, {len(hatalar)} hata")
+    try:   # bilanço kartları: çeyreklik satış, kâr, marj, borç, özkaynak serileri (temel/bilanco_<pz>.json)
+        B = {(k + ".US" if pz == "abd" and not str(k).endswith(".US") else k): v for k, v in BILANCO.items()}
+        json.dump({"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "pz": pz, "sirketler": B},
+                  open(os.path.join(klasor, "temel", f"bilanco_{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        print(f"Bilanço serileri: {len(B)} şirket")
+    except Exception as x:
+        print("bilanço serileri yazılamadı:", x, file=sys.stderr)
     if pz == "bist":
         try: bebek(klasor, satirlar)
         except Exception as x: print("Bebek listesi üretilemedi:", x, file=sys.stderr)

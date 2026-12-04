@@ -746,6 +746,7 @@ async function varlik(kod) {
   if (FV) h += fiboHtml(FV, FD.secim || {}, para);
   if (k.pz === "kripto" || k.pz === "emtia") { const T = await temelAl(k.pz); h += varlikTemelHtml(T && T.satirlar && T.satirlar[k.kod], k.pz, para, T && new Date(T.zaman).toLocaleDateString("tr-TR")); }
   if (k.pz === "bist" || k.pz === "abd") { const T = await temelAl(k.pz); h += temelHtml(T && T.satirlar && T.satirlar[k.kod] && Object.assign({tarih: new Date(T.zaman).toLocaleDateString("tr-TR")}, T.satirlar[k.kod]), para); }
+  if (k.pz === "bist" || k.pz === "abd") { const BB = await bilancoAl(k.pz); h += bilancoHtml(BB && BB.sirketler && BB.sirketler[k.kod], k.pz === "bist" ? "₺" : "$"); }
   if (k.pz === "abd") { const T = await temelAl("abd_sec"); h += secHtml(T && T.satirlar && T.satirlar[k.kod], T && T.zaman); }
   if (k.senaryo && k.senaryo.length) h += `<h2>Senaryolar</h2>` + k.senaryo.map(x => `<div class="kart"><b style="font-size:13.5px">${esc(x[0])}</b><div class="metin" style="margin-top:4px">Koşul: ${esc(x[1])} · hedef ${esc(x[2])}<br><span class="not">${esc(x[3])}</span></div></div>`).join("");
   h += `<h2>Seviyeler (günlük)</h2><div class="kart"><table class="tablo">${sev((g.direnc || []).slice().reverse(), "#EF4444")}<tr><td><b>Son fiyat</b></td><td style="color:var(--a)">${para}${fy(g.fiyat)}</td></tr>${sev(g.destek, "#22C55E")}</table></div>
@@ -1378,10 +1379,21 @@ async function pfTemelUyari() {
 }
 async function temelBolum(el) {   // Piyasa › Temel: değer sıralaması (BIST / ABD) ve bebek şirketler (resmi / genç / küçük)
   const mod = LS.get("kk_temel_mod", "bist");
-  const ust = `<div class="cip">${[["bist", "BIST değer"], ["abd", "ABD değer"], ["kripto", "Kripto"], ["emtia", "Emtia"], ["resmi", "Bebekler"], ["genc", "Genç şirketler"], ["kucuk", "Küçük şirketler"], ["karne", "Karne"]].map(([k, a]) => `<button data-tz="${k}" class="${k === mod ? "s" : ""}">${a}</button>`).join("")}</div>`;
+  const ust = `<div class="cip">${[["bist", "BIST değer"], ["bilanco", "BIST bilanço"], ["abd", "ABD değer"], ["kripto", "Kripto"], ["emtia", "Emtia"], ["resmi", "Bebekler"], ["genc", "Genç şirketler"], ["kucuk", "Küçük şirketler"], ["karne", "Karne"]].map(([k, a]) => `<button data-tz="${k}" class="${k === mod ? "s" : ""}">${a}</button>`).join("")}</div>`;
   const bagla = () => el.querySelectorAll("[data-tz]").forEach(b => b.onclick = () => { LS.set("kk_temel_mod", b.dataset.tz); temelBolum(el); });
   await karneListe();
   if (mod === "karne") { el.innerHTML = await temelKarneHtml(ust); return bagla(); }
+  if (mod === "bilanco") {   // BIST bilanço tablosu: son çeyreğin büyümesi, marjları, ROE; sıralanabilir
+    const BB = await bilancoAl("bist"), sira = LS.get("kk_bil_sira", "net_yoy");
+    const R = Object.entries((BB || {}).sirketler || {}).map(([kod, B]) => ({kod, o: bilancoOzet(B)})).filter(x => x.o[sira] != null).sort((a, b) => b.o[sira] - a.o[sira]);
+    const SR = [["net_yoy", "Net kâr büyümesi"], ["ciro_yoy", "Satış büyümesi"], ["net_marj", "Net marj"], ["roe", "ROE"], ["borc_ozk", "Net borç/özkaynak"]];
+    el.innerHTML = `<h2>BIST bilanço tablosu · ${R.length}</h2>${ust}<div class="cip">${SR.map(([k, a]) => `<button data-bs="${k}" class="${k === sira ? "s" : ""}">${a}</button>`).join("")}</div>
+      <div class="not" style="font-size:11px;margin:-2px 2px 8px">Son açıklanan çeyrek; büyüme geçen yılın aynı çeyreğine göre (enflasyon dahil, nominal). Dokun: bilanço kartı.</div>
+      <div class="kart" style="overflow-x:auto"><table class="tablo"><tr><td class="not">Hisse</td><td class="not">Dönem</td><td class="not">Satış Δ</td><td class="not">Net kâr Δ</td><td class="not">Net marj</td><td class="not">ROE</td></tr>
+      ${R.slice(0, 200).map(({kod, o}) => `<tr><td><a href="#g/${encodeURIComponent(kod)}" style="color:inherit"><b>${esc(kod)}</b></a></td><td class="not">${o.donem.slice(2, 7)}</td><td class="${rk(o.ciro_yoy)}">${o.ciro_yoy == null ? "–" : yz(o.ciro_yoy, 0)}</td><td class="${rk(o.net_yoy)}">${o.net_yoy == null ? "–" : yz(o.net_yoy, 0)}</td><td>${o.net_marj == null ? "–" : "%" + tr(o.net_marj * 100, 1)}</td><td>${o.roe == null ? "–" : "%" + tr(o.roe * 100, 0)}</td></tr>`).join("")}</table></div>`
+      + (R.length ? "" : "<div class='bos'>Bilanço tablosu bir sonraki temel taramasında (her gece) oluşacak.</div>");
+    el.querySelectorAll("[data-bs]").forEach(b => b.onclick = () => { LS.set("kk_bil_sira", b.dataset.bs); temelBolum(el); });
+    return bagla(); }
   if (mod === "kripto" || mod === "emtia") { el.innerHTML = varlikTemelListe(await temelAl(mod), mod, ust); return bagla(); }
   if (mod === "bist" || mod === "abd") {
     const T = await temelAl(mod);
@@ -2029,6 +2041,7 @@ async function grafikVarlik(kod) {   // aramadan açılan herhangi bir varlık: 
     <div class="f"><b id="gs-f" style="font-size:19px">${para}${fy(c ? c.p : g.fiyat)}</b><span id="gs-d" class="${rk(c ? c.d : g.degisim)}">${yz(c ? c.d : g.degisim, 2)}</span></div></div></div>
     <div id="tv-sar"><div id="tv-arac"></div><div id="tv-kutu" style="width:100%;min-height:340px;border-radius:14px;overflow:hidden;background:#0B0B0C"></div><div id="tv-alt"></div></div>
     <a class="btn" href="#v/${encodeURIComponent(kod)}" style="margin-top:8px">Karne, analiz ve seviyeler ›</a>
+    ${v.pz === "bist" || v.pz === "abd" ? await (async () => { const BB = await bilancoAl(v.pz); return bilancoHtml(BB && BB.sirketler && BB.sirketler[kod], v.pz === "bist" ? "₺" : "$"); })() : ""}
     ${FV ? fiboHtml(FV, (FD && FD.secim) || {}, para) : ""}
     <div class="not" style="font-size:10.5px;margin-top:8px">Gösterge bazlı analizdir, yatırım tavsiyesi değildir.</div>`;
   tvGrafik(document.getElementById("tv-kutu"), k.grafik, g, {...k, pz: v.pz, kod}, FV);
@@ -2069,6 +2082,36 @@ async function turevBolum(el) {
   el.innerHTML = h;
 }
 
+// ---------------------------------------------------------------- Bilanço kartları (temel/bilanco_<pz>.json: çeyreklik satış, kâr, marj, özkaynak, borç)
+const kisaTL = (v, para) => { if (v == null) return "–"; const a = Math.abs(v), p = para || "";
+  return (v < 0 ? "-" : "") + p + (a >= 1e9 ? tr(a / 1e9, 1) + " mr" : a >= 1e6 ? tr(a / 1e6, 0) + " mn" : tr(a, 0)); };
+function bilancoOzet(B) {   // son çeyrek ve yıllık (4 çeyrek toplam) göstergeleri
+  const n = B.d.length, son = i => i >= 0 && i < n ? i : null, ttm = (k, s) => { const L = B[k].slice(Math.max(0, s - 3), s + 1); return L.length === 4 && L.every(x => x != null) ? L.reduce((a, b) => a + b, 0) : null; };
+  const i = n - 1, y = son(n - 5), b = (k, j) => j == null ? null : B[k][j];
+  const yoy = k => b(k, i) != null && b(k, y) ? b(k, i) / Math.abs(b(k, y)) - (b(k, y) > 0 ? 1 : -1) : null;
+  const ciroT = ttm("ciro", i), netT = ttm("net", i), ozk = b("ozk", i);
+  return {donem: B.d[i], ciro: b("ciro", i), net: b("net", i), ciro_yoy: yoy("ciro"), net_yoy: yoy("net"),
+    brut_marj: b("brut", i) != null && b("ciro", i) ? b("brut", i) / b("ciro", i) : null, net_marj: b("net", i) != null && b("ciro", i) ? b("net", i) / b("ciro", i) : null,
+    roe: netT != null && ozk ? netT / ozk : null, ciroT, netT, borc_ozk: b("borc", i) != null && ozk ? (b("borc", i) - (b("nakit", i) || 0)) / ozk : null};
+}
+function bilancoHtml(B, para) {
+  if (!B || !B.d || !B.d.length) return "";
+  const o = bilancoOzet(B), W = 330, H = 90, n = B.d.length;
+  const cubuk = (k, renk) => { const v = B[k].map(x => x || 0), mx = Math.max(...v.map(Math.abs), 1), w = W / n;
+    return `<svg viewBox="0 0 ${W} ${H + 14}" style="width:100%;height:${H + 14}px">${v.map((x, j) => { const h = Math.abs(x) / mx * (H - 6);
+      return `<rect x="${(j * w + 2).toFixed(1)}" y="${(x >= 0 ? H - h : H).toFixed(1)}" width="${(w - 4).toFixed(1)}" height="${Math.max(1, h).toFixed(1)}" rx="2" fill="${x >= 0 ? renk : "#EF4444"}" opacity="${j === n - 1 ? 1 : 0.6}"/>`; }).join("")}
+      ${B.d.map((d, j) => j % 2 === (n - 1) % 2 ? `<text x="${(j * w + w / 2).toFixed(1)}" y="${H + 11}" font-size="8.5" fill="#71717A" text-anchor="middle">${d.slice(2, 4)}/${Math.ceil(+d.slice(5, 7) / 3)}Ç</text>` : "").join("")}</svg>`; };
+  const m = (a, v, f) => `<div class="mini"><small>${a}</small><b class="${f === "yz" ? rk(v) : ""}">${v == null ? "–" : f === "yz" ? yz(v, 0) : f === "x" ? tr(v, 2) + "x" : "%" + tr(v * 100, 1)}</b></div>`;
+  return `<h2>Bilanço kartı · ${o.donem.slice(5, 7) === "12" ? o.donem.slice(0, 4) + "/4Ç" : o.donem.slice(0, 4) + "/" + Math.ceil(+o.donem.slice(5, 7) / 3) + "Ç"}</h2>
+    <div class="izgara">${m("Satış (yıllık değişim)", o.ciro_yoy, "yz")}${m("Net kâr (yıllık değişim)", o.net_yoy, "yz")}${m("Brüt marj", o.brut_marj)}${m("Net marj", o.net_marj)}${m("Özkaynak kârlılığı (ROE)", o.roe)}${m("Net borç / özkaynak", o.borc_ozk, "x")}</div>
+    <div class="kart" style="margin-top:8px"><b style="font-size:13px">Çeyreklik satışlar</b> <span class="not">son: ${kisaTL(o.ciro, para)} · 12 ay: ${kisaTL(o.ciroT, para)}</span>${cubuk("ciro", "#60A5FA")}
+      <b style="font-size:13px">Çeyreklik net kâr</b> <span class="not">son: ${kisaTL(o.net, para)} · 12 ay: ${kisaTL(o.netT, para)}</span>${cubuk("net", "#22C55E")}
+      ${B.ozk.some(x => x != null) ? `<b style="font-size:13px">Özkaynak</b>${cubuk("ozk", "#E8B84A")}` : ""}
+      <div class="not" style="font-size:10.5px">Kaynak: KAP finansalları (İş Yatırım tablosu) / Yahoo. Yıllık değişim: son çeyrek, geçen yılın aynı çeyreğine göre. Yatırım tavsiyesi değildir.</div></div>`;
+}
+const BIL = {};
+async function bilancoAl(pz) { if (!(pz in BIL)) BIL[pz] = (await al(`temel/bilanco_${pz}.json`)) || null; return BIL[pz]; }
+
 // ---------------------------------------------------------------- gezinme, yenileme, kurulum
 const YUK = {ozet, firsat: firsatlar, portfoy, bildirim: bildirimler, haber: haberler, piyasa};
 const yuklendi = {};
@@ -2090,7 +2133,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => git(b.dat
 async function yenile(b) {   // tüm veriyi önbelleği atlayarak yeniden çek, açık sayfayı yeniden çiz
   const etiketler = [document.getElementById("yenile"), document.getElementById("yenile2")];
   etiketler.forEach(x => x && (x.disabled = true)); document.getElementById("yenile").textContent = "↻ Yenileniyor…";
-  ZORLA = Date.now(); KARNE = null; BEBEK = null; PDF_D = null; Object.keys(TEMEL).forEach(k => delete TEMEL[k]); Object.keys(FIBO).forEach(k => delete FIBO[k]); ANA_L = null; Object.keys(yuklendi).forEach(k => yuklendi[k] = false);
+  ZORLA = Date.now(); KARNE = null; BEBEK = null; PDF_D = null; Object.keys(TEMEL).forEach(k => delete TEMEL[k]); Object.keys(FIBO).forEach(k => delete FIBO[k]); Object.keys(BIL).forEach(k => delete BIL[k]); ANA_L = null; Object.keys(yuklendi).forEach(k => yuklendi[k] = false);
   const s = decodeURIComponent((location.hash || "#ozet").slice(1));
   try { git(YUK[s] || s.startsWith("v/") || s.startsWith("g/") ? s : "ozet"); await karneListe(); } catch (e) {}
   setTimeout(() => { ZORLA = 0; }, 8000);
