@@ -33,6 +33,19 @@ def karar(n, canli, beklenen):
     return "uyumlu"
 
 
+def saglamlik(L, tur=2000, tohum=7):
+    """trade-bot-starter doğrulama listesinden: (1) ortalama R'nin bootstrap %90 güven aralığı (normallik varsaymaz),
+    (2) en iyi işlem hariç ortalama (tek işlem sonucu taşıyor mu?). L: işlem R'leri."""
+    import random
+    L = [float(x) for x in L if x is not None]
+    if len(L) < 5: return {}
+    rnd = random.Random(tohum); n = len(L)
+    ort = sorted(sum(rnd.choice(L) for _ in range(n)) / n for _ in range(tur))
+    haric = sorted(L)[:-1]
+    return {"ci90": [round(ort[int(tur * 0.05)], 3), round(ort[int(tur * 0.95)], 3)], "eniyi_haric_R": round(sum(haric) / len(haric), 3),
+            "tek_islem_tasiyor": (sum(L) > 0) and (sum(haric) <= 0)}
+
+
 def qs_metrik(seri):
     """[(tarih, değer)] → QuantStats metrikleri (en az 5 gözlem)."""
     try:
@@ -54,12 +67,15 @@ def fibo():
     for p in PZ:
         F = al(f"fibo/{p}.json") or {}; K = al(f"fibo/kayit_{p}.json") or {}
         oz = K.get("ozet") or {}
+        RL = {}
+        for x in K.get("kapali") or []:
+            if x.get("R") is not None: RL.setdefault(x.get("ad"), []).append(x["R"])
         for sid, s in (F.get("secim") or {}).items():
             e = s.get("egitim") or {}; c = oz.get(sid) or {}
             n, cR = c.get("n", 0), c.get("ortR")
             out.append({"pz": p, "ad": s.get("ad") or sid, "yon": s.get("yon", "al"), "beklenen_R": e.get("R"), "beklenen_kazanma": e.get("kazanma"),
                         "rastgeleye_fark": e.get("fark"), "canli_n": n, "canli_R": cR, "canli_kazanma": c.get("kazanma"),
-                        "karar": "askıda" if c.get("askida") else karar(n, cR, e.get("R"))})
+                        "karar": "askıda" if c.get("askida") else karar(n, cR, e.get("R")), **saglamlik(RL.get(sid, []))})
     return out
 
 
@@ -81,7 +97,7 @@ def firsat():
             cR = sum(L) / len(L)
             out.append({"pz": p, "tf": tf, "kurulum": F.KURULUM.get(kod, ("Formasyon", "Formasyon"))[0 if yon == 1 else 1], "yon": yon,
                         "beklenen_R": b.get("ort_R"), "beklenen_n": b.get("n"), "canli_n": len(L), "canli_R": round(cR, 3),
-                        "canli_kazanma": round(sum(1 for r in L if r > 0) / len(L), 3), "karar": karar(len(L), cR, b.get("ort_R"))})
+                        "canli_kazanma": round(sum(1 for r in L if r > 0) / len(L), 3), "karar": karar(len(L), cR, b.get("ort_R")), **saglamlik(L)})
     return sorted(out, key=lambda x: -x["canli_n"])
 
 
