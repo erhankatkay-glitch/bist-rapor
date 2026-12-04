@@ -138,8 +138,56 @@ def _pro_alanlar(G, h, c):
         "Ardışık yükselen gün": int((h["Close"].diff().iloc[::-1].gt(0).cumprod()).sum()) if len(h) > 2 else 0,
         "3A değişim": float(c / h["Close"].iloc[-64] - 1) if len(h) > 64 else None,
         "1Y değişim": float(c / h["Close"].iloc[-253] - 1) if len(h) > 253 else None,
+        "6A değişim": float(c / h["Close"].iloc[-127] - 1) if len(h) > 127 else None,
+        "9A değişim": float(c / h["Close"].iloc[-190] - 1) if len(h) > 190 else None,
     }
+    out.update(weinstein(h))
+    out.update(hacim_radari(h))
+    # 12 madde için ham koşullar (RS tabloda eklenince puan hesaplanır)
+    cl = h["Close"]; s150 = cl.rolling(150).mean()
+    out["_m"] = {"s50": bool(sma50 and c > sma50), "s150": bool(len(cl) > 150 and c > s150.iloc[-1]), "s200": bool(sma200 and c > sma200),
+                 "150>200": bool(len(cl) > 200 and sma200 and s150.iloc[-1] > sma200),
+                 "200yukari": bool(len(cl) > 222 and G["SMA200"].iloc[-1] > G["SMA200"].iloc[-22]),
+                 "50>150>200": bool(len(cl) > 200 and sma50 and sma200 and sma50 > s150.iloc[-1] > sma200),
+                 "dip30": bool(lo52 and c >= lo52 * 1.3), "zirve25": bool(hi52 and c >= hi52 * 0.75),
+                 "evre2": out.get("Weinstein evresi") == "2 · Yükseliş",
+                 "birikim": bool(len(h) > 50 and h["Volume"].iloc[-20:].mean() >= h["Volume"].iloc[-50:].mean()) and (son("CMF") or 0) > 0,
+                 "trend": (son("ADX") or 0) >= 20, "oynaklik": bool(son("ATR") and c and son("ATR") / c <= 0.06)}
     return out
+
+
+def weinstein(h):
+    """Stan Weinstein evre analizi (haftalık 30 haftalık ortalama): 1 Taban · 2 Yükseliş · 3 Tepe · 4 Düşüş, ve evre 2'ye hacimli yeni geçiş."""
+    try:
+        agg = {"Open": "first", "High": "max", "Low": "min", "Close": "last", "Volume": "sum"}
+        w = h[list(agg)].resample("W-FRI").agg(agg).dropna(subset=["Close"])
+        if len(w) < 40: return {}
+        ma = w["Close"].rolling(30).mean(); c = w["Close"]
+        egim = ma.iloc[-1] / ma.iloc[-5] - 1; egim_once = ma.iloc[-14] / ma.iloc[-27] - 1 if len(ma.dropna()) > 27 else 0
+        duz = abs(egim) < 0.01
+        if c.iloc[-1] > ma.iloc[-1] and egim > 0.005: ev = "2 · Yükseliş"
+        elif c.iloc[-1] < ma.iloc[-1] and egim < -0.005: ev = "4 · Düşüş"
+        elif duz and egim_once > 0: ev = "3 · Tepe"
+        elif duz or egim_once < 0: ev = "1 · Taban"
+        else: ev = "3 · Tepe"
+        ust = (c > ma).iloc[-5:]
+        yeni = bool(ev == "2 · Yükseliş" and not ust.iloc[0] and ust.iloc[-1]
+                    and w["Volume"].iloc[-4:].max() >= 1.5 * w["Volume"].iloc[-30:-4].mean() if w["Volume"].iloc[-30:-4].mean() > 0 else False)
+        return {"Weinstein evresi": ev, "Evre 2'ye yeni geçiş": yeni, "30H ortalamaya uzaklık": float(c.iloc[-1] / ma.iloc[-1] - 1)}
+    except Exception:
+        return {}
+
+
+def hacim_radari(h):
+    """Olağan dışı hacim: bugünkü hacmin son 50 günün ortalamasından kaç standart sapma uzak olduğu ve yönü."""
+    try:
+        v = h["Volume"].astype(float)
+        if len(v) < 55 or v.iloc[-51:-1].std() == 0: return {}
+        z = float((v.iloc[-1] - v.iloc[-51:-1].mean()) / v.iloc[-51:-1].std())
+        d = float(h["Close"].iloc[-1] / h["Close"].iloc[-2] - 1)
+        return {"Hacim z-skoru": round(z, 2), "Olağan dışı hacim": ("Alıcılı" if d > 0 else "Satıcılı") if z >= 3 else ""}
+    except Exception:
+        return {}
 
 
 def tablo(analizler, piyasa, ekler_satir=None):
@@ -151,7 +199,24 @@ def tablo(analizler, piyasa, ekler_satir=None):
             if x: out.append(x)
         except Exception:
             continue
-    return pd.DataFrame(out)
+    df = pd.DataFrame(out)
+    if not len(df): return df
+    # Momentum puanı ("en iyi kazananlar"): 3A %40 + 6A %20 + 9A %20 + 1Y %20 bileşik getirinin piyasa içi yüzdelik sırası (0-100)
+    try:
+        b = sum(w * pd.to_numeric(df.get(k), errors="coerce").fillna(0) for k, w in (("3A değişim", 0.4), ("6A değişim", 0.2), ("9A değişim", 0.2), ("1Y değişim", 0.2)))
+        df["Momentum puanı"] = (b.rank(pct=True) * 100).round(0)
+    except Exception:
+        pass
+    # 12 madde eleme filtresi: kaç maddeyi geçtiği (0-12); RS ≥ 70 tabloda eklenen göreli güçle
+    try:
+        rs = pd.to_numeric(df.get("RS"), errors="coerce") if "RS" in df else pd.Series([None] * len(df))
+        def say(i, m):
+            if not isinstance(m, dict): return None
+            return int(sum(bool(v) for v in m.values()) + (1 if rs.iloc[i] is not None and not pd.isna(rs.iloc[i]) and rs.iloc[i] >= 70 else 0))
+        df["12 madde"] = [say(i, m) for i, m in enumerate(df["_m"])]
+    except Exception:
+        pass
+    return df.drop(columns=["_m"], errors="ignore")
 
 
 # ----------------------------------------------------------------------------- filtreler
@@ -183,6 +248,10 @@ ALANLAR = {
     "MFI": ("Para akışı (MFI)", "sayi", 1), "CMF": ("Chaikin para akışı (CMF)", "sayi", 1), "Williams %R": ("Williams %R", "sayi", 1),
     "CCI": ("CCI", "sayi", 1), "Ardışık yükselen gün": ("Ardışık yükselen gün", "sayi", 1),
     "3A değişim": ("3 aylık değişim %", "sayi", 100), "1Y değişim": ("1 yıllık değişim %", "sayi", 100),
+    "Weinstein evresi": ("Weinstein evresi", "secim", None), "Evre 2'ye yeni geçiş": ("Weinstein: evre 2'ye hacimli yeni geçiş", "evet", None),
+    "30H ortalamaya uzaklık": ("30 haftalık ortalamaya uzaklık %", "sayi", 100),
+    "Momentum puanı": ("Momentum puanı (en iyi kazananlar, 0-100)", "sayi", 1), "12 madde": ("12 madde eleme puanı (0-12)", "sayi", 1),
+    "Hacim z-skoru": ("Hacim z-skoru (olağan dışılık)", "sayi", 1), "Olağan dışı hacim": ("Olağan dışı hacim", "secim", None),
 }
 
 
@@ -231,6 +300,12 @@ HAZIR = {
     "Para girişi (MFI + CMF)": [{"alan": "MFI", "min": 55, "max": 80}, {"alan": "CMF", "min": 0.1}, {"alan": "RVOL", "min": 1.2}],
     "Aşırı satım + para girişi": [{"alan": "RSI", "max": 35}, {"alan": "CMF", "min": 0}],
     "Momentum liderleri (3A ve 1Y)": [{"alan": "3A değişim", "min": 20}, {"alan": "1Y değişim", "min": 40}, {"alan": "SMA50 üstünde", "deger": True}],
+    "Weinstein evre 2 (yükseliş)": [{"alan": "Weinstein evresi", "deger": ["2 · Yükseliş"]}, {"alan": "30H ortalamaya uzaklık", "max": 15}],
+    "Weinstein: evre 2'ye yeni geçiş": [{"alan": "Evre 2'ye yeni geçiş", "deger": True}],
+    "12 madde: en az 10'u geçenler": [{"alan": "12 madde", "min": 10}],
+    "En iyi kazananlar (momentum ilk %10)": [{"alan": "Momentum puanı", "min": 90}, {"alan": "SMA50 üstünde", "deger": True}],
+    "Olağan dışı hacim (alıcılı)": [{"alan": "Olağan dışı hacim", "deger": ["Alıcılı"]}],
+    "Olağan dışı hacim (satıcılı)": [{"alan": "Olağan dışı hacim", "deger": ["Satıcılı"]}],
     "Ortalamaya geri çekilme (trend içinde)": [{"alan": "SMA200 üstünde", "deger": True}, {"alan": "EMA20'ye uzaklık", "min": -2, "max": 1.5},
                                                {"alan": "ADX", "min": 20}],
 }

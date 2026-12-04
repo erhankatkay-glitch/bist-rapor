@@ -1591,7 +1591,7 @@ async function ozet() {
   h += await sabahKart();
   h += "<div id='pf-temel'></div>";
   // canlı kripto (Binance): ilk değer REST, sonra WebSocket ile saniye saniye
-  h += "<div id='ana-gos'></div>";
+  h += "<div id='ana-gos'></div><div id='radar'></div>";
   // piyasa rejimi
   const rj = await Promise.all(["bist", "abd"].map(p => al(`rejim/${p}.json`)));
   const renk = {yukselis: "#22C55E", baski: "#E8B84A", ralli: "#E8B84A", duzeltme: "#EF4444"};
@@ -1613,7 +1613,7 @@ async function ozet() {
   if (bl && bl.length) h += "<h2>Son bildirimler</h2>" + bildirimTekil(bl).slice(0, 3).map(bildirimHtml).join("");
   try { const C = await cikislar(); h += cikisHtml(C.filter(x => x.benim).concat(C.filter(x => !x.benim)).slice(0, 3), 3); } catch (e) {}
   el.innerHTML = h || "<div class='bos'>Veri alınamadı.</div>";
-  await anaGosterge(); canliBasla(); cuzdan(); pfTemelUyari().catch(() => {});
+  await anaGosterge(); canliBasla(); hacimRadari().catch(() => {}); cuzdan(); pfTemelUyari().catch(() => {});
   document.getElementById("oara").oninput = async e => {
     const q = e.target.value.trim().toLocaleUpperCase("tr"), L = (await karneListe()).varliklar;
     if (q.length < 2) { document.getElementById("osonuc").innerHTML = ""; return; }
@@ -2034,6 +2034,19 @@ async function grafikVarlik(kod) {   // aramadan açılan herhangi bir varlık: 
   tvGrafik(document.getElementById("tv-kutu"), k.grafik, g, {...k, pz: v.pz, kod}, FV);
   if (v.pz === "kripto") try { const t = await fetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${String(kod).split("@")[0].replace("/", "")}`).then(r => r.json());
     document.getElementById("gs-f").textContent = "$" + fy(+t.lastPrice); const e = document.getElementById("gs-d"); e.textContent = yz(+t.priceChangePercent / 100, 2); e.className = rk(+t.priceChangePercent); } catch (e) {}
+}
+
+// ---------------------------------------------------------------- Olağan dışı hacim radarı (son kapanış taraması; hacim 50 günlük ortalamanın ≥3 std üstü)
+async function hacimRadari() {
+  const el = document.getElementById("radar"); if (!el) return;
+  const pz = LS.get("kk_radar_pz", "bist");
+  if (!TR_VERI[pz]) { try { const r = await fetch(VERI + `tarama/${pz}.csv?t=` + Math.floor(Date.now() / 300000)); TR_VERI[pz] = csvOku(await r.text()); } catch (e) { TR_VERI[pz] = []; } }
+  const L = TR_VERI[pz].filter(r => r["Olağan dışı hacim"]).sort((a, b) => (+b["Hacim z-skoru"] || 0) - (+a["Hacim z-skoru"] || 0)).slice(0, 8);
+  el.innerHTML = `<h2>📡 Olağan dışı hacim radarı</h2><div class="cip">${[["bist", "BIST"], ["abd", "ABD"], ["kripto", "Kripto"]].map(([k, a]) => `<button data-rz="${k}" class="${k === pz ? "s" : ""}">${a}</button>`).join("")}</div>`
+    + (L.length ? L.map(r => `<a class="kart dok" href="#g/${encodeURIComponent(r.Kod)}" style="padding:9px 12px"><div class="satir"><div class="a"><b>${logo(r.Kod, pz, r.Ad)}${esc(String(r.Kod).replace(".US", "").split("/")[0])} <span class="etk ${r["Olağan dışı hacim"] === "Alıcılı" ? "al" : "sat"}">${esc(r["Olağan dışı hacim"])}</span></b><span>hacim normalin ${tr(+r["Hacim z-skoru"], 1)} std üstü · RVOL ${tr(+r.RVOL, 1)}x</span></div>
+      <div class="f"><b>${fy(+r.Fiyat)}</b><span class="${rk(+r["Değişim"])}">${yz(+r["Değişim"], 2)}</span></div></div></a>`).join("")
+      : `<div class="not" style="font-size:11.5px;margin:0 2px">Son kapanışta olağan dışı hacim yok (ya da veri bir sonraki kapanışta oluşacak).</div>`);
+  el.querySelectorAll("[data-rz]").forEach(b => b.onclick = () => { LS.set("kk_radar_pz", b.dataset.rz); hacimRadari(); });
 }
 
 // ---------------------------------------------------------------- gezinme, yenileme, kurulum
