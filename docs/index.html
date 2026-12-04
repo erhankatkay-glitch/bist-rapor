@@ -619,12 +619,8 @@ async function grafikCiz() {
     etk.textContent = `FiboAyna | Yön: ${yon}${fv.bas ? " · " + fv.bas : ""}`; kutu.appendChild(etk);
     if (kat.ho && fv.ho) hoTablo(fv.ho, B[n - 1].close, kutu);
   }
-  if (G.fv && gunluk && !G.replay) {   // sol üstte TradingView gibi gösterge listesi: dokununca gizle / göster
-    const lj = document.createElement("div"); lj.className = "tv-lejant";
-    const sat = [["fibo", "FiboAyna"], ["bulut", "VIDYA 5 · 8 · 14"], ["fm", "Formasyon"], ["ho", "HO tablosu"], ["wt", "WaveTrend"], ["srsi", "Stok. RSI"]];
-    lj.innerHTML = sat.map(([k, a]) => `<button data-lj="${k}" class="${kat[k] ? "" : "kapali"}">${kat[k] ? "👁" : "🚫"} ${a}</button>`).join("");
-    lj.querySelectorAll("[data-lj]").forEach(b => b.onclick = e => { e.stopPropagation(); const kt = Object.assign({}, KAT0, LS.get("kk_grafik_kat2", {})); kt[b.dataset.lj] = !kt[b.dataset.lj]; LS.set("kk_grafik_kat2", kt); grafikCiz(); });
-    kutu.appendChild(lj);
+  if (G.fv && gunluk && !G.replay) {
+    // (grafik üstündeki göz listesi kaldırıldı: aynı aç / kapa düğmeleri grafiğin üstündeki çubukta var)
   } else if (fv && kat.fibo && !G.replay) {
     const fmin = Math.min(...B.map(b => b.low)), fmax = Math.max(...B.map(b => b.high)), pay = (fmax - fmin) * 0.35;
     ["2", "1.618", "1", "0.786", "0.618", "0.5", "0.382", "0", "-0.382", "-0.5", "-0.618", "-0.786", "-1"].forEach(r => { const p = (fv.sv || {})[r];
