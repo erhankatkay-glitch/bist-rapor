@@ -61,6 +61,21 @@ def fiyatlar(pz):
                 out[kod] = [KA._f(p), KA._f(p / ref - 1) if ref else None, yerel.strftime("%H:%M"), str(gun_yerel)]
             except Exception:
                 continue
+    gram = [k for k in ("GRAMALTIN", "GRAMGUMUS") if k in out]
+    if gram:   # gram altın / gümüş: ons ($) × USD/TRY ÷ 31,1035 (ham Yahoo sembolü ons fiyatı verir)
+        try:
+            kd = yf.download("TRY=X", period="5d", interval="15m", progress=False)["Close"].dropna()
+            kg = yf.download("TRY=X", period="10d", interval="1d", progress=False)["Close"].dropna()
+            kur = float(kd.iloc[-1].iloc[0] if hasattr(kd.iloc[-1], "iloc") else kd.iloc[-1])
+            kur0 = float(kg.iloc[-2].iloc[0] if hasattr(kg.iloc[-2], "iloc") else kg.iloc[-2])
+            for k in gram:
+                p, d = out[k][0], out[k][1]
+                ref = p / (1 + d) if d is not None else None
+                yeni = p * kur / 31.1035
+                out[k][0] = KA._f(yeni); out[k][1] = KA._f(yeni / (ref * kur0 / 31.1035) - 1) if ref else None
+        except Exception as x:
+            print("gram dönüşümü yapılamadı:", x, file=sys.stderr)
+            for k in gram: out.pop(k, None)
     if pz == "bist" and not _acik("bist"):   # kapanış seansı (18:00–18:10) 15 dk veride yok → resmi kapanış
         from concurrent.futures import ThreadPoolExecutor
 

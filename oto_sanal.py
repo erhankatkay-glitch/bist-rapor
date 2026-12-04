@@ -172,6 +172,40 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
 
 
 # ------------------------------------------------------------------ model portföy hesapları
+
+_CANLI = {}
+
+
+def canli_tl(pz, kod):
+    """Pozisyonun şu anki TL fiyatı: canli/<pz>.json (BIST/ABD/emtia, 15 dk) ya da Binance (kripto) × USD/TRY; yoksa karne. None: bulunamadı.
+    Model portföy dosyası yalnız akşam ölçüldüğü için oto hesap gün içinde kendi fiyatıyla ölçer."""
+    if not _CANLI:
+        for p in ("bist", "abd", "emtia"):
+            _CANLI[p] = {k: v[0] for k, v in ((_al(f"canli/{p}.json") or {}).get("fiyat") or {}).items() if v and v[0]}
+        for p in PZ_TUM:
+            for v in (_al(f"karne/{p}/liste.json") or {}).get("varliklar") or []:
+                _CANLI.setdefault("karne", {})[(p, v["kod"])] = (v.get("fiyat"), v.get("para"))
+        try:
+            t = requests.get("https://data-api.binance.vision/api/v3/ticker/price", timeout=20).json()
+            _CANLI["kripto"] = {x["symbol"]: float(x["price"]) for x in t}
+        except Exception:
+            _CANLI["kripto"] = {}
+        # model portföyün giriş fiyatıyla aynı kur kaynağı (dunya/ozet.json) önce: farklı kaynak yapay kâr/zarar yazmasın
+        _CANLI["usdtry"] = next((x["son"] for x in ((_al("dunya/ozet.json") or {}).get("doviz") or []) if x.get("ad") == "USD/TRY"), None) or _CANLI["kripto"].get("USDTTRY")
+    kur = _CANLI.get("usdtry")
+    f, para = (_CANLI.get("karne") or {}).get((pz, kod), (None, None))
+    if pz == "kripto":
+        s = str(kod).split("@")[0].replace("/", "")
+        p = _CANLI["kripto"].get(s) or _CANLI["kripto"].get(s.replace("USDT", "") + "USDT") or f
+        return p * kur if p and kur else None
+    p = _CANLI.get(pz, {}).get(kod) or f
+    if not p: return None
+    usd = pz == "abd" or (pz == "emtia" and kod not in ("GRAMALTIN", "GRAMGUMUS") and para != "₺")
+    return p * kur if usd and kur else (p if not usd else None)
+
+
+PZ_TUM = ("bist", "abd", "kripto", "emtia")
+
 # Her piyasa (bist/abd/kripto/emtia/karma) × ufuk (günlük/haftalık/aylık/yıllık) için ayrı sanal hesap: model portföy her yeniden
 # kurulduğunda ağırlığı en yüksek 5 varlık eşit tutarla alınır, bir sonraki kuruluşta hepsi kapatılıp yeni 5'li alınır.
 # Ölçüm TL bazlı (model portföyün kendi ölçümüyle aynı: giris_tl → son_tl). Komisyon %0,2 (giriş + çıkış).
@@ -191,7 +225,8 @@ def model_hesap(onceki, pz, uf, simdi, fibo=False):
     poz = {x["kod"]: {**x, "son_tl": x.get("son_tl") or x["giris_tl"]} for x in (A.get("pozisyonlar") or []) if x.get("giris_tl")}
     def _deger(p):
         x = poz.get(p["kod"]) if S["kurulus"] == A.get("kurulus") else None
-        son = float(x["son_tl"]) if x else p.get("son_tl", p["giris_tl"])
+        c = canli_tl(p.get("pz") if p.get("pz") in PZ_TUM else pz, p["kod"])
+        son = c if c else (float(x["son_tl"]) if x else p.get("son_tl", p["giris_tl"]))
         p["son_tl"] = son
         return p["tutar"] * (son / p["giris_tl"])
     for p in S["acik"]:
@@ -206,8 +241,9 @@ def model_hesap(onceki, pz, uf, simdi, fibo=False):
         en_iyi = sorted(poz.values(), key=lambda x: -(x.get("agirlik") or 0))[:H["maks"]]
         tutar = min(H["tutar"], S["nakit"] / max(1, len(en_iyi)))
         for x in en_iyi:
+            c = canli_tl(x.get("pz", pz), x["kod"])
             p = {"id": f"{A['kurulus']}_{x['kod']}", "kod": x["kod"], "ad": x.get("ad"), "pz": x.get("pz", pz), "yon": 1,
-                 "giris_tl": float(x["giris_tl"]), "son_tl": float(x["son_tl"]), "agirlik": x.get("agirlik"), "tutar": round(tutar, 2),
+                 "giris_tl": float(c or x["giris_tl"]), "son_tl": float(c or x["son_tl"]), "agirlik": x.get("agirlik"), "tutar": round(tutar, 2),
                  "acilis": A["kurulus"], "neden": x.get("neden")}
             p["deger"] = p["tutar"] * p["son_tl"] / p["giris_tl"]; p["kar_simdi"] = round(p["deger"] - p["tutar"] - p["tutar"] * H["kom"], 2)
             S["nakit"] -= p["tutar"]; S["acik"].append(p)
