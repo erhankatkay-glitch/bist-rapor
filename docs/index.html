@@ -2208,7 +2208,7 @@ function ekip10Html(E, x) {
 }
 function egitimHtml(E, K) {   // eğitim dersleri + iki ekibin karnesi (görüşleri sonradan ne kadar tuttu)
   const eg = (E || {}).egitim, UF = {kisa: "≈2 hafta", orta: "≈1 ay", uzun: "≈3 ay"};
-  const grup = (t, sira) => !t ? "<span class='not'>ölçüm birikiyor</span>" : `<table class="tablo" style="margin-top:4px"><tr><td class="not">Görüş</td><td class="not">Adet</td><td class="not">Fazla getiri</td><td class="not">İsabet</td></tr>
+  const grup = (t, sira) => !t || !t.olcum ? "<span class='not'>ölçüm birikiyor</span>" : `<table class="tablo" style="margin-top:4px"><tr><td class="not">Görüş</td><td class="not">Adet</td><td class="not">Fazla getiri</td><td class="not">İsabet</td></tr>
     ${sira.filter(k => t.gruplar && t.gruplar[k]).map(k => { const g = t.gruplar[k]; return `<tr><td>${esc(k)}</td><td>${g.n}</td><td class="${rk(g.fazla)}">${yz(g.fazla, 1)}</td><td>%${tr(g.isabet * 100, 0)}</td></tr>`; }).join("")}
     <tr><td colspan="4" class="not" style="font-size:11px">Puanın sıra korelasyonu (IC): ${t.ic == null ? "–" : tr(t.ic, 3)} · ${t.olcum} ölçüm</td></tr></table>`;
   let h = `<details class="kart" style="margin:6px 0"><summary><b>📚 Eğitim ve ekiplerin karnesi</b> <span class="not" style="font-size:11px">ekipler ne kadar isabetli?</span></summary>`;
