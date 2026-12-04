@@ -1966,10 +1966,10 @@ async function karneBolum(el) {
 let PY_SEKME = LS.get("kk_py_sekme", "genel");
 async function piyasa() {
   const ust = document.getElementById("s-piyasa");
-  ust.innerHTML = `<div class="cip" style="margin-top:4px">${[["genel", "Genel"], ["ekip10", "Uzman ekibi"], ["temel", "Temel"], ["turev", "Türev haritası"], ["konum", "Konumlanma"], ["takvim", "Takvim"], ["ekonomi", "Ekonomi"], ["tarayici", "Tarayıcı"], ["karsilastir", "Karşılaştır"]].map(([k, a]) => `<button data-py="${k}" class="${k === PY_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="py-ic"></div>`;
+  ust.innerHTML = `<div class="cip" style="margin-top:4px">${[["genel", "Genel"], ["ekip10", "Uzman ekibi"], ["temel", "Temel"], ["turev", "Türev haritası"], ["konum", "Konumlanma"], ["havuz", "Strateji havuzu"], ["takvim", "Takvim"], ["ekonomi", "Ekonomi"], ["tarayici", "Tarayıcı"], ["karsilastir", "Karşılaştır"]].map(([k, a]) => `<button data-py="${k}" class="${k === PY_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="py-ic"></div>`;
   ust.querySelectorAll("[data-py]").forEach(b => b.onclick = () => { PY_SEKME = b.dataset.py; LS.set("kk_py_sekme", PY_SEKME); piyasa(); });
   const el = document.getElementById("py-ic");
-  if (PY_SEKME !== "genel") { await karneListe(); return ({temel: temelBolum, ekip10: ekip10Bolum, turev: turevBolum, konum: konumBolum, takvim: takvimBolum, ekonomi: ekonomiBolum, tarayici: tarayiciBolum, karsilastir: karsilastirBolum})[PY_SEKME](el); }
+  if (PY_SEKME !== "genel") { await karneListe(); return ({temel: temelBolum, ekip10: ekip10Bolum, turev: turevBolum, konum: konumBolum, havuz: havuzBolum, takvim: takvimBolum, ekonomi: ekonomiBolum, tarayici: tarayiciBolum, karsilastir: karsilastirBolum})[PY_SEKME](el); }
   let h = "";
   const [ko, dn, op] = await Promise.all([al("korelasyon/ozet.json"), al("dunya/ozet.json"), al("opsiyon/ozet.json")]);
   if (op && op.paralar) {
@@ -2075,6 +2075,28 @@ async function hacimRadari() {
 }
 
 // ---------------------------------------------------------------- Türev haritası: GEX (gamma pozisyonu) + tahmini likidasyon yoğunlaşmaları (turev.py)
+// ---------------------------------------------------------------- Strateji havuzu: dış kaynak fikirleri, aynı sınama hattı (bulten/havuz/rapor_<pz>.json)
+const HV_AD = {MOM12_1: "Momentum 12-1 ay (en iyi %20)", MOM6: "Momentum 6 ay", MOM3: "Momentum 3 ay", REV1: "Kısa vadeli geri dönüş (geçen ayın kaybedenleri)",
+  DUSUKVOL: "Düşük oynaklık (en sakin %20)", ZIRVE52: "52 hafta zirvesine yakın", MOMVOL: "Oynaklıkla ölçekli momentum", MOMTREND: "Momentum + piyasa filtresi",
+  TSMOM: "Zaman serisi momentumu (trendi artı olanlar)", IKILI: "İkili momentum (endeks / nakit)", FABER: "Endeks 10 aylık ortalama üstündeyse endeks"};
+async function havuzBolum(el) {
+  const pzl = ["bist", "abd", "kripto", "emtia"], R = await Promise.all(pzl.map(p => al(`havuz/rapor_${p}.json`)));
+  if (!R.some(Boolean)) { el.innerHTML = "<div class='bos'>Strateji havuzu her ayın 6'sında çalışır; ilk rapor birazdan oluşacak.</div>"; return; }
+  let h = `<h2>Strateji havuzu</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Dış kaynaklardaki strateji fikirleri (151 Trading Strategies, QuantConnect Lean örnekleri, akademik literatür) kendi kodumuzla yazılıp aynı sınamadan geçirilir: kıyasa göre anlamlı fazla getiri (t ≥ 2), rastgele seçilmiş 200 portföyün %95'ini geçmek, maliyet iki katında da kazanmak, üç dönemin hepsinde önde olmak, düzeltilmiş Sharpe ≥ 0,5. Geçmeyen "denendi" olarak arşivde kalır.</div>`;
+  pzl.forEach((p, i) => { const r = R[i]; if (!r) return; const g = r.stratejiler.filter(s => s.karar === "geçti");
+    h += `<h3 style="margin:12px 2px 4px;font-size:14px">${PZ_AD[p]} · ${g.length} / ${r.stratejiler.length} geçti</h3>`;
+    h += r.stratejiler.map(s => `<details class="kart"${s.karar === "geçti" ? " open" : ""}><summary><span class="etk ${s.karar === "geçti" ? "al" : "n"}">${s.karar}</span> <b>${esc(HV_AD[s.ad] || s.ad)}</b>
+      ${s.yillik != null ? `<span class="not" style="font-size:11.5px"> · yıllık ${yz(s.yillik, 1)} (kıyas ${yz(s.kiyas_yillik, 1)})</span>` : ""}</summary>
+      ${s.t != null ? `<table class="tablo" style="margin-top:6px"><tr><td>Aylık fazla getiri</td><td>${yz(s.fazla_aylik, 2)} <span class="not">t ${tr(s.t, 1)}</span></td></tr>
+      <tr><td>Bilgi oranı (2x maliyet)</td><td>${tr(s.bilgi_orani, 2)} (${tr(s.bilgi_orani_2x, 2)}) <span class="not">plasebo eşiği ${tr(s.plasebo_esik, 2)}</span></td></tr>
+      <tr><td>Üç dönem (aylık fazla)</td><td>${(s.ucte || []).map(u => `<span class="${rk(u)}">${yz(u, 1)}</span>`).join(" · ")}</td></tr>
+      <tr><td>Düzeltilmiş Sharpe</td><td>${s.dsr == null ? "–" : tr(s.dsr, 2)}</td></tr><tr><td>En büyük düşüş · devir</td><td>${yz(s.en_buyuk_dusus, 0)} · ayda ${tr(s.devir, 2)}</td></tr>
+      <tr><td>Dönem</td><td>${esc(s.bas || "")} başlangıçlı ${s.ay} ay</td></tr></table>` : ""}
+      ${(s.neden || []).length ? `<div class="not" style="font-size:11.5px;margin-top:5px">Neden kaldı: ${s.neden.map(esc).join(" · ")}</div>` : ""}</details>`).join("");
+    if (r.uyari) h += `<div class="not" style="font-size:10.5px;margin:2px 2px 6px">⚠️ ${esc(r.uyari)}${p === "bist" ? " BIST getirileri TL bazlıdır (enflasyon dahil)." : ""}</div>`; });
+  h += `<div class="not" style="font-size:10.5px;margin-top:8px">Geçmiş sınama sonucudur; geçen strateji model portföylere ancak canlı izleme sonrası katılır. Yatırım tavsiyesi değildir.</div>`;
+  el.innerHTML = h;
+}
 // ---------------------------------------------------------------- Konumlanma: CFTC COT (vadelide kim ne tarafta) + faktör rejimi (Kenneth French)
 async function konumBolum(el) {
   const [C, F] = await Promise.all([al("cot/ozet.json"), al("faktor/ozet.json")]);
