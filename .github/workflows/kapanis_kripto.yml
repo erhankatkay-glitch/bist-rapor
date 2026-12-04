@@ -3,6 +3,8 @@ name: Kripto kapanış turları (fırsat + bülten)
 on:
   schedule:
     - cron: "25 3,7,11,15,19,23 * * *"   # 4 saatlik mum kapanışından ~35 dk önce başlar, kapanış +2 dk'da çalışır (03:02, 07:02 … TSİ)
+    - cron: "41 2,6,10,14,18,22 * * *"   # yedek tetik (GitHub gecikmesine karşı erken başlar, kapanışı bekler)
+    - cron: "3 3,7,11,15,19,23 * * *"   # yedek tetik (GitHub gecikmesine karşı erken başlar, kapanışı bekler)
   push:
     branches: [main]
     paths: [".github/tetik/kripto"]   # bu dosya değişince hemen bir tur (elle tetikleme)
@@ -51,6 +53,8 @@ jobs:
           if [ -z "$S" ]; then
             case "${{ github.event.schedule }}" in
               "25 3,7,11,15,19,23 * * *") S=kripto ;;
+              "41 2,6,10,14,18,22 * * *") S=kripto ;;
+              "3 3,7,11,15,19,23 * * *") S=kripto ;;
             esac
           fi
           [ -z "$S" ] && S=kripto

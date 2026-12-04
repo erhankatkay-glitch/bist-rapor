@@ -607,6 +607,10 @@ def bist(slot, zorla):
         log("resmi kapanış:", ex)
     xu = h1.pop("XU100", None)
     log(f"Saatlik veri: {len(h1)} hisse")
+    if slot == "bist-kapanis" and not zorla:   # yedek tetikler: kapanış turu günde bir kez (bülten iki kez gitmesin)
+        if D.islenen.get("kapanis_gun") == str(simdi.date()):
+            log("BIST kapanış turu bugün zaten yapıldı (yedek tetik)."); return
+        D.islenen["kapanis_gun"] = str(simdi.date())
     # 1) takip
     olay = takip_et(D, lambda k: h1.get(k["kod"]), simdi)
     # 2) 4 saatlik
@@ -752,6 +756,9 @@ def emtia(slot, zorla):
         else:
             log("Emtia 4 saatlik: taze mum yok, atlandı.")
     else:
+        if not zorla and D.islenen.get("kapanis_gun") == str(simdi.date()):
+            log("Emtia kapanış turu bugün zaten yapıldı (yedek tetik)."); return
+        D.islenen["kapanis_gun"] = str(simdi.date())
         r = TB.calistir("emtia", klasor=CIKTI, zorla=zorla)
         if r:
             an = TB.SON["emtia"]["analizler"]
@@ -880,9 +887,9 @@ def hedef_zaman(slot, simdi_utc):
     u = pd.Timestamp(simdi_utc).tz_convert("UTC") if pd.Timestamp(simdi_utc).tzinfo else pd.Timestamp(simdi_utc).tz_localize("UTC")
     def tsi(saat, dk): return (pd.Timestamp(u.tz_convert("Europe/Istanbul").date(), tz="Europe/Istanbul") + pd.Timedelta(hours=saat, minutes=dk)).tz_convert("UTC")
     def et(saat, dk): return (pd.Timestamp(u.tz_convert("America/New_York").date(), tz="America/New_York") + pd.Timedelta(hours=saat, minutes=dk)).tz_convert("UTC")
-    def sinir4(ek):   # en yakın 4 saatlik sınır (geç başladıysa geçmiş sınır) + ek dakika
+    def sinir4(ek):   # sonraki 4 saatlik sınır 110 dk içindeyse onu bekle (erken başlayan yedek tetikler); değilse geçmiş sınır (geç başladı)
         s = u.floor("4h")
-        if u - s > pd.Timedelta(minutes=45): s = s + pd.Timedelta(hours=4)
+        if s + pd.Timedelta(hours=4) - u <= pd.Timedelta(minutes=110) and u - s > pd.Timedelta(minutes=45): s = s + pd.Timedelta(hours=4)
         return s + pd.Timedelta(minutes=ek)
     return {"bist-ogle": lambda: tsi(14, 17), "bist-kapanis": lambda: tsi(18, 26), "kripto": lambda: sinir4(2),
             "emtia-4s": lambda: sinir4(12), "emtia-kapanis": lambda: (u.normalize() + pd.Timedelta(hours=22, minutes=12)),

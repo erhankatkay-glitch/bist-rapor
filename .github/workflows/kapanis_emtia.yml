@@ -3,7 +3,11 @@ name: Emtia kapanış turları (fırsat + bülten)
 on:
   schedule:
     - cron: "25 3,7,11,15,19,23 * * *"   # 4 saatlik mum kapanışından önce başlar, kapanış +12 dk'da çalışır (hafta sonu atlanır)
+    - cron: "43 2,6,10,14,18,22 * * *"   # yedek tetik (GitHub gecikmesine karşı erken başlar, kapanışı bekler)
+    - cron: "7 3,7,11,15,19,23 * * *"   # yedek tetik (GitHub gecikmesine karşı erken başlar, kapanışı bekler)
     - cron: "30 21 * * 1-5"   # 00:30 TSİ başlar, 01:12 TSİ'de çalışır: günlük (+H/A) + bülten
+    - cron: "47 20 * * 1-5"   # yedek tetik (GitHub gecikmesine karşı erken başlar, kapanışı bekler)
+    - cron: "9 21 * * 1-5"   # yedek tetik (GitHub gecikmesine karşı erken başlar, kapanışı bekler)
   push:
     branches: [main]
     paths: [".github/tetik/emtia"]   # bu dosya değişince hemen bir tur (elle tetikleme)
@@ -52,7 +56,11 @@ jobs:
           if [ -z "$S" ]; then
             case "${{ github.event.schedule }}" in
               "25 3,7,11,15,19,23 * * *") S=emtia-4s ;;
+              "43 2,6,10,14,18,22 * * *") S=emtia-4s ;;
+              "7 3,7,11,15,19,23 * * *") S=emtia-4s ;;
               "30 21 * * 1-5") S=emtia-kapanis ;;
+              "47 20 * * 1-5") S=emtia-kapanis ;;
+              "9 21 * * 1-5") S=emtia-kapanis ;;
             esac
           fi
           [ -z "$S" ] && S=emtia-kapanis

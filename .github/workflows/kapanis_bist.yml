@@ -3,7 +3,11 @@ name: BIST kapanış turları (fırsat + bülten)
 on:
   schedule:
     - cron: "40 10 * * 1-5"   # 13:40 TSİ başlar, 14:17'de çalışır: 10–14 dilimi → 4 saatlik
+    - cron: "58 9 * * 1-5"   # yedek tetik (GitHub gecikmesine karşı erken başlar, kapanışı bekler)
+    - cron: "19 10 * * 1-5"   # yedek tetik (GitHub gecikmesine karşı erken başlar, kapanışı bekler)
     - cron: "45 14 * * 1-5"   # 17:45 TSİ başlar, 18:26'da çalışır: kapanış → 4 saatlik + günlük (+H/A) + bülten
+    - cron: "2 14 * * 1-5"   # yedek tetik (GitHub gecikmesine karşı erken başlar, kapanışı bekler)
+    - cron: "23 14 * * 1-5"   # yedek tetik (GitHub gecikmesine karşı erken başlar, kapanışı bekler)
   push:
     branches: [main]
     paths: [".github/tetik/bist"]   # bu dosya değişince hemen bir tur (elle tetikleme)
@@ -52,7 +56,11 @@ jobs:
           if [ -z "$S" ]; then
             case "${{ github.event.schedule }}" in
               "40 10 * * 1-5") S=bist-ogle ;;
+              "58 9 * * 1-5") S=bist-ogle ;;
+              "19 10 * * 1-5") S=bist-ogle ;;
               "45 14 * * 1-5") S=bist-kapanis ;;
+              "2 14 * * 1-5") S=bist-kapanis ;;
+              "23 14 * * 1-5") S=bist-kapanis ;;
             esac
           fi
           [ -z "$S" ] && S=bist-kapanis
