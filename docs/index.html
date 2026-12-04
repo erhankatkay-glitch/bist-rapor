@@ -106,8 +106,9 @@ header{position:relative;z-index:1}
 h1,h2{text-wrap:balance}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 #tv-kutu{position:relative}.fa-etiket{position:absolute;right:72px;bottom:30px;z-index:3;background:#4DB6AC;color:#fff;font:600 12px -apple-system,Segoe UI,Roboto,sans-serif;padding:5px 9px;border-radius:3px;pointer-events:none}
-.tv-lejant{position:absolute;top:6px;left:6px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.tv-lejant button{background:rgba(255,255,255,.82);color:#131722;border:0;border-radius:3px;font:11px -apple-system,Segoe UI,Roboto,sans-serif;padding:2px 6px;cursor:pointer}.tv-lejant button.kapali{color:#9598A1;text-decoration:line-through}
-.ho-tablo{position:absolute;top:6px;right:70px;z-index:3;display:flex;gap:4px;pointer-events:none}@media (max-width:600px){.ho-tablo{transform:scale(.62);transform-origin:top right;opacity:.92}}.ho-tablo table{border-collapse:collapse;font:9px -apple-system,Segoe UI,Roboto,sans-serif;background:#F5EEDC;color:#333}
+.tv-ohlc{position:absolute;top:3px;left:6px;right:68px;z-index:5;font:11px -apple-system,Segoe UI,Roboto,sans-serif;line-height:1.4;pointer-events:none;white-space:normal}.tv-ohlc span{opacity:.6;margin:0 2px 0 5px}.tv-ohlc span:first-of-type{margin-left:0}.tv-ohlc b{font-weight:600}
+.tv-lejant{position:absolute;top:40px;left:6px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.tv-lejant button{background:rgba(255,255,255,.82);color:#131722;border:0;border-radius:3px;font:11px -apple-system,Segoe UI,Roboto,sans-serif;padding:2px 6px;cursor:pointer}.tv-lejant button.kapali{color:#9598A1;text-decoration:line-through}
+.ho-tablo{position:absolute;top:40px;right:70px;z-index:3;display:flex;gap:4px;pointer-events:none}@media (max-width:600px){.ho-tablo{transform:scale(.62);transform-origin:top right;opacity:.92}}.ho-tablo table{border-collapse:collapse;font:9px -apple-system,Segoe UI,Roboto,sans-serif;background:#F5EEDC;color:#333}
 .ho-tablo th{color:#fff;padding:3px 5px;font-weight:600}.ho-tablo td{padding:2px 5px;border-top:1px solid #E5DCC5;text-align:right}
 #tv-sar.tam{position:fixed;inset:0;z-index:9999;background:#0B0B0C;padding:calc(env(safe-area-inset-top) + 4px) 6px calc(env(safe-area-inset-bottom) + 4px);overflow:hidden}#tv-sar.tam #tv-kutu{border-radius:0}.cip>button{flex:none}
 html.gomulu header,html.gomulu nav,html.gomulu .bant,html.gomulu #yenile,html.gomulu .hero,html.gomulu .geri{display:none!important}
@@ -657,6 +658,18 @@ async function grafikCiz() {
   });
   function i0(z) { return z.time <= son; }
   try { const P = ch.panes(); P[0].setStretchFactor(ustH); for (let j = 1; j < P.length; j++) P[j].setStretchFactor(altH); } catch (e) {}
+  // TradingView gibi: sol üstte imlecin üstündeki mumun açılış / en yüksek / en düşük / kapanış değerleri ve önceki kapanışa göre değişim
+  { const ohlc = document.createElement("div"); ohlc.className = "tv-ohlc"; ohlc.style.color = TM.yazi; kutu.appendChild(ohlc);
+    const kisa = v => v >= 1e9 ? tr(v / 1e9, 2) + " mr" : v >= 1e6 ? tr(v / 1e6, 2) + " mn" : v >= 1e3 ? tr(v / 1e3, 1) + " b" : tr(v, 0);
+    const yaz = i => { const b = B[i]; if (!b) return; const once = i > 0 ? B[i - 1].close : b.open, d = b.close - once, mr = b.close >= b.open ? yesil : kirmizi, dr = d >= 0 ? yesil : kirmizi;
+      const t = typeof b.time === "number" ? new Date(b.time * 1000).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC"})
+        : String(b.time).split("-").reverse().join(".");
+      ohlc.innerHTML = `<b>${esc(String(G.k.kod || "").replace(".US", ""))}</b> · ${esc(TF_ADI[G.tf] || G.tf)} · ${esc(t)}<br>`
+        + [["A", b.open], ["Y", b.high], ["D", b.low], ["K", b.close]].map(([a, v]) => `<span>${a}</span><b style="color:${mr}">${fy(v)}</b>`).join("")
+        + ` <b style="color:${dr};margin-left:5px">${d >= 0 ? "+" : "−"}${fy(Math.abs(d))} (${yz(once ? d / once : 0, 2)})</b>`
+        + (b.volume ? `<span>Hacim</span><b>${kisa(b.volume)}</b>` : ""); };
+    yaz(B.length - 1);
+    ch.subscribeCrosshairMove(p => { const i = p && p.logical != null && p.point ? Math.round(p.logical) : -1; yaz(i >= 0 && i < B.length ? i : B.length - 1); }); }
   const n = B.length, sag = fiboTV ? 5 + Math.ceil(105 / Math.max(3, (kutu.clientWidth - 70) / ((G.aralik || 70) + 24))) : 5; ch.timeScale().setVisibleLogicalRange({from: Math.max(0, n - (G.aralik || (fiboTV ? 70 : 110))), to: n + sag});
   if (G.ro) G.ro.disconnect(); G.ro = new ResizeObserver(() => ch.applyOptions({width: kutu.clientWidth})); G.ro.observe(kutu);
   grafikAraclar();
