@@ -60,7 +60,8 @@ def _kucuk(s):
     return str(s).replace("İ", "i").replace("I", "ı").lower()
 
 
-ALT_YAZI = {"BIST KAPANIŞI": "BIST kapanışı", "ABD KAPANIŞI": "ABD kapanışı", "EMTİA KAPANIŞI": "emtia kapanışı",
+ALT_YAZI = {"BIST AÇILIŞ": "BIST açılış", "ABD AÇILIŞ": "ABD açılış", "EMTİA YENİ SEANS": "emtia yeni seans", "KRİPTO YENİ GÜN": "kripto yeni gün",
+            "AÇILIŞ": "açılış", "BIST KAPANIŞI": "BIST kapanışı", "ABD KAPANIŞI": "ABD kapanışı", "EMTİA KAPANIŞI": "emtia kapanışı",
             "KRİPTO GÜNLÜK KAPANIŞ": "kripto günlük kapanış", "KAPANIŞ": "kapanış"}
 
 
@@ -71,6 +72,24 @@ def _gun(s):
 def pazarlar(simdi):
     """Hafta sonu yalnız kripto (kullanıcı kararı); hafta içi dört piyasa."""
     return ("kripto",) if simdi.weekday() >= 5 else PZ
+
+
+def cikis_plan(uf, kurulus):
+    """Listenin planlanan çıkışı: model portföy her akşam 20:40 TSİ'de çalışır ve dönemi biten listeyi yeniler
+    (günlük: ertesi gün, haftalık: yeni haftanın pazartesi, aylık: yeni ayın 1'i, yıllık: 1 Ocak)."""
+    k = dt.datetime.fromisoformat(kurulus).date()
+    if uf == "gunluk": c = k + dt.timedelta(days=1)
+    elif uf == "haftalik": c = k + dt.timedelta(days=7 - k.weekday())
+    elif uf == "aylik": c = (k.replace(day=1) + dt.timedelta(days=32)).replace(day=1)
+    else: c = dt.date(k.year + 1, 1, 1)
+    return c
+
+
+def _tarih(x, saat=True):
+    try:
+        t = dt.datetime.fromisoformat(str(x)); return t.strftime("%d.%m.%Y %H:%M" if saat else "%d.%m.%Y")
+    except Exception:
+        return str(x or "–")[:10]
 
 
 def islem_gunu(simdi):
@@ -103,31 +122,32 @@ def sabah_icerik(aile, durum, simdi, pzl):
             if not kur: continue
             if uf != "gunluk" and durum.get("liste", {}).get(anahtar) == kur: continue   # uzun dönem listesi zaten duyuruldu
             poz = sorted(A.get("pozisyonlar") or [], key=lambda x: -(x.get("agirlik") or 0))[:MAKS]
+            tarih_ = f"Giriş {_tarih(kur)} · planlanan çıkış {cikis_plan(uf, kur):%d.%m.%Y} 20:40"
             sat = [{"sol": str(x["kod"]).replace(".US", "").split("/")[0], "sag": f"%{round((x.get('agirlik') or 0) * 100)}",
                     "alt": f"giriş {_fy(x.get('giris'))}{' ' + x['para'] if x.get('para') else ''}", "logo": (x["kod"], pz)} for x in poz]
+            bas_ = UF_AD[uf].upper() + ("" if len(pzl) == 1 else f" · {PZ_AD[pz].upper()}") + ("" if uf == "gunluk" else " · YENİ LİSTE")
             if not sat:
-                sat = [{"sol": "Bu dönem pozisyon yok", "alt": f"ekip nakitte bekliyor (nakit %{round((A.get('nakit') or 0) * 100)})"}]
-                bolum = {"baslik": f"{UF_AD[uf].upper()} · {PZ_AD[pz].upper()}", "satirlar": sat}
+                bolum = {"baslik": bas_, "aciklama": tarih_, "satirlar": [{"sol": "Bu dönem pozisyon yok", "alt": f"ekip nakitte bekliyor (nakit %{round((A.get('nakit') or 0) * 100)})"}]}
             else:
-                bolum = {"baslik": f"{UF_AD[uf].upper()} · {PZ_AD[pz].upper()}" + ("" if uf == "gunluk" else " · YENİ LİSTE"), "izgara": True, "satirlar": sat}
+                bolum = {"baslik": bas_, "aciklama": tarih_, "izgara": True, "satirlar": sat}
             bol.append(bolum); yeni[anahtar] = kur
     return (bol or None), yeni
 
 
-def sabah(cikti, aile, durum, simdi, bot):
+def sabah(cikti, aile, durum, simdi, bot, pzl=None, etiket="AÇILIŞ"):
     import kart as K
     ik, bas, ad, _, _ = AILE[aile]
-    pzl = pazarlar(simdi)
+    pzl = pzl or pazarlar(simdi)
     bol, yeni = sabah_icerik(aile, durum, simdi, pzl)
     if not bol: print(aile, "sabah: liste yok"); return False
     uzun = sorted({k.split("|")[1] for k in yeni if not k.split("|")[1] == "gunluk"}, key=UFUK.index)
     alt = ("Yeni: " + ", ".join(UF_AD[u].lower() for u in uzun) + " listesi" + (" · " if uzun else "")) if uzun else ""
     alt += "Oto hesap her listenin ilk 5 varlığını alır"
-    yol = os.path.join(cikti, "ptg", f"sabah_{aile}.png")
-    K.bildirim_karti(f"{bas}  ·  AÇILIŞ  ·  {simdi:%d.%m.%Y}", "Bugünün listeleri" if simdi.weekday() < 5 else "Kripto listeleri", alt, bol, yol,
+    yol = os.path.join(cikti, "ptg", f"sabah_{aile}_{'_'.join(pzl)}.png")
+    K.bildirim_karti(f"{bas}  ·  {etiket}  ·  {simdi:%d.%m.%Y}", (" + ".join(PZ_AD[p] for p in pzl)) + " listeleri", alt, bol, yol,
                      not_="Listeler önceki kapanış fiyatlarıyla kuruldu. Gerekçe ve ağırlıkların tamamı uygulamada. Model portföy eğitim amaçlıdır, yatırım tavsiyesi değildir.")
     dg = {"inline_keyboard": [[{"text": "📲 Listeler uygulamada", "url": tg.UYG + "#firsat/model"}]]}
-    if bot.album([(yol, f"{ik} <b>{ad}</b> · açılış · {simdi:%d.%m.%Y}")], f"ptg_sabah_{aile}", 20, yerine=True, dugme=dg):
+    if bot.album([(yol, f"{ik} <b>{ad}</b> · {ALT_YAZI.get(etiket, _kucuk(etiket))} · {simdi:%d.%m.%Y}")], f"ptg_sabah_{aile}_{'_'.join(pzl)}", 20, yerine=True, dugme=dg):
         durum.setdefault("liste", {}).update(yeni); return True
     return False
 
@@ -137,7 +157,7 @@ def kapanis_icerik(aile, durum, simdi, pzl):
     import kart as K
     _, _, _, m_yol, o_yol = AILE[aile]
     rk = lambda x: K.C["soluk"] if x is None else (K.C["yesil"] if x >= 0 else K.C["kirmizi"])
-    bol, kapanan, yeni_kap, tek, gun_poz = [], [], {}, [], []
+    bol, kapanan, yeni_kap, tek, gun_poz, gun_tarih = [], [], {}, [], [], None
     toplam = {"deger": 0.0, "bas": 0.0}
     for uf in UFUK:
         sat = []
@@ -153,7 +173,7 @@ def kapanis_icerik(aile, durum, simdi, pzl):
             # listenin dönem getirisi: oto hesabın açık pozisyonları şimdiki (kapanış) fiyatla; yoksa model dosyasının son ölçümü
             lg = (sum(p.get("deger") or p["tutar"] for p in ac) / sum(p["tutar"] for p in ac) - 1) if ac and sum(p["tutar"] for p in ac) else A.get("getiri")
             sat.append({"sol": (f"{PZ_AD[pz]} · " if len(pzl) > 1 else "") + f"başl. {_yz(oz.get('getiri'))}", "sag": _tl(oz["ozkaynak"]), "sag_renk": rk(oz.get("getiri")),
-                        "alt": f"bugün {_yz(gunluk)} · liste {_yz(lg)}"})
+                        "alt": f"bugün {_yz(gunluk)} · liste {_yz(lg)} · giriş {_tarih(A.get('kurulus'), False)[:5]}"})
             toplam["deger"] += oz["ozkaynak"]; toplam["bas"] += S.get("baslangic") or 100_000
             # kapanan dönemler: model geçmişindeki, henüz duyurulmamış son dönem
             G = (M.get("gecmis") or []) if uf != "gunluk" else []   # günlük listenin sonucu zaten kartta ("liste")
@@ -162,7 +182,7 @@ def kapanis_icerik(aile, durum, simdi, pzl):
                 if durum.get("kapanan", {}).get(anahtar) != g.get("kapanis") and _gun(g.get("kapanis")) >= (simdi.date() - dt.timedelta(days=4)).isoformat():
                     kp = [x for x in S.get("kapali") or [] if x.get("acilis") == g.get("kurulus")]; kar = sum(x.get("kar") or 0 for x in kp)
                     t0, t1 = _gun(g.get("kurulus")), _gun(g.get("kapanis"))
-                    alt_ = f"{t0[8:10]}.{t0[5:7]} → {t1[8:10]}.{t1[5:7]} · kıyas {_yz(g.get('kiyas'))}"
+                    alt_ = f"giriş {_tarih(g.get('kurulus'))} → çıkış {_tarih(g.get('kapanis'))} · kıyas {_yz(g.get('kiyas'))}"
                     if kp: alt_ += f" · oto hesap {'+' if kar >= 0 else '−'}{_tl(abs(kar))}"
                     alt_ += f" · en iyi {g.get('en_iyi') or '–'}, en zayıf {g.get('en_kotu') or '–'}"
                     kapanan.append({"sol": f"{UF_AD[uf]} · {PZ_AD[pz]}", "sag": _yz(g.get("getiri")), "sag_renk": rk(g.get("getiri")), "alt": alt_})
@@ -174,10 +194,12 @@ def kapanis_icerik(aile, durum, simdi, pzl):
                 gun_poz = [{"sol": str(p["kod"]).replace(".US", "").split("/")[0], "sag": _yz((p.get("deger") or p["tutar"]) / p["tutar"] - 1),
                             "sag_renk": rk((p.get("deger") or p["tutar"]) - p["tutar"]),
                             "alt": f"{_fy(p.get('giris_tl'))} → {_fy(p.get('son_tl'))} ₺", "logo": (p["kod"], pzl[0])} for p in ac]
+                kur_ = (ac[0].get("acilis") or A.get("kurulus"))
+                gun_tarih = f"Giriş {_tarih(kur_)} · planlanan çıkış {cikis_plan('gunluk', kur_):%d.%m.%Y} 20:40" if kur_ else None
         else:
             bol.append({"baslik": f"{UF_AD[uf].upper()} HESAPLAR", "izgara": True, "sutun": 2, "satirlar": sat})
     if tek: bol.append({"baslik": "HESAPLAR", "izgara": True, "sutun": 2, "satirlar": tek})
-    if gun_poz: bol.append({"baslik": "GÜNLÜK LİSTE · VARLIKLAR", "izgara": True, "satirlar": gun_poz})
+    if gun_poz: bol.append({"baslik": "GÜNLÜK LİSTE · VARLIKLAR", "aciklama": gun_tarih, "izgara": True, "satirlar": gun_poz})
     if kapanan: bol.insert(0, {"baslik": "DÖNEMİ KAPANAN LİSTELER", "renk": K.C["altin"], "satirlar": kapanan})
     return (bol or None), yeni_kap, toplam
 
@@ -212,7 +234,7 @@ def calistir(cikti, tur, aileler, pzl=None, etiket="KAPANIŞ"):
     bot = tg.Bot("model"); gitti = False
     for a in aileler:
         try:
-            gitti |= bool(sabah(cikti, a, durum, simdi, bot) if tur == "sabah" else kapanis(cikti, a, durum, simdi, bot, pzl, etiket))
+            gitti |= bool(sabah(cikti, a, durum, simdi, bot, pzl, etiket) if tur == "sabah" else kapanis(cikti, a, durum, simdi, bot, pzl, etiket))
         except Exception as x:
             import traceback; traceback.print_exc(); print("portföy bildirimi gönderilemedi:", a, x, file=sys.stderr)
     bot.kaydet()
@@ -224,5 +246,6 @@ def calistir(cikti, tur, aileler, pzl=None, etiket="KAPANIŞ"):
 if __name__ == "__main__":
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
     pz_ = next((x.split("=", 1)[1].split(",") for x in sys.argv if x.startswith("--pz=")), None)
-    et = next((x.split("=", 1)[1] for x in sys.argv if x.startswith("--etiket=")), "KAPANIŞ")
+    tur_ = a[1] if len(a) > 1 else "sabah"
+    et = next((x.split("=", 1)[1] for x in sys.argv if x.startswith("--etiket=")), "AÇILIŞ" if tur_ == "sabah" else "KAPANIŞ")
     calistir(a[0] if a else "cikti", a[1] if len(a) > 1 else "sabah", a[2:] or list(AILE), pz_, et)
