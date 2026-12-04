@@ -66,6 +66,9 @@ jobs:
       - name: Kripto opsiyon piyasası (Aşama 13, Deribit)
         continue-on-error: true
         run: python opsiyon.py cikti
+      - name: Türev haritası (GEX SPY/QQQ/BTC/ETH + tahmini likidasyon yoğunlaşmaları)
+        continue-on-error: true
+        run: python turev.py cikti
       - name: Bülten dalına yayınla
         if: always()
         run: python yayinla.py cikti "$(date -u +%FT%H%M) ${{ github.workflow }}"

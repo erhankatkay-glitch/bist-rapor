@@ -1943,10 +1943,10 @@ async function karneBolum(el) {
 let PY_SEKME = LS.get("kk_py_sekme", "genel");
 async function piyasa() {
   const ust = document.getElementById("s-piyasa");
-  ust.innerHTML = `<div class="cip" style="margin-top:4px">${[["genel", "Genel"], ["temel", "Temel"], ["takvim", "Takvim"], ["ekonomi", "Ekonomi"], ["tarayici", "Tarayıcı"], ["karsilastir", "Karşılaştır"]].map(([k, a]) => `<button data-py="${k}" class="${k === PY_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="py-ic"></div>`;
+  ust.innerHTML = `<div class="cip" style="margin-top:4px">${[["genel", "Genel"], ["temel", "Temel"], ["turev", "Türev haritası"], ["takvim", "Takvim"], ["ekonomi", "Ekonomi"], ["tarayici", "Tarayıcı"], ["karsilastir", "Karşılaştır"]].map(([k, a]) => `<button data-py="${k}" class="${k === PY_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="py-ic"></div>`;
   ust.querySelectorAll("[data-py]").forEach(b => b.onclick = () => { PY_SEKME = b.dataset.py; LS.set("kk_py_sekme", PY_SEKME); piyasa(); });
   const el = document.getElementById("py-ic");
-  if (PY_SEKME !== "genel") { await karneListe(); return ({temel: temelBolum, takvim: takvimBolum, ekonomi: ekonomiBolum, tarayici: tarayiciBolum, karsilastir: karsilastirBolum})[PY_SEKME](el); }
+  if (PY_SEKME !== "genel") { await karneListe(); return ({temel: temelBolum, turev: turevBolum, takvim: takvimBolum, ekonomi: ekonomiBolum, tarayici: tarayiciBolum, karsilastir: karsilastirBolum})[PY_SEKME](el); }
   let h = "";
   const [ko, dn, op] = await Promise.all([al("korelasyon/ozet.json"), al("dunya/ozet.json"), al("opsiyon/ozet.json")]);
   if (op && op.paralar) {
@@ -2047,6 +2047,26 @@ async function hacimRadari() {
       <div class="f"><b>${fy(+r.Fiyat)}</b><span class="${rk(+r["Değişim"])}">${yz(+r["Değişim"], 2)}</span></div></div></a>`).join("")
       : `<div class="not" style="font-size:11.5px;margin:0 2px">Son kapanışta olağan dışı hacim yok (ya da veri bir sonraki kapanışta oluşacak).</div>`);
   el.querySelectorAll("[data-rz]").forEach(b => b.onclick = () => { LS.set("kk_radar_pz", b.dataset.rz); hacimRadari(); });
+}
+
+// ---------------------------------------------------------------- Türev haritası: GEX (gamma pozisyonu) + tahmini likidasyon yoğunlaşmaları (turev.py)
+async function turevBolum(el) {
+  const d = await al("turev/ozet.json");
+  if (!d) { el.innerHTML = "<div class='bos'>Türev haritası ilk kripto turunda (4 saatte bir) oluşacak.</div>"; return; }
+  const kisa = v => { const a = Math.abs(v); return (v < 0 ? "-" : "+") + (a >= 1e9 ? tr(a / 1e9, 2) + " mr $" : a >= 1e6 ? tr(a / 1e6, 1) + " mn $" : tr(a, 0) + " $"); };
+  let h = `<h2>Gamma pozisyonu (GEX)</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Opsiyon piyasa yapıcılarının tahmini gamma pozisyonu (45 güne kadar vadeler). <b>Pozitif</b>: fiyat duvarlar arasında daha sakin; <b>negatif</b>: hareketler büyüyebilir. Call duvarı direnç, put duvarı destek gibi çalışabilir; garanti değildir.</div>`;
+  h += Object.entries(d.gex || {}).filter(([, g]) => g).map(([ad, g]) => `<div class="kart"><div class="satir"><div class="a"><b>${ad} · <span class="${g.rejim === "pozitif" ? "ust" : "alt"}">${g.rejim} gamma</span></b><span>fiyat ${fy(g.fiyat)} · toplam ${kisa(g.toplam_gex)}</span></div></div>
+    <table class="tablo" style="margin-top:6px"><tr><td>Call duvarı (direnç)</td><td>${fy(g.call_duvari)}${g.call_duvari ? ` <span class="not">${yz(g.call_duvari / g.fiyat - 1, 1)}</span>` : ""}</td></tr>
+    <tr><td>Gamma dönüş seviyesi</td><td>${g.donus ? fy(g.donus) : "–"}</td></tr><tr><td>Put duvarı (destek)</td><td>${fy(g.put_duvari)}${g.put_duvari ? ` <span class="not">${yz(g.put_duvari / g.fiyat - 1, 1)}</span>` : ""}</td></tr></table>
+    <div class="not" style="font-size:11px;margin-top:4px">${esc(g.yorum)}</div></div>`).join("");
+  h += `<h2>Tahmini likidasyon yoğunlaşmaları</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Son 30 günün işlemlerinin bir kısmının 10x-100x kaldıraçla açıldığı varsayımıyla, henüz süpürülmemiş tasfiye seviyeleri. Fiyat çoğu zaman bu yoğunlaşmalara çekilir (stop avı). Tahmindir; borsaların gerçek pozisyon defteri açık değildir.</div>`;
+  h += Object.entries(d.likidasyon || {}).map(([s, L]) => { const sat = (x, r) => `<div class="satir" style="font-size:12.5px;padding:3px 0"><span style="width:92px">${fy(x.fiyat)} <span class="not">${yz(x.uzaklik, 1)}</span></span>
+      <div style="flex:1;height:9px;background:var(--c);border-radius:5px;margin:0 8px;overflow:hidden"><div style="width:${Math.round(x.guc * 100)}%;height:100%;background:${r}"></div></div></div>`;
+    return `<div class="kart"><b>${kriptoAd(s)} · ${fy(L.fiyat)}</b><div class="not" style="font-size:11px;margin:6px 0 2px">Üstte kısa pozisyon tasfiyeleri (yükselişte tetiklenir)</div>
+      ${(L.ust || []).slice(0, 5).reverse().map(x => sat(x, "#EF4444")).join("") || "<div class='not'>–</div>"}
+      <div class="not" style="font-size:11px;margin:6px 0 2px">Altta uzun pozisyon tasfiyeleri (düşüşte tetiklenir)</div>${(L.alt || []).slice(0, 5).map(x => sat(x, "#22C55E")).join("") || "<div class='not'>–</div>"}</div>`; }).join("");
+  h += `<div class="not" style="font-size:10.5px;margin-top:8px">Güncelleme ${new Date(d.zaman).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} · Kaynak: Yahoo opsiyon zinciri, Deribit, Binance. Yatırım tavsiyesi değildir.</div>`;
+  el.innerHTML = h;
 }
 
 // ---------------------------------------------------------------- gezinme, yenileme, kurulum
