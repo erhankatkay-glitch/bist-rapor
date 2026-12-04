@@ -1386,8 +1386,8 @@ with ana_b:
     tab_p, tab_h, tab_tk, tab_ek = st.tabs([":material/dashboard: Piyasalar", ":material/newspaper: Haberler", ":material/event: Takvim",
                                             ":material/public: Ekonomi"])
 with kesfet_b:
-    tab_f, tab_r, tab_x, tab_t, tab_d, tab_v, tab_b, tab_k = st.tabs(
-        [":material/my_location: Fırsatlar", ":material/description: Hisse", ":material/candlestick_chart: Teknik",
+    tab_f, tab_g, tab_r, tab_x, tab_t, tab_d, tab_v, tab_b, tab_k = st.tabs(
+        [":material/my_location: Fırsatlar", ":material/show_chart: Grafik", ":material/description: Hisse", ":material/candlestick_chart: Teknik",
          ":material/manage_search: Tarayıcı", ":material/public: Dünya", ":material/currency_bitcoin: Emtia & Kripto", ":material/school: Bebek",
          ":material/balance: Karşılaştır"])
 @st.cache_data(ttl=300, show_spinner=False)
@@ -1711,25 +1711,11 @@ if _ist and _ist != st.session_state.get("_kk_son"):
         _rt = {"Hisse": "BIST", "ABD": "ABD", "Kripto": "Kripto", "Emtia": "Emtia"}.get(_p[1], "BIST")
         st.session_state["r_tur"] = _rt
         st.session_state["_kk_rapor"] = (_p[0], _rt)
-    elif _p[0] and _p[2] == "harita":   # Harita düğmesi → bulunduğu yerde açılan seviye haritası penceresi (analiz sekmesine gitmez)
-        st.session_state["_kk_harita"] = _p[0]
+    elif _p[0] and _p[2] == "harita":   # Harita düğmesi → yalnız grafik (Keşfet › Grafik), analiz yapılmaz
+        st.session_state["gr_kod"] = _p[0]
     elif _p[0]:                         # Seviye düğmesi ve arama → Keşfet › Teknik
         st.session_state["tk_tur"] = _p[1] if _p[1] in ("Hisse", "ABD", "Emtia", "Kripto") else "Hisse"
         st.session_state["_kk_analiz"] = (_p[0], _p[2])
-if st.session_state.get("_kk_harita"):
-    @st.dialog("Seviye haritası", width="large")
-    def _harita_penceresi(kod_):
-        try:
-            with st.spinner(f"{kod_} seviyeleri hesaplanıyor… (15–40 sn)"):
-                r_ = teknik_analiz(kod_, ZAMAN, br.SURUM, False)
-            st.markdown(f"**{r_['ad']} ({r_['kod']})** · {TK.sayi(r_['fiyat'])} {r_['para']} · {br.yz(r_.get('degisim') or 0)}")
-            st.markdown(seviye_karti(r_) or "Seviye bulunamadı.", unsafe_allow_html=True)
-            if (r_.get("graf_ha") or {}).get("G") or (r_.get("graf") or {}).get("G"):
-                st.image((r_.get("graf_ha") or {}).get("G") or r_["graf"]["G"], use_container_width=True)
-            st.caption("Günlük destek/direnç haritası. Gösterge bazlı analizdir, yatırım tavsiyesi değildir.")
-        except Exception as e_:
-            st.error(f"Seviye haritası hazırlanamadı: {e_}")
-    _harita_penceresi(st.session_state.pop("_kk_harita"))
 with _ust_yer.container():
     try:   # tetiklenmiş bildirim (iğne / önemli alarm): referanstaki gibi en üstte; yoksa hiç görünmez
         _uy = akilli_uyari()
@@ -1911,6 +1897,81 @@ with tab_r:
 REPO = "erhankatkay-glitch/bist-rapor"
 
 
+
+
+# ================= GRAFİK (yalnız grafik; analiz yapılmaz) =================
+@st.cache_data(ttl=300, show_spinner=False, max_entries=40)
+def grafik_verisi(kod, tf, zaman):
+    """Mum verisi: 1S/4S saatlik kaynaktan, G/H/A günlük kaynaktan. [(t, o, h, l, c, v)]"""
+    if tf in ("1S", "4S"):
+        _, tur = TK.yahoo_sembol(kod)
+        tur = "kripto" if TK._kripto(kod) else tur
+        h = TK.saatlik_veri(kod, tur)
+        if tf == "4S": h = TK.yeniden_ornekle(h, "4S", {"endeks": "hisse"}.get(tur, tur))
+        h = h.iloc[-1500:]
+    else:
+        h, tur = TK.gunluk_veri(kod)
+        if tf != "G": h = TK.yeniden_ornekle(h, tf, tur)
+        h = h.iloc[-{"G": 1500, "H": 700, "A": 400}[tf]:]
+    gun = tf not in ("1S", "4S")
+    out = []
+    h = h[~h.index.duplicated(keep="last")].sort_index()
+    for t, r in h.iterrows():
+        t = pd.Timestamp(t)
+        if t.tzinfo is not None: t = t.tz_localize(None)
+        z = t.strftime("%Y-%m-%d") if gun else int((t - pd.Timestamp("1970-01-01")).total_seconds())   # yerel saat, grafikte olduğu gibi görünür
+        if gun and out and out[-1][0] == z: out.pop()
+        out.append([z, float(r["Open"]), float(r["High"]), float(r["Low"]), float(r["Close"]), float(r.get("Volume") or 0)])
+    return out
+
+
+def grafik_html(veri, baslik, yuksek=520):
+    import json as _j
+    return f"""<div id="kk-gr" style="width:100%;height:{yuksek}px;position:relative;background:#0B0B0C;border-radius:12px;overflow:hidden"></div>
+<div id="kk-lej" style="position:absolute;top:8px;left:12px;z-index:5;font:600 12px system-ui;color:#E4E4E7;pointer-events:none"></div>
+<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+<script>
+const V={_j.dumps(veri)}, el=document.getElementById("kk-gr");
+const ch=LightweightCharts.createChart(el,{{width:el.clientWidth,height:{yuksek},layout:{{background:{{color:"#0B0B0C"}},textColor:"#A1A1AA",fontSize:11}},
+  grid:{{vertLines:{{color:"#1C1C1F"}},horzLines:{{color:"#1C1C1F"}}}},rightPriceScale:{{borderColor:"#27272A"}},
+  timeScale:{{borderColor:"#27272A",timeVisible:typeof V[0][0]==="number",rightOffset:6}},crosshair:{{mode:0}},localization:{{locale:"tr-TR"}}}});
+const m=ch.addCandlestickSeries({{upColor:"#22C55E",downColor:"#EF4444",wickUpColor:"#22C55E",wickDownColor:"#EF4444",borderVisible:false}});
+m.setData(V.map(x=>({{time:x[0],open:x[1],high:x[2],low:x[3],close:x[4]}})));
+const hv=ch.addHistogramSeries({{priceScaleId:"hc",priceFormat:{{type:"volume"}}}});
+ch.priceScale("hc").applyOptions({{scaleMargins:{{top:.82,bottom:0}}}});
+hv.setData(V.map(x=>({{time:x[0],value:x[5],color:x[4]>=x[1]?"rgba(34,197,94,.35)":"rgba(239,68,68,.35)"}})));
+function ema(n){{const k=2/(n+1);let e=null;return V.map(x=>{{e=e==null?x[4]:x[4]*k+e*(1-k);return {{time:x[0],value:e}};}});}}
+[[20,"#E8B84A"],[50,"#60A5FA"],[200,"#C084FC"]].forEach(([n,c])=>{{if(V.length>n) ch.addLineSeries({{color:c,lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false}}).setData(ema(n));}});
+const lej=document.getElementById("kk-lej"), son=V[V.length-1], fm=v=>v.toLocaleString("tr-TR",{{maximumFractionDigits:v<1?5:2}});
+const yaz=x=>{{const d=x[4]/x[1]-1; lej.innerHTML=`{baslik} · A ${{fm(x[1])}} Y ${{fm(x[2])}} D ${{fm(x[3])}} K <b style="color:${{x[4]>=x[1]?"#4ADE80":"#F87171"}}">${{fm(x[4])}}</b><br><span style="color:#E8B84A">EMA20</span> <span style="color:#60A5FA">EMA50</span> <span style="color:#C084FC">EMA200</span>`;}};
+yaz(son);
+ch.subscribeCrosshairMove(p=>{{const i=p&&p.time!=null?V.findIndex(x=>x[0]===p.time):-1; yaz(i>=0?V[i]:son);}});
+ch.timeScale().setVisibleLogicalRange({{from:Math.max(0,V.length-120),to:V.length+6}});
+new ResizeObserver(()=>ch.applyOptions({{width:el.clientWidth}})).observe(el);
+</script>"""
+
+
+with tab_g:
+    _hiz = ["XU100", "XU030", "XBANK", "USDTRY", "GRAMALTIN", "BTC/USDT", "SP500"]
+    if "gr_kod" not in st.session_state: st.session_state["gr_kod"] = "XU100"
+    c1_, c2_ = st.columns([3, 2])
+    gr_kod = c1_.text_input("Sembol", key="gr_kod", placeholder="XU100, THYAO, BTC/USDT, NVDA.US, GRAMALTIN…").strip().upper()
+    gr_tf = c2_.selectbox("Periyot", ["Günlük", "4 saat", "1 saat", "Haftalık", "Aylık"], key="gr_tf")
+    def _gr_sec(k_): st.session_state["gr_kod"] = k_
+    hc_ = st.columns(len(_hiz))
+    for i_, k_ in enumerate(_hiz):
+        hc_[i_].button(k_.replace("/USDT", ""), key=f"gr_h_{k_}", on_click=_gr_sec, args=(k_,), use_container_width=True)
+    if gr_kod:
+        tf_ = {"Günlük": "G", "4 saat": "4S", "1 saat": "1S", "Haftalık": "H", "Aylık": "A"}[gr_tf]
+        try:
+            with st.spinner(f"{gr_kod} grafiği yükleniyor…"):
+                v_ = grafik_verisi(gr_kod, tf_, ZAMAN)
+            if not v_: raise ValueError("veri yok")
+            _bil.html(grafik_html(v_, f"{gr_kod} · {gr_tf}"), height=530)
+            st.caption("Yalnız grafik: yakınlaştırmak için iki parmakla açın, kaydırarak geçmişe gidin. Ayrıntılı analiz için Keşfet › Teknik. "
+                       "BIST verisi ~15 dk gecikmeli olabilir. Yatırım tavsiyesi değildir.")
+        except Exception as e_:
+            st.warning(f"{gr_kod} grafiği alınamadı ({str(e_)[:80]}). Kodu kontrol edin: BIST için THYAO, ABD için NVDA.US, kripto için BTC/USDT.")
 
 with tab_x:
     st.caption("Günlük, haftalık ve aylık kapanışlara göre 30'a yakın gösterge, mum formasyonları, grafik formasyonları "

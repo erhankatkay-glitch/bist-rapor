@@ -531,8 +531,8 @@ NAV_OGE = [
      ["Ana Sayfa|Piyasalar", "Ana Sayfa|Takvim", "Ana Sayfa|Ekonomi"]),
     ("Piyasalar", "Keşfet|Dünya", '<path d="M3 20h18" stroke="#E8B84A" stroke-width="2.2" stroke-linecap="round"/><path d="M6 17v-6M10 17V7M14 17v-4M18 17V5" stroke="#E8B84A" stroke-width="2.6" stroke-linecap="round"/>',
      ["Keşfet|Dünya", "Keşfet|Emtia & Kripto", "Keşfet|Karşılaştır"]),
-    ("Harita", "Keşfet|Teknik", '<path d="M3 3v18h18" fill="none" stroke="#E8B84A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 17v-3M11 17v-7M14.5 17v-5M18 17V7" stroke="#E8B84A" stroke-width="2.4" stroke-linecap="round"/>',
-     ["Keşfet|Teknik", "Keşfet|Tarayıcı"]),
+    ("Harita", "Keşfet|Grafik", '<path d="M3 3v18h18" fill="none" stroke="#E8B84A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 17v-3M11 17v-7M14.5 17v-5M18 17V7" stroke="#E8B84A" stroke-width="2.4" stroke-linecap="round"/>',
+     ["Keşfet|Grafik", "Keşfet|Teknik", "Keşfet|Tarayıcı"]),
     ("Seçki", "Keşfet|Fırsatlar", '<circle cx="12" cy="12" r="9" fill="none" stroke="#E8B84A" stroke-width="2.2"/><circle cx="12" cy="12" r="5" fill="none" stroke="#E8B84A" stroke-width="2.2"/><circle cx="12" cy="12" r="1.8" fill="#E8B84A"/>',
      ["Keşfet|Fırsatlar"]),
     ("BIST", "Keşfet|Hisse", '<path d="M3 9.5 12 4l9 5.5M4.5 20h15M3 22h18" fill="none" stroke="#E8B84A" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 11v7M10.5 11v7M13.5 11v7M17.5 11v7" stroke="#E8B84A" stroke-width="2.2" stroke-linecap="round"/>',
@@ -637,7 +637,7 @@ CANLI_JS = """
           document.addEventListener("click",function(e){
             const b=e.target.closest("[data-kk]"); if(!b) return; e.preventDefault(); e.stopPropagation();
             const bolum=(b.dataset.kk.split("|")[2]||"");
-            if(window.kkIstek(b.dataset.kk)){ if(bolum==="rapor") window.kkSekmeGit("Hisse",".vb"); else if(bolum!=="harita") window.kkTeknikGit(bolum); }
+            if(window.kkIstek(b.dataset.kk)){ if(bolum==="rapor") window.kkSekmeGit("Hisse",".vb"); else if(bolum==="harita") window.kkGitAlt("Keşfet|Grafik"); else window.kkTeknikGit(bolum); }
           },true);
         }
         window.kkBildirim=function(){
