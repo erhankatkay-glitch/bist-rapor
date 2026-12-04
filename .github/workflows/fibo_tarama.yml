@@ -5,8 +5,14 @@ name: FiboAyna günlük tarama
 on:
   schedule:
     - cron: "50 15 * * 1-5"   # 18:50 TSİ  BIST kapanışından sonra
+    - cron: "24 15 * * 1-5"   # yedek (GitHub zamanlayıcısı 1-2 saat gecikebiliyor; aynı gün ikinci kez taranmaz)
+    - cron: "37 15 * * 1-5"   # yedek
     - cron: "45 21 * * 1-5"   # 00:45 TSİ  ABD kapanışı + emtia
+    - cron: "23 21 * * 1-5"   # yedek
+    - cron: "34 21 * * 1-5"   # yedek
     - cron: "15 0 * * *"      # 03:15 TSİ  kripto günlük mum kapanışı
+    - cron: "4 0 * * *"       # yedek
+    - cron: "9 0 * * *"       # yedek
   workflow_dispatch:
     inputs:
       piyasalar:
@@ -18,7 +24,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: fibo-tarama-${{ github.event.schedule || 'el' }}
+  group: fibo-tarama   # yedek tetikler sırayla çalışır; ikinci tur 'bugün tarandı' görüp atlar
   cancel-in-progress: false
 
 env:
@@ -33,13 +39,27 @@ jobs:
       - id: s
         run: |
           case "${{ github.event.schedule }}" in
-            "50 15 * * 1-5") echo 'liste=["bist"]' >> $GITHUB_OUTPUT ;;
-            "45 21 * * 1-5") echo 'liste=["abd","emtia"]' >> $GITHUB_OUTPUT ;;
-            "15 0 * * *") echo 'liste=["kripto"]' >> $GITHUB_OUTPUT ;;
-            *) echo 'liste=${{ inputs.piyasalar || '["bist","abd","kripto","emtia"]' }}' >> $GITHUB_OUTPUT ;;
+            "50 15 * * 1-5"|"24 15 * * 1-5"|"37 15 * * 1-5") L='["bist"]' ;;
+            "45 21 * * 1-5"|"23 21 * * 1-5"|"34 21 * * 1-5") L='["abd","emtia"]' ;;
+            "15 0 * * *"|"4 0 * * *"|"9 0 * * *") L='["kripto"]' ;;
+            *) L='${{ inputs.piyasalar || '["bist","abd","kripto","emtia"]' }}' ;;
           esac
+          if [ "${{ github.event_name }}" = "schedule" ]; then   # yedek tetik: bugün taranmış piyasayı atla
+            L=$(python3 - "$L" <<'PY'
+          import json, sys, urllib.request, datetime as d
+          L = json.loads(sys.argv[1]); gun = (d.datetime.utcnow() + d.timedelta(hours=3)).date().isoformat(); kal = []
+          for p in L:
+              try: son = json.load(urllib.request.urlopen(f"https://raw.githubusercontent.com/${{ github.repository }}/bulten/fibo/son_{p}.json", timeout=20)).get("gun")
+              except Exception: son = None
+              if son != gun: kal.append(p)
+          print(json.dumps(kal))
+          PY
+          )
+          fi
+          echo "liste=$L" >> $GITHUB_OUTPUT; echo "Taranacak: $L"
   tara:
     needs: hazirla
+    if: needs.hazirla.outputs.liste != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -66,7 +86,9 @@ jobs:
           PY
           rm -rf gelen
       - name: Tara
-        run: python -u fibo_yukle.py fibo_tarama tara3 cikti ${{ matrix.piyasa }} 700
+        run: |
+          python -u fibo_yukle.py fibo_tarama tara3 cikti ${{ matrix.piyasa }} 700
+          python -c "import json,datetime as d; json.dump({'gun': (d.datetime.utcnow()+d.timedelta(hours=3)).date().isoformat()}, open('cikti/fibo/son_${{ matrix.piyasa }}.json','w'))"
       - name: Formasyon özeti (Telegram, günde bir)
         continue-on-error: true
         env:
