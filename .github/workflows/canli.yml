@@ -42,6 +42,10 @@ jobs:
       - name: Canlı fiyatlar
         if: steps.k.outputs.calis == '1' || github.event_name == 'workflow_dispatch'
         run: python canli.py cikti ${{ github.event_name == 'workflow_dispatch' && 'bist abd emtia' || '' }}
+      - name: Ana göstergeler (ana sayfa kutuları ve grafikleri)
+        if: steps.k.outputs.calis == '1' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: python ana_grafik.py cikti
       - name: Yayınla
         if: steps.k.outputs.calis == '1' || github.event_name == 'workflow_dispatch'
         run: python yayinla.py cikti "Canlı fiyatlar $(date -u +%FT%H%M)"

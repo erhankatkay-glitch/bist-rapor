@@ -187,7 +187,12 @@ document.addEventListener("click", e => { if (e.target && e.target.id === "fs-ka
 function cevrim(v) { document.getElementById("cevrim").classList.toggle("ac", !!v || !navigator.onLine); }
 
 // ---------------------------------------------------------------- canlı akış
-const SEM = ["BTCUSDT", "ETHUSDT", "BNBUSDT", "XRPUSDT", "SOLUSDT", "PAXGUSDT"];
+const SEM = ["BTCUSDT", "BTCTRY", "ETHUSDT", "ETHTRY", "SOLUSDT", "SOLTRY", "XRPUSDT", "XRPTRY"];   // canlı (Binance) ana kripto kutuları
+// Ana göstergeler: her piyasanın ana enstrümanları (kutuya dokununca doğrudan grafik açılır: #g/<id>)
+const ANA_GRUP = {bist: ["XU100", "XU030", "XU100USD", "XU030USD"], kripto: SEM,
+  emtia: ["ALTIN", "GRAMALTIN", "GUMUS", "GRAMGUMUS", "PALADYUM", "PALADYUMTL", "BAKIR", "BAKIRTL"], abd: ["SP500", "NDX", "DOW", "RUT"]};
+const ANA_GAD = {bist: "BIST", kripto: "Kripto", emtia: "Emtia", abd: "ABD"};
+const kriptoAd = x => x.replace(/USDT$/, "/USDT").replace(/TRY$/, "/TL");
 const CANLI = {};   // sembol → {p, c, seri[]}
 function spark(seri, d) {
   const v = (seri || []).map(Number).filter(x => isFinite(x)).slice(-40); if (v.length < 5) return "";
@@ -402,7 +407,7 @@ function altRota(h) {   // #piyasa/temel/kripto gibi derin bağlantılar (Telegr
   if (b !== "piyasa" || !alt) return h;
   PY_SEKME = alt; LS.set("kk_py_sekme", alt); if (mod) LS.set("kk_temel_mod", mod); yuklendi.piyasa = false; return "piyasa";
 }
-addEventListener("hashchange", () => { const h = altRota(decodeURIComponent((location.hash || "#ozet").slice(1))); if (h.startsWith("v/") || YUK[h]) git(h); });
+addEventListener("hashchange", () => { const h = altRota(decodeURIComponent((location.hash || "#ozet").slice(1))); if (h.startsWith("v/") || h.startsWith("g/") || YUK[h]) git(h); });
 const etkSinif = e => /AL/.test(e) ? "al" : /SAT/.test(e) ? "sat" : "n";
 const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
 // ---------------------------------------------------------------- TradingView Lightweight Charts™ (Apache-2.0, © TradingView) — mum grafik
@@ -1578,10 +1583,7 @@ async function ozet() {
   h += await sabahKart();
   h += "<div id='pf-temel'></div>";
   // canlı kripto (Binance): ilk değer REST, sonra WebSocket ile saniye saniye
-  h += "<h2>Kripto ve altın · <span class='canli'><i></i>canlı</span></h2><div class='izgara'>" + SEM.map(x => {
-    const k = x.replace("USDT", ""), pz = k === "PAXG" ? "emtia" : "kripto", kod = k === "PAXG" ? "ALTIN" : k + "/USDT";
-    return `<a class="mini dok" id="c-${x}" href="${ac(kod, pz)}" target="_blank">${k === "PAXG" ? logo("ALTIN", "emtia", "Ons altın", 20) : logo(x, "kripto", "", 20)}<small>${k === "PAXG" ? "Ons altın" : k}</small><b>–</b><span class="not">–</span><svg class="sp" viewBox="0 0 100 22" preserveAspectRatio="none"></svg></a>`;
-  }).join("") + "</div>";
+  h += "<div id='ana-gos'></div>";
   // piyasa rejimi
   const rj = await Promise.all(["bist", "abd"].map(p => al(`rejim/${p}.json`)));
   const renk = {yukselis: "#22C55E", baski: "#E8B84A", ralli: "#E8B84A", duzeltme: "#EF4444"};
@@ -1603,7 +1605,7 @@ async function ozet() {
   if (bl && bl.length) h += "<h2>Son bildirimler</h2>" + bildirimTekil(bl).slice(0, 3).map(bildirimHtml).join("");
   try { const C = await cikislar(); h += cikisHtml(C.filter(x => x.benim).concat(C.filter(x => !x.benim)).slice(0, 3), 3); } catch (e) {}
   el.innerHTML = h || "<div class='bos'>Veri alınamadı.</div>";
-  SEM.forEach(x => kutuYaz(x, false)); canliBasla(); cuzdan(); pfTemelUyari().catch(() => {});
+  await anaGosterge(); canliBasla(); cuzdan(); pfTemelUyari().catch(() => {});
   document.getElementById("oara").oninput = async e => {
     const q = e.target.value.trim().toLocaleUpperCase("tr"), L = (await karneListe()).varliklar;
     document.getElementById("osonuc").innerHTML = q.length < 2 ? "" : (ara(q, 12).map(karneSatir).join("") || "<div class='bos'>Bulunamadı.</div>");
@@ -1896,10 +1898,82 @@ async function piyasa() {
   await karneBolum(el);
 }
 
+// ---------------------------------------------------------------- Ana göstergeler (ana sayfa) + doğrudan grafik sayfası
+let ANA_L = null;
+async function anaGosterge() {
+  const el = document.getElementById("ana-gos"); if (!el) return;
+  const g = LS.get("kk_ana_grup", "bist");
+  if (!ANA_L) ANA_L = (await al("ana/liste.json")) || {liste: []};
+  const B = Object.fromEntries((ANA_L.liste || []).map(x => [x.id, x]));
+  let h = `<h2>Ana göstergeler${g === "kripto" ? " · <span class='canli'><i></i>canlı</span>" : ""}</h2>
+    <div class="cip">${Object.entries(ANA_GAD).map(([k, a]) => `<button data-ag="${k}" class="${k === g ? "s" : ""}">${a}</button>`).join("")}</div><div class="izgara">`;
+  h += ANA_GRUP[g].map(id => {
+    if (g === "kripto") return `<a class="mini dok" id="c-${id}" href="#g/${id}">${logo(id.replace(/TRY$/, "USDT"), "kripto", "", 20)}<small>${kriptoAd(id)}</small><b>–</b><span class="not">–</span><svg class="sp" viewBox="0 0 100 22" preserveAspectRatio="none"></svg></a>`;
+    const x = B[id]; if (!x) return `<a class="mini dok" href="#g/${id}"><small>${esc(id)}</small><b>–</b><span class="not">yakında</span></a>`;
+    return `<a class="mini dok" href="#g/${id}"><small>${esc(x.ad)}</small><b>${x.para === "$" ? "$" : x.para === "₺" && !/puan/.test(x.birim) ? "₺" : ""}${fy(x.son)}</b><span class="${rk(x.deg)}">${yz(x.deg)}</span>${spark(x.seri, x.deg)}</a>`;
+  }).join("") + "</div>";
+  if (g !== "kripto" && ANA_L.zaman) h += `<div class="not" style="font-size:10.5px;margin:4px 2px 0">Seans içinde 15 dakikada bir güncellenir (BIST ~15 dk gecikmeli). Dolar grafikleri her günü o günün USD/TRY kapanışıyla çevirir. Dokun: grafik açılır.</div>`;
+  el.innerHTML = h;
+  el.querySelectorAll("[data-ag]").forEach(b => b.onclick = () => { LS.set("kk_ana_grup", b.dataset.ag); anaGosterge(); });
+  if (g === "kripto") SEM.forEach(x => kutuYaz(x, false));
+}
+const KR_ARALIK = {"1S": "1h", "4S": "4h", G: "1d", H: "1w"};
+function anaResample(B, tf) {   // günlük → haftalık (Pazartesi başlangıç) / aylık
+  if (tf === "G") return B; const out = [];
+  for (const b of B) { const d = new Date(b.time + "T00:00:00Z"); let k;
+    if (tf === "A") k = b.time.slice(0, 7) + "-01"; else { const g = (d.getUTCDay() + 6) % 7; k = new Date(d - g * 864e5).toISOString().slice(0, 10); }
+    const s = out[out.length - 1];
+    if (!s || s.time !== k) out.push({time: k, open: b.open, high: b.high, low: b.low, close: b.close});
+    else { s.high = Math.max(s.high, b.high); s.low = Math.min(s.low, b.low); s.close = b.close; } }
+  return out;
+}
+async function grafikSayfa(id) {
+  const el = document.getElementById("s-varlik"), kr = /(USDT|TRY)$/.test(id);
+  const tf = LS.get(kr ? "kk_gs_tf_k" : "kk_gs_tf", kr ? "4S" : "G");
+  el.innerHTML = `<button class="geri" onclick="history.length > 1 ? history.back() : git('ozet')">‹ Geri</button><div class="bos">${esc(id)} grafiği yükleniyor…</div>`;
+  let B = [], ad = id, para = "", birim = "";
+  try {
+    if (kr) { const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${id}&interval=${KR_ARALIK[tf] || "1d"}&limit=1000`).then(r => r.json());
+      const gun = tf === "G" || tf === "H";
+      B = r.map(k => ({time: gun ? new Date(k[0]).toISOString().slice(0, 10) : Math.floor(k[0] / 1000) + 10800, open: +k[1], high: +k[2], low: +k[3], close: +k[4]}));
+      ad = kriptoAd(id); para = id.endsWith("TRY") ? "₺" : "$"; birim = id.endsWith("TRY") ? "TL paritesi" : "USDT paritesi"; }
+    else { const d = await al(`ana/${id}.json`); if (!d) throw 0;
+      B = anaResample(d.t.map((t, i) => ({time: t, open: d.o[i], high: d.h[i], low: d.l[i], close: d.c[i]})), tf); ad = d.ad; para = d.para; birim = d.birim; }
+  } catch (e) { el.innerHTML = `<button class="geri" onclick="history.back()">‹ Geri</button><div class="kart">Grafik verisi alınamadı. Biraz sonra tekrar dene.</div>`; return; }
+  if (!B.length) return;
+  const son = B[B.length - 1], onc = B[B.length - 2] || son, d = son.close / onc.close - 1;
+  const tfl = kr ? ["1S", "4S", "G", "H"] : ["G", "H", "A"];
+  el.innerHTML = `<button class="geri" onclick="history.length > 1 ? history.back() : git('ozet')">‹ Geri</button>
+    <div class="kart"><div class="satir"><div class="a"><b style="font-size:17px">${esc(ad)}</b><span>${esc(birim)}${kr ? " · Binance, anlık" : ""}</span></div>
+    <div class="f"><b style="font-size:19px">${para === "$" ? "$" : ""}${fy(son.close)}</b><span class="${rk(d)}">${yz(d, 2)} <small class="not">${TF_ADI[tf].toLowerCase()} mum</small></span></div></div></div>
+    <div class="cip">${tfl.map(k => `<button data-gt="${k}" class="${k === tf ? "s" : ""}">${TF_ADI[k]}</button>`).join("")}</div>
+    <div id="gs-kutu" style="height:${Math.max(320, Math.min(560, innerHeight - 260))}px;border-radius:12px;overflow:hidden;background:#0B0B0C"></div>
+    <div class="lej" style="margin-top:6px"><span><i style="background:#60A5FA"></i>Ort. 20</span><span><i style="background:#E8B84A"></i>Ort. 50</span><span><i style="background:#C084FC"></i>Ort. 200</span></div>
+    <div class="not" style="font-size:10.5px;margin-top:6px">Yakınlaştırmak için iki parmakla aç, geçmişe gitmek için kaydır. Gösterge bazlı bilgidir, yatırım tavsiyesi değildir.</div>`;
+  el.querySelectorAll("[data-gt]").forEach(b => b.onclick = () => { LS.set(kr ? "kk_gs_tf_k" : "kk_gs_tf", b.dataset.gt); grafikSayfa(id); });
+  try { await lwcYukle(); } catch (e) { return; }
+  const L = window.LightweightCharts, kutu = document.getElementById("gs-kutu");
+  const ch = L.createChart(kutu, {height: kutu.clientHeight, layout: {background: {type: "solid", color: "#0B0B0C"}, textColor: "#A1A1AA", fontSize: 10.5, attributionLogo: true},
+    grid: {vertLines: {color: "#16171A"}, horzLines: {color: "#16171A"}}, crosshair: {mode: 0},
+    rightPriceScale: {borderColor: "#2A2B30", minimumWidth: 60}, timeScale: {borderColor: "#2A2B30", rightOffset: 6, barSpacing: 7, timeVisible: tf === "1S" || tf === "4S"},
+    localization: {locale: "tr-TR", priceFormatter: p => fy(p)}, kineticScroll: {touch: true}});
+  const m = ch.addSeries(L.CandlestickSeries, {upColor: "#22C55E", downColor: "#EF4444", borderVisible: false, wickUpColor: "#22C55E", wickDownColor: "#EF4444"});
+  m.setData(B);
+  const T = B.map(b => b.time), C = B.map(b => b.close);
+  [[20, "#60A5FA", 1], [50, "#E8B84A", 1], [200, "#C084FC", 2]].forEach(([n, r, k]) => { if (C.length <= n) return; const v = _sma(C, n);
+    ch.addSeries(L.LineSeries, {color: r, lineWidth: k, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false}).setData(T.map((t, i) => ({time: t, value: v[i]})).filter(x => x.value != null)); });
+  ch.timeScale().setVisibleLogicalRange({from: Math.max(0, B.length - 110), to: B.length + 5});
+  new ResizeObserver(() => ch.applyOptions({width: kutu.clientWidth})).observe(kutu);
+}
+
 // ---------------------------------------------------------------- gezinme, yenileme, kurulum
 const YUK = {ozet, firsat: firsatlar, portfoy, bildirim: bildirimler, haber: haberler, piyasa};
 const yuklendi = {};
 function git(s) {
+  if (s.startsWith("g/")) {   // yalnız grafik (ana göstergeler)
+    document.querySelectorAll(".sayfa").forEach(x => x.classList.toggle("ac", x.id === "s-varlik"));
+    window.scrollTo(0, 0); grafikSayfa(decodeURIComponent(s.slice(2))); return;
+  }
   if (s.startsWith("v/")) {   // varlık sayfası
     document.querySelectorAll(".sayfa").forEach(x => x.classList.toggle("ac", x.id === "s-varlik"));
     window.scrollTo(0, 0); varlik(decodeURIComponent(s.slice(2))); return;
@@ -1913,9 +1987,9 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => git(b.dat
 async function yenile(b) {   // tüm veriyi önbelleği atlayarak yeniden çek, açık sayfayı yeniden çiz
   const etiketler = [document.getElementById("yenile"), document.getElementById("yenile2")];
   etiketler.forEach(x => x && (x.disabled = true)); document.getElementById("yenile").textContent = "↻ Yenileniyor…";
-  ZORLA = Date.now(); KARNE = null; BEBEK = null; PDF_D = null; Object.keys(TEMEL).forEach(k => delete TEMEL[k]); Object.keys(FIBO).forEach(k => delete FIBO[k]); Object.keys(yuklendi).forEach(k => yuklendi[k] = false);
+  ZORLA = Date.now(); KARNE = null; BEBEK = null; PDF_D = null; Object.keys(TEMEL).forEach(k => delete TEMEL[k]); Object.keys(FIBO).forEach(k => delete FIBO[k]); ANA_L = null; Object.keys(yuklendi).forEach(k => yuklendi[k] = false);
   const s = decodeURIComponent((location.hash || "#ozet").slice(1));
-  try { git(YUK[s] || s.startsWith("v/") ? s : "ozet"); await karneListe(); } catch (e) {}
+  try { git(YUK[s] || s.startsWith("v/") || s.startsWith("g/") ? s : "ozet"); await karneListe(); } catch (e) {}
   setTimeout(() => { ZORLA = 0; }, 8000);
   saat(); etiketler.forEach(x => x && (x.disabled = false));
   document.getElementById("yenile").textContent = "✓ Güncellendi " + new Date().toLocaleTimeString("tr-TR", {hour: "2-digit", minute: "2-digit"});
@@ -1935,7 +2009,7 @@ if ("serviceWorker" in navigator) {   // yeni sürüm yayınlanınca telefon esk
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") navigator.serviceWorker.getRegistration().then(r => r && r.update()); });
 }
 karneListe();
-{ const h = altRota(decodeURIComponent((location.hash || "").slice(1))); git(Object.keys(YUK).includes(h) || h.startsWith("v/") ? h : "ozet"); }
+{ const h = altRota(decodeURIComponent((location.hash || "").slice(1))); git(Object.keys(YUK).includes(h) || h.startsWith("v/") || h.startsWith("g/") ? h : "ozet"); }
 </script>
 </body>
 </html>
