@@ -37,7 +37,13 @@ ONSEL = {"kisa": {"trend": 1, "momentum": 1.5, "weinstein": 0.5, "fibo": 1.2, "s
          "orta": {"trend": 1.2, "momentum": 1, "weinstein": 1.2, "fibo": 1, "smc": 0.8, "akis": 1, "temel": 0.8, "risk": 0.6, "makro": 1, "gecmis": 1},
          "uzun": {"trend": 1, "momentum": 0.6, "weinstein": 1.5, "fibo": 0.8, "smc": 0.4, "akis": 0.6, "temel": 1.6, "risk": 0.6, "makro": 1, "gecmis": 0.6}}
 UFUK_GUN = {"kisa": 10, "orta": 20, "uzun": 60}
-GECMIS_TUT = 70
+PENCERE = {"kisa": 10, "orta": 10, "uzun": 28}   # ölçüm penceresi (takvim günü): uzun ufukta anlık görüntüler seyreltildiği için geniş
+
+
+def tut(s, bugun):
+    """Geçmiş anlık görüntüyü saklama kuralı: son 40 gün hepsi; 40–115 gün arası üç günde bir (uzun ufuk ölçümü için, dosya küçük kalsın)."""
+    d = dt.date.fromisoformat(s["tarih"]); yas = (bugun - d).days
+    return yas <= 40 or (yas <= 115 and d.toordinal() % 3 == 0)
 
 
 def al(yol):
@@ -168,8 +174,9 @@ def u_akis(r, t=None, **_):
         elif cmf < -0.1: p -= 0.6; g.append(f"para çıkışı (CMF {cmf:+.2f})")
     if mfi is not None and mfi > 80: p -= 0.3; g.append(f"MFI {mfi:.0f} aşırı")
     uy = str(r.get("Fiyat–CVD uyumsuzluğu", ""))
-    if uy.startswith("Birikim"): p += 0.6; g.append("fiyat düşerken tahmini alış hacmi artıyor (birikim)")
-    elif uy.startswith("Dağıtım"): p -= 0.6; g.append("fiyat yükselirken tahmini satış hacmi artıyor (dağıtım)")
+    tk = "" if str(r.get("Hacim kaynağı", "")).startswith("Gerçek") else "tahmini "   # kriptoda borsanın gerçek alıcı hacmi
+    if uy.startswith("Birikim"): p += 0.6; g.append(f"fiyat düşerken {tk}alış hacmi artıyor (birikim)")
+    elif uy.startswith("Dağıtım"): p -= 0.6; g.append(f"fiyat yükselirken {tk}satış hacmi artıyor (dağıtım)")
     o = str(r.get("Olağan dışı hacim", ""))
     if o == "Alıcılı": p += 0.7; g.append("olağan dışı alıcılı hacim")
     elif o == "Satıcılı": p -= 0.7; g.append("olağan dışı satıcılı hacim")
@@ -259,7 +266,7 @@ def ogren(gecmis, fiyat_simdi):
     for s in gecmis:
         gun = (bugun - dt.date.fromisoformat(s["tarih"])).days
         for uf, h in UFUK_GUN.items():
-            if not (h * 1.4 <= gun <= h * 1.4 + 10): continue      # işlem günü ≈ takvim günü × 1,4; tek pencere
+            if not (h * 1.4 <= gun <= h * 1.4 + PENCERE[uf]): continue      # işlem günü ≈ takvim günü × 1,4
             ret = [((fiyat_simdi.get(kd) or np.nan) / p - 1) if p else np.nan for kd, p in zip(s["kodlar"], s["fiyat"])]
             for k in UK:
                 v = s["puan"].get(k)
@@ -309,15 +316,20 @@ def karar(kod, U, W, r, fv, rj):
     risk = []
     a = _f(r.get("ATR %"))
     if a is not None: risk.append(f"günlük oynaklık %{(a if a > 0.5 else a * 100):.1f}".replace(".", ","))
-    d_ = _f(r.get("Destek")); f = _f(r.get("Fiyat"))
+    d_ = _f(r.get("Destek")); dr = _f(r.get("Direnç")); f = _f(r.get("Fiyat"))
     tez = None
-    if f and fv and fv.get("boga") and fv["boga"] < f: tez = ("Boğa Çizgisi", fv["boga"])
-    elif f and d_ and d_ < f: tez = ("en yakın destek", d_)
+    if gorus == "OLUMSUZ":   # olumsuz görüşün bozucusu yukarıda: Boğa Çizgisi ya da en yakın direnç üstünde kapanış
+        if f and fv and fv.get("boga") and fv["boga"] > f: tez = ("Boğa Çizgisi", fv["boga"], "üstünde", "olumsuz")
+        elif f and dr and dr > f: tez = ("en yakın direnç", dr, "üstünde", "olumsuz")
+    else:
+        if f and fv and fv.get("boga") and fv["boga"] < f: tez = ("Boğa Çizgisi", fv["boga"], "altında", "olumlu" if gorus == "OLUMLU" else "nötr")
+        elif f and d_ and d_ < f: tez = ("en yakın destek", d_, "altında", "olumlu" if gorus == "OLUMLU" else "nötr")
+    tr_ = lambda x: f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
     return {"komite": kom, "gorus": gorus, "guven": round(guven, 2), "guven_ad": "yüksek" if guven >= 0.66 else "orta" if guven >= 0.4 else "düşük",
             "kurul": {"boga": bogalar or ["güçlü olumlu argüman yok"], "ayi": ayilar or ["güçlü olumsuz argüman yok"],
                       "risk": risk, "seytan": celiski or ["belirgin çelişki yok"], "veri": f"{len(ok)}/{len(UK)} uzmanın verisi var"},
-            "tez_bozucu": None if not tez else {"ad": tez[0], "seviye": round(tez[1], 6),
-                                                 "metin": f"Fiyat {tez[0]} ({tez[1]:,.2f}) altında kapanırsa olumlu görüş geçersizleşir.".replace(",", "X").replace(".", ",").replace("X", ".").replace("geçersizleşir,", "geçersizleşir.")}}
+            "tez_bozucu": None if not tez else {"ad": tez[0], "seviye": round(tez[1], 6), "yon": tez[2],
+                                                 "metin": f"Fiyat {tez[0]} ({tr_(tez[1])}) {tez[2]} kapanırsa {tez[3]} görüş geçersizleşir."}}
 
 
 def calistir(cikti, pzl=PZ):
@@ -332,7 +344,9 @@ def calistir(cikti, pzl=PZ):
         K = {v["kod"]: v for v in ((al(f"karne/{pz}/liste.json") or {}).get("varliklar") or [])}
         RJ = al(f"rejim/{pz}.json")
         G = al(f"ekip10/gecmis_{pz}.json") or {"anlik": []}
-        fiyat_simdi = {str(r["Kod"]): _f(r.get("Fiyat")) for _, r in D.iterrows()}
+        # anlık görüntüde kodlar uygulamadaki biçimiyle (ABD: .US ekli) durur; şimdiki fiyat da aynı anahtarla
+        _fk = lambda k: k if pz != "abd" or k.endswith(".US") else k + ".US"
+        fiyat_simdi = {_fk(str(r["Kod"])): _f(r.get("Fiyat")) for _, r in D.iterrows()}
         IC = ogren(G["anlik"], fiyat_simdi); W = agirliklar(IC)
         out = {}; snap = {"tarih": bugun, "kodlar": [], "fiyat": [], "puan": {k: [] for k in UK}}
         for _, r in D.iterrows():
@@ -351,7 +365,8 @@ def calistir(cikti, pzl=PZ):
             out[fk] = {"uzman": {k: (None if v is None else {"p": round(v[0], 2), "g": v[1][:3]}) for k, v in U.items()}, **kr}
             snap["kodlar"].append(fk); snap["fiyat"].append(_f(r.get("Fiyat")))
             for k in UK: snap["puan"][k].append(None if U[k] is None else round(U[k][0], 2))
-        G["anlik"] = [s for s in G["anlik"] if s["tarih"] != bugun][-(GECMIS_TUT - 1):] + [snap]
+        bg = dt.date.fromisoformat(bugun)
+        G["anlik"] = [s for s in G["anlik"] if s["tarih"] != bugun and tut(s, bg)] + [snap]
         sayim = {g: sum(1 for x in out.values() if x["gorus"] == g) for g in ("OLUMLU", "NÖTR", "OLUMSUZ")}
         json.dump({"zaman": simdi, "pz": pz, "uzmanlar": dict(UZMAN), "agirlik": W, "ic": IC, "ogrenme_olcum": max((v["n"] for d in IC.values() for v in d.values()), default=0),
                    "sayim": sayim, "varliklar": out}, open(os.path.join(cikti, "ekip10", f"{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

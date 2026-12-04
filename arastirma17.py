@@ -56,7 +56,7 @@ def ozellik(M, t, stop, sal, rj, ut, yon):
             "st_yuksek": float(k_ > 80), "srwt": F.srwt(M, t),
             # gecikme ölçüsü: girişin son 20 mumdaki uç noktadan (AL'da dip, SAT'ta ayna sayesinde tepe) uzaklığı, ATR cinsinden
             "dip_atr": float(np.clip((C[t] - np.min(M["Low"][max(0, t - 19):t + 1])) / at[t], 0, 10)) if at[t] > 0 else 0.0,
-            "risk_yuzde": float(np.clip(abs(C[t] - stop) / C[t], 1e-4, 1)) if C[t] else 0.05}
+            "risk_yuzde": float(np.clip(abs(C[t] - stop) / abs(C[t]), 1e-4, 1)) if C[t] else 0.05}   # SAT'ta seri aynalı (negatif fiyat): mutlak değer
 
 
 def olaylar(veri, onder, tf, pz):

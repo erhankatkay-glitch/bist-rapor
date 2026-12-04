@@ -196,6 +196,8 @@ def canli_tl(pz, kod):
     f, para = (_CANLI.get("karne") or {}).get((pz, kod), (None, None))
     if pz == "kripto":
         s = str(kod).split("@")[0].replace("/", "")
+        if s.endswith("TRY"):   # TL paritesi: fiyat zaten TL (kurla çarpılmaz)
+            return _CANLI["kripto"].get(s) or (f if para == "₺" else None)
         p = _CANLI["kripto"].get(s) or _CANLI["kripto"].get(s.replace("USDT", "") + "USDT") or f
         return p * kur if p and kur else None
     p = _CANLI.get(pz, {}).get(kod) or f
@@ -268,6 +270,15 @@ def model_hesap(onceki, pz, uf, simdi, fibo=False):
     return S
 
 
+def _defter(yol):
+    """Hesabın önceki durumu. Dosya hiç yoksa (404) yeni hesap ({}); başka hata (ağ, 5xx) olursa istisna: o hesap bu tur yazılmaz,
+    yayındaki eski defter korunur (okunamayan defteri boş sanıp üstüne yazmak işlem geçmişini silerdi)."""
+    r = requests.get(HAM + yol, timeout=30)
+    if r.status_code == 404: return {}
+    if r.status_code != 200: raise RuntimeError(f"{yol}: HTTP {r.status_code}")
+    return __import__("sifre").acik(r.json())
+
+
 def calistir(cikti):
     simdi = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     os.makedirs(os.path.join(cikti, "oto"), exist_ok=True)
@@ -276,14 +287,17 @@ def calistir(cikti):
         for ad, H in HESAP.items():
             pz = H["piyasa"]
             if pz not in onbellek: onbellek[pz] = kaynak_islemler(kaynak, pz)
-            onceki = _al(f"oto/{kaynak}_{ad}.json") or {}
+            try:
+                onceki = _defter(f"oto/{kaynak}_{ad}.json")
+            except Exception as ex:
+                print("önceki defter okunamadı, hesap bu tur atlandı:", kaynak, ad, ex, file=sys.stderr); continue
             S = guncelle(onceki, kaynak, ad, H, onbellek[pz], simdi)
             json.dump(S, open(os.path.join(cikti, "oto", f"{kaynak}_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
             print(kaynak, ad, S["ozet"])
     for pz in MODEL_PZ:
         for uf in MODEL_UFUK:
             try:
-                S = model_hesap(_al(f"oto/model_{pz}_{uf}.json") or {}, pz, uf, simdi)
+                S = model_hesap(_defter(f"oto/model_{pz}_{uf}.json"), pz, uf, simdi)
                 json.dump(S, open(os.path.join(cikti, "oto", f"model_{pz}_{uf}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
                 print("model", pz, uf, S["ozet"])
             except Exception as ex:
@@ -291,7 +305,7 @@ def calistir(cikti):
     for pz in ("bist", "abd", "kripto", "emtia"):      # FiboAyna model portföyleri: her piyasa × ufuk ayrı hesap
         for uf in MODEL_UFUK:
             try:
-                S = model_hesap(_al(f"oto/fibomodel_{pz}_{uf}.json") or {}, pz, uf, simdi, fibo=True)
+                S = model_hesap(_defter(f"oto/fibomodel_{pz}_{uf}.json"), pz, uf, simdi, fibo=True)
                 json.dump(S, open(os.path.join(cikti, "oto", f"fibomodel_{pz}_{uf}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
                 print("fibomodel", pz, uf, S["ozet"])
             except Exception as ex:

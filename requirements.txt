@@ -9,3 +9,4 @@ tcmb>=0.5
 lxml
 openpyxl
 pypdf
+cryptography>=42

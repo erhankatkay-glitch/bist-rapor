@@ -610,7 +610,6 @@ def bist(slot, zorla):
     if slot == "bist-kapanis" and not zorla:   # yedek tetikler: kapanış turu günde bir kez (bülten iki kez gitmesin)
         if D.islenen.get("kapanis_gun") == str(simdi.date()):
             log("BIST kapanış turu bugün zaten yapıldı (yedek tetik)."); return
-        D.islenen["kapanis_gun"] = str(simdi.date())
     # 1) takip
     olay = takip_et(D, lambda k: h1.get(k["kod"]), simdi)
     # 2) 4 saatlik
@@ -644,6 +643,7 @@ def bist(slot, zorla):
             gunluk_tf_turu(bot, D, analizler, ("G", "H", "A"), zorla, False, lambda s: "₺", likit, ekstra_fn=bist_bilanco_riski)
             TB.telegram_gonder("bist", *r, klasor=CIKTI, bot=bot)
             rejim_turu("bist", analizler, TB.SON["bist"]["endeks"], bot)
+            D.islenen["kapanis_gun"] = str(simdi.date())   # yalnız başarıyla bitince: hata olursa yedek tetik yeniden dener
     if olay: takip_mesaji(bot, D)
     bot.bag_guncelle([k["id"] for k in D.acik])
     D.kaydet(); bot.kaydet()
@@ -756,14 +756,16 @@ def emtia(slot, zorla):
         else:
             log("Emtia 4 saatlik: taze mum yok, atlandı.")
     else:
-        if not zorla and D.islenen.get("kapanis_gun") == str(simdi.date()):
+        # işlem günü: UTC−6 saat (22:12 UTC turu gece yarısından sonraya gecikse de aynı güne sayılır, bülten iki kez gitmez)
+        is_gunu = str((simdi - pd.Timedelta(hours=6)).date())
+        if not zorla and D.islenen.get("kapanis_gun") == is_gunu:
             log("Emtia kapanış turu bugün zaten yapıldı (yedek tetik)."); return
-        D.islenen["kapanis_gun"] = str(simdi.date())
         r = TB.calistir("emtia", klasor=CIKTI, zorla=zorla)
         if r:
             an = TB.SON["emtia"]["analizler"]
             gunluk_tf_turu(bot, D, an, ("G", "H", "A"), zorla, False, lambda s: s["para"] or "$", lambda s: True)
             TB.telegram_gonder("emtia", *r, klasor=CIKTI, bot=bot)
+            D.islenen["kapanis_gun"] = is_gunu
     if olay: takip_mesaji(bot, D)
     bot.bag_guncelle([k["id"] for k in D.acik])
     D.kaydet(); bot.kaydet()

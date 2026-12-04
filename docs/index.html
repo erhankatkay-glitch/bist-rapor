@@ -231,7 +231,9 @@ async function canliBasla() {
       if (x.seri.length) x.seri[x.seri.length - 1] = p;
       kutuYaz(d.s, true);
     };
-    WS.onclose = () => { WS = null; if (!YEDEK) YEDEK = setInterval(() => { if (document.visibilityState === "visible") canliBasla(); }, 15000); };
+    WS.onopen = () => { if (YEDEK) { clearInterval(YEDEK); YEDEK = null; } };   // bağlantı geri geldi: yedek yoklama durur
+    // bağlantı koptu: yalnız ana sayfa açıkken ve ekran görünürken 15 sn'de bir yeniden dene (başka sayfada ağ / pil harcamasın)
+    WS.onclose = () => { WS = null; if (!YEDEK) YEDEK = setInterval(() => { if (document.visibilityState === "visible" && ["", "#", "#ozet"].includes(location.hash)) canliBasla(); }, 15000); };
   } catch (e) {}
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && (!WS || WS.readyState > 1)) canliBasla(); });

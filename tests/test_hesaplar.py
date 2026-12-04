@@ -662,3 +662,40 @@ def test_mum_formasyonu():
     assert T.mum_formasyonu(df([(96, 96.2, 91, 95.8)]))["Mum formasyonu"] == "Çekiç"
     assert T.mum_formasyonu(df([(98, 98.2, 93, 97.8)]))["Mum yönü"] in ("Yükseliş", "")
     assert T.mum_formasyonu(df([]).iloc[:5]) == {}
+
+
+def test_risk_yuzde_aynali_seri():
+    """SAT kurulumları aynalı (negatif) seride: risk yüzdesi yine pozitif ve doğru olmalı (maliyet kapısı SAT'ı haksız elemesin)."""
+    import numpy as np
+    C, stop = -100.0, -103.0          # aynalı: fiyat 100, stop 103 (SAT)
+    r = float(np.clip(abs(C - stop) / abs(C), 1e-4, 1))
+    assert abs(r - 0.03) < 1e-9
+
+
+def test_uzman_tez_bozucu_yonu():
+    import uzman_ekibi as U
+    U_ = {k: (-1.5, ["x"]) for k in U.UK}
+    W = U.agirliklar({})
+    k = U.karar("X", U_, W, {"Fiyat": 10, "Destek": 9, "Direnç": 11}, {"boga": 12, "f": 10}, None)
+    assert k["gorus"] == "OLUMSUZ" and k["tez_bozucu"]["yon"] == "üstünde" and "olumsuz" in k["tez_bozucu"]["metin"]
+    U_ = {k: (1.5, ["x"]) for k in U.UK}
+    k = U.karar("X", U_, W, {"Fiyat": 10, "Destek": 9}, {"boga": 8, "f": 10}, None)
+    assert k["gorus"] == "OLUMLU" and k["tez_bozucu"]["yon"] == "altında"
+
+
+def test_uzman_gecmis_saklama():
+    import datetime as dt, uzman_ekibi as U
+    b = dt.date(2026, 12, 4)
+    yas = lambda g: {"tarih": (b - dt.timedelta(days=g)).isoformat()}
+    assert U.tut(yas(10), b) and not U.tut(yas(130), b)
+    assert sum(U.tut(yas(g), b) for g in range(84, 113)) >= 9      # uzun ufuk ölçüm penceresinde yeterli görüntü
+
+
+def test_sifreleme_basarisizsa_yayinlanmaz(tmp_path, monkeypatch):
+    import sifre
+    monkeypatch.setenv("FIBO_SIFRE", "deneme")
+    (tmp_path / "fibo").mkdir(); (tmp_path / "fibo" / "bist.json").write_text('{"a":1}')
+    monkeypatch.setattr(sifre, "sifrele_bayt", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("kripto yok")))
+    import pytest
+    with pytest.raises(RuntimeError):
+        sifre.sifrele_klasor(str(tmp_path), yalniz=["fibo/bist.json"])

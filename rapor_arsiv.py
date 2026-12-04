@@ -56,9 +56,13 @@ def firsat(pz):
     L = []
     for f in (al(f"firsat/{pz}/gecmis.json") or []) + [x for x in (al(f"firsat/{pz}/acik.json") or []) if x.get("durum") == "açık"]:
         acik = f.get("durum") == "açık"; g = f.get("giris"); son = f.get("son_fiyat") if acik else f.get("cikis"); y = f.get("yon") or 1
+        st0 = f.get("stop_ilk") or f.get("stop")
+        # kapanan işlem kademeli çıkışla (1R-2R-3R) kapanmış olabilir: son çıkış fiyatı değil, gerçekleşen R × ilk risk yüzdesi (uygulamayla aynı)
+        getiri = (f["R"] * abs(g - st0) / g if not acik and f.get("R") is not None and g and st0
+                  else (son / g - 1) * y if g and son else None)
         L.append({"kod": f["kod"], "ad": f.get("ad"), "yon": "AL" if y == 1 else "SAT", "kurulum": f.get("kurulum"), "puan": _f(f.get("puan"), 1),
                   "giris": _f(g), "son": _f(son), "stop": _f(f.get("stop_ilk") or f.get("stop")), "R": _f(f.get("R"), 3),
-                  "getiri": _f((son / g - 1) * y, 4) if g and son else None, "durum": "açık" if acik else "kapandı",
+                  "getiri": _f(getiri, 4), "durum": "açık" if acik else "kapandı",
                   "cikis_tarih": None if acik else str(f.get("kapanis") or "")[:10], "neden": f.get("sebep"),
                   "_d": TF_DONEM.get(f.get("tf"), "gunluk"), "_t": str(f.get("olusma") or "")[:10]})
     return _grupla(L, lambda k: (k.pop("_d"), k.pop("_t")))

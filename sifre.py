@@ -55,7 +55,10 @@ def coz(o, s=None):
     if not zarf_mi(o): return o
     s = s or sifre()
     if not s: raise SystemExit("Şifreli FiboAyna dosyası var ama FIBO_SIFRE tanımlı değil (GitHub Secrets).")
-    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    try:
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    except ImportError:
+        raise SystemExit("Şifreli FiboAyna dosyası açılamadı: 'cryptography' paketi kurulu değil (requirements.txt).")
     try:
         tuz = base64.b64decode(o["tuz"]); k = (s, o["tuz"], o.get("iter", TUR))
         if k not in _ONBELLEK: _ONBELLEK[k] = _anahtar(s, tuz, o.get("iter", TUR))

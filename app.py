@@ -1931,7 +1931,8 @@ def grafik_html(veri, baslik, yuksek=520):
 <div id="kk-lej" style="position:absolute;top:8px;left:12px;z-index:5;font:600 12px system-ui;color:#E4E4E7;pointer-events:none"></div>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <script>
-const V={_j.dumps(veri)}, el=document.getElementById("kk-gr");
+const V={_j.dumps(veri)}, BAS={_j.dumps(baslik).replace("<", "\\u003c").replace(">", "\\u003e")}, el=document.getElementById("kk-gr");
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}})[c]);
 const ch=LightweightCharts.createChart(el,{{width:el.clientWidth,height:{yuksek},layout:{{background:{{color:"#0B0B0C"}},textColor:"#A1A1AA",fontSize:11}},
   grid:{{vertLines:{{color:"#1C1C1F"}},horzLines:{{color:"#1C1C1F"}}}},rightPriceScale:{{borderColor:"#27272A"}},
   timeScale:{{borderColor:"#27272A",timeVisible:typeof V[0][0]==="number",rightOffset:6}},crosshair:{{mode:0}},localization:{{locale:"tr-TR"}}}});
@@ -1943,7 +1944,7 @@ hv.setData(V.map(x=>({{time:x[0],value:x[5],color:x[4]>=x[1]?"rgba(34,197,94,.35
 function ema(n){{const k=2/(n+1);let e=null;return V.map(x=>{{e=e==null?x[4]:x[4]*k+e*(1-k);return {{time:x[0],value:e}};}});}}
 [[20,"#E8B84A"],[50,"#60A5FA"],[200,"#C084FC"]].forEach(([n,c])=>{{if(V.length>n) ch.addLineSeries({{color:c,lineWidth:1,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false}}).setData(ema(n));}});
 const lej=document.getElementById("kk-lej"), son=V[V.length-1], fm=v=>v.toLocaleString("tr-TR",{{maximumFractionDigits:v<1?5:2}});
-const yaz=x=>{{const d=x[4]/x[1]-1; lej.innerHTML=`{baslik} · A ${{fm(x[1])}} Y ${{fm(x[2])}} D ${{fm(x[3])}} K <b style="color:${{x[4]>=x[1]?"#4ADE80":"#F87171"}}">${{fm(x[4])}}</b><br><span style="color:#E8B84A">EMA20</span> <span style="color:#60A5FA">EMA50</span> <span style="color:#C084FC">EMA200</span>`;}};
+const yaz=x=>{{const d=x[4]/x[1]-1; lej.innerHTML=`${{esc(BAS)}} · A ${{fm(x[1])}} Y ${{fm(x[2])}} D ${{fm(x[3])}} K <b style="color:${{x[4]>=x[1]?"#4ADE80":"#F87171"}}">${{fm(x[4])}}</b><br><span style="color:#E8B84A">EMA20</span> <span style="color:#60A5FA">EMA50</span> <span style="color:#C084FC">EMA200</span>`;}};
 yaz(son);
 ch.subscribeCrosshairMove(p=>{{const i=p&&p.time!=null?V.findIndex(x=>x[0]===p.time):-1; yaz(i>=0?V[i]:son);}});
 ch.timeScale().setVisibleLogicalRange({{from:Math.max(0,V.length-120),to:V.length+6}});
@@ -1956,6 +1957,8 @@ with tab_g:
     if "gr_kod" not in st.session_state: st.session_state["gr_kod"] = "XU100"
     c1_, c2_ = st.columns([3, 2])
     gr_kod = c1_.text_input("Sembol", key="gr_kod", placeholder="XU100, THYAO, BTC/USDT, NVDA.US, GRAMALTIN…").strip().upper()
+    import re as _re_g
+    gr_kod = _re_g.sub(r"[^A-Z0-9./&_^=\-ÇĞİÖŞÜ]", "", gr_kod)[:24]   # yalnız sembol karakterleri (bağlantıdan gelen kod da)
     gr_tf = c2_.selectbox("Periyot", ["Günlük", "4 saat", "1 saat", "Haftalık", "Aylık"], key="gr_tf")
     def _gr_sec(k_): st.session_state["gr_kod"] = k_
     hc_ = st.columns(len(_hiz))

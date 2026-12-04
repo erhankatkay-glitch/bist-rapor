@@ -52,11 +52,10 @@ def yayinla(cikti, mesaj):
             if any(b.startswith("karne" + os.sep) for b in B) and os.path.isdir(kd):
                 for x in os.listdir(kd):
                     if os.path.isfile(os.path.join(kd, x)): os.remove(os.path.join(kd, x))
-            try:   # FiboAyna çıktıları kullanıcının şifresiyle (FIBO_SIFRE) şifrelenir; şifre yoksa olduğu gibi
-                import sifre as SF
-                SF.sifrele_klasor(tmp, yalniz=B)
-            except Exception as x:
-                print("şifreleme:", x)
+            # FiboAyna çıktıları kullanıcının şifresiyle (FIBO_SIFRE) şifrelenir; şifre yoksa olduğu gibi.
+            # Şifre tanımlıyken şifreleme başarısız olursa YAYINLANMAZ (açık depoya düz metin gitmesin): hata yukarı çıkar.
+            import sifre as SF
+            SF.sifrele_klasor(tmp, yalniz=B)
             shutil.rmtree(os.path.join(tmp, ".git"), ignore_errors=True)
             sh("git", "init", "-q", cwd=tmp); sh("git", "checkout", "-q", "-b", dal, cwd=tmp)
             sh("git", "add", "-A", cwd=tmp)

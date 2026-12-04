@@ -7,9 +7,9 @@ on:
     - cron: "50 15 * * 1-5"   # 18:50 TSİ  BIST kapanışından sonra
     - cron: "24 15 * * 1-5"   # yedek (GitHub zamanlayıcısı 1-2 saat gecikebiliyor; aynı gün ikinci kez taranmaz)
     - cron: "37 15 * * 1-5"   # yedek
-    - cron: "45 21 * * 1-5"   # 00:45 TSİ  ABD kapanışı + emtia
-    - cron: "23 21 * * 1-5"   # yedek
-    - cron: "34 21 * * 1-5"   # yedek
+    - cron: "41 22 * * 1-5"   # 01:41 TSİ  ABD kapanışı + emtia (emtia vadelileri kışın 22:00 UTC'de kapanır; yarım mumla taranmasın)
+    - cron: "12 22 * * 1-5"   # yedek
+    - cron: "24 22 * * 1-5"   # yedek
     - cron: "15 0 * * *"      # 03:15 TSİ  kripto günlük mum kapanışı
     - cron: "4 0 * * *"       # yedek
     - cron: "9 0 * * *"       # yedek
@@ -40,7 +40,7 @@ jobs:
         run: |
           case "${{ github.event.schedule }}" in
             "50 15 * * 1-5"|"24 15 * * 1-5"|"37 15 * * 1-5") L='["bist"]' ;;
-            "45 21 * * 1-5"|"23 21 * * 1-5"|"34 21 * * 1-5") L='["abd","emtia"]' ;;
+            "41 22 * * 1-5"|"12 22 * * 1-5"|"24 22 * * 1-5") L='["abd","emtia"]' ;;
             "15 0 * * *"|"4 0 * * *"|"9 0 * * *") L='["kripto"]' ;;
             *) L='${{ inputs.piyasalar || '["bist","abd","kripto","emtia"]' }}' ;;
           esac
@@ -106,6 +106,8 @@ jobs:
       - name: Yayınla
         run: python yayinla.py cikti "FiboAyna ${{ matrix.piyasa }} $(date -u +%FT%H%M)"
   ana:   # ana göstergeler (BIST 100/30 TL-$, emtia $-TL, ABD endeksleri, kripto TL) için FiboAyna çizimi → fibo/ana.json
+    needs: hazirla
+    if: needs.hazirla.outputs.liste != '[]'   # yedek tetiklerde (o tur için taranacak piyasa yoksa) tekrar çizilmez
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
