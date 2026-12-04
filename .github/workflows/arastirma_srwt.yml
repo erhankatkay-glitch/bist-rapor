@@ -1,0 +1,32 @@
+name: Araştırma · StochRSI → WaveTrend gözlemi
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        pz: ["bist", "abd", "kripto", "emtia"]
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      YAYIN_DAL: arastirma-cikti
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt ta
+      - run: python -u arastirma_srwt.py ${{ matrix.pz }} 2>&1 | tee srwt_log_${{ matrix.pz }}.txt
+      - name: Sonuçlar
+        if: always()
+        run: |
+          mkdir -p cikti/srwt && cp srwt/* cikti/srwt/ 2>/dev/null; cp srwt_log_*.txt cikti/srwt/
+          python yayinla.py cikti "SRWT ${{ matrix.pz }} $(date -u +%FT%H%M)"
