@@ -5,7 +5,7 @@ FiboAyna fabrikasıyla aynı yöntem, normal fırsat kurulumlarına uygulanır:
  1. Olaylar canlı motorla AYNI fonksiyonlardan (firsat.tetikler / simule; 1R-2R-3R merdiveni) üretilir; her olayın o ana kadarki
     özellikleri yazılır (piyasa yönü, üst zaman dilimi, price action, trend, ADX, hacim, RSI, WaveTrend, Stokastik RSI, toplu sinyal).
  2. Aday strateji = kurulum × yön × (en çok 2 teyit filtresi). Kontrol: aynı filtrelerle rastgele mumlarda giriş (stop 1,5 ATR).
- 3. Kapılar: yeterli olay, rastgeleye göre fark ≥ 0,05R ve t ≥ 3, kendi ortalaması ≥ 0,05R, eğitimin iki yarısında ve son diliminde artı.
+ 3. Kapılar: yeterli olay, rastgeleye göre fark ≥ 0,05R ve t ≥ 3 (tarihe göre kümelenmiş standart hata), kendi ortalaması ≥ 0,05R, eğitimin iki yarısında ve son diliminde artı.
  4. İleri yürüyen sınama: veri zamana göre 5 dilime bölünür; her dilim yalnız öncekilerle seçilen stratejilerle sınanır.
  5. Puan modeli (ridge) yalnız seçilen stratejilerin olaylarıyla, o zaman dilimine özel; mutlak / aynı mum göreli / karışık
     puan sınamada karşılaştırılır. Geçmezse o zaman diliminde puan verilmez (kural puanı sürer).
@@ -176,6 +176,7 @@ class Hiz:
         sut = FILTRELER + [p for p in PLASEBO if p in B]; self.Bm = B[sut].to_numpy(bool)
         self.fi = {f: i for i, f in enumerate(sut)}
         g = df.groupby(["kurulum", "yon"]).indices; self.idx = {k: np.asarray(v) for k, v in g.items()}
+        self.gun = pd.factorize(pd.to_datetime(df["zaman"]).dt.normalize())[0]   # tarih kümeleri (aynı gün olayları birbirine bağlı)
 
     def degerle(self, kur, yon, fl, dilim):
         """dilim: kabul edilen dilim numaraları (küme)."""
@@ -188,7 +189,12 @@ class Hiz:
         a, b = sec_(r_), sec_(k_)
         if len(a) < 5 or len(b) < 5: return None
         r, r0 = self.R[a], self.R[b]
-        se = math.sqrt(r.var(ddof=1) / len(r) + r0.var(ddof=1) / len(r0))
+        # tarihe göre kümelenmiş standart hata (MIT 18.S096 / mit-trader): aynı gün onlarca hissede çıkan sinyaller bağımsız sayılmaz
+        def kse(ix, x):
+            u = x - x.mean(); g = np.bincount(self.gun[ix], u); G = int((g != 0).sum())
+            v = float((g ** 2).sum()) / len(x) ** 2 * (G / max(1, G - 1))
+            return max(v, x.var(ddof=1) / len(x))     # kümeleme varyansı asla bağımsız varsayımın altına inmez
+        se = math.sqrt(kse(a, r) + kse(b, r0))
         return {"n": int(len(r)), "R": float(r.mean()), "R0": float(r0.mean()), "fark": float(r.mean() - r0.mean()),
                 "t": float((r.mean() - r0.mean()) / se) if se > 0 else 0.0, "kazanma": float((r > 0).mean()), "p1": float((self.a[a] >= 1).mean()),
                 "sr": float(r.mean() / r.std(ddof=1)) if r.std(ddof=1) > 0 else 0.0, "_r": r}
