@@ -36,7 +36,7 @@ FILTRE_AD = {"rejim_uyum": "piyasa öncüsü aynı yönde", "rejim_ters_degil": 
              "st_yukari": "Stok. RSI yönü uyumlu", "st_dusuk": "Stok. RSI aşırı bölgeden", "srwt": "Stok. RSI → 1-2 mum sonra WaveTrend", "rsi_orta": "RSI 40-65", "e20_yakin": "EMA20'ye yakın"}
 NMIN = {"4S": 60, "G": 60, "H": 40, "A": 25}
 PLASEBO = ["P~" + f for f in FILTRELER]          # satırları karıştırılmış sahte filtreler (gürültü çıtası için)
-DSR_KAPI = os.environ.get("DSR_KAPI", "kayit")   # "kapi": düzeltilmiş Sharpe < DSR_MIN olan strateji atılır; "kayit": yalnız yazılır
+DSR_KAPI = os.environ.get("DSR_KAPI", "kapi")    # "kapi": düzeltilmiş Sharpe < DSR_MIN olan strateji atılır; "kayit": yalnız yazılır
 T_MIN, FARK_MIN, EN_COK = 3.0, 0.05, 6
 
 
@@ -203,11 +203,12 @@ def sec(H, df, son_dilim, tf):
         aday = []; srs = []; psr = []; cita = {}
         for kur in sorted({k for (k, y) in H.idx if y == yon} - {"K"}):
             # gürültü çıtası: aynı arama, bilgi taşımayan (karıştırılmış) filtrelerle — tesadüfün ulaşabildiği en iyi t
-            pb = -9.0
+            pb = -9.0; d0 = H.degerle(kur, yon, (), egit); sr_b = d0["sr"] if d0 else None
             for fl in [(f,) for f in plas] + list(itertools.combinations(plas, 2)):
                 d = H.degerle(kur, yon, fl, egit)
                 if d and d["n"] >= nmin:
-                    pb = max(pb, d["t"]); srs.append(d["sr"]); psr.append(d["sr"] - (d["R0"] / max(1e-9, d["_r"].std(ddof=1))))
+                    pb = max(pb, d["t"]); srs.append(d["sr"])
+                    if sr_b is not None: psr.append(d["sr"] - sr_b)   # sahte filtrenin kurulumun kendi Sharpe'ından sapması = saf seçim gürültüsü
             cita[kur] = pb
             for fl in [()] + [(f,) for f in FILTRELER] + list(itertools.combinations(FILTRELER, 2)):
                 d = H.degerle(kur, yon, fl, egit)
@@ -223,6 +224,9 @@ def sec(H, df, son_dilim, tf):
             if any(s["kurulum"] == kur for s in secilen): continue
             if not all((dp := H.degerle(kur, yon, fl, pr)) and dp["fark"] > 0 for pr in parca): continue
             p_, sr_, s0_ = DG.dsr(d["_r"] - d["R0"], srv, len(srs))   # kontrol girişine göre fazla getirinin düzeltilmiş Sharpe'ı
+            if fl:   # filtreli adayda soru "filtre, kurulumun kendisine bir şey katıyor mu": sapma Sharpe'ı ile
+                d0 = H.degerle(kur, yon, (), egit)
+                if d0: p_, sr_, s0_ = DG.dsr(d["_r"] - d0["R"], srv, len(srs))
             if DSR_KAPI == "kapi" and p_ is not None and p_ < DG.DSR_MIN: continue
             e = {k: v for k, v in d.items() if k != "_r"}
             e.update({"gurultu_t": round(cita[kur], 2), "dsr": None if p_ is None else round(p_, 3), "sr0": None if s0_ is None else round(s0_, 3), "deneme": len(srs)})

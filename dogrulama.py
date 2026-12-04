@@ -12,7 +12,7 @@ import math
 
 import numpy as np
 
-DSR_MIN = 0.90
+DSR_MIN = 0.50   # düzeltilmiş Sharpe olasılığı: bulgunun şanstan büyük olma olasılığı en az %50
 GAMMA = 0.5772156649015329   # Euler-Mascheroni
 
 
