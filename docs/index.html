@@ -2206,12 +2206,29 @@ function ekip10Html(E, x) {
       <b>😈 Şeytanın avukatı</b><ul style="margin:4px 0 0 18px">${x.kurul.seytan.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div></details>
     <div class="not" style="font-size:10.5px">${E.ogrenme_olcum ? `Komite ağırlıkları ${E.ogrenme_olcum} ölçümle uzmanların geçmiş isabetine göre ayarlandı.` : "Ekip öğreniyor: her gün puanlar arşivlenir; geçmiş isabet ölçüldükçe ağırlıklar güncellenir."} Kural tabanlı, otomatik değerlendirmedir; yatırım tavsiyesi değildir.</div>`;
 }
+function egitimHtml(E, K) {   // eğitim dersleri + iki ekibin karnesi (görüşleri sonradan ne kadar tuttu)
+  const eg = (E || {}).egitim, UF = {kisa: "≈2 hafta", orta: "≈1 ay", uzun: "≈3 ay"};
+  const grup = (t, sira) => !t ? "<span class='not'>ölçüm birikiyor</span>" : `<table class="tablo" style="margin-top:4px"><tr><td class="not">Görüş</td><td class="not">Adet</td><td class="not">Fazla getiri</td><td class="not">İsabet</td></tr>
+    ${sira.filter(k => t.gruplar && t.gruplar[k]).map(k => { const g = t.gruplar[k]; return `<tr><td>${esc(k)}</td><td>${g.n}</td><td class="${rk(g.fazla)}">${yz(g.fazla, 1)}</td><td>%${tr(g.isabet * 100, 0)}</td></tr>`; }).join("")}
+    <tr><td colspan="4" class="not" style="font-size:11px">Puanın sıra korelasyonu (IC): ${t.ic == null ? "–" : tr(t.ic, 3)} · ${t.olcum} ölçüm</td></tr></table>`;
+  let h = `<details class="kart" style="margin:6px 0"><summary><b>📚 Eğitim ve ekiplerin karnesi</b> <span class="not" style="font-size:11px">ekipler ne kadar isabetli?</span></summary>`;
+  if (eg) h += `<div class="not" style="font-size:11.5px;margin:6px 0 4px">Geçmiş eğitimi: ${eg.goruntu || 0} anlık görüntü (${esc(((eg.donem || [])[0] || "").slice(0, 7))} → ${esc(((eg.donem || [])[1] || "").slice(0, 7))}); fiyat ve hacimden kurulabilen 5 uzman, piyasa rejimine göre ayrı ölçüldü. Ağırlıklar ancak örneklem dışında kazanırsa öğrenilir.</div>`
+    + (eg.dersler || []).map(d => `<div class="sin" style="font-size:12.5px">• ${esc(d)}</div>`).join("");
+  else h += `<div class="not" style="font-size:11.5px;margin:6px 0">Geçmiş eğitimi ilk aylık çalışmada oluşacak.</div>`;
+  if (K) {
+    h += `<h3 style="margin:10px 0 2px;font-size:13px">10 uzmanlı ekibin görüşleri · ${UF.orta} sonra</h3>` + grup((K.uzman_ekibi || {}).orta, ["OLUMLU", "NÖTR", "OLUMSUZ"]);
+    h += `<h3 style="margin:10px 0 2px;font-size:13px">7 rollü karne ekibinin etiketleri · ${UF.orta} sonra</h3>` + grup((K.karne_ekibi || {}).orta, ["GÜÇLÜ AL", "AL", "NÖTR", "SAT", "GÜÇLÜ SAT"]);
+    h += `<div class="not" style="font-size:10.5px;margin-top:4px">Fazla getiri: aynı gün tüm varlıkların ortalamasına göre. İsabet: olumlu görüşte fazla getiri artı, olumsuzda eksi çıkma oranı. Ölçüm ilk görüşlerden ≈1 ay sonra başlar; kayıt: karne ${K.karne_kayit} gün, uzman ${K.uzman_kayit} gün.</div>`;
+  }
+  return h + "</details>";
+}
 async function ekip10Bolum(el) {   // Piyasa › Uzman ekibi: piyasa başına olumlu / olumsuz görüşler
   const pz = LS.get("kk_ek10_pz", "bist"), gr = LS.get("kk_ek10_gr", "OLUMLU"), E = await ekip10Al(pz);
   const L = Object.entries((E || {}).varliklar || {}).filter(([, x]) => x.gorus === gr).sort((a, b) => b[1].guven - a[1].guven || Math.abs(b[1].komite.orta) - Math.abs(a[1].komite.orta));
   el.innerHTML = `${E ? "" : fiboKilitHtml()}<h2>🧠 10 uzmanlı ekip</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">10 uzman (trend, momentum, Weinstein, FiboAyna, akıllı para, hacim, temel, risk, makro, geçmiş test) puanlar; 5 kişilik kurul tartışır; 3 komite (kısa/orta/uzun vade) birleştirir; baş yönetici karar verir.</div>
     <div class="cip">${[["bist", "BIST"], ["abd", "ABD"], ["kripto", "Kripto"], ["emtia", "Emtia"]].map(([k, a]) => `<button data-e1="${k}" class="${k === pz ? "s" : ""}">${a}</button>`).join("")}</div>
     <div class="cip">${["OLUMLU", "NÖTR", "OLUMSUZ"].map(k => `<button data-e2="${k}" class="${k === gr ? "s" : ""}">${k === "NÖTR" ? "Nötr" : k === "OLUMLU" ? "Olumlu" : "Olumsuz"} ${E && E.sayim ? E.sayim[k] : ""}</button>`).join("")}</div>`
+    + egitimHtml(E, await al(`ekip_karne/${pz}.json`))
     + (L.slice(0, 80).map(([kod, x]) => `<a class="kart dok" href="#g/${encodeURIComponent(kod)}" style="padding:9px 12px"><div class="satir"><div class="a"><b>${logo(kod, pz, "")}${esc(String(kod).replace(".US", "").split("/")[0])}</b><span>${esc((x.gorus === "OLUMSUZ" ? x.kurul.ayi : x.kurul.boga)[0] || "")}</span></div>
       <div class="f"><b class="${rk(x.komite.orta)}">${tr(x.komite.orta, 2)}</b><span class="not">güven %${Math.round(x.guven * 100)}</span></div></div></a>`).join("") || "<div class='bos'>Bu grupta varlık yok ya da ekip raporu henüz oluşmadı.</div>");
   el.querySelectorAll("[data-e1]").forEach(b => b.onclick = () => { LS.set("kk_ek10_pz", b.dataset.e1); ekip10Bolum(el); });

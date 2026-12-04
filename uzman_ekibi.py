@@ -284,20 +284,57 @@ def ogren(gecmis, fiyat_simdi):
     return {uf: {k: {"ic": round(float(np.mean(v)), 4) if v else None, "n": len(v)} for k, v in d.items()} for uf, d in IC.items()}
 
 
-def agirliklar(ic):
-    """Önsel ağırlıklar × kanıt çarpanı. Yeterli kanıt (≥ 5 ölçüm) yoksa önsel kalır; ters çalışan uzman sıfırlanır; eşit ağırlığa %50 büzülür."""
-    W = {}
+def agirliklar(ic, egitim=None, rejim=None):
+    """Komite ağırlıkları. Kanıt iki kaynaktan: (1) geçmiş eğitimi (uzman_egitim.py; ~5 yıl, binlerce görüntü; piyasa rejimine
+    göre ayrı) ve (2) canlı anlık görüntüler (ogren). Kurallar ("tahmin birleştirme bulmacası": basit ortalama çoğu zaman tahmin
+    edilmiş ağırlıkları geçer):
+      - geçmiş eğitimin örneklem dışı doğrulamasında öğrenilmiş ağırlık kazanmadıysa o ufukta ağırlık öğrenilmez;
+        kazanan taban (eşit ya da önsel) kullanılır,
+      - anlamlı biçimde ters çalışan uzman (t ≤ −2) sıfırlanır,
+      - öğrenilen çarpanlar eşit ağırlığa doğru %50 büzülür."""
+    W = {}; eg = egitim or {}
     for uf, on in ONSEL.items():
+        dg = ((eg.get("dogrulama") or {}).get(uf) or {}).get("karar")
+        taban = {k: 1.0 for k in UK} if dg == "eşit" else dict(on)
+        tab_r = (((eg.get("ic") or {}).get("rejim") or {}).get(rejim) or {}).get(uf) if rejim else None
+        tab_t = ((eg.get("ic") or {}).get("tum") or {}).get(uf) or {}
         w = {}
         for k in UK:
             e = (ic.get(uf) or {}).get(k) or {}
-            if e.get("n", 0) >= 5 and e.get("ic") is not None:
-                carp = max(0.0, 1 + 10 * e["ic"])       # IC 0,05 → 1,5x ; IC −0,1 → 0
-                w[k] = on[k] * (0.5 + 0.5 * carp)
+            h = (tab_r or {}).get(k) if tab_r and ((tab_r.get(k) or {}).get("n") or 0) >= 12 else tab_t.get(k)
+            h = h or {}
+            if (h.get("t") is not None and h["t"] <= -2) or (e.get("n", 0) >= 10 and (e.get("ic") or 0) < -0.03):
+                w[k] = 0.0; continue                                  # ters çalışan uzman
+            kanit, agr = [], []
+            if h.get("ic") is not None and dg in (None, "öğrenilmiş"): kanit.append(h["ic"]); agr.append(h.get("n", 0))
+            if e.get("n", 0) >= 5 and e.get("ic") is not None: kanit.append(e["ic"]); agr.append(2 * e["n"])   # canlı kanıt iki kat ağırlıklı
+            if kanit:
+                icb = float(np.average(kanit, weights=agr)) if sum(agr) else float(np.mean(kanit))
+                carp = max(0.0, min(3.0, 1 + 10 * icb))              # IC 0,05 → 1,5x ; IC −0,1 → 0
+                w[k] = taban[k] * (0.5 + 0.5 * carp)
             else:
-                w[k] = on[k]
+                w[k] = taban[k]
         t = sum(w.values()) or 1; W[uf] = {k: round(v / t, 4) for k, v in w.items()}
     return W
+
+
+def dersler(eg):
+    """Geçmiş eğitimden okunur dersler (TradingAgents'taki karar günlüğü / yansıma fikri; kural tabanlı)."""
+    out = []; ad = dict(UZMAN)
+    for rj, ra in (("yukselis", "Yükselişte"), ("dusus", "Düşüşte")):
+        T_ = (((eg or {}).get("ic") or {}).get("rejim") or {}).get(rj) or {}
+        for uf, ua in (("orta", "1 ay"), ("uzun", "3 ay")):
+            L = [(k, v["ic"], v.get("t")) for k, v in (T_.get(uf) or {}).items() if v.get("ic") is not None]
+            if not L: continue
+            b = max(L, key=lambda x: x[1]); z = min(L, key=lambda x: x[1])
+            out.append(f"{ra} ({ua} ufuk) en isabetli: {ad.get(b[0], b[0]).lower()} (IC {b[1]:+.3f}"
+                       + (f", t {b[2]:.1f})" if b[2] is not None else ")") + f"; en zayıf: {ad.get(z[0], z[0]).lower()} (IC {z[1]:+.3f}).")
+    for uf, v in ((eg or {}).get("dogrulama") or {}).items():
+        out.append(f"{ {'kisa': 'Kısa', 'orta': 'Orta', 'uzun': 'Uzun'}[uf]} vade komitesi: örneklem dışında "
+                   + {"öğrenilmiş": "öğrenilmiş ağırlık kazandı, kullanılıyor.", "eşit": "eşit ağırlık kazandı (ağırlık öğrenilmiyor).",
+                      "önsel": "başlangıç ağırlıkları kazandı (ağırlık öğrenilmiyor)."}.get(v.get("karar"), "–"))
+    import re as _re
+    return [_re.sub(r"(\d)\.(\d)", r"\1,\2", x) for x in out]
 
 
 # ------------------------------------------------------------------ kurul, komite, yönetici
@@ -360,8 +397,12 @@ def calistir(cikti, pzl=PZ):
         # anlık görüntüde kodlar uygulamadaki biçimiyle (ABD: .US ekli) durur; şimdiki fiyat da aynı anahtarla
         _fk = lambda k: k if pz != "abd" or k.endswith(".US") else k + ".US"
         fiyat_simdi = {_fk(str(r["Kod"])): _f(r.get("Fiyat")) for _, r in D.iterrows()}
-        IC = ogren(G["anlik"], fiyat_simdi); W = agirliklar(IC)
-        out = {}; snap = {"tarih": bugun, "kodlar": [], "fiyat": [], "puan": {k: [] for k in UK}}
+        IC = ogren(G["anlik"], fiyat_simdi)
+        EG = al(f"ekip10/egitim_{pz}.json") or {}
+        rj_ = str((RJ or {}).get("durum", ""))
+        rejim = "yukselis" if rj_ in ("yukselis", "onayli_yukselis") else "dusus" if rj_ in ("duzeltme", "dusus", "baski") else None
+        W = agirliklar(IC, EG, rejim)
+        out = {}; snap = {"tarih": bugun, "kodlar": [], "fiyat": [], "puan": {k: [] for k in UK}, "gorus": [], "orta": []}
         for _, r in D.iterrows():
             kod = str(r["Kod"]); r = r.to_dict()
             fk = kod if pz != "abd" else (kod if kod.endswith(".US") else kod + ".US")
@@ -376,12 +417,14 @@ def calistir(cikti, pzl=PZ):
                 except Exception: U[k] = None
             kr = karar(kod, U, W, r, fv, RJ)
             out[fk] = {"uzman": {k: (None if v is None else {"p": round(v[0], 2), "g": v[1][:3]}) for k, v in U.items()}, **kr}
-            snap["kodlar"].append(fk); snap["fiyat"].append(_f(r.get("Fiyat")))
+            snap["kodlar"].append(fk); snap["fiyat"].append(_f(r.get("Fiyat"))); snap["gorus"].append(kr["gorus"]); snap["orta"].append(kr["komite"]["orta"])
             for k in UK: snap["puan"][k].append(None if U[k] is None else round(U[k][0], 2))
         bg = dt.date.fromisoformat(bugun)
         G["anlik"] = [s for s in G["anlik"] if s["tarih"] != bugun and tut(s, bg)] + [snap]
         sayim = {g: sum(1 for x in out.values() if x["gorus"] == g) for g in ("OLUMLU", "NÖTR", "OLUMSUZ")}
-        json.dump({"zaman": simdi, "pz": pz, "uzmanlar": dict(UZMAN), "agirlik": W, "ic": IC, "ogrenme_olcum": max((v["n"] for d in IC.values() for v in d.values()), default=0),
+        json.dump({"zaman": simdi, "pz": pz, "uzmanlar": dict(UZMAN), "agirlik": W, "ic": IC, "rejim": rejim,
+                   "egitim": {"goruntu": EG.get("goruntu"), "donem": EG.get("donem"), "dogrulama": EG.get("dogrulama"), "dersler": dersler(EG),
+                              "ic_orta": ((EG.get("ic") or {}).get("tum") or {}).get("orta")} if EG else None, "ogrenme_olcum": max((v["n"] for d in IC.values() for v in d.values()), default=0),
                    "sayim": sayim, "varliklar": out}, open(os.path.join(cikti, "ekip10", f"{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         json.dump(G, open(os.path.join(cikti, "ekip10", f"gecmis_{pz}.json"), "w", encoding="utf-8"), separators=(",", ":"))
         print(pz, len(out), "varlık", sayim, "öğrenme ölçümü:", max((v["n"] for d in IC.values() for v in d.values()), default=0))

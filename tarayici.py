@@ -146,8 +146,8 @@ def _pro_alanlar(G, h, c):
     out.update(cvd(h))
     out.update(mum_formasyonu(h))
     try:
-        import lppls as _LP
-        out.update(_LP.alan(h))   # yalnız son 6 ayda ±%40'tan sert hareket edenlerde hesaplanır
+        import lppls as _LP, os as _os
+        if not _os.environ.get("LPPLS_KAPALI"): out.update(_LP.alan(h))   # yalnız son 6 ayda ±%40'tan sert hareket edenlerde hesaplanır
     except Exception:
         pass
     # 12 madde için ham koşullar (RS tabloda eklenince puan hesaplanır)

@@ -34,5 +34,9 @@ jobs:
       - name: Ekip
         run: |
           if [ "${{ github.event.schedule }}" = "40 16 * * 1-5" ]; then python -u uzman_ekibi.py cikti bist; else python -u uzman_ekibi.py cikti; fi
+      - name: Ekiplerin karnesi (7 rollü ve 10 uzmanlı ekibin görüşleri sonradan ne kadar tuttu)
+        continue-on-error: true
+        run: |
+          if [ "${{ github.event.schedule }}" = "40 16 * * 1-5" ]; then python -u ekip_karnesi.py cikti bist; else python -u ekip_karnesi.py cikti; fi
       - name: Yayınla
         run: python yayinla.py cikti "10 uzmanlı ekip $(date -u +%FT%H%M)"
