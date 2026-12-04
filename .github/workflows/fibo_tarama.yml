@@ -76,3 +76,20 @@ jobs:
         run: python fm_tg.py cikti ${{ matrix.piyasa }}
       - name: Yayınla
         run: python yayinla.py cikti "FiboAyna ${{ matrix.piyasa }} $(date -u +%FT%H%M)"
+  ana:   # ana göstergeler (BIST 100/30 TL-$, emtia $-TL, ABD endeksleri, kripto TL) için FiboAyna çizimi → fibo/ana.json
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FIBO_ANAHTAR: ${{ secrets.FIBO_ANAHTAR }}
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt cryptography numba
+      - name: FiboAyna ana göstergeler
+        run: python -u fibo_yukle.py fibo_tarama tara_ana cikti
+      - name: Yayınla
+        run: python yayinla.py cikti "FiboAyna ana göstergeler $(date -u +%FT%H%M)"

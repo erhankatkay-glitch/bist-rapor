@@ -64,9 +64,12 @@ def _yuvarla(x):
     return round(float(x), 2 if a >= 100 else 4 if a >= 1 else 6)
 
 
-def calistir(cikti):
-    os.makedirs(os.path.join(cikti, "ana"), exist_ok=True)
-    kur = None; onbellek = {}; liste = []
+KRIPTO_TL = ("BTC/TRY", "ETH/TRY", "SOL/TRY", "XRP/TRY")   # FiboAyna çizimi için (uygulama mumları Binance'ten alır)
+
+
+def tum_seriler(kripto=False):
+    """{id: tüm geçmiş günlük OHLCV} — FiboAyna çizimi (fibo/ana.json) ve kutular aynı seriyi kullanır."""
+    kur = None; onbellek = {}; out = {}
     for i, (ad, grup, para, birim, kaynak, donus) in LISTE.items():
         try:
             if kaynak not in onbellek: onbellek[kaynak] = veri(kaynak)
@@ -78,7 +81,31 @@ def calistir(cikti):
                 f = kur.reindex(h.index, method="ffill")
                 h = h[["Open", "High", "Low", "Close"]].div(f, axis=0) if donus == "usd" else h[["Open", "High", "Low", "Close"]].mul(f, axis=0)
                 h = h.dropna()
-            h = h.iloc[-GUN:]
+            h = h[["Open", "High", "Low", "Close"]].copy(); h["Volume"] = 0.0
+            out[i] = h
+        except Exception as x:
+            print("ana seri alınamadı:", i, x, file=sys.stderr)
+    if kripto:
+        import bist_kripto as KR
+        for k in KRIPTO_TL:
+            try:
+                b, p, br = KR.coz(k); h = KR.mumlar(b, "TRY", br, gun=3000)[0]
+                h.index = pd.to_datetime(h.index).normalize()
+                h = h[h.index < pd.Timestamp.utcnow().tz_localize(None).normalize()]     # yalnız kapanmış günlük mumlar
+                out[k.replace("/", "")] = h[["Open", "High", "Low", "Close", "Volume"]]
+            except Exception as x:
+                print("kripto TL alınamadı:", k, x, file=sys.stderr)
+    return out
+
+
+def calistir(cikti):
+    os.makedirs(os.path.join(cikti, "ana"), exist_ok=True)
+    liste = []
+    S = tum_seriler()
+    for i, (ad, grup, para, birim, kaynak, donus) in LISTE.items():
+        try:
+            if i not in S: continue
+            h = S[i].iloc[-GUN:]
             if len(h) < 30: raise ValueError("az veri")
             d = {"id": i, "ad": ad, "grup": grup, "para": para, "birim": birim, "zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"),
                  "t": [x.strftime("%Y-%m-%d") for x in h.index], **{k: [_yuvarla(v) for v in h[c]] for k, c in

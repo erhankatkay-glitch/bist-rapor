@@ -452,7 +452,7 @@ async function grafikVeri(G, tf) {
 }
 async function tvGrafik(kutu, g, tf, k, fv) {
   try { await lwcYukle(); } catch (e) { return false; }
-  const S = fv ? await al(`fibo/s_${k.pz}/${fiboKod(k.pz, k.kod).replace("/", "-").replace(/\./g, "_")}.json`) : null;
+  const S = fv ? await al(`fibo/s_${k.fpz || k.pz}/${(k.fkod || fiboKod(k.pz, k.kod)).replace("/", "-").replace(/\./g, "_")}.json`) : null;
   GD = {kutu, g, tfk: tf, k, fv, S, tf: LS.get("kk_grafik_tf", "G"), tip: LS.get("kk_grafik_tip", "mum"), replay: null};
   if (k.pz !== "kripto" && (GD.tf === "1S" || GD.tf === "4S")) GD.tf = "G";
   await grafikCiz();
@@ -1917,53 +1917,26 @@ async function anaGosterge() {
   el.querySelectorAll("[data-ag]").forEach(b => b.onclick = () => { LS.set("kk_ana_grup", b.dataset.ag); anaGosterge(); });
   if (g === "kripto") SEM.forEach(x => kutuYaz(x, false));
 }
-const KR_ARALIK = {"1S": "1h", "4S": "4h", G: "1d", H: "1w"};
-function anaResample(B, tf) {   // günlük → haftalık (Pazartesi başlangıç) / aylık
-  if (tf === "G") return B; const out = [];
-  for (const b of B) { const d = new Date(b.time + "T00:00:00Z"); let k;
-    if (tf === "A") k = b.time.slice(0, 7) + "-01"; else { const g = (d.getUTCDay() + 6) % 7; k = new Date(d - g * 864e5).toISOString().slice(0, 10); }
-    const s = out[out.length - 1];
-    if (!s || s.time !== k) out.push({time: k, open: b.open, high: b.high, low: b.low, close: b.close});
-    else { s.high = Math.max(s.high, b.high); s.low = Math.min(s.low, b.low); s.close = b.close; } }
-  return out;
-}
-async function grafikSayfa(id) {
-  const el = document.getElementById("s-varlik"), kr = /(USDT|TRY)$/.test(id);
-  const tf = LS.get(kr ? "kk_gs_tf_k" : "kk_gs_tf", kr ? "4S" : "G");
+async function grafikSayfa(id) {   // ana göstergeler: varlık sayfasındaki TradingView tarzı grafiğin aynısı (FiboAyna, VIDYA, HO, formasyon, osilatörler)
+  const el = document.getElementById("s-varlik"), kr = /(USDT|TRY)$/.test(id), tl = id.endsWith("TRY");
   el.innerHTML = `<button class="geri" onclick="history.length > 1 ? history.back() : git('ozet')">‹ Geri</button><div class="bos">${esc(id)} grafiği yükleniyor…</div>`;
-  let B = [], ad = id, para = "", birim = "";
-  try {
-    if (kr) { const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${id}&interval=${KR_ARALIK[tf] || "1d"}&limit=1000`).then(r => r.json());
-      const gun = tf === "G" || tf === "H";
-      B = r.map(k => ({time: gun ? new Date(k[0]).toISOString().slice(0, 10) : Math.floor(k[0] / 1000) + 10800, open: +k[1], high: +k[2], low: +k[3], close: +k[4]}));
-      ad = kriptoAd(id); para = id.endsWith("TRY") ? "₺" : "$"; birim = id.endsWith("TRY") ? "TL paritesi" : "USDT paritesi"; }
-    else { const d = await al(`ana/${id}.json`); if (!d) throw 0;
-      B = anaResample(d.t.map((t, i) => ({time: t, open: d.o[i], high: d.h[i], low: d.l[i], close: d.c[i]})), tf); ad = d.ad; para = d.para; birim = d.birim; }
-  } catch (e) { el.innerHTML = `<button class="geri" onclick="history.back()">‹ Geri</button><div class="kart">Grafik verisi alınamadı. Biraz sonra tekrar dene.</div>`; return; }
-  if (!B.length) return;
-  const son = B[B.length - 1], onc = B[B.length - 2] || son, d = son.close / onc.close - 1;
-  const tfl = kr ? ["1S", "4S", "G", "H"] : ["G", "H", "A"];
+  const kod = kr ? id.replace(/(USDT|TRY)$/, "/$1") : id;
+  const k = kr ? {pz: "kripto", kod, ad: kriptoAd(id), fpz: tl ? "ana" : "kripto", fkod: tl ? id : kod} : {pz: "ana", kod: id, fpz: "ana", fkod: id};
+  const [d, FD] = await Promise.all([kr ? null : al(`ana/${id}.json`), al(tl || !kr ? "fibo/ana.json" : "fibo/kripto.json")]);
+  if (!kr && !d) { el.innerHTML = `<button class="geri" onclick="history.back()">‹ Geri</button><div class="kart">Grafik verisi henüz hazır değil; seans içinde 15 dakikada bir güncellenir.</div>`; return; }
+  const g = d ? {t: d.t, o: d.o, h: d.h, l: d.l, c: d.c} : {t: [], o: [], h: [], l: [], c: []};
+  const FV = FD && FD.varliklar ? FD.varliklar[k.fkod] : null, ad = d ? d.ad : k.ad, para = d ? d.para : (tl ? "₺" : "$");
+  let son = d ? d.c[d.c.length - 1] : null, deg = d && d.c.length > 1 ? d.c[d.c.length - 1] / d.c[d.c.length - 2] - 1 : null;
   el.innerHTML = `<button class="geri" onclick="history.length > 1 ? history.back() : git('ozet')">‹ Geri</button>
-    <div class="kart"><div class="satir"><div class="a"><b style="font-size:17px">${esc(ad)}</b><span>${esc(birim)}${kr ? " · Binance, anlık" : ""}</span></div>
-    <div class="f"><b style="font-size:19px">${para === "$" ? "$" : ""}${fy(son.close)}</b><span class="${rk(d)}">${yz(d, 2)} <small class="not">${TF_ADI[tf].toLowerCase()} mum</small></span></div></div></div>
-    <div class="cip">${tfl.map(k => `<button data-gt="${k}" class="${k === tf ? "s" : ""}">${TF_ADI[k]}</button>`).join("")}</div>
-    <div id="gs-kutu" style="height:${Math.max(320, Math.min(560, innerHeight - 260))}px;border-radius:12px;overflow:hidden;background:#0B0B0C"></div>
-    <div class="lej" style="margin-top:6px"><span><i style="background:#60A5FA"></i>Ort. 20</span><span><i style="background:#E8B84A"></i>Ort. 50</span><span><i style="background:#C084FC"></i>Ort. 200</span></div>
-    <div class="not" style="font-size:10.5px;margin-top:6px">Yakınlaştırmak için iki parmakla aç, geçmişe gitmek için kaydır. Gösterge bazlı bilgidir, yatırım tavsiyesi değildir.</div>`;
-  el.querySelectorAll("[data-gt]").forEach(b => b.onclick = () => { LS.set(kr ? "kk_gs_tf_k" : "kk_gs_tf", b.dataset.gt); grafikSayfa(id); });
-  try { await lwcYukle(); } catch (e) { return; }
-  const L = window.LightweightCharts, kutu = document.getElementById("gs-kutu");
-  const ch = L.createChart(kutu, {height: kutu.clientHeight, layout: {background: {type: "solid", color: "#0B0B0C"}, textColor: "#A1A1AA", fontSize: 10.5, attributionLogo: true},
-    grid: {vertLines: {color: "#16171A"}, horzLines: {color: "#16171A"}}, crosshair: {mode: 0},
-    rightPriceScale: {borderColor: "#2A2B30", minimumWidth: 60}, timeScale: {borderColor: "#2A2B30", rightOffset: 6, barSpacing: 7, timeVisible: tf === "1S" || tf === "4S"},
-    localization: {locale: "tr-TR", priceFormatter: p => fy(p)}, kineticScroll: {touch: true}});
-  const m = ch.addSeries(L.CandlestickSeries, {upColor: "#22C55E", downColor: "#EF4444", borderVisible: false, wickUpColor: "#22C55E", wickDownColor: "#EF4444"});
-  m.setData(B);
-  const T = B.map(b => b.time), C = B.map(b => b.close);
-  [[20, "#60A5FA", 1], [50, "#E8B84A", 1], [200, "#C084FC", 2]].forEach(([n, r, k]) => { if (C.length <= n) return; const v = _sma(C, n);
-    ch.addSeries(L.LineSeries, {color: r, lineWidth: k, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false}).setData(T.map((t, i) => ({time: t, value: v[i]})).filter(x => x.value != null)); });
-  ch.timeScale().setVisibleLogicalRange({from: Math.max(0, B.length - 110), to: B.length + 5});
-  new ResizeObserver(() => ch.applyOptions({width: kutu.clientWidth})).observe(kutu);
+    <div class="kart"><div class="satir"><div class="a"><b style="font-size:17px">${kr ? logo(id.replace(/TRY$/, "USDT"), "kripto", "", 24) : ""}${esc(ad)}</b><span>${esc(d ? d.birim : tl ? "TL paritesi · Binance" : "USDT paritesi · Binance")}</span></div>
+    <div class="f"><b id="gs-f" style="font-size:19px">${son == null ? "–" : (para === "$" ? "$" : "") + fy(son)}</b><span id="gs-d" class="${rk(deg)}">${deg == null ? "" : yz(deg, 2)}</span></div></div>
+    ${FV ? "" : `<div class="not" style="font-size:10.5px;margin-top:6px">FiboAyna çizimi bu enstrüman için ilk akşam taramasında eklenecek.</div>`}</div>
+    <div id="tv-sar"><div id="tv-arac"></div><div id="tv-kutu" style="width:100%;min-height:340px;border-radius:14px;overflow:hidden;background:#0B0B0C"></div><div id="tv-alt"></div></div>
+    ${FV ? fiboHtml(FV, (FD && FD.secim) || {}, para === "$" ? "$" : "₺") : ""}
+    <div class="not" style="font-size:10.5px;margin-top:8px">Dolar grafikleri her mumu o günün USD/TRY kapanışıyla çevirir. Gösterge bazlı analizdir, yatırım tavsiyesi değildir.</div>`;
+  const kutu = document.getElementById("tv-kutu"); tvGrafik(kutu, g, {}, k, FV);
+  if (kr) try { const t = await fetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${id}`).then(r => r.json());
+    document.getElementById("gs-f").textContent = (tl ? "" : "$") + fy(+t.lastPrice); const e = document.getElementById("gs-d"); e.textContent = yz(+t.priceChangePercent / 100, 2); e.className = rk(+t.priceChangePercent); } catch (e) {}
 }
 
 // ---------------------------------------------------------------- gezinme, yenileme, kurulum
