@@ -223,7 +223,9 @@ def sec(H, df, son_dilim, tf):
             if len(secilen) >= EN_COK: break
             if any(s["kurulum"] == kur for s in secilen): continue
             if not all((dp := H.degerle(kur, yon, fl, pr)) and dp["fark"] > 0 for pr in parca): continue
-            p_, sr_, s0_ = DG.dsr(d["_r"] - d["R0"], srv, len(srs))   # kontrol girişine göre fazla getirinin düzeltilmiş Sharpe'ı
+            # filtresiz kurulum yalnız kurulumlar arasından seçildi (deneme = kurulum sayısı); filtreli aday tüm kombinasyonlardan
+            nb = len({k for (k, y_) in H.idx if y_ == yon} - {"K"})
+            p_, sr_, s0_ = DG.dsr(d["_r"] - d["R0"], srv, nb)   # kontrol girişine göre fazla getirinin düzeltilmiş Sharpe'ı
             if fl:   # filtreli adayda soru "filtre, kurulumun kendisine bir şey katıyor mu": sapma Sharpe'ı ile
                 d0 = H.degerle(kur, yon, (), egit)
                 if d0: p_, sr_, s0_ = DG.dsr(d["_r"] - d0["R"], srv, len(srs))
