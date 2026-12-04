@@ -922,6 +922,49 @@ def makro_karti(m):
             f'<div class="pk-alt">{" · ".join(sat)}<br>Kaynak: {m["tufe"]["kaynak"]} · son 13 ay. TÜFE her ayın 3\'ünde 10:00\'da açıklanır.</div></div>')
 
 
+PWA_URL = "https://erhankatkay-glitch.github.io/bist-rapor/index.html"   # hızlı uygulama (grafik sayfası gömülü açılır)
+ANA_GRUP = {"bist": ("BIST", ["XU100", "XU030", "XU100USD", "XU030USD"]),
+            "kripto": ("Kripto", ["BTCUSDT", "BTCTRY", "ETHUSDT", "ETHTRY", "SOLUSDT", "SOLTRY", "XRPUSDT", "XRPTRY"]),
+            "emtia": ("Emtia", ["ALTIN", "GRAMALTIN", "GUMUS", "GRAMGUMUS", "PALADYUM", "PALADYUMTL", "BAKIR", "BAKIRTL"]),
+            "abd": ("ABD", ["SP500", "NDX", "DOW", "RUT"])}
+
+
+@st.cache_data(ttl=60, show_spinner=False)
+def ana_gostergeler(dakika):
+    """Telefondaki uygulamanın ana sayfa kutularıyla aynı veri: bulten/ana/liste.json + kripto Binance (USDT ve TL pariteleri)."""
+    import requests
+    out = {}
+    L = (json_oku("ana/liste.json", dakika) or {}).get("liste") or []
+    for x in L: out[x["id"]] = {"ad": x["ad"], "son": x.get("son"), "deg": x.get("deg"), "seri": x.get("seri") or [], "para": x.get("para", "")}
+    sem = ANA_GRUP["kripto"][1]
+    try:
+        t = requests.get("https://data-api.binance.vision/api/v3/ticker/24hr", params={"symbols": json.dumps(sem, separators=(",", ":"))}, timeout=10).json()
+        for x in t:
+            k = requests.get("https://data-api.binance.vision/api/v3/klines", params={"symbol": x["symbol"], "interval": "1h", "limit": 24}, timeout=10).json()
+            out[x["symbol"]] = {"ad": x["symbol"].replace("USDT", "/USDT").replace("TRY", "/TL"), "son": float(x["lastPrice"]),
+                                "deg": float(x["priceChangePercent"]) / 100, "seri": [float(r[4]) for r in k], "para": "₺" if x["symbol"].endswith("TRY") else "$"}
+    except Exception:
+        pass
+    return out
+
+
+def ana_gosterge_html(V):
+    """Gruplu kutular; dokununca Keşfet › Grafik (FiboAyna grafiği) o göstergeyle açılır."""
+    h = ""
+    for g, (ad, ids) in ANA_GRUP.items():
+        kutu = []
+        for i in ids:
+            v = V.get(i)
+            if not v or v.get("son") is None: continue
+            d = v.get("deg") or 0; renk = "#22C55E" if d > 0 else "#EF4444" if d < 0 else "#A1A1AA"
+            fiy = br.ond(v["son"], 2 if abs(v["son"]) < 1000 else 0)
+            kutu.append(f'<div class="mk ag-k" role="button" data-kk="{i}|Grafik|harita|"><div class="mk-a"><span class="mk-ad">{v["ad"]}</span></div>'
+                        f'<div class="mk-d">{fiy}</div><div class="mk-y" style="color:{renk}">{"▲" if d > 0 else "▼" if d < 0 else "■"} {br.yz(d)}</div>'
+                        f'{spark_svg(v.get("seri") or [], renk, 116, 30)}</div>')
+        if kutu: h += f'<div class="ag-b">{ad}</div><div class="serit-k serit-mk">' + "".join(kutu) + "</div>"
+    return h
+
+
 def mini_kart(ad_, v):
     """Ana sayfadaki yatay şerit için küçük piyasa kartı."""
     d = v.get("d1G") or 0; renk = "#22C55E" if d > 0 else "#EF4444" if d < 0 else "#A1A1AA"
@@ -949,8 +992,11 @@ def _arama_secenekleri():
         if v[2] == "kripto": out[f"Kripto · {k} — {v[1]}"] = (f"{k}/USDT", "Kripto")
         elif v[2] == "emtia": out[f"Emtia · {k} — {v[1]}"] = (k, "Emtia")
     for k, ad in AB.DEV.items(): out[f"ABD · {k} — {ad}"] = (AB.kod_yap(k), "ABD")
-    for k, ad in (("SP500", "S&P 500"), ("NASDAQ", "Nasdaq"), ("VIX", "VIX")): out[f"Endeks · {k} — {ad}"] = (k, "ABD")
+    for k, ad in (("SP500", "S&P 500"), ("NDX", "Nasdaq 100"), ("DOW", "Dow Jones"), ("RUT", "Russell 2000"), ("VIX", "VIX")): out[f"Endeks · {k} — {ad}"] = (k, "ABD")
     out["Endeks · XU100 — BIST 100"] = ("XU100", "Hisse"); out["Endeks · XU030 — BIST 30"] = ("XU030", "Hisse")
+    for k, ad in (("XU100USD", "BIST 100 dolar"), ("XU030USD", "BIST 30 dolar"), ("PALADYUMTL", "Paladyum TL"), ("BAKIRTL", "Bakır TL"),
+                  ("BTCTRY", "Bitcoin TL"), ("ETHTRY", "Ethereum TL"), ("SOLTRY", "Solana TL"), ("XRPTRY", "XRP TL")):
+        out[f"Ana gösterge · {k} — {ad}"] = (k, "Grafik")
     return out
 
 
@@ -958,11 +1004,12 @@ ARAMA_SECENEK = _arama_secenekleri()
 
 
 def _ara_sec():
+    """Aramada seçilen varlık önce grafiğiyle açılır (telefondaki uygulama gibi); ayrıntılı analiz Grafik sekmesindeki düğmeyle."""
     s = st.session_state.get("ana_ara")
     if s and s in ARAMA_SECENEK:
         kod, tur = ARAMA_SECENEK[s]
-        st.session_state["kk_istek"] = f"{kod}|{tur}||{dt.datetime.now().timestamp():.0f}"
-        st.session_state["_kk_git"] = True
+        st.session_state["gr_kod"] = kod; st.session_state["gr_tur"] = tur
+        st.session_state["_kk_gr"] = True
         st.session_state["ana_ara"] = None
 
 
@@ -1712,7 +1759,7 @@ if _ist and _ist != st.session_state.get("_kk_son"):
         st.session_state["r_tur"] = _rt
         st.session_state["_kk_rapor"] = (_p[0], _rt)
     elif _p[0] and _p[2] == "harita":   # Harita düğmesi → yalnız grafik (Keşfet › Grafik), analiz yapılmaz
-        st.session_state["gr_kod"] = _p[0]
+        st.session_state["gr_kod"] = _p[0]; st.session_state["gr_tur"] = _p[1] or None
     elif _p[0]:                         # Seviye düğmesi ve arama → Keşfet › Teknik
         st.session_state["tk_tur"] = _p[1] if _p[1] in ("Hisse", "ABD", "Emtia", "Kripto") else "Hisse"
         st.session_state["_kk_analiz"] = (_p[0], _p[2])
@@ -1953,28 +2000,43 @@ new ResizeObserver(()=>ch.applyOptions({{width:el.clientWidth}})).observe(el);
 
 
 with tab_g:
-    _hiz = ["XU100", "XU030", "XBANK", "USDTRY", "GRAMALTIN", "BTC/USDT", "SP500"]
+    _hiz = [("XU100", "BIST 100"), ("XU030", "BIST 30"), ("XU100USD", "BIST 100 $"), ("GRAMALTIN", "Gram altın"), ("ALTIN", "Ons altın"),
+            ("BTCUSDT", "BTC"), ("ETHUSDT", "ETH"), ("SP500", "S&P 500"), ("NDX", "Nasdaq")]
     if "gr_kod" not in st.session_state: st.session_state["gr_kod"] = "XU100"
+    def _gr_sec(k_): st.session_state["gr_kod"] = k_; st.session_state["gr_tur"] = None
+    hc_ = st.columns(len(_hiz))
+    for i_, (k_, a_) in enumerate(_hiz):
+        hc_[i_].button(a_, key=f"gr_h_{k_}", on_click=_gr_sec, args=(k_,), use_container_width=True)
     c1_, c2_ = st.columns([3, 2])
-    gr_kod = c1_.text_input("Sembol", key="gr_kod", placeholder="XU100, THYAO, BTC/USDT, NVDA.US, GRAMALTIN…").strip().upper()
+    gr_kod = c1_.text_input("Sembol", key="gr_kod", placeholder="XU100, THYAO, BTC/USDT, NVDA.US, GRAMALTIN…",
+                            on_change=lambda: st.session_state.update(gr_tur=None)).strip().upper()
     import re as _re_g
     gr_kod = _re_g.sub(r"[^A-Z0-9./&_^=\-ÇĞİÖŞÜ]", "", gr_kod)[:24]   # yalnız sembol karakterleri (bağlantıdan gelen kod da)
-    gr_tf = c2_.selectbox("Periyot", ["Günlük", "4 saat", "1 saat", "Haftalık", "Aylık"], key="gr_tf")
-    def _gr_sec(k_): st.session_state["gr_kod"] = k_
-    hc_ = st.columns(len(_hiz))
-    for i_, k_ in enumerate(_hiz):
-        hc_[i_].button(k_.replace("/USDT", ""), key=f"gr_h_{k_}", on_click=_gr_sec, args=(k_,), use_container_width=True)
+    gr_mod = c2_.radio("Görünüm", ["FiboAyna grafiği", "Basit grafik"], horizontal=True, key="gr_mod", label_visibility="collapsed")
     if gr_kod:
-        tf_ = {"Günlük": "G", "4 saat": "4S", "1 saat": "1S", "Haftalık": "H", "Aylık": "A"}[gr_tf]
-        try:
-            with st.spinner(f"{gr_kod} grafiği yükleniyor…"):
-                v_ = grafik_verisi(gr_kod, tf_, ZAMAN)
-            if not v_: raise ValueError("veri yok")
-            _bil.html(grafik_html(v_, f"{gr_kod} · {gr_tf}"), height=530)
-            st.caption("Yalnız grafik: yakınlaştırmak için iki parmakla açın, kaydırarak geçmişe gidin. Ayrıntılı analiz için Keşfet › Teknik. "
-                       "BIST verisi ~15 dk gecikmeli olabilir. Yatırım tavsiyesi değildir.")
-        except Exception as e_:
-            st.warning(f"{gr_kod} grafiği alınamadı ({str(e_)[:80]}). Kodu kontrol edin: BIST için THYAO, ABD için NVDA.US, kripto için BTC/USDT.")
+        import urllib.parse as _up
+        _tur = st.session_state.get("gr_tur") or ("ABD" if gr_kod.endswith(".US") else "Kripto" if "/" in gr_kod or gr_kod.endswith(("USDT", "TRY")) else "Hisse")
+        _pk = gr_kod if not (_tur == "ABD" and "." not in gr_kod and gr_kod not in ("SP500", "NDX", "DOW", "RUT", "VIX")) else gr_kod + ".US"
+        if gr_mod == "FiboAyna grafiği":
+            # telefondaki uygulamanın grafik sayfası birebir (TradingView tarzı, FiboAyna çizimi, HO tablosu, göstergeler)
+            _bil.iframe(f"{PWA_URL}?gomulu=1#g/{_up.quote(_pk, safe='')}", height=900, scrolling=True)
+            st.caption("Telefondaki uygulamanın grafiğiyle aynıdır: FiboAyna çizimi, VIDYA, Boğa Çizgisi, HO tablosu ve alt paneller. "
+                       "Göstergeleri grafiğin üstündeki listeden açıp kapatabilirsiniz. BIST verisi ~15 dk gecikmelidir. Yatırım tavsiyesi değildir.")
+        else:
+            gr_tf = st.selectbox("Periyot", ["Günlük", "4 saat", "1 saat", "Haftalık", "Aylık"], key="gr_tf")
+            tf_ = {"Günlük": "G", "4 saat": "4S", "1 saat": "1S", "Haftalık": "H", "Aylık": "A"}[gr_tf]
+            try:
+                with st.spinner(f"{gr_kod} grafiği yükleniyor…"):
+                    v_ = grafik_verisi(gr_kod.replace("USDT", "/USDT") if gr_kod.endswith("USDT") and "/" not in gr_kod else gr_kod, tf_, ZAMAN)
+                if not v_: raise ValueError("veri yok")
+                _bil.html(grafik_html(v_, f"{gr_kod} · {gr_tf}"), height=530)
+                st.caption("Basit mum grafiği (EMA 20/50/200, hacim). FiboAyna çizimi için 'FiboAyna grafiği'. Yatırım tavsiyesi değildir.")
+            except Exception as e_:
+                st.warning(f"{gr_kod} grafiği alınamadı ({str(e_)[:80]}). Kodu kontrol edin: BIST için THYAO, ABD için NVDA.US, kripto için BTC/USDT.")
+        def _gr_analiz(k_, t_):
+            st.session_state["kk_istek"] = f"{k_}|{t_}||{dt.datetime.now().timestamp():.0f}"; st.session_state["_kk_git"] = True
+        st.button(":material/insights: Bu varlığın ayrıntılı teknik analizi", key="gr_analiz", on_click=_gr_analiz,
+                  args=(gr_kod, {"Grafik": "Hisse"}.get(_tur, _tur)), use_container_width=True)
 
 with tab_x:
     st.caption("Günlük, haftalık ve aylık kapanışlara göre 30'a yakın gösterge, mum formasyonları, grafik formasyonları "
@@ -2414,12 +2476,26 @@ with tab_v:
 with tab_p:
     if st.session_state.pop("_kk_git", None):
         _bil.html(f"<script>try{{window.parent.kkTeknikGit && window.parent.kkTeknikGit('')}}catch(e){{}}</script>", height=0)
+    if st.session_state.pop("_kk_gr", None):   # aramadan seçilen varlık → Keşfet › Grafik
+        _bil.html("<script>try{window.parent.kkGitAlt && window.parent.kkGitAlt('Keşfet|Grafik')}catch(e){}</script>", height=0)
     try:
         PV = piyasa_verisi(ZAMAN)
     except Exception as e:
         PV = {}; st.caption(f"Piyasa verisi alınamadı: {e}")
     sira = ["VIX", "Dow Jones", "S&P 500", "Nasdaq", "DAX", "FTSE 100", "Nikkei 225", "Hang Seng", "EUR/USD", "BIST 100", "Bitcoin", "Ethereum", "USD/TRY", "Gram altın", "Ons altın", "Gümüş", "Platin", "Bakır",
             "Brent petrol", "WTI petrol", "Doğal gaz", "EUR/TRY", "Dolar endeksi", "ABD 10Y faiz", "BIST 100 ($)"]
+    st.selectbox("Varlık ara", list(ARAMA_SECENEK), index=None, key="ana_ara", on_change=_ara_sec, label_visibility="collapsed",
+                 placeholder="🔍 Herhangi bir varlığı ara: THYAO, NVDA, BTC, altın…")
+    try:   # Ana göstergeler: telefondaki uygulamayla aynı kutular; dokununca FiboAyna grafiği
+        _ag = ana_gosterge_html(ana_gostergeler(dt.datetime.now().strftime("%Y%m%d%H%M")))
+        if _ag:
+            st.markdown(TS.bb("Ana göstergeler"), unsafe_allow_html=True)
+            st.markdown('<style>.ag-b{font:700 12px system-ui;letter-spacing:.12em;color:#A1A1AA;margin:10px 2px 4px;text-transform:uppercase}'
+                        '.ag-k{cursor:pointer}</style>' + _ag, unsafe_allow_html=True)
+            st.caption("Kutuya dokunun: TradingView tarzı FiboAyna grafiği açılır. Kripto canlı (Binance), diğerleri ~15 dk gecikmeli.")
+    except Exception as ex:
+        st.caption(f"Ana göstergeler okunamadı: {ex}")
+    st.markdown(TS.bb("Piyasalar"), unsafe_allow_html=True)
     _kart_yer = st.empty()
     kat_ad = st.radio("Kategori", list(KATEGORI), horizontal=True, key="ana_kat", label_visibility="collapsed")
     KAT = KATEGORI[kat_ad]
@@ -2437,8 +2513,6 @@ with tab_p:
         f'<span role="button" data-git="{g}"><svg viewBox="0 0 24 24" fill="none" stroke="#E8B84A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{_ik[k]}</svg><b>{ad}</b></span>'
         for k, ad, g in (("e", "Ekonomi", "Ana Sayfa|Ekonomi"), ("t", "Takvim", "Ana Sayfa|Takvim"),
                          ("b", "Benim", "Portföy|Varlıklarım"), ("i", "Bildirimler", "Takip|Alarmlar"))) + "</div>", unsafe_allow_html=True)
-    st.selectbox("Varlık ara", list(ARAMA_SECENEK), index=None, key="ana_ara", on_change=_ara_sec, label_visibility="collapsed",
-                 placeholder="Varlık ara (ör. SOL, NVDA)")
     # ---- Öne çıkanlar (yeni tasarım)
     try:
         st.markdown(TS.bb("Öne çıkanlar"), unsafe_allow_html=True)
