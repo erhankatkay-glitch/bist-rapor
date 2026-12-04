@@ -430,7 +430,8 @@ def bulten_karti(meta, satir, dosya, piyasa_ad):
 
 # ================================================================== GENEL BİLDİRİM KARTI
 def _sar(s, n):
-    return textwrap.wrap(str(s), n) or [""]
+    """Satırlara böl: elle verilen alt satırlar (\\n) korunur, uzun satırlar n karakterde sarılır."""
+    return [w for p in str(s).split("\n") for w in (textwrap.wrap(p, n) or [""])] or [""]
 
 
 def bildirim_karti(ust, baslik, alt, bolumler, dosya, vurgu=None, not_=None, baslik_logo=None):
@@ -445,7 +446,8 @@ def bildirim_karti(ust, baslik, alt, bolumler, dosya, vurgu=None, not_=None, bas
         h += 50
         if b.get("aciklama"): h += 30 * len(_sar(b["aciklama"], 70)[:3]) + 10
         if b.get("izgara"):
-            h += ((len(b["satirlar"]) + IZ_S - 1) // IZ_S) * (IZ_H + 12)
+            iz = b.get("sutun") or IZ_S
+            h += ((len(b["satirlar"]) + iz - 1) // iz) * (IZ_H + 12)
         else:
             for s in b["satirlar"]:
                 h += 44 + 26 * (len(_sar(s.get("alt", ""), 80)[:4]) if s.get("alt") else 0) + 14
@@ -475,9 +477,10 @@ def bildirim_karti(ust, baslik, alt, bolumler, dosya, vurgu=None, not_=None, bas
                 _t(ax, 48, y, sat, 18, C["yazi"], style="italic"); y -= 30
             y -= 10
         if b.get("izgara"):
-            kw = (W - 80 - (IZ_S - 1) * 12) / IZ_S
+            iz = b.get("sutun") or IZ_S
+            kw = (W - 80 - (iz - 1) * 12) / iz
             for i, s in enumerate(b["satirlar"]):
-                sx = 40 + (i % IZ_S) * (kw + 12); sy = y - (i // IZ_S) * (IZ_H + 12) - IZ_H + 30
+                sx = 40 + (i % iz) * (kw + 12); sy = y - (i // iz) * (IZ_H + 12) - IZ_H + 30
                 _kutu(ax, sx, sy, kw, IZ_H, C["panel"], r=14)
                 if s.get("logo"):
                     kod_, pz_ = s["logo"] if isinstance(s["logo"], (tuple, list)) else (s["logo"], None)
@@ -485,7 +488,7 @@ def bildirim_karti(ust, baslik, alt, bolumler, dosya, vurgu=None, not_=None, bas
                 _t(ax, sx + 16, sy + IZ_H - 30, textwrap.shorten(str(s["sol"]), 20, placeholder="…"), 15, C["soluk"], "semibold")
                 _t(ax, sx + 16, sy + IZ_H - 66, str(s.get("sag", "")), 23, s.get("sag_renk") or C["yazi"], "bold")
                 if s.get("alt"): _t(ax, sx + 16, sy + 16, textwrap.shorten(str(s["alt"]), 26, placeholder="…"), 12.5, C["silik"])
-            y -= ((len(b["satirlar"]) + IZ_S - 1) // IZ_S) * (IZ_H + 12)
+            y -= ((len(b["satirlar"]) + iz - 1) // iz) * (IZ_H + 12)
         else:
             for s in b["satirlar"]:
                 alt_s = _sar(s.get("alt", ""), 80)[:4] if s.get("alt") else []

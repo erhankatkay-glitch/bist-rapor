@@ -308,6 +308,19 @@ def sabah_eki(hab, tk):
         pass
     return S
 
+def ek_karti(ek, t, dosya):
+    """Sabah eki satırlarını uygulama tasarımında karta çevirir ("📰 <b>Başlık</b>: metin" → satır)."""
+    import re, html, kart as KT
+    sat = []
+    for x in ek:
+        m = re.match(r"\s*(\S+)\s+<b>(.*?)</b>\s*(.*)", x, re.S)
+        bas, gov = (m.group(2), m.group(3)) if m else ("", x)
+        gov = html.unescape(re.sub("<[^>]+>", "", gov)).lstrip(": ").strip()
+        sat.append({"sol": html.unescape(bas) or "Not", "nokta": KT.C["altin"], "alt": gov})
+    return KT.bildirim_karti(f"SABAH EKİ  ·  {t:%d.%m.%Y}", "Günün diğer başlıkları", "Haber, takvim, dünya, korelasyon, opsiyon, yabancı akışı",
+                             [{"baslik": "ÖZET", "satirlar": sat}], dosya, not_="Ayrıntılar uygulamada. Yatırım tavsiyesi değildir.")
+
+
 def calistir():
     os.makedirs(os.path.join(CIKTI, "sabah"), exist_ok=True)
     PV = piyasalar(); tk = takvim_bugun(); acik = acik_kurulumlar(); firs = en_iyi_firsatlar(); hab = haberler()
@@ -338,8 +351,14 @@ def calistir():
             print("Ses gönderilemedi:", ex, file=sys.stderr)
     try:   # Sabah eki: ayrı mesaj olarak gönderilmeyen bildirimler tek mesajda (kullanıcı kararı)
         ek = sabah_eki(hab, tk)
-        if ek: b.mesaj(f"📌 <b>Sabah eki</b> · {t:%d.%m.%Y}\n{tg.AYRAC}\n" + "\n".join(ek), "sabah_ek", 20, yerine=True,
-                       dugme=tg.uygulama_dugme("piyasa", metin="📲 Ayrıntılar uygulamada"))
+        if ek:
+            dg = tg.uygulama_dugme("piyasa", metin="📲 Ayrıntılar uygulamada")
+            try:
+                ky = ek_karti(ek, t, os.path.join(CIKTI, "sabah", "ek.png"))
+                gitti = b.album([(ky, f"📌 <b>Sabah eki</b> · {t:%d.%m.%Y}")], "sabah_ek", 20, yerine=True, dugme=dg)
+            except Exception as ex:
+                print("sabah eki kartı çizilemedi:", ex, file=sys.stderr); gitti = None
+            if not gitti: b.mesaj(f"📌 <b>Sabah eki</b> · {t:%d.%m.%Y}\n{tg.AYRAC}\n" + "\n".join(ek), "sabah_ek", 20, yerine=True, dugme=dg)
     except Exception as ex:
         print("Sabah eki gönderilemedi:", ex, file=sys.stderr)
     try:   # sabah temel özeti kartı (BIST değer, halka arzlar, kripto, emtia)

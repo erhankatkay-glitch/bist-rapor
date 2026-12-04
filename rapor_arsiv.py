@@ -132,7 +132,7 @@ def telegram_ozet(cikti, zorla=False):
     gun = simdi.date().isoformat(); son = (al("arsiv/tg.json") or {}).get("gun")
     if not zorla and (simdi.hour < 21 or son == gun): return
     HES = {"bist": ["bist"], "abd": ["abd"], "kripto": ["kripto_spot", "kripto_vadeli"], "emtia": ["emtia"]}
-    S = []
+    S, B = [], []
     for pz, ad in (("bist", "BIST"), ("abd", "ABD"), ("kripto", "Kripto"), ("emtia", "Emtia")):
         def oto(k):
             g = [((al(f"oto/{k}_{h}.json") or {}).get("ozet") or {}).get("getiri") for h in HES[pz]]
@@ -140,13 +140,30 @@ def telegram_ozet(cikti, zorla=False):
         def mdl(dosya):
             a = (al(dosya) or {}).get("aktif") or {}; return a.get("getiri"), a.get("kiyas")
         mh, mk = mdl(f"model/haftalik_{pz}.json"); fh, fk = mdl(f"model/fibo_haftalik_{pz}.json")
-        S.append(f"<b>{ad}</b>\n  🎯 Fırsat hesabı {_yz(oto('firsat'))} · 🪞 FiboAyna hesabı {_yz(oto('fibo'))}\n"
+        of, ob = oto("firsat"), oto("fibo")
+        S.append(f"<b>{ad}</b>\n  🎯 Fırsat hesabı {_yz(of)} · 🪞 FiboAyna hesabı {_yz(ob)}\n"
                  f"  📊 Model (haftalık) {_yz(mh)} <i>kıyas {_yz(mk)}</i> · 🪞📊 FiboAyna model {_yz(fh)}")
+        B.append((ad, pz, [("Fırsat hesabı", of, "başlangıçtan beri"), ("FiboAyna hesabı", ob, "başlangıçtan beri"),
+                           ("Model", mh, f"kıyas {_yz(mk)}"), ("FiboAyna model", fh, f"kıyas {_yz(fk)}")]))
     import tg
+    dugme = {"inline_keyboard": [[{"text": "🗂 Raporları uygulamada aç", "url": tg.UYG + "#firsat/rapor"}]]}
     b = tg.Bot("model")
-    b.mesaj(f"📈 <b>PERFORMANS ÖZETİ</b> · {simdi:%d.%m.%Y}\n{tg.AYRAC}\n" + "\n".join(S) +
-            "\n\n<i>Oto hesaplar: başlangıçtan bu yana. Model: bu haftaki portföyün kuruluştan bu yana getirisi. Her listenin tarihli dökümü uygulamada › Raporlar.</i>",
-            "performans", 26, yerine=True, dugme={"inline_keyboard": [[{"text": "🗂 Raporları uygulamada aç", "url": tg.UYG + "#firsat/rapor"}]]})
+    try:
+        import kart as K
+        rk = lambda x: K.C["soluk"] if x is None else (K.C["yesil"] if x >= 0 else K.C["kirmizi"])
+        bol = [{"baslik": ad.upper(), "izgara": True, "sutun": 4, "satirlar": [{"sol": e, "sag": _yz(x), "sag_renk": rk(x), "alt": a} for e, x, a in L]}
+               for ad, pz, L in B]
+        os.makedirs(os.path.join(cikti, "arsiv"), exist_ok=True)
+        yol = K.bildirim_karti(f"PERFORMANS ÖZETİ  ·  {simdi:%d.%m.%Y}", "Listelerin bugünkü durumu", "Oto hesaplar, model portföyler, FiboAyna",
+                               bol, os.path.join(cikti, "arsiv", "performans.png"),
+                               not_="Oto hesaplar: başlangıçtan bu yana. Model: bu haftaki portföyün kuruluştan bu yana getirisi. "
+                                    "Tarihli dökümler uygulamada › Raporlar. Yatırım tavsiyesi değildir.")
+        b.album([(yol, f"📈 <b>Performans özeti</b> · {simdi:%d.%m.%Y}")], "performans", 26, yerine=True, dugme=dugme)
+    except Exception as ex:
+        print("performans kartı çizilemedi, metin gidiyor:", ex)
+        b.mesaj(f"📈 <b>PERFORMANS ÖZETİ</b> · {simdi:%d.%m.%Y}\n{tg.AYRAC}\n" + "\n".join(S) +
+                "\n\n<i>Oto hesaplar: başlangıçtan bu yana. Model: bu haftaki portföyün kuruluştan bu yana getirisi. Her listenin tarihli dökümü uygulamada › Raporlar.</i>",
+                "performans", 26, yerine=True, dugme=dugme)
     b.kaydet()
     json.dump({"gun": gun}, open(os.path.join(cikti, "arsiv", "tg.json"), "w"))
 

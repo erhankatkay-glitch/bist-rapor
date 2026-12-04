@@ -17,7 +17,7 @@ def _oku(yol):
 
 
 def _y(x):
-    return "—" if x is None else f"{x * 100:+.1f}%".replace(".", ",")
+    return "—" if x is None else ("+" if x >= 0 else "−") + "%" + f"{abs(x) * 100:.1f}".replace(".", ",")
 
 
 def metin(mk, gk, bugun):
@@ -59,13 +59,64 @@ def metin(mk, gk, bugun):
     return "\n".join(s)
 
 
+def kart(mk, gk, bugun, dosya):
+    """Haftalık model portföy kartı (uygulamayla aynı tasarım)."""
+    import kart as K
+    K_ = _oku(os.path.join(mk, "model", "haftalik.json")) or {}
+    P = K_.get("aktif") or {}
+    renk = lambda x: K.C["soluk"] if x is None else (K.C["yesil"] if x >= 0 else K.C["kirmizi"])
+    bol = []
+    G = K_.get("gecmis") or []; oz = K_.get("ozet") or {}
+    ozs = []
+    if G:
+        g = G[-1]
+        ozs.append({"sol": "Geçen hafta", "sag": _y(g.get("getiri")), "sag_renk": renk(g.get("getiri")),
+                    "alt": f"Kıyas {_y(g.get('kiyas'))} · en iyi {g.get('en_iyi') or '—'} · en zayıf {g.get('en_kotu') or '—'}"})
+    if oz.get("donem"):
+        ozs.append({"sol": f"Toplam {oz['donem']} hafta", "sag": _y(oz.get("toplam")), "sag_renk": renk(oz.get("toplam")),
+                    "alt": f"Kıyas {_y(oz.get('kiyas_toplam'))} · kıyası yendiği hafta %{round((oz.get('yenen') or 0) * 100)}"})
+    if ozs: bol.append({"baslik": "PERFORMANS", "satirlar": ozs})
+    poz = sorted(P.get("pozisyonlar") or [], key=lambda x: -x["agirlik"])
+    if poz:
+        bol.append({"baslik": f"BU HAFTA · NAKİT %{round((P.get('nakit') or 0) * 100)}", "izgara": True, "satirlar": [
+            {"sol": x["kod"].replace(".US", "").split("/")[0], "sag": f"%{round(x['agirlik'] * 100)}", "alt": PZ.get(x["pz"], x["pz"]), "logo": (x["kod"], x["pz"])}
+            for x in poz[:9]]})
+    else:
+        bol.append({"baslik": "BU HAFTA", "satirlar": [{"sol": "Pozisyon yok", "alt": "Ekip bu hafta nakitte bekliyor"}]})
+    sat = []
+    for pz in ("bist", "abd", "kripto", "emtia"):
+        D = _oku(os.path.join(mk, "model", f"haftalik_{pz}.json")) or {}
+        A = D.get("aktif") or {}; g = (D.get("gecmis") or [{}])[-1]
+        if not A: continue
+        sat.append({"sol": PZ[pz], "sag": _y(g.get("getiri")), "sag_renk": renk(g.get("getiri")),
+                    "alt": f"{len(A.get('pozisyonlar') or [])} varlık · nakit %{round((A.get('nakit') or 0) * 100)} · sağdaki: geçen hafta"})
+    if sat: bol.append({"baslik": "PİYASA BAZINDA", "satirlar": sat})
+    R = _oku(os.path.join(gk, "gerceklik", "rapor.json")) or {}
+    oz2 = R.get("ozet") or {}
+    if oz2:
+        say = lambda k: ", ".join(f"{v} {a}" for a, v in sorted((oz2.get(k) or {}).items())) or "—"
+        uyar = [f"{PZ.get(x.get('pz'), x.get('pz'))} " + ("FiboAyna stratejisi" if k == "fibo" else (x.get('ad') or x.get('kurulum') or '?')) for k in ("fibo", "firsat")
+                for x in R.get(k, []) if x.get("karar") in ("sapıyor", "askıda")]
+        g_ = [{"sol": "FiboAyna", "alt": say("fibo")}, {"sol": "Fırsatlar", "alt": say("firsat")}]
+        if uyar: g_.append({"sol": "Beklenenden sapan", "nokta": K.C["kirmizi"], "alt": ", ".join(uyar[:6]) + (" …" if len(uyar) > 6 else "")})
+        bol.append({"baslik": "GERÇEKLİK RAPORU", "aciklama": "Beklenen ile canlı sonuç karşılaştırması", "satirlar": g_})
+    return K.bildirim_karti(f"HAFTALIK MODEL PORTFÖY  ·  {bugun:%d.%m.%Y}", "Karma model portföy", f"{len(poz)} varlık · eğitim amaçlı",
+                            bol, dosya, not_="Model portföy eğitim amaçlıdır, yatırım tavsiyesi değildir. Ağırlıklar ve gerekçeler uygulamada.")
+
+
 def calistir(mk, gk):
     bugun = dt.datetime.now(TSI).date()
     m = metin(mk, gk, bugun)
     if not m:
         print("Bugün haftalık model portföy kurulmadı; Telegram özeti yok."); return
+    dugme = {"inline_keyboard": [[{"text": "📲 Model portföyü uygulamada aç", "url": tg.UYG + "#firsat/model"}]]}
     b = tg.Bot("model")
-    b.mesaj(m, "portfoy_model", 46, dugme={"inline_keyboard": [[{"text": "📲 Model portföyü uygulamada aç", "url": tg.UYG + "#firsat/model"}]]})
+    try:
+        yol = kart(mk, gk, bugun, os.path.join(mk, "model", "model_kart.png"))
+        b.album([(yol, f"🧺 <b>Haftalık model portföy</b> · {bugun:%d.%m.%Y}")], "portfoy_model", 46, yerine=True, dugme=dugme)
+    except Exception as ex:
+        print("model kartı çizilemedi, metin gidiyor:", ex)
+        b.mesaj(m, "portfoy_model", 46, dugme=dugme)
     b.kaydet()
 
 
