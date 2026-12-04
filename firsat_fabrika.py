@@ -21,6 +21,7 @@ import numpy as np
 import pandas as pd
 
 import arastirma17 as A17
+import dogrulama as DG
 import arastirma_firsat as AF
 import bist_teknik as T
 import firsat as F
@@ -34,6 +35,8 @@ FILTRE_AD = {"rejim_uyum": "piyasa öncüsü aynı yönde", "rejim_ters_degil": 
              "adx20": "ADX ≥ 20", "rvol15": "hacim ≥ 1,5x", "wt_yukari": "WaveTrend yönü uyumlu", "wt_os": "WaveTrend aşırı bölgeden",
              "st_yukari": "Stok. RSI yönü uyumlu", "st_dusuk": "Stok. RSI aşırı bölgeden", "srwt": "Stok. RSI → 1-2 mum sonra WaveTrend", "rsi_orta": "RSI 40-65", "e20_yakin": "EMA20'ye yakın"}
 NMIN = {"4S": 60, "G": 60, "H": 40, "A": 25}
+PLASEBO = ["P~" + f for f in FILTRELER]          # satırları karıştırılmış sahte filtreler (gürültü çıtası için)
+DSR_KAPI = os.environ.get("DSR_KAPI", "kayit")   # "kapi": düzeltilmiş Sharpe < DSR_MIN olan strateji atılır; "kayit": yalnız yazılır
 T_MIN, FARK_MIN, EN_COK = 3.0, 0.05, 6
 
 
@@ -166,8 +169,9 @@ def bayraklar(df):
 class Hiz:
     """Hızlı değerlendirme: (kurulum, yön) satır dizinleri ve filtre matrisi numpy'da."""
     def __init__(self, df, B, dil):
-        self.R = df["R"].to_numpy(float); self.a = df["asama"].to_numpy(); self.dil = np.asarray(dil); self.Bm = B[FILTRELER].to_numpy(bool)
-        self.fi = {f: i for i, f in enumerate(FILTRELER)}
+        self.R = df["R"].to_numpy(float); self.a = df["asama"].to_numpy(); self.dil = np.asarray(dil)
+        sut = FILTRELER + [p for p in PLASEBO if p in B]; self.Bm = B[sut].to_numpy(bool)
+        self.fi = {f: i for i, f in enumerate(sut)}
         g = df.groupby(["kurulum", "yon"]).indices; self.idx = {k: np.asarray(v) for k, v in g.items()}
 
     def degerle(self, kur, yon, fl, dilim):
@@ -183,7 +187,8 @@ class Hiz:
         r, r0 = self.R[a], self.R[b]
         se = math.sqrt(r.var(ddof=1) / len(r) + r0.var(ddof=1) / len(r0))
         return {"n": int(len(r)), "R": float(r.mean()), "R0": float(r0.mean()), "fark": float(r.mean() - r0.mean()),
-                "t": float((r.mean() - r0.mean()) / se) if se > 0 else 0.0, "kazanma": float((r > 0).mean()), "p1": float((self.a[a] >= 1).mean())}
+                "t": float((r.mean() - r0.mean()) / se) if se > 0 else 0.0, "kazanma": float((r > 0).mean()), "p1": float((self.a[a] >= 1).mean()),
+                "sr": float(r.mean() / r.std(ddof=1)) if r.std(ddof=1) > 0 else 0.0, "_r": r}
 
 
 def sec(H, df, son_dilim, tf):
@@ -193,19 +198,35 @@ def sec(H, df, son_dilim, tf):
     parca = [list(range(yarim + 1)), list(range(yarim + 1, son_dilim + 1)), [son_dilim]]
     nmin = NMIN[tf] * (son_dilim + 1) / 5
     out = []
+    plas = [p for p in PLASEBO if p in H.fi]
     for yon in (1, -1):
-        aday = []
+        aday = []; srs = []; psr = []; cita = {}
         for kur in sorted({k for (k, y) in H.idx if y == yon} - {"K"}):
+            # gürültü çıtası: aynı arama, bilgi taşımayan (karıştırılmış) filtrelerle — tesadüfün ulaşabildiği en iyi t
+            pb = -9.0
+            for fl in [(f,) for f in plas] + list(itertools.combinations(plas, 2)):
+                d = H.degerle(kur, yon, fl, egit)
+                if d and d["n"] >= nmin:
+                    pb = max(pb, d["t"]); srs.append(d["sr"]); psr.append(d["sr"] - (d["R0"] / max(1e-9, d["_r"].std(ddof=1))))
+            cita[kur] = pb
             for fl in [()] + [(f,) for f in FILTRELER] + list(itertools.combinations(FILTRELER, 2)):
                 d = H.degerle(kur, yon, fl, egit)
+                if d and d["n"] >= nmin: srs.append(d["sr"])
                 if not d or d["n"] < nmin or d["fark"] < FARK_MIN or d["t"] < T_MIN or d["R"] < FARK_MIN: continue
+                if fl and d["t"] <= pb: continue          # filtre, sahte filtrelerin tesadüfen ulaştığından iyi değil → bulgu değil
                 aday.append((d["t"], kur, fl, d))
         aday.sort(key=lambda x: -x[0]); secilen = []
+        # Sharpe varyansı yalnız sahte (bilgisiz) adaylardan: şansın ürettiği Sharpe yayılımı; deneme sayısı = tüm adaylar
+        srv = float(np.var(psr)) if len(psr) > 2 else 0.0
         for tt, kur, fl, d in aday:
             if len(secilen) >= EN_COK: break
             if any(s["kurulum"] == kur for s in secilen): continue
             if not all((dp := H.degerle(kur, yon, fl, pr)) and dp["fark"] > 0 for pr in parca): continue
-            secilen.append({"kurulum": kur, "yon": yon, "filtre": list(fl), "egitim": d})
+            p_, sr_, s0_ = DG.dsr(d["_r"] - d["R0"], srv, len(srs))   # kontrol girişine göre fazla getirinin düzeltilmiş Sharpe'ı
+            if DSR_KAPI == "kapi" and p_ is not None and p_ < DG.DSR_MIN: continue
+            e = {k: v for k, v in d.items() if k != "_r"}
+            e.update({"gurultu_t": round(cita[kur], 2), "dsr": None if p_ is None else round(p_, 3), "sr0": None if s0_ is None else round(s0_, 3), "deneme": len(srs)})
+            secilen.append({"kurulum": kur, "yon": yon, "filtre": list(fl), "egitim": e})
         out += secilen
     return out
 
@@ -254,6 +275,7 @@ def calistir(is_):
     if not len(df): return
     df = df.sort_values("zaman").reset_index(drop=True)
     B = bayraklar(df)
+    for k, v in DG.plasebo(B, FILTRELER).items(): B[k] = v
     z = df["zaman"].rank(method="first") / len(df); dil = np.minimum(4, (z * 5).astype(int))
     H = Hiz(df, B, dil); wf = {}
     for k in (2, 3, 4):
@@ -268,6 +290,7 @@ def calistir(is_):
     S = sec(H, df, 4, tf)
     for s in S:
         son = H.degerle(s["kurulum"], s["yon"], tuple(s["filtre"]), [4])
+        if son: son.pop("_r", None)
         s["son_dilim"] = son; s["egitim"] = {k: round(v, 3) for k, v in s["egitim"].items()}
         s["ad"] = F.KURULUM.get(s["kurulum"], (s["kurulum"], s["kurulum"]))[0 if s["yon"] == 1 else 1] + (" · " + ", ".join(FILTRE_AD[f] for f in s["filtre"]) if s["filtre"] else "")
     M = {str(y): model(df, B, S, dil, y) for y in (1, -1)}
