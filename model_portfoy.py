@@ -54,6 +54,7 @@ def veri():
             if f.get("durum") == "açık": D["firsat"].append({**f, "pz": p})
         fb = al(f"fibo/{p}.json") or {}
         D["fibo_secim"][p] = fb.get("secim") or {}
+        D.setdefault("fibo_var", {}).update({(p, kod): v for kod, v in (fb.get("varliklar") or {}).items()})
         for kod, v in (fb.get("varliklar") or {}).items():
             for s_ in v.get("sin", []): D["fibo"].append({**s_, "kod": kod, "pz": p})
     dn = al("dunya/ozet.json") or {}
@@ -96,7 +97,7 @@ def temel_puan(p, t):
     s = t.get("Skor"); return None if s is None else max(0.0, min(1.0, s / 5))
 
 
-KAPSAM = {"pz": None, "taban": 0.0}
+KAPSAM = {"pz": None, "taban": 0.0, "fibo": False}
 YONTEM = {"son": None}    # ağırlıkta gerçekten kullanılan yöntem (HRP olmazsa ERC'ye düşülür; notta doğrusu yazılır)   # tek piyasa portföyünde: pz ve en az yatırım oranı (ekip "en iyisini" seçmeye zorlanır)
 TABAN = {"gunluk": 0.4, "haftalik": 0.45, "aylik": 0.5, "yillik": 0.6}
 EN_AZ = {"gunluk": 5, "haftalik": 8, "aylik": 10, "yillik": 10}
@@ -416,6 +417,78 @@ def kur_yillik(D):
     return sec
 
 
+# ------------------------------------------------------------------ FiboAyna model portföyleri (yalnız FiboAyna verisiyle)
+# Ekibin kendi puanlaması (kullanıcının Pine kodundaki tarama/puan sistemi KULLANILMAZ): FiboAyna çiziminin ürettiği yapı bilgisi
+# (Boğa Çizgisi, 5-8-14 bulutu, günlük/haftalık/aylık VIDYA tabloları, formasyon kırılımı) ve ekibin sınamadan geçirdiği FiboAyna
+# sinyalleri. Ufka göre ağırlık: kısa ufukta sinyal ve günlük yapı, uzun ufukta haftalık/aylık VIDYA dizilimi ve Boğa.
+FIBO_AGIRLIK = {   # sinyal, ho_g, ho_h, ho_a, boga, bulut, formasyon
+    "gunluk": (0.45, 0.20, 0.00, 0.00, 0.05, 0.15, 0.15),
+    "haftalik": (0.30, 0.10, 0.30, 0.00, 0.15, 0.00, 0.15),
+    "aylik": (0.10, 0.00, 0.20, 0.35, 0.20, 0.00, 0.15),
+    "yillik": (0.00, 0.00, 0.15, 0.50, 0.25, 0.00, 0.10),
+}
+FIBO_N = {"gunluk": 8, "haftalik": 10, "aylik": 10, "yillik": 10}
+FIBO_TAZE = {"gunluk": 2, "haftalik": 5, "aylik": 10, "yillik": 20}
+FIBO_UFUK_GUN = {"gunluk": 3, "haftalik": 10, "aylik": 21, "yillik": 120}
+
+
+def _ho_ust(f, L):
+    L = [x for x in (L or []) if x]
+    return sum(1 for x in L if f > x) / len(L) if L else None
+
+
+def fibo_skor(v, ad):
+    """FiboAyna varlık kaydı → (skor 0-1, en iyi AL sinyali, açıklama parçaları)."""
+    f = v.get("f")
+    if not f: return None, None, []
+    w = FIBO_AGIRLIK[ad]; ho = v.get("ho") or {}
+    sin = [s for s in v.get("sin") or [] if s.get("yon", "al") == "al" and (s.get("puan") or 0) >= 65 and not s.get("askida")
+           and s.get("gun", 99) <= FIBO_TAZE[ad]]
+    s_ = max(sin, key=lambda s: s["puan"], default=None)
+    z = (s_ or {}).get("zm") or {}
+    sinyal = 0.0 if not s_ else min(1.0, s_["puan"] / 100 + 0.5 * ((z.get("hedef") or 0) - (z.get("stop") or 0)))
+    hg, hh, ha = _ho_ust(f, ho.get("g")), _ho_ust(f, ho.get("h")), _ho_ust(f, ho.get("a"))
+    boga = 1.0 if v.get("boga") and f > v["boga"] else 0.0
+    bl = [x for x in v.get("bulut") or [] if x]
+    bulut = (1.0 if bl and f > max(bl) else 0.5 if bl and f > min(bl) else 0.0) * (1.0 if v.get("bd") == "yukari" else 0.7)
+    fm = v.get("fm") or {}; ih = (fm.get("ihtimal") or 0) / 100
+    form = (ih if fm.get("yukselis") and fm.get("kirik") and not fm.get("basarisiz") and not fm.get("hedef_gecti")
+            else 0.3 * ih if fm.get("yukselis") and not fm.get("basarisiz") else 0.0)
+    par = [sinyal, hg or 0, hh or 0, ha or 0, boga, bulut, form]
+    skor = sum(a * b for a, b in zip(w, par))
+    acik = []
+    if s_: acik.append(f"sinyal puanı {s_['puan']:.0f}")
+    for et, x, ag in (("günlük VIDYA", hg, w[1]), ("haftalık VIDYA", hh, w[2]), ("aylık VIDYA", ha, w[3])):
+        if ag and x is not None: acik.append(f"{et} üstünde {round(x * 9)}/9")
+    if w[4]: acik.append("Boğa üstünde" if boga else "Boğa altında")
+    if w[5] and bl: acik.append("bulut üstünde" if bulut >= 0.7 else "bulut içinde" if bulut > 0 else "bulut altında")
+    if form: acik.append(f"{fm.get('ad', 'formasyon')} %{fm.get('ihtimal') or 0:.0f}")
+    return skor, s_, acik
+
+
+def kur_fibo(ad, D):
+    ad_ = []
+    for (p, kod), v in (D.get("fibo_var") or {}).items():
+        if not kapsamda(p) or kod in ENDEKS.values(): continue
+        k = kv(D, p, kod)
+        if not k or not k.get("fiyat"): continue
+        if p == "kripto" and not uygun(p, kod, tv(D, p, kod)): continue
+        skor, s_, acik = fibo_skor(v, ad)
+        if skor is None: continue
+        if ad == "gunluk" and not s_ and skor < 0.35: continue        # kısa ufukta yapı da zayıfsa aday değil
+        f = k["fiyat"]; sg = sigma(k)
+        st_ = (s_ or {}).get("stop") or v.get("stop")
+        if not st_ or st_ >= f: st_ = f * (1 - 2 * sg * math.sqrt(FIBO_UFUK_GUN[ad]))
+        ad_.append({"pz": p, "kod": kod, "kaynak": "FiboAyna · " + ("sinyal" if s_ else "yapı"), "puan": round(skor * 100, 1), "fiyat": f,
+                    "giris": f, "stop": round(st_, 6), "hedef": (s_ or {}).get("hedef"), "sigma": sg, "risk": max(0.005, (f - st_) / f),
+                    "skor": skor, "neden": "FiboAyna puanı " + f"{skor * 100:.0f} · " + " · ".join(acik)})
+    sec = _secim(ad_, FIBO_N[ad], FIBO_N[ad] if KAPSAM["pz"] else 4)
+    if ad == "yillik":
+        for a in sec: a["stop"] = None
+        return _agirlik(sec, "sigma", 0.2, D)
+    return _agirlik(sec, "risk" if ad == "gunluk" else "sigma", 0.25 if ad == "gunluk" else 0.2, D, "hrp" if ad == "aylik" else "erc")
+
+
 # ------------------------------------------------------------------ ekip notları
 def ekip(ad, sec, D, onceki_sonuc):
     w = {}
@@ -444,6 +517,12 @@ def ekip(ad, sec, D, onceki_sonuc):
                             "Piyasa rejimi: " + ", ".join(f"{PZ_AD[p]} {v}" for p, v in rj.items() if v) + "; düşüşteki piyasanın payı otomatik azaltılır, kalan nakitte bekler."],
         "Gerçeklik denetçisi": [], "Strateji mühendisi": [],
     }
+    if KAPSAM.get("fibo"):
+        w_ = FIBO_AGIRLIK[ad]; ad_w = ("sinyal", "günlük VIDYA", "haftalık VIDYA", "aylık VIDYA", "Boğa Çizgisi", "5-8-14 bulutu", "formasyon kırılımı")
+        R["Yatırım araştırmacısı"][1] = "Tez: yalnız FiboAyna — çizimin yapısı (Boğa, bulut, VIDYA tabloları, formasyon) ve ekibin sınadığı FiboAyna sinyalleri."
+        R["Finansal analist"] = ["FiboAyna puanı ağırlıkları: " + " · ".join(f"{a} %{x * 100:.0f}" for a, x in zip(ad_w, w_) if x) + ".",
+                                 "Bu puan ekibin kendi puanıdır (kullanıcının Pine kodundaki tarama/puan sistemi kullanılmaz); başarısı aşağıdaki "
+                                 "dönem sonuçları ve sanal işlem hesaplarıyla ölçülür, sınamayı geçmezse ağırlıklar değiştirilir."]
     if KAPSAM["pz"]:
         R["Risk yöneticisi"].append(f"Yalnız {PZ_AD[KAPSAM['pz']]} portföyü: piyasa koşulu zayıf olsa da ekip en iyi {len(sec)} varlığı seçti; "
                                     f"en az %{KAPSAM['taban'] * 100:.0f} yatırımda kalır. Tamamını yatırmak istersen 'nakitsiz ağırlık' sütununu kullan.")
@@ -481,7 +560,7 @@ def deger(D, P):
 
 def kur(ad, D, onceki):
     YONTEM["son"] = None
-    sec = {"gunluk": kur_gunluk, "haftalik": kur_haftalik, "aylik": kur_aylik, "yillik": kur_yillik}[ad](D)
+    sec = kur_fibo(ad, D) if KAPSAM.get("fibo") else {"gunluk": kur_gunluk, "haftalik": kur_haftalik, "aylik": kur_aylik, "yillik": kur_yillik}[ad](D)
     gecmis = (onceki or {}).get("gecmis", [])
     notlar, nakit, vol = ekip(ad, [a for a in sec if a["agirlik"]], D, gecmis[-1] if gecmis else None)
     izle = [{"pz": a["pz"], "kod": a["kod"], "neden": a["neden"] + f" · {PZ_AD[a['pz']]} piyasa rejimi nedeniyle şimdilik pay verilmedi"} for a in sec if not a["agirlik"]]
@@ -524,7 +603,16 @@ def calistir(cikti):
                 tek(cikti, D, simdi, ad, pazar, dosya)
             except Exception as x:
                 import traceback; traceback.print_exc(); print("model kurulamadı:", pazar, ad, x)
-    KAPSAM["pz"] = None; KAPSAM["taban"] = 0.0
+    # FiboAyna model portföyleri: her piyasa × ufuk ayrı (model/fibo_<ufuk>_<piyasa>.json)
+    KAPSAM["fibo"] = True
+    for pazar in ("bist", "abd", "kripto", "emtia"):
+        for ad in UFUK:
+            KAPSAM["pz"] = pazar; KAPSAM["taban"] = TABAN[ad]
+            try:
+                tek(cikti, D, simdi, ad, pazar, f"fibo_{ad}_{pazar}.json")
+            except Exception as x:
+                import traceback; traceback.print_exc(); print("FiboAyna modeli kurulamadı:", pazar, ad, x)
+    KAPSAM["pz"] = None; KAPSAM["taban"] = 0.0; KAPSAM["fibo"] = False
 
 
 def tek(cikti, D, simdi, ad, pazar, dosya):

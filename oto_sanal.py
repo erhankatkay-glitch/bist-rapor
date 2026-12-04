@@ -180,14 +180,15 @@ MODEL_UFUK = ("gunluk", "haftalik", "aylik", "yillik")
 MODEL_H = {"baslangic": 100_000.0, "tutar": 20_000.0, "maks": 5, "kom": 0.002}
 
 
-def model_hesap(onceki, pz, uf, simdi):
-    K = _al(f"model/{uf}.json" if pz == "karma" else f"model/{uf}_{pz}.json") or {}
+def model_hesap(onceki, pz, uf, simdi, fibo=False):
+    K = _al(f"model/fibo_{uf}_{pz}.json" if fibo else f"model/{uf}.json" if pz == "karma" else f"model/{uf}_{pz}.json") or {}
     A = K.get("aktif") or {}
     H = MODEL_H
     S = onceki if isinstance(onceki, dict) and onceki.get("hesap") == f"{pz}_{uf}" else {
-        "kaynak": "model", "hesap": f"{pz}_{uf}", "pazar": pz, "ufuk": uf, "para": "TL", "baslangic": H["baslangic"], "nakit": H["baslangic"],
+        "kaynak": "fibomodel" if fibo else "model", "hesap": f"{pz}_{uf}", "pazar": pz, "ufuk": uf, "para": "TL", "baslangic": H["baslangic"], "nakit": H["baslangic"],
         "acik": [], "kapali": [], "egri": [], "kurulus": None, "baslama": simdi[:10]}
-    poz = {x["kod"]: x for x in (A.get("pozisyonlar") or []) if x.get("giris_tl") and x.get("son_tl")}
+    # yeni kurulan portföyde son fiyat henüz ölçülmemiş olabilir → giriş fiyatı kullanılır (yoksa hesap bir dönem boş kalırdı)
+    poz = {x["kod"]: {**x, "son_tl": x.get("son_tl") or x["giris_tl"]} for x in (A.get("pozisyonlar") or []) if x.get("giris_tl")}
     def _deger(p):
         x = poz.get(p["kod"]) if S["kurulus"] == A.get("kurulus") else None
         son = float(x["son_tl"]) if x else p.get("son_tl", p["giris_tl"])
@@ -251,6 +252,14 @@ def calistir(cikti):
                 print("model", pz, uf, S["ozet"])
             except Exception as ex:
                 print("model hesabı hata:", pz, uf, ex, file=sys.stderr)
+    for pz in ("bist", "abd", "kripto", "emtia"):      # FiboAyna model portföyleri: her piyasa × ufuk ayrı hesap
+        for uf in MODEL_UFUK:
+            try:
+                S = model_hesap(_al(f"oto/fibomodel_{pz}_{uf}.json") or {}, pz, uf, simdi, fibo=True)
+                json.dump(S, open(os.path.join(cikti, "oto", f"fibomodel_{pz}_{uf}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+                print("fibomodel", pz, uf, S["ozet"])
+            except Exception as ex:
+                print("FiboAyna model hesabı hata:", pz, uf, ex, file=sys.stderr)
 
 
 if __name__ == "__main__":
