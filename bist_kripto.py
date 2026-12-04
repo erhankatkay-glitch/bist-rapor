@@ -273,7 +273,8 @@ def saatlik_mumlar(baz, parite="USDT", borsa="Binance", bar=1500):
                     if len(k_) < 1000: break
                 df = pd.DataFrame(out, columns=["t", "Open", "High", "Low", "Close", "Volume", "tk", "q", "n", "a", "b", "c"])
                 df.index = pd.to_datetime(df["t"], unit="ms"); df.index.name = None
-                return df[["Open", "High", "Low", "Close", "Volume"]].astype(float).iloc[-bar:], "Binance"
+                df["TakerBuy"] = df["a"]   # gerçek alıcı (taker buy) hacmi
+                return df[["Open", "High", "Low", "Close", "Volume", "TakerBuy"]].astype(float).iloc[-bar:], "Binance"
             out, sonra = [], None
             while len(out) < bar:
                 prm = {"instId": f"{baz}-{parite}", "bar": "1H", "limit": 100}

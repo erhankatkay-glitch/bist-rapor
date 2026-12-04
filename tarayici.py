@@ -189,11 +189,15 @@ def cvd(h, n=20):
         H, L, C, V = h["High"], h["Low"], h["Close"], h["Volume"].astype(float)
         if len(h) < n + 5 or V.iloc[-n:].sum() <= 0: return {}
         rng = (H - L).replace(0, np.nan); P = ((C - L) / rng).fillna(0.5).clip(0, 1)
+        gercek = "TakerBuy" in h and h["TakerBuy"].iloc[-n:].notna().all() and h["TakerBuy"].iloc[-n:].sum() > 0
+        if gercek:   # kripto (Binance): borsanın verdiği gerçek alıcı hacmi; tahmine gerek yok
+            P = (h["TakerBuy"].astype(float) / V.replace(0, np.nan)).fillna(0.5).clip(0, 1)
         d = V * (2 * P - 1); c = d.cumsum()
         egim = float((c.iloc[-1] - c.iloc[-n - 1]) / V.iloc[-n:].sum())     # son n mumdaki net alış payı (−1…+1)
         fd = float(C.iloc[-1] / C.iloc[-n - 1] - 1)
         uy = "Birikim (fiyat ↓, CVD ↑)" if fd < -0.02 and egim > 0.05 else "Dağıtım (fiyat ↑, CVD ↓)" if fd > 0.02 and egim < -0.05 else ""
-        return {"Alış hacmi payı": round(float(P.iloc[-n:].mul(V.iloc[-n:]).sum() / V.iloc[-n:].sum()), 3), "CVD eğimi": round(egim, 3), "Fiyat–CVD uyumsuzluğu": uy}
+        return {"Alış hacmi payı": round(float(P.iloc[-n:].mul(V.iloc[-n:]).sum() / V.iloc[-n:].sum()), 3), "CVD eğimi": round(egim, 3), "Fiyat–CVD uyumsuzluğu": uy,
+                "Hacim kaynağı": "Gerçek (borsa)" if gercek else "Tahmini"}
     except Exception:
         return {}
 
@@ -329,7 +333,7 @@ ALANLAR = {
     "Momentum puanı": ("Momentum puanı (en iyi kazananlar, 0-100)", "sayi", 1), "12 madde": ("12 madde eleme puanı (0-12)", "sayi", 1),
     "Hacim z-skoru": ("Hacim z-skoru (olağan dışılık)", "sayi", 1), "Olağan dışı hacim": ("Olağan dışı hacim", "secim", None),
     "Alış hacmi payı": ("Tahmini alış hacmi payı (20 mum) %", "sayi", 100), "CVD eğimi": ("CVD eğimi (net alış payı, 20 mum)", "sayi", 1),
-    "Fiyat–CVD uyumsuzluğu": ("Fiyat–CVD uyumsuzluğu", "secim", None),
+    "Fiyat–CVD uyumsuzluğu": ("Fiyat–CVD uyumsuzluğu", "secim", None), "Hacim kaynağı": ("Alış/satış hacmi kaynağı", "secim", None),
     "Mum formasyonu": ("Son mumdaki formasyon", "secim", None), "Mum yönü": ("Mum formasyonunun yönü", "secim", None),
 }
 
