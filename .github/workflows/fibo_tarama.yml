@@ -64,5 +64,12 @@ jobs:
           rm -rf gelen
       - name: Tara
         run: python -u fibo_yukle.py fibo_tarama tara3 cikti ${{ matrix.piyasa }} 700
+      - name: Formasyon özeti (Telegram, günde bir)
+        continue-on-error: true
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DURUM_CIKTI: cikti
+        run: python fm_tg.py cikti ${{ matrix.piyasa }}
       - name: Yayınla
         run: python yayinla.py cikti "FiboAyna ${{ matrix.piyasa }} $(date -u +%FT%H%M)"

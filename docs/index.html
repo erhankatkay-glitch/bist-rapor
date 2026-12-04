@@ -442,7 +442,7 @@ function _stochRsi(c) { const r = _rsi(c), st = r.map((v, i) => { if (i < 13 || 
 function _wt(B) { const ap = B.map(b => (b.high + b.low + b.close) / 3), esa = _ema(ap, 10), d = _ema(ap.map((v, i) => Math.abs(v - esa[i])), 10);
   const ci = ap.map((v, i) => d[i] ? (v - esa[i]) / (0.015 * d[i]) : null), w1 = _ema(ci, 21); return [w1, _sma(w1, 4)]; }
 function _macd(c) { const e26 = _ema(c, 26), mm = _ema(c, 12).map((v, i) => v - e26[i]), sg = _ema(mm, 9); return [mm, sg, mm.map((v, i) => v - sg[i])]; }
-const KAT0 = {sma: false, fibo: true, bulut: true, ho: false, wt: true, srsi: true, rsi: false, macd: false};
+const KAT0 = {sma: false, fibo: true, bulut: true, fm: true, ho: false, wt: true, srsi: true, rsi: false, macd: false};
 
 // ---------------------------------------------------------------- FiboAyna çizim katmanı (TradingView'daki FiboAyna göstergesinin görünümü)
 // Fib seviyeleri 1 noktasından sağa doğru (−2…+2), etiket "oran(fiyat)", 0 ve 1 kalın düz; PDA-1/PDA-2/Golden Zone kutuları 0 noktasından;
@@ -494,6 +494,18 @@ class FiboKatman {
     if (o.boga != null) { const y = this._y(o.boga), xb = this.ch.timeScale().logicalToCoordinate(o.n - 9); if (y != null && xb != null) {
       c.strokeStyle = o.yazi; c.lineWidth = 2.5 * r; c.beginPath(); c.moveTo(xb * r, y * v); c.lineTo(xs * r, y * v); c.stroke();
       c.font = `600 ${12 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; c.fillStyle = o.yazi; c.textAlign = "right"; c.fillText("Boğa Çizgisi", (xs - 4) * r, (y - 11) * v); c.textAlign = "left"; } }
+    // formasyon (senin kodundaki formasyon çizimi: dönüş noktaları, boyun kesikli, hedef noktalı)
+    if (o.fm && o.fm.nokta && o.fm.nokta.length >= 2) { const f = o.fm, renk = f.ucgen ? "#FB8C00" : f.yukselis ? "#2E7D32" : "#C62828";
+      const P = f.nokta.map(([t, p]) => [this._x(t), this._y(p), p, t]); const xr = this.ch.timeScale().logicalToCoordinate(o.n - 1 + 3);
+      c.strokeStyle = renk; c.lineWidth = 2 * r;
+      if (f.ucgen && P.length >= 4) { [[P[0], P[1]], [P[2], P[3]]].forEach(([a, b]) => { if (a[0] == null || b[0] == null || b[0] === a[0]) return; const eg = (b[1] - a[1]) / (b[0] - a[0]);
+          c.beginPath(); c.moveTo(a[0] * r, a[1] * v); c.lineTo(xr * r, (b[1] + eg * (xr - b[0])) * v); c.stroke(); }); }
+      else { const Q = P.filter(q => q[0] != null && q[1] != null); if (Q.length >= 2) { c.beginPath(); Q.forEach((q, k) => k ? c.lineTo(q[0] * r, q[1] * v) : c.moveTo(q[0] * r, q[1] * v)); c.stroke(); }
+        const yb = this._y(f.boyun), xa = Q.length ? Q[0][0] : null; if (yb != null && xa != null) { c.setLineDash([6 * r, 4 * r]); c.lineWidth = r; c.beginPath(); c.moveTo(xa * r, yb * v); c.lineTo(xr * r, yb * v); c.stroke(); c.setLineDash([]); } }
+      const yh = this._y(f.hedef); if (yh != null) { const x8 = this.ch.timeScale().logicalToCoordinate(o.n - 9); c.setLineDash([2 * r, 3 * r]); c.lineWidth = 2 * r; c.beginPath(); c.moveTo(x8 * r, yh * v); c.lineTo(xr * r, yh * v); c.stroke(); c.setLineDash([]);
+        const t = `${f.ad} hedef ${fy(f.hedef)}${f.ihtimal != null ? " · %" + f.ihtimal : ""}${f.hedef_tarih ? " · " + f.hedef_tarih.split("-").reverse().join(".") : ""}`;
+        c.font = `${10.5 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; const w = c.measureText(t).width / r + 8; c.fillStyle = f.ucgen ? "rgba(251,140,0,.15)" : f.yukselis ? "rgba(46,125,50,.13)" : "rgba(198,40,40,.13)";
+        c.fillRect((x8 - w - 4) * r, (yh - 9) * v, w * r, 18 * v); c.fillStyle = renk; c.fillText(t, (x8 - w) * r, yh * v); } }
     // Tepki Zirvesi
     if (o.tepki) { const x = this._x(o.tepki.t), y = this._y(o.tepki.p); if (x != null && y != null) { const t = `Tepki Zirvesi: ${fy(o.tepki.p)}`;
       c.font = `600 ${11 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; const w = c.measureText(t).width / r + 12;
@@ -556,7 +568,7 @@ async function grafikCiz() {
     let tepki = null; if (!gz && fv.R != null && t1) { let en = 1e9; for (let i = Math.max(0, n - 1 - Math.round(fv.b1)); i < n; i++) { const d = Math.abs(B[i].high - fv.R); if (d < en) { en = d; tepki = {t: T[i], p: fv.R}; } } }
     const S_ = G.S, bulut = S_ && S_.t && kat.bulut ? S_.t.map((t, i) => ({t, a: S_.v5[i], b: S_.v8[i], c: S_.v14[i]})).filter(z => z.t <= son && z.a != null && z.b != null && z.c != null) : null;
     const pz = [fv.S, fv.E, fv.stop, ...(fv.p1 || []), ...(fv.p2 || [])].filter(x => x != null);
-    ana.attachPrimitive(new FiboKatman({S: fv.S, E: fv.E, t1, t0: t0 || t1, n, uzat: 5, kutular, stop: gz || bant ? null : fv.stop, boga: fv.boga, tepki, bulut,
+    ana.attachPrimitive(new FiboKatman({S: fv.S, E: fv.E, t1, t0: t0 || t1, n, uzat: 5, kutular, stop: gz || bant ? null : fv.stop, boga: fv.boga, tepki, bulut, fm: kat.fm === false ? null : fv.fm,
       yazi: TM.yazi, soluk: TM.soluk, sifir: gz ? "#283593" : "#880E4F", oto: [Math.min(...pz), Math.max(...pz)]}));
     if (bulut) { cizgi(T, S_.v5, acik ? "#000000" : "#F4F4F5", 2, 1); cizgi(T, S_.v8, "#4CAF50", 2, 2); cizgi(T, S_.v14, "#1B5E20", 2, 0); }
     if ((fv.sin || []).length) Ser.createSeriesMarkers(ana, (fv.sin || []).map(s => s.yon === "sat" ? {time: s.tarih, position: "aboveBar", color: "#F23645", shape: "arrowDown", text: "SAT"}
@@ -612,7 +624,7 @@ function grafikAraclar() {   // zaman dilimi, tür, katmanlar, aralık, tarihe g
   const G = GD, arac = document.getElementById("tv-arac"); if (!G || !arac) return;
   const kat = Object.assign({}, KAT0, LS.get("kk_grafik_kat2", {}));
   const tfs = (G.k.pz === "kripto" ? ["1S", "4S"] : []).concat(["G", "H", "A"]);
-  const kd = [["sma", "SMA"], ...(G.fv ? [["fibo", "FiboAyna"], ["bulut", "VIDYA 5-8-14"], ["ho", "HO tablosu"]] : []), ["wt", "WaveTrend"], ["srsi", "Stok. RSI"], ["rsi", "RSI"], ["macd", "MACD"]];
+  const kd = [["sma", "SMA"], ...(G.fv ? [["fibo", "FiboAyna"], ["bulut", "VIDYA 5-8-14"], ["fm", "Formasyon"], ["ho", "HO tablosu"]] : []), ["wt", "WaveTrend"], ["srsi", "Stok. RSI"], ["rsi", "RSI"], ["macd", "MACD"]];
   const tam = document.getElementById("tv-sar") && document.getElementById("tv-sar").classList.contains("tam");
   const r = G.replay;
   arac.innerHTML = `<div class="cip" style="margin:6px 0 2px">${tfs.map(t => `<button data-gtf="${t}" class="${t === G.tf ? "s" : ""}" title="${TF_ADI[t]}">${t}</button>`).join("")}
@@ -1595,12 +1607,27 @@ async function fiboPerf(el, ust) {   // FiboAyna'nın kendi performans defteri (
   h += `<h2>Kapanan · ${kapali.length}</h2>` + (kapali.slice().reverse().slice(0, 150).map(x => satir(x, false)).join("") || "<div class='bos'>Henüz kapanan yok; ilk sonuçlar sinyallerden birkaç gün/hafta sonra oluşur.</div>");
   el.innerHTML = h;
 }
+function fmListe(D, P, pzSec, n = 60, sadeceYeni = false) {   // FiboAyna formasyonları listesi (kırılanlar önce, sonra ihtimale göre)
+  const L = []; P.forEach((pz, i) => Object.entries((D[i] || {}).varliklar || {}).forEach(([kod, v]) => { const f = v.fm; if (!f || f.gizli || (pzSec && pz !== pzSec)) return;
+    if (sadeceYeni && !(f.kirilim_tarih && (Date.now() - new Date(f.kirilim_tarih)) / 864e5 <= 3)) return; L.push({pz, kod, f}); }));
+  L.sort((a, b) => (b.f.kirik - a.f.kirik) || ((b.f.kirilim_tarih || "") > (a.f.kirilim_tarih || "") ? 1 : (b.f.kirilim_tarih || "") < (a.f.kirilim_tarih || "") ? -1 : 0) || ((b.f.ihtimal || 0) - (a.f.ihtimal || 0)));
+  const gt = t => t ? t.split("-").reverse().join(".") : "";
+  return L.slice(0, n).map(({pz, kod, f}) => { const vk = fiboVKod(pz, kod), k = varlikBul(vk), yuk = f.yon === "yukari";
+    return `<a class="kart dok" href="#v/${encodeURIComponent(vk)}"><div class="satir"><div class="a"><b>${logo(vk, pz, k && k.ad)}${esc(pz === "kripto" ? kod.split("/")[0] : kod)} <span class="etk ${yuk ? "al" : f.yon === "asagi" ? "sat" : "n"}" style="margin-left:4px">${esc(f.ad)}</span></b>
+      <span>${esc(f.metin)}</span><span class="not">${f.kirilim_tarih ? "kırılım " + gt(f.kirilim_tarih) : ""}${f.hedef_tarih ? " · hedefe ulaştı " + gt(f.hedef_tarih) : ""}${f.basarisiz ? " · başarısız kırılım " + gt(f.basarisiz.tarih) : ""}</span></div>
+      <div class="f"><b style="color:var(--a)">${f.ihtimal != null ? "%" + f.ihtimal : "–"}</b><span class="not">ihtimal</span></div></div></a>`; }).join("") || "<div class='bos'>Şu an formasyon yok.</div>";
+}
 async function fiboBolum(el) {   // Fırsatlar › FiboAyna
   const alt = LS.get("kk_fibo_alt", "sin");
-  const ust = `<div class="cip">${[["sin", "Sinyaller"], ["perf", "Performans"]].map(([k, a]) => `<button data-fa="${k}" class="${k === alt ? "s" : ""}">${a}</button>`).join("")}</div>`;
+  const ust = `<div class="cip">${[["sin", "Sinyaller"], ["fm", "Formasyonlar"], ["perf", "Performans"]].map(([k, a]) => `<button data-fa="${k}" class="${k === alt ? "s" : ""}">${a}</button>`).join("")}</div>`;
   const bagla = () => el.querySelectorAll("[data-fa]").forEach(b => b.onclick = () => { LS.set("kk_fibo_alt", b.dataset.fa); fiboBolum(el); });
   if (alt === "perf") { await fiboPerf(el, ust); return bagla(); }
   const P = ["bist", "abd", "kripto", "emtia"], D = await Promise.all(P.map(fiboAl));
+  if (alt === "fm") { await karneListe(); const m = LS.get("kk_fibo_pz", "Tümü");
+    el.innerHTML = `<h2>FiboAyna formasyonları</h2>${ust}<div class="cip">${["Tümü", "BIST", "ABD", "Kripto", "Emtia"].map(k => `<button data-fp="${k}" class="${k === m ? "s" : ""}">${k}</button>`).join("")}</div>
+      <div class="not" style="font-size:11px;margin:-2px 2px 8px">Senin FiboAyna kodundaki formasyon taraması (ikili dip/tepe, OBO/TOBO, üçgen, kama, bayrak, fincan-kulp, Gartley/Bat) birebir: hedefe ulaşma ihtimali, kırılım tarihi, başarısız kırılım ve hedef görülme tarihi kodundaki kurallarla. Kırılmış ve ihtimali %40'ın altında olanlar gösterilmez.</div>`
+      + fmListe(D, P, m === "Tümü" ? null : {BIST: "bist", ABD: "abd", Kripto: "kripto", Emtia: "emtia"}[m], 200);
+    el.querySelectorAll("[data-fp]").forEach(b => b.onclick = () => { LS.set("kk_fibo_pz", b.dataset.fp); fiboBolum(el); }); return bagla(); }
   await karneListe();
   const mod = LS.get("kk_fibo_pz", "Tümü");
   const L = [];
@@ -1734,6 +1761,8 @@ async function bildirimler() {
   const el = document.getElementById("s-bildirim");
   BILD = (await al("alarm/son.json")) || [];
   let cx = ""; try { cx = cikisHtml(await cikislar(), 12); } catch (e) {}
+  try { const P = ["bist", "abd", "kripto", "emtia"], D = await Promise.all(P.map(fiboAl)); await karneListe(); const fl = fmListe(D, P, null, 15, true);
+    if (!fl.includes("class='bos'")) cx += `<h2>FiboAyna formasyonları · son 3 gün kırılanlar</h2>${fl}<a class="not" href="#firsat" style="display:block;margin:4px 4px 10px">Tümü: Fırsatlar › FiboAyna › Formasyonlar ›</a>`; } catch (e) {}
   el.innerHTML = cx + "<h2>Bildirimler</h2><input class='ara' id='bara' placeholder='Ara (ör. ASELS, altın, formasyon)'><div id='bliste'></div>";
   const ciz = q => document.getElementById("bliste").innerHTML = BILD.filter(x => !q || (x.mesaj || "").toLocaleLowerCase("tr").includes(q)).slice(0, 80).map(bildirimHtml).join("") || "<div class='bos'>Bildirim yok.</div>";
   ciz(""); document.getElementById("bara").oninput = e => ciz(e.target.value.toLocaleLowerCase("tr").trim());
