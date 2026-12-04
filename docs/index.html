@@ -192,6 +192,10 @@ const SEM = ["BTCUSDT", "BTCTRY", "ETHUSDT", "ETHTRY", "SOLUSDT", "SOLTRY", "XRP
 const ANA_GRUP = {bist: ["XU100", "XU030", "XU100USD", "XU030USD"], kripto: SEM,
   emtia: ["ALTIN", "GRAMALTIN", "GUMUS", "GRAMGUMUS", "PALADYUM", "PALADYUMTL", "BAKIR", "BAKIRTL"], abd: ["SP500", "NDX", "DOW", "RUT"]};
 const ANA_GAD = {bist: "BIST", kripto: "Kripto", emtia: "Emtia", abd: "ABD"};
+const ANA_ARA = {XU100: "BIST 100", XU030: "BIST 30", XU100USD: "BIST 100 dolar", XU030USD: "BIST 30 dolar", ALTIN: "Ons altın dolar", GRAMALTIN: "Gram altın TL",
+  GUMUS: "Ons gümüş dolar", GRAMGUMUS: "Gram gümüş TL", PALADYUM: "Paladyum dolar", PALADYUMTL: "Paladyum TL", BAKIR: "Bakır dolar", BAKIRTL: "Bakır TL",
+  SP500: "S&P 500", NDX: "Nasdaq 100", DOW: "Dow Jones", RUT: "Russell 2000", BTCTRY: "Bitcoin TL", ETHTRY: "Ethereum TL", SOLTRY: "Solana TL", XRPTRY: "XRP TL",
+  BTCUSDT: "Bitcoin USDT", ETHUSDT: "Ethereum USDT", SOLUSDT: "Solana USDT", XRPUSDT: "XRP USDT"};
 const kriptoAd = x => x.replace(/USDT$/, "/USDT").replace(/TRY$/, "/TL");
 const CANLI = {};   // sembol → {p, c, seri[]}
 function spark(seri, d) {
@@ -1608,7 +1612,10 @@ async function ozet() {
   await anaGosterge(); canliBasla(); cuzdan(); pfTemelUyari().catch(() => {});
   document.getElementById("oara").oninput = async e => {
     const q = e.target.value.trim().toLocaleUpperCase("tr"), L = (await karneListe()).varliklar;
-    document.getElementById("osonuc").innerHTML = q.length < 2 ? "" : (ara(q, 12).map(karneSatir).join("") || "<div class='bos'>Bulunamadı.</div>");
+    if (q.length < 2) { document.getElementById("osonuc").innerHTML = ""; return; }
+    const A = Object.entries(ANA_ARA).filter(([id, a]) => (id + " " + a).toLocaleUpperCase("tr").includes(q)).slice(0, 6)
+      .map(([id, a]) => `<a class="kart dok" href="#g/${id}" style="padding:9px 12px"><div class="satir"><div class="a"><b>📈 ${esc(a)}</b><span>Ana gösterge · FiboAyna grafiği</span></div><div class="f"><span class="not">grafik ›</span></div></div></a>`);
+    document.getElementById("osonuc").innerHTML = (A.join("") + ara(q, 12).map(v => karneSatir(v, true)).join("")) || "<div class='bos'>Bulunamadı.</div>";
   };
   bant(bl || []);
 }
@@ -1844,9 +1851,9 @@ async function haberler() {
 
 // ---------------------------------------------------------------- Piyasa
 let K_PZ = "bist";
-function karneSatir(v) {
+function karneSatir(v, grafik) {   // grafik: dokununca önce grafik sayfası (aramadan)
   const c = canliAl(v);
-  return `<a class="kart dok" href="#v/${encodeURIComponent(v.kod)}" style="padding:9px 12px"><div class="satir"><div class="a"><b>${logo(v.kod, v.pz, v.ad)}${esc(String(v.kod).replace(".US", ""))}
+  return `<a class="kart dok" href="#${grafik ? "g" : "v"}/${encodeURIComponent(v.kod)}" style="padding:9px 12px"><div class="satir"><div class="a"><b>${logo(v.kod, v.pz, v.ad)}${esc(String(v.kod).replace(".US", ""))}
     <span class="etk ${etkSinif(v.etiket) === "n" ? "n" : etkSinif(v.etiket)}" style="margin-left:6px">${esc(v.etiket)}</span></b><span>${esc(v.ad || "")}</span></div>
     <div style="width:70px">${spark(v.seri, v.degisim || 0)}</div><div class="f" style="min-width:74px"><b>${fy(c ? c.p : v.fiyat)}</b><span class="${rk(c ? c.d : v.degisim)}">${yz(c ? c.d : v.degisim, 2)}</span>${c ? `<small style="display:block;color:var(--s2);font-size:9.5px">● ${c.saat}</small>` : ""}</div></div></a>`;
 }
@@ -1857,7 +1864,7 @@ async function karneBolum(el) {
     const q = (document.getElementById("kara") || {}).value || "";
     const sec = q ? ara(q, 60) : L.filter(v => v.pz === K_PZ);
     const goster = q ? sec.slice(0, 60) : sec.slice().sort((a, b) => b.puan - a.puan).slice(0, 150);
-    document.getElementById("kliste").innerHTML = (goster.map(karneSatir).join("") || "<div class='bos'>Bulunamadı.</div>")
+    document.getElementById("kliste").innerHTML = (goster.map(v => karneSatir(v, true)).join("") || "<div class='bos'>Bulunamadı.</div>")
       + (sec.length > goster.length ? `<div class="bos">${goster.length} / ${sec.length} gösteriliyor (puana göre). Diğerleri için yukarıdan ara.</div>` : "");
     el.querySelectorAll("[data-k]").forEach(b => b.classList.toggle("s", !q && b.dataset.k === K_PZ));
   };
@@ -1918,6 +1925,7 @@ async function anaGosterge() {
   if (g === "kripto") SEM.forEach(x => kutuYaz(x, false));
 }
 async function grafikSayfa(id) {   // ana göstergeler: varlık sayfasındaki TradingView tarzı grafiğin aynısı (FiboAyna, VIDYA, HO, formasyon, osilatörler)
+  if (!ANA_ARA[id] && !/^[A-Z0-9]+(USDT|TRY)$/.test(id)) return grafikVarlik(id);
   const el = document.getElementById("s-varlik"), kr = /(USDT|TRY)$/.test(id), tl = id.endsWith("TRY");
   el.innerHTML = `<button class="geri" onclick="history.length > 1 ? history.back() : git('ozet')">‹ Geri</button><div class="bos">${esc(id)} grafiği yükleniyor…</div>`;
   const kod = kr ? id.replace(/(USDT|TRY)$/, "/$1") : id;
@@ -1937,6 +1945,28 @@ async function grafikSayfa(id) {   // ana göstergeler: varlık sayfasındaki Tr
   const kutu = document.getElementById("tv-kutu"); tvGrafik(kutu, g, {}, k, FV);
   if (kr) try { const t = await fetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${id}`).then(r => r.json());
     document.getElementById("gs-f").textContent = (tl ? "" : "$") + fy(+t.lastPrice); const e = document.getElementById("gs-d"); e.textContent = yz(+t.priceChangePercent / 100, 2); e.className = rk(+t.priceChangePercent); } catch (e) {}
+}
+
+async function grafikVarlik(kod) {   // aramadan açılan herhangi bir varlık: ana göstergelerle aynı görünüm (önce grafik), analiz düğmesi altta
+  const el = document.getElementById("s-varlik");
+  el.innerHTML = `<button class="geri" onclick="history.length > 1 ? history.back() : git('ozet')">‹ Geri</button><div class="bos">${esc(kod)} grafiği yükleniyor…</div>`;
+  await karneListe();
+  const v = KARNE.varliklar.find(x => x.kod === kod);
+  if (!v) { el.innerHTML = `<button class="geri" onclick="history.back()">‹ Geri</button><div class="kart">${esc(kod)} bulunamadı.</div>`; return; }
+  const [k, FD] = await Promise.all([al(`karne/${v.pz}/${dosyaAdi(kod)}.json`), fiboAl(v.pz)]);
+  if (!k || !k.grafik) { el.innerHTML = `<button class="geri" onclick="history.back()">‹ Geri</button><div class="kart">${esc(kod)} için grafik verisi yok.</div>`; return; }
+  const FV = FD && FD.varliklar ? FD.varliklar[fiboKod(v.pz, kod)] : null, para = ({"₺": "₺", "$": "$"})[k.para] || (v.pz === "bist" ? "₺" : "$");
+  const g = k.tf.G || {}, c = canliAl({kod, pz: v.pz, tarih: k.grafik.t[k.grafik.t.length - 1]});
+  el.innerHTML = `<button class="geri" onclick="history.length > 1 ? history.back() : git('ozet')">‹ Geri</button>
+    <div class="kart"><div class="satir"><div class="a"><b style="font-size:17px">${logo(kod, v.pz, k.ad, 24)}${esc(String(kod).replace(".US", ""))}</b><span>${esc(k.ad)} · ${PZ_AD[v.pz] || ""} · <span class="etk ${etkSinif(k.etiket)}">${esc(k.etiket)}</span></span></div>
+    <div class="f"><b id="gs-f" style="font-size:19px">${para}${fy(c ? c.p : g.fiyat)}</b><span id="gs-d" class="${rk(c ? c.d : g.degisim)}">${yz(c ? c.d : g.degisim, 2)}</span></div></div></div>
+    <div id="tv-sar"><div id="tv-arac"></div><div id="tv-kutu" style="width:100%;min-height:340px;border-radius:14px;overflow:hidden;background:#0B0B0C"></div><div id="tv-alt"></div></div>
+    <a class="btn" href="#v/${encodeURIComponent(kod)}" style="margin-top:8px">Karne, analiz ve seviyeler ›</a>
+    ${FV ? fiboHtml(FV, (FD && FD.secim) || {}, para) : ""}
+    <div class="not" style="font-size:10.5px;margin-top:8px">Gösterge bazlı analizdir, yatırım tavsiyesi değildir.</div>`;
+  tvGrafik(document.getElementById("tv-kutu"), k.grafik, g, {...k, pz: v.pz, kod}, FV);
+  if (v.pz === "kripto") try { const t = await fetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${String(kod).split("@")[0].replace("/", "")}`).then(r => r.json());
+    document.getElementById("gs-f").textContent = "$" + fy(+t.lastPrice); const e = document.getElementById("gs-d"); e.textContent = yz(+t.priceChangePercent / 100, 2); e.className = rk(+t.priceChangePercent); } catch (e) {}
 }
 
 // ---------------------------------------------------------------- gezinme, yenileme, kurulum
