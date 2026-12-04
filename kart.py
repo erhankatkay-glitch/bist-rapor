@@ -62,7 +62,6 @@ def _marka(ax, H, x=48, boy=36):
         return x
 
 
-UYG_ADRES = "erhankatkay-glitch.github.io/bist-rapor"
 
 
 def ust_bant(ax, H, ust, sag=None, vurgu=None):
@@ -111,8 +110,8 @@ def bolum_baslik(ax, x, y, metin, renk=None, x2=None, boy=17):
 
 
 def alt_bant(ax, y=18):
-    """Ortak alt bilgi: uygulama adresi + yasal not."""
-    _t(ax, W / 2, y + 26, "Tüm analizler ve canlı fiyatlar: " + UYG_ADRES, 14, C["altin"], "semibold", ha="center")
+    """Ortak alt bilgi: yasal not (uygulama adresi kartlarda gösterilmez; mesajdaki düğme açar)."""
+    _t(ax, W / 2, y + 26, "Ayrıntılar KATKAY uygulamasında · mesajdaki düğmeyle açın", 14, C["altin"], "semibold", ha="center")
     _t(ax, W / 2, y, "KATKAY YATIRIM A.Ş. · Gösterge bazlı analizdir, yatırım tavsiyesi değildir.", 12.5, C["silik"], ha="center")
 
 

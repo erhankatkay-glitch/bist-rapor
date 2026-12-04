@@ -474,7 +474,7 @@ def sade_firsat_gonder(bot, f, anahtar, omur, bag, alt, tl_fn=None):
         if bot.foto(yol, alt, anahtar, omur, bag=bag, dugme=tg.uygulama_dugme(kod=f["kod"])): return True
     except Exception as ex:
         log("sade fırsat kartı çizilemedi:", f.get("kod"), ex)
-    return bool(bot.mesaj(F.firsat_metni(f, tl_fn(f) if tl_fn else None), anahtar, omur, bag=bag, yerine=False, notlu=False,
+    return bool(bot.mesaj(F.firsat_metni(f, tl_fn(f) if tl_fn else None), anahtar, omur, bag=bag, yerine=False, notlu=True,
                           dugme=tg.uygulama_dugme(kod=f["kod"])))
 
 
