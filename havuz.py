@@ -135,6 +135,46 @@ def degerle(ad, W, tur, M, gec, endeks, maliyet, pl_ir):
             "devir": round(float(devir), 2), "kazanan_ay": round(float((x > 0).mean()), 2), "_x": x}
 
 
+def canli_liste(S, M, gecen, pz, cikti):
+    """Sınamayı geçen stratejilerin BUGÜNKÜ portföyü (son satırdaki karar) → bulten/havuz/aktif_<pz>.json.
+    Oto hesap (oto_sanal.havuz_hesap) bu listeyi aynen tutar; liste her ay yenilenir (yeni kuruluş tarihi → eski pozisyonlar satılır)."""
+    import requests
+    kur = None
+    if pz in ("abd", "kripto", "emtia"):
+        try:
+            dn = requests.get("https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/dunya/ozet.json", timeout=30).json()
+            kur = next((x["son"] for x in dn.get("doviz") or [] if x.get("ad") == "USD/TRY"), None)
+        except Exception:
+            kur = None
+    def kod_(k):
+        if pz == "abd":
+            try:
+                import bist_abd as AB; return AB.kod_yap(k)
+            except Exception:
+                return k if k.endswith(".US") else k + ".US"
+        if pz == "kripto": return k if "/" in k else k + "/USDT"
+        return k
+    tl = lambda k, p: p if pz == "bist" or k in ("GRAMALTIN", "GRAMGUMUS") else (p * kur if kur else None)
+    out = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "pz": pz, "usdtry": kur, "stratejiler": {}}
+    for ad in gecen:
+        W = S[ad][0]; w = W.iloc[-1]; w = w[w > 0]
+        if not len(w): continue
+        poz = [{"kod": kod_(k), "agirlik": round(float(a), 5), "giris": round(float(M[k].iloc[-1]), 6), "giris_tl": (round(float(tl(k, M[k].iloc[-1])), 6) if tl(k, M[k].iloc[-1]) else None)}
+               for k, a in w.sort_values(ascending=False).items() if pd.notna(M[k].iloc[-1])]
+        out["stratejiler"][ad] = {"kurulus": str(M.index[-1].date()) if M.index[-1].date() < dt.date.today() else dt.date.today().isoformat(),
+                                  "pozisyonlar": poz, "adet": len(poz)}
+    try:   # önceki ay geçip bu ay kalan strateji: hesabı nakde geçer (boş liste, yeni kuruluş tarihi)
+        once = requests.get(f"https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/havuz/aktif_{pz}.json", timeout=30)
+        for ad, v in ((once.json() if once.status_code == 200 else {}).get("stratejiler") or {}).items():
+            if ad not in out["stratejiler"] and v.get("pozisyonlar"):
+                out["stratejiler"][ad] = {"kurulus": dt.date.today().isoformat(), "pozisyonlar": [], "adet": 0, "durduruldu": True}
+    except Exception:
+        pass
+    os.makedirs(os.path.join(cikti, "havuz"), exist_ok=True)
+    json.dump(out, open(os.path.join(cikti, "havuz", f"aktif_{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print(pz, "canlı listeler:", {k: v["adet"] for k, v in out["stratejiler"].items()})
+
+
 def calistir(cikti, pz):
     import firsat_fabrika as FF
     veri, onder = FF.veri(pz, "G")
@@ -168,6 +208,10 @@ def calistir(cikti, pz):
          "stratejiler": sorted(sonuc, key=lambda s: (s.get("karar") != "geçti", -(s.get("bilgi_orani") or -9)))}
     os.makedirs(os.path.join(cikti, "havuz"), exist_ok=True)
     json.dump(o, open(os.path.join(cikti, "havuz", f"rapor_{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
+    try:   # geçen stratejilerin bugünkü portföyü (oto hesap bu listeyi tutar)
+        canli_liste(S, M, [s["ad"] for s in o["stratejiler"] if s.get("karar") == "geçti"], pz, cikti)
+    except Exception as x:
+        print("canlı liste yazılamadı:", x, file=sys.stderr)
     print(pz, M.shape, "plasebo eşiği", o["plasebo"])
     for s in o["stratejiler"]:
         print(f"  {s['ad']:9s} {s.get('karar'):7s} yıllık {s.get('yillik')} kıyas {s.get('kiyas_yillik')} t {s.get('t')} BO {s.get('bilgi_orani')} BO2x {s.get('bilgi_orani_2x')} "

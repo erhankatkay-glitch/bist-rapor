@@ -4,7 +4,7 @@ name: Strateji havuzu (dış fikirler, aynı sınama hattı)
 # düzeltilmiş Sharpe → bulten/havuz/rapor_<pz>.json ("geçti" / "kaldı" arşivi)
 on:
   schedule:
-    - cron: "13 2 6 * *"     # her ayın 6'sı 05:13 TSİ
+    - cron: "13 2 1 * *"     # her ayın 1.i 05:13 TSİ (canlı listeler ay başında yenilenir)
   workflow_dispatch: {}
 
 permissions:

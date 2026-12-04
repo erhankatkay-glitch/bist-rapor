@@ -273,6 +273,57 @@ def model_hesap(onceki, pz, uf, simdi, fibo=False):
     return S
 
 
+# ------------------------------------------------------------------ strateji havuzu hesapları (havuz.py'de sınamayı geçen stratejiler)
+# Her (piyasa, strateji) için ₺100.000'lik ayrı hesap: listenin TÜM varlıkları ağırlıklarıyla, listenin giriş fiyatından alınır;
+# liste yenilenince (aylık) hepsi o anki fiyattan satılıp yeni liste alınır. Komisyon %0,2 (her yön). Ölçüm TL bazlı, canlı fiyatla.
+HAVUZ_H = {"baslangic": 100_000.0, "kom": 0.002}
+
+
+def havuz_hesap(onceki, pz, ad, A, simdi):
+    H = HAVUZ_H
+    S = onceki if isinstance(onceki, dict) and onceki.get("hesap") == f"{pz}_{ad}" else {
+        "kaynak": "havuz", "hesap": f"{pz}_{ad}", "pazar": pz, "strateji": ad, "para": "TL", "baslangic": H["baslangic"], "nakit": H["baslangic"],
+        "acik": [], "kapali": [], "egri": [], "kurulus": None, "baslama": simdi[:10], "donemler": []}
+    for p in S["acik"]:
+        c = canli_tl(pz, p["kod"])
+        if c: p["son_tl"] = c
+        p["deger"] = round(p["tutar"] * p["son_tl"] / p["giris_tl"], 2); p["kar_simdi"] = round(p["deger"] - p["tutar"] - p["tutar"] * H["kom"], 2)
+    if A and A.get("kurulus") and A["kurulus"] != S["kurulus"]:
+        if S["acik"]:   # liste yenilendi: eskileri sat, dönem sonucunu yaz
+            kar_t = 0.0
+            for p in S["acik"]:
+                kar = p["deger"] - p["tutar"] - p["tutar"] * H["kom"] * 2; kar_t += kar
+                S["nakit"] += p["tutar"] + kar
+                S["kapali"].append({**p, "kar": round(kar, 2), "getiri": round(kar / p["tutar"], 4), "kapanis": simdi, "sebep": "liste yenilendi"})
+            yat = sum(p["tutar"] for p in S["acik"])
+            S["donemler"].append({"kurulus": S["kurulus"], "kapanis": simdi[:10], "kar": round(kar_t, 2), "getiri": round(kar_t / yat, 4) if yat else None, "adet": len(S["acik"])})
+            S["acik"] = []
+        sermaye = S["nakit"]; topw = sum(x["agirlik"] for x in A["pozisyonlar"] if x.get("giris_tl")) or 1
+        for x in A["pozisyonlar"]:
+            if not x.get("giris_tl"): continue
+            tutar = round(sermaye * x["agirlik"] / topw, 2)
+            c = canli_tl(pz, x["kod"])
+            p = {"id": f"{A['kurulus']}_{x['kod']}", "kod": x["kod"], "pz": pz, "yon": 1, "giris_tl": float(x["giris_tl"]), "son_tl": float(c or x["giris_tl"]),
+                 "agirlik": x["agirlik"], "tutar": tutar, "acilis": A["kurulus"]}
+            p["deger"] = round(p["tutar"] * p["son_tl"] / p["giris_tl"], 2); p["kar_simdi"] = round(p["deger"] - p["tutar"] - p["tutar"] * H["kom"], 2)
+            S["nakit"] -= tutar; S["acik"].append(p)
+        S["kurulus"] = A["kurulus"]
+    S["kapali"] = S["kapali"][-800:]
+    ozk = S["nakit"] + sum(p["tutar"] + p["kar_simdi"] for p in S["acik"])
+    gun = simdi[:10]
+    if S["egri"] and S["egri"][-1][0] == gun: S["egri"][-1] = [gun, round(ozk, 2)]
+    else: S["egri"].append([gun, round(ozk, 2)])
+    S["egri"] = S["egri"][-1500:]
+    tepe, dd = H["baslangic"], 0.0
+    for _, v in S["egri"]: tepe = max(tepe, v); dd = min(dd, v / tepe - 1)
+    yat = sum(p["tutar"] for p in S["acik"])
+    S["ozet"] = {"ozkaynak": round(ozk, 2), "getiri": round(ozk / H["baslangic"] - 1, 4), "acik": len(S["acik"]), "en_buyuk_dusus": round(dd, 4),
+                 "donem_getiri": round(sum(p["kar_simdi"] for p in S["acik"]) / yat, 4) if yat else None, "donem_sayisi": len(S["donemler"])}
+    S["kurallar"] = {"baslangic": H["baslangic"], "kom": H["kom"], "kural": "listenin tüm varlıkları ağırlıklarıyla alınır; liste aylık yenilenince satılıp yenisi alınır (TL bazlı)"}
+    S["zaman"] = simdi
+    return S
+
+
 def _defter(yol):
     """Hesabın önceki durumu. Dosya hiç yoksa (404) yeni hesap ({}); başka hata (ağ, 5xx) olursa istisna: o hesap bu tur yazılmaz,
     yayındaki eski defter korunur (okunamayan defteri boş sanıp üstüne yazmak işlem geçmişini silerdi)."""
@@ -305,6 +356,15 @@ def calistir(cikti):
                 print("model", pz, uf, S["ozet"])
             except Exception as ex:
                 print("model hesabı hata:", pz, uf, ex, file=sys.stderr)
+    for pz in ("bist", "abd", "kripto", "emtia"):      # strateji havuzu: sınamayı geçen her strateji için ayrı hesap
+        try:
+            AK = _al(f"havuz/aktif_{pz}.json") or {}
+            for ad, A in (AK.get("stratejiler") or {}).items():
+                S = havuz_hesap(_defter(f"oto/havuz_{pz}_{ad}.json"), pz, ad, A, simdi)
+                json.dump(S, open(os.path.join(cikti, "oto", f"havuz_{pz}_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+                print("havuz", pz, ad, S["ozet"])
+        except Exception as ex:
+            print("havuz hesabı hata:", pz, ex, file=sys.stderr)
     for pz in ("bist", "abd", "kripto", "emtia"):      # FiboAyna model portföyleri: her piyasa × ufuk ayrı hesap
         for uf in MODEL_UFUK:
             try:

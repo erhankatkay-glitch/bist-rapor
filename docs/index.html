@@ -2090,8 +2090,15 @@ const HV_AD = {MOM12_1: "Momentum 12-1 ay (en iyi %20)", MOM6: "Momentum 6 ay", 
   TSMOM: "Zaman serisi momentumu (trendi artı olanlar)", IKILI: "İkili momentum (endeks / nakit)", FABER: "Endeks 10 aylık ortalama üstündeyse endeks"};
 async function havuzBolum(el) {
   const pzl = ["bist", "abd", "kripto", "emtia"], R = await Promise.all(pzl.map(p => al(`havuz/rapor_${p}.json`)));
-  if (!R.some(Boolean)) { el.innerHTML = "<div class='bos'>Strateji havuzu her ayın 6'sında çalışır; ilk rapor birazdan oluşacak.</div>"; return; }
+  if (!R.some(Boolean)) { el.innerHTML = "<div class='bos'>Strateji havuzu her ayın 1'inde çalışır; ilk rapor birazdan oluşacak.</div>"; return; }
   let h = `<h2>Strateji havuzu</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Dış kaynaklardaki strateji fikirleri (151 Trading Strategies, QuantConnect Lean örnekleri, akademik literatür) kendi kodumuzla yazılıp aynı sınamadan geçirilir: kıyasa göre anlamlı fazla getiri (t ≥ 2), rastgele seçilmiş 200 portföyün %95'ini geçmek, maliyet iki katında da kazanmak, üç dönemin hepsinde önde olmak, düzeltilmiş Sharpe ≥ 0,5. Geçmeyen "denendi" olarak arşivde kalır.</div>`;
+  const OT = {}; await Promise.all(pzl.flatMap((p, i) => ((R[i] || {}).stratejiler || []).filter(s => s.karar === "geçti").map(async s => { OT[p + "_" + s.ad] = await al(`oto/havuz_${p}_${s.ad}.json`); })));
+  const otoKart = (p, s) => { const o = OT[p + "_" + s.ad]; if (!o || !o.ozet) return `<div class="not" style="font-size:11.5px;margin-top:6px">🤖 Oto hesap ilk turda açılacak (₺100.000).</div>`;
+    const z = o.ozet, A = (o.acik || []).slice().sort((a, b) => (b.kar_simdi / b.tutar) - (a.kar_simdi / a.tutar));
+    return `<div class="kart" style="margin:8px 0 0;padding:10px;border-color:var(--a)"><div class="satir"><div class="a"><b>🤖 Oto hesap · ₺${tr(z.ozkaynak, 0)}</b><span>₺100.000 ile ${esc((o.baslama || "").split("-").reverse().join("."))} başladı · ${z.acik} varlık · liste ${esc((o.kurulus || "").split("-").reverse().join("."))}</span></div>
+      <div class="f"><b class="${rk(z.getiri)}">${yz(z.getiri, 2)}</b><span class="not">bu liste ${z.donem_getiri == null ? "–" : yz(z.donem_getiri, 2)}</span></div></div>
+      <details style="margin-top:4px"><summary class="not" style="font-size:11.5px">Varlıklar (giriş → şimdi)</summary><table class="tablo" style="margin-top:4px">${A.map(x => `<tr><td><a href="#g/${encodeURIComponent(x.kod)}" style="color:inherit"><b>${esc(String(x.kod).replace(".US", "").split("/")[0])}</b></a> <span class="not">%${tr(x.agirlik * 100, 1)}</span></td><td>₺${fy(x.giris_tl)} → ₺${fy(x.son_tl)}</td><td class="${rk(x.kar_simdi)}">${yz(x.kar_simdi / x.tutar, 1)}</td></tr>`).join("")}</table></details>
+      ${(o.donemler || []).length ? `<div class="not" style="font-size:11px;margin-top:4px">Biten listeler: ${o.donemler.slice(-6).map(d => `${esc(d.kurulus.slice(5).split("-").reverse().join("."))} ${yz(d.getiri, 1)}`).join(" · ")}</div>` : ""}</div>`; };
   pzl.forEach((p, i) => { const r = R[i]; if (!r) return; const g = r.stratejiler.filter(s => s.karar === "geçti");
     h += `<h3 style="margin:12px 2px 4px;font-size:14px">${PZ_AD[p]} · ${g.length} / ${r.stratejiler.length} geçti</h3>`;
     h += r.stratejiler.map(s => `<details class="kart"${s.karar === "geçti" ? " open" : ""}><summary><span class="etk ${s.karar === "geçti" ? "al" : "n"}">${s.karar}</span> <b>${esc(HV_AD[s.ad] || s.ad)}</b>
@@ -2101,7 +2108,7 @@ async function havuzBolum(el) {
       <tr><td>Üç dönem (aylık fazla)</td><td>${(s.ucte || []).map(u => `<span class="${rk(u)}">${yz(u, 1)}</span>`).join(" · ")}</td></tr>
       <tr><td>Düzeltilmiş Sharpe</td><td>${s.dsr == null ? "–" : tr(s.dsr, 2)}</td></tr><tr><td>En büyük düşüş · devir</td><td>${yz(s.en_buyuk_dusus, 0)} · ayda ${tr(s.devir, 2)}</td></tr>
       <tr><td>Dönem</td><td>${esc(s.bas || "")} başlangıçlı ${s.ay} ay</td></tr></table>` : ""}
-      ${(s.neden || []).length ? `<div class="not" style="font-size:11.5px;margin-top:5px">Neden kaldı: ${s.neden.map(esc).join(" · ")}</div>` : ""}</details>`).join("");
+      ${(s.neden || []).length ? `<div class="not" style="font-size:11.5px;margin-top:5px">Neden kaldı: ${s.neden.map(esc).join(" · ")}</div>` : ""}${s.karar === "geçti" ? otoKart(p, s) : ""}</details>`).join("");
     if (r.uyari) h += `<div class="not" style="font-size:10.5px;margin:2px 2px 6px">⚠️ ${esc(r.uyari)}${p === "bist" ? " BIST getirileri TL bazlıdır (enflasyon dahil)." : ""}</div>`; });
   h += `<div class="not" style="font-size:10.5px;margin-top:8px">Geçmiş sınama sonucudur; geçen strateji model portföylere ancak canlı izleme sonrası katılır. Yatırım tavsiyesi değildir.</div>`;
   el.innerHTML = h;

@@ -717,3 +717,16 @@ def test_lppls_balon_ve_rastgele():
     b = pd.Series(np.exp(5 - 0.08 * d ** 0.5 * (1 + 0.08 * np.cos(8 * np.log(d))) + r.normal(0, 0.01, n)))
     assert LP.olc(b)["guven"] >= 0.5 and LP.olc(b)["yon"] == "balon"
     assert LP.alan(pd.DataFrame({"Close": 100 * np.exp(np.cumsum(r.normal(0, 0.005, 300)))})).get("LPPLS") == ""   # sakin varlık: hesaplanmaz
+
+
+def test_havuz_oto_hesap():
+    import oto_sanal as O
+    f = {"AAA": 110.0, "BBB": 95.0}; eski = O.canli_tl; O.canli_tl = lambda pz, k: f.get(k)
+    try:
+        A = {"kurulus": "2026-12-04", "pozisyonlar": [{"kod": "AAA", "agirlik": 0.5, "giris_tl": 100.0}, {"kod": "BBB", "agirlik": 0.5, "giris_tl": 100.0}]}
+        S = O.havuz_hesap({}, "bist", "MOM3", A, "2026-12-04T19:00+00:00")
+        assert S["ozet"]["ozkaynak"] == 102300.0 and [p["giris_tl"] for p in S["acik"]] == [100.0, 100.0]   # liste fiyatından alış
+        S = O.havuz_hesap(S, "bist", "MOM3", {"kurulus": "2027-01-01", "pozisyonlar": []}, "2027-01-01T05:00+00:00")
+        assert S["acik"] == [] and S["nakit"] == 102100.0 and S["donemler"][0]["kar"] == 2100.0     # durdurulan strateji nakde geçer
+    finally:
+        O.canli_tl = eski
