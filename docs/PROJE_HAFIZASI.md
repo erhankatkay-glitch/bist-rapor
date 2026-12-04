@@ -436,3 +436,9 @@ Araştırma aracı: `arastirma_firsat.py`. Mevcut kurulumların tüm geçmiş ol
 - **Oto hesaplar**: model hesapları listenin giriş fiyatından alır (kartla aynı), son fiyat canlı (canli_tl); önceki defter okunamazsa hesap o tur yazılmaz.
 - **Telegram** (kullanıcı kararları 04.12): haber, takvim, dünya, korelasyon, opsiyon, yabancı akışı ayrı gitmez → sabah eki kartı. Tüm bildirimler kart tasarımında (fm_tg, fibo_tg, sabah eki). **Model portföy kartları** (portfoy_tg.py, portfoy_tg.yml): 📊 Model ve 🪞 FiboAyna model AYRI; açılış BIST 09:30, ABD 09:00 New York, emtia yeni seans (paz–per, kapanış ardından), kripto yeni gün (03:15); kapanış BIST 18:45, ABD 00:45, emtia 01:15, kripto 03:15 TSİ (kripto günlük mum 03:00'te kapanır; kart biten günü anlatır). Her listede giriş ve planlanan çıkış (20:40 TSİ yenileme). Pazartesi BIST açılış kartında haftalık gerçeklik satırı. Eski model_tg haftalık özeti ve 21:00 performans özeti kaldırıldı. Hafta sonu yalnız kripto.
 - Repo incelemeleri: trade-bot-starter, ai-trading-strategy-agents (2x maliyet), mit-trader (kümelenmiş t), order-flow-screener (gerçek taker hacmi), tradingview-mcp (resmi değil, eklenmedi), 20 repo listesi (emir gönderen araçlar eklenmedi), Vol.SML E1 Pine (CVD fikri kendi kodumuzla). Android APK kullanıcı isteğiyle sonraya.
+
+### 05.12.2026 — Ekip eğitimi tamamlandı
+- uzman_egitim.py: emtia evreni küçük (≈15) → günlük en az 8 varlık; vadeli tatil günleri searchsorted ile hizalanıyor (≤4 gün). Emtia artık 100 anlık görüntü.
+- uzman_ekibi.dersler: t<2 ya da IC≤0 ise "anlamlı isabetli uzman yok" yazar.
+- PWA egitimHtml: karne ölçümü 0 iken "ölçüm birikiyor" (sw katkay-v77).
+- ekip_karne ölçümü ilk görüşlerden ≈1 ay sonra dolmaya başlar.
