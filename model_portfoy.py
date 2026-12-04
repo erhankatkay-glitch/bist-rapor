@@ -57,6 +57,7 @@ def veri():
         D.setdefault("fibo_var", {}).update({(p, kod): v for kod, v in (fb.get("varliklar") or {}).items()})
         for kod, v in (fb.get("varliklar") or {}).items():
             for s_ in v.get("sin", []): D["fibo"].append({**s_, "kod": kod, "pz": p})
+    D["faktor"] = al("faktor/ozet.json") or {}      # Kenneth French faktör rejimi (haftalık güncellenir; not olarak)
     dn = al("dunya/ozet.json") or {}
     D["usdtry"] = next((x["son"] for x in dn.get("doviz", []) if x.get("ad") == "USD/TRY"), None)
     return D
@@ -523,6 +524,14 @@ def ekip(ad, sec, D, onceki_sonuc):
         R["Finansal analist"] = ["FiboAyna puanı ağırlıkları: " + " · ".join(f"{a} %{x * 100:.0f}" for a, x in zip(ad_w, w_) if x) + ".",
                                  "Bu puan ekibin kendi puanıdır (kullanıcının Pine kodundaki tarama/puan sistemi kullanılmaz); başarısı aşağıdaki "
                                  "dönem sonuçları ve sanal işlem hesaplarıyla ölçülür, sınamayı geçmezse ağırlıklar değiştirilir."]
+    try:   # faktör rejimi: hangi yatırım tarzı kazandırıyor (yalnız bilgi; ağırlığa sınamadan geçmeden girmez)
+        FK = D.get("faktor") or {}
+        b_ = "gelisen" if KAPSAM.get("pz") == "bist" else "abd"
+        if (FK.get(b_) or {}).get("cumle"):
+            R["Yatırım araştırmacısı"].append(("Gelişen piyasalarda " if b_ == "gelisen" else "ABD'de ") + FK[b_]["cumle"][0].lower() + FK[b_]["cumle"][1:]
+                                             + " (Kenneth French faktörleri; ağırlığa sınamadan geçmeden katılmaz.)")
+    except Exception:
+        pass
     if KAPSAM["pz"]:
         R["Risk yöneticisi"].append(f"Yalnız {PZ_AD[KAPSAM['pz']]} portföyü: piyasa koşulu zayıf olsa da ekip en iyi {len(sec)} varlığı seçti; "
                                     f"en az %{KAPSAM['taban'] * 100:.0f} yatırımda kalır. Tamamını yatırmak istersen 'nakitsiz ağırlık' sütununu kullan.")

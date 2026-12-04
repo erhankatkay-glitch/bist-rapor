@@ -298,14 +298,21 @@ def calistir(is_):
     for k, v in DG.plasebo(B, FILTRELER).items(): B[k] = v
     z = df["zaman"].rank(method="first") / len(df); dil = np.minimum(4, (z * 5).astype(int))
     H = Hiz(df, B, dil); wf = {}
+    # ambargo (López de Prado, temizlenmiş sınama): ileri yürüyen her adımda, eğitimin son diliminde işlemi sınama dönemine
+    # taşan olaylar (en uzun tutma süresi kadar) eğitimden çıkarılır; sonucu sınama döneminin fiyatlarına bağlı olan işlem eğitimi beslemesin.
+    zm = pd.to_datetime(df["zaman"]).dt.tz_localize(None) if getattr(pd.to_datetime(df["zaman"]).dt, "tz", None) else pd.to_datetime(df["zaman"])
+    bar = {"4S": pd.Timedelta(hours=7), "G": pd.Timedelta(days=1.45), "H": pd.Timedelta(days=7), "A": pd.Timedelta(days=31)}[tf]
+    amb = bar * F.MAKS_BAR[tf]
     for k in (2, 3, 4):
-        S = sec(H, df, k - 1, tf)
+        bas_k = zm[dil == k].min(); dil_k = np.array(dil, copy=True)
+        dil_k[(dil_k == k - 1) & (zm.to_numpy() > (bas_k - amb).to_datetime64())] = -1
+        S = sec(Hiz(df, B, dil_k), df, k - 1, tf)
         sonuc = {}
         for yon in (1, -1):
             Sy = [s for s in S if s["yon"] == yon]
             m = eslesen(df, B, Sy, dil == k); kk = (df["kurulum"] == "K") & (df["yon"] == yon) & (dil == k)
             if m.any(): sonuc[str(yon)] = {"n": int(m.sum()), "R": round(float(df.loc[m, "R"].mean()), 3), "kontrolR": round(float(df.loc[kk, "R"].mean()), 3) if kk.any() else None}
-        wf[f"dilim{k}"] = {"baslangic": str(df.loc[dil == k, "zaman"].min())[:10], "strateji": [f"{s['kurulum']}|{'+'.join(s['filtre'])}|{s['yon']}" for s in S], "sonuc": sonuc}
+        wf[f"dilim{k}"] = {"baslangic": str(df.loc[dil == k, "zaman"].min())[:10], "ambargo_cikan": int(((dil == k - 1) & (dil_k == -1)).sum()), "strateji": [f"{s['kurulum']}|{'+'.join(s['filtre'])}|{s['yon']}" for s in S], "sonuc": sonuc}
         log(is_, "ileri", k, wf[f"dilim{k}"])
     S = sec(H, df, 4, tf)
     for s in S:

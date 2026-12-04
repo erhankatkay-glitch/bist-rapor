@@ -85,7 +85,7 @@ def calistir(cikti):
             o[b]["siralama"] = s
             yz = lambda x: ("+" if x >= 0 else "−") + "%" + f"{abs(x) * 100:.1f}".replace(".", ",")
             o[b]["cumle"] = (f"Son 6 ayda en çok kazandıran tarz: {F[s[0]]['ad'].lower()} ({yz(F[s[0]]['a6'])}), "
-                             f"en zayıf: {F[s[-1]]['ad'].lower()} ({yz(F[s[-1]]['a6'])}). Veri {o[b]['son_veri']} tarihine kadar.") if s else ""
+                             f"en zayıf: {F[s[-1]]['ad'].lower()} ({yz(F[s[-1]]['a6'])}). Veri {o[b]['son_veri'][8:10]}.{o[b]['son_veri'][5:7]}.{o[b]['son_veri'][:4]} tarihine kadar.") if s else ""
     os.makedirs(os.path.join(cikti, "faktor"), exist_ok=True)
     json.dump(o, open(os.path.join(cikti, "faktor", "ozet.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     for b in ("abd", "gelisen"):

@@ -1966,10 +1966,10 @@ async function karneBolum(el) {
 let PY_SEKME = LS.get("kk_py_sekme", "genel");
 async function piyasa() {
   const ust = document.getElementById("s-piyasa");
-  ust.innerHTML = `<div class="cip" style="margin-top:4px">${[["genel", "Genel"], ["ekip10", "Uzman ekibi"], ["temel", "Temel"], ["turev", "Türev haritası"], ["takvim", "Takvim"], ["ekonomi", "Ekonomi"], ["tarayici", "Tarayıcı"], ["karsilastir", "Karşılaştır"]].map(([k, a]) => `<button data-py="${k}" class="${k === PY_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="py-ic"></div>`;
+  ust.innerHTML = `<div class="cip" style="margin-top:4px">${[["genel", "Genel"], ["ekip10", "Uzman ekibi"], ["temel", "Temel"], ["turev", "Türev haritası"], ["konum", "Konumlanma"], ["takvim", "Takvim"], ["ekonomi", "Ekonomi"], ["tarayici", "Tarayıcı"], ["karsilastir", "Karşılaştır"]].map(([k, a]) => `<button data-py="${k}" class="${k === PY_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="py-ic"></div>`;
   ust.querySelectorAll("[data-py]").forEach(b => b.onclick = () => { PY_SEKME = b.dataset.py; LS.set("kk_py_sekme", PY_SEKME); piyasa(); });
   const el = document.getElementById("py-ic");
-  if (PY_SEKME !== "genel") { await karneListe(); return ({temel: temelBolum, ekip10: ekip10Bolum, turev: turevBolum, takvim: takvimBolum, ekonomi: ekonomiBolum, tarayici: tarayiciBolum, karsilastir: karsilastirBolum})[PY_SEKME](el); }
+  if (PY_SEKME !== "genel") { await karneListe(); return ({temel: temelBolum, ekip10: ekip10Bolum, turev: turevBolum, konum: konumBolum, takvim: takvimBolum, ekonomi: ekonomiBolum, tarayici: tarayiciBolum, karsilastir: karsilastirBolum})[PY_SEKME](el); }
   let h = "";
   const [ko, dn, op] = await Promise.all([al("korelasyon/ozet.json"), al("dunya/ozet.json"), al("opsiyon/ozet.json")]);
   if (op && op.paralar) {
@@ -2075,6 +2075,31 @@ async function hacimRadari() {
 }
 
 // ---------------------------------------------------------------- Türev haritası: GEX (gamma pozisyonu) + tahmini likidasyon yoğunlaşmaları (turev.py)
+// ---------------------------------------------------------------- Konumlanma: CFTC COT (vadelide kim ne tarafta) + faktör rejimi (Kenneth French)
+async function konumBolum(el) {
+  const [C, F] = await Promise.all([al("cot/ozet.json"), al("faktor/ozet.json")]);
+  if (!C && !F) { el.innerHTML = "<div class='bos'>Konumlanma verisi her cumartesi sabahı güncellenir; ilk veri birazdan oluşacak.</div>"; return; }
+  const cubuk = e => e == null ? "<span class='not'>–</span>" : `<div style="position:relative;height:8px;background:var(--c);border-radius:4px;width:100%"><div style="position:absolute;left:${Math.max(0, Math.min(100, e))}%;top:-3px;width:3px;height:14px;background:${e >= 90 ? "#EF4444" : e <= 10 ? "#22C55E" : "var(--a)"};border-radius:2px"></div></div>`;
+  const kart = (k, v, g1, g2, a1, a2) => `<div class="kart"><div class="satir"><div class="a"><b>${esc(v.ad)}</b><span>${esc(v.tarih.split("-").reverse().join("."))} · açık pozisyon ${tr(v.acik_poz, 0)}</span></div>
+      <div class="f"><span class="${v.ipucu > 0 ? "ust" : v.ipucu < 0 ? "alt" : "not"}">${v.ipucu > 0 ? "yukarı ipucu" : v.ipucu < 0 ? "aşağı ipucu" : "nötr"}</span></div></div>
+      <table class="tablo" style="margin-top:6px"><tr><td style="width:44%">${a1} endeksi <span class="not">${v[g1].endeks ?? "–"}</span></td><td>${cubuk(v[g1].endeks)}</td></tr>
+      ${v[g2] ? `<tr><td>${a2} endeksi <span class="not">${v[g2].endeks ?? "–"}</span></td><td>${cubuk(v[g2].endeks)}</td></tr>` : ""}
+      <tr><td>${a1} net / açık poz.</td><td>${yz(v[g1].net_oi, 1)} <span class="not">· 4 hafta ${v[g1].d4 == null ? "–" : yz(v[g1].d4, 1)}</span></td></tr></table>
+      ${(v.yorum || []).length ? `<div class="not" style="font-size:11.5px;margin-top:5px">${v.yorum.map(esc).join(" · ")}</div>` : ""}</div>`;
+  let h = "";
+  if (C) {
+    h += `<h2>Vadelide konumlanma (COT)</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">ABD vadeli piyasalarında büyük oyuncuların net konumu (CFTC, her salı itibarıyla, cuma yayımlanır). <b>Endeks</b>: net konumun son 3 yıldaki yeri (0 en kısa, 100 en uzun). Fonlar 90 üstünde kalabalık uzun, 10 altında kalabalık kısa: aşırılıkta dönüş riski artar. Üretici/ticari kesim (gerçek kullanıcılar) çoğu zaman fonların tersindedir.</div>`;
+    h += `<h3 style="margin:10px 2px 4px;font-size:13px">Emtia · fonlar ve üretici/ticari kesim</h3>` + Object.entries(C.emtia || {}).map(([k, v]) => kart(k, v, "fon", "ticari", "Fonlar", "Üretici/ticari")).join("");
+    h += `<h3 style="margin:10px 2px 4px;font-size:13px">Endeks, kripto, dolar, faiz · hedge fonlar ve kurumlar</h3>` + Object.entries(C.finans || {}).map(([k, v]) => kart(k, v, "hedge", "kurum", "Hedge fonlar", "Varlık yöneticileri")).join("");
+  }
+  if (F) {
+    const b = (ad, x) => !x ? "" : `<div class="kart"><b>${ad}</b><div class="not" style="font-size:11.5px;margin:3px 0 6px">${esc(x.cumle || "")}</div><table class="tablo"><tr><td class="not">Tarz</td><td class="not">1 ay</td><td class="not">6 ay</td><td class="not">12 ay</td><td class="not">Durum</td></tr>
+      ${Object.entries(x.faktor || {}).map(([k, f]) => `<tr><td>${esc(f.ad)}</td><td class="${rk(f.a1)}">${yz(f.a1, 1)}</td><td class="${rk(f.a6)}">${yz(f.a6, 1)}</td><td class="${rk(f.a12)}">${yz(f.a12, 1)}</td><td>${esc(f.durum)}</td></tr>`).join("")}</table></div>`;
+    h += `<h2>Faktör rejimi</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Hangi yatırım tarzı kazandırıyor: momentum, değer, kalite, küçük şirketler… (Kenneth French veri kütüphanesi, akademik; 1-2 ay gecikmeli). Gelişen piyasalar BIST için en yakın kıyastır. Model portföy ekibi bunu not olarak kullanır; ağırlığa sınamadan geçmeden katılmaz.</div>` + b("Gelişen piyasalar", F.gelisen) + b("ABD", F.abd);
+  }
+  h += `<div class="not" style="font-size:10.5px;margin-top:8px">Kaynak: CFTC Commitments of Traders, Kenneth R. French Data Library. Bilgi amaçlıdır, yatırım tavsiyesi değildir.</div>`;
+  el.innerHTML = h;
+}
 async function turevBolum(el) {
   const d = await al("turev/ozet.json");
   if (!d) { el.innerHTML = "<div class='bos'>Türev haritası ilk kripto turunda (4 saatte bir) oluşacak.</div>"; return; }

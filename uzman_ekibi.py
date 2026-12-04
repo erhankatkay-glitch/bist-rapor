@@ -222,14 +222,19 @@ def u_risk(r, **_):
     return (_k(p), g) if g else None
 
 
-def u_makro(r, rj=None, **_):
-    if not rj: return None
-    d = str(rj.get("durum", "")); ad = rj.get("durum_ad") or d
-    p = {"yukselis": 1.2, "onayli_yukselis": 1.4, "ralli": 0.4, "baski": -0.8, "duzeltme": -1.2, "dusus": -1.6}.get(d, 0.0)
-    g = [f"piyasa rejimi: {ad}"]
-    m = _f(rj.get("maruziyet"))
-    if m is not None: g.append(f"önerilen piyasa maruziyeti %{m:.0f}")
-    return _k(p), g
+def u_makro(r, rj=None, ct=None, **_):
+    """Piyasa rejimi + (emtia ve BTC/ETH için) CFTC COT konumlanması: fonlar aşırı uçta mı, üretici/ticari kesim ne yapıyor."""
+    p, g = 0.0, []
+    if rj:
+        d = str(rj.get("durum", "")); ad = rj.get("durum_ad") or d
+        p = {"yukselis": 1.2, "onayli_yukselis": 1.4, "ralli": 0.4, "baski": -0.8, "duzeltme": -1.2, "dusus": -1.6}.get(d, 0.0)
+        g = [f"piyasa rejimi: {ad}"]
+        m = _f(rj.get("maruziyet"))
+        if m is not None: g.append(f"önerilen piyasa maruziyeti %{m:.0f}")
+    if ct and ct.get("ipucu") is not None:
+        p += 0.8 * ct["ipucu"]
+        if ct.get("yorum"): g.insert(0, "COT: " + ct["yorum"][0])
+    return (_k(p), g) if g else None
 
 
 def u_gecmis(r, k=None, **_):
@@ -343,6 +348,11 @@ def calistir(cikti, pzl=PZ):
         BB = ((al(f"temel/bilanco_{pz}.json") or {}).get("sirketler")) or {}
         K = {v["kod"]: v for v in ((al(f"karne/{pz}/liste.json") or {}).get("varliklar") or [])}
         RJ = al(f"rejim/{pz}.json")
+        COT = al("cot/ozet.json") or {}
+        import cot as _C
+        def cot_kayit(kod):   # bizim varlık kodu → COT kaydı (emtia ya da CME kripto)
+            k_ = _C.ESLE.get(kod, kod)
+            return (COT.get("emtia") or {}).get(k_) or (COT.get("finans") or {}).get(k_)
         G = al(f"ekip10/gecmis_{pz}.json") or {"anlik": []}
         # anlık görüntüde kodlar uygulamadaki biçimiyle (ABD: .US ekli) durur; şimdiki fiyat da aynı anahtarla
         _fk = lambda k: k if pz != "abd" or k.endswith(".US") else k + ".US"
@@ -359,7 +369,7 @@ def calistir(cikti, pzl=PZ):
                 except Exception: bo = None
             U = {}
             for k in UK:
-                try: U[k] = FN[k](r, fv=fv, t=t, bo=bo, rj=RJ, k=K.get(kod) or K.get(fk))
+                try: U[k] = FN[k](r, fv=fv, t=t, bo=bo, rj=RJ, k=K.get(kod) or K.get(fk), ct=cot_kayit(kod) if pz in ("emtia", "kripto") else None)
                 except Exception: U[k] = None
             kr = karar(kod, U, W, r, fv, RJ)
             out[fk] = {"uzman": {k: (None if v is None else {"p": round(v[0], 2), "g": v[1][:3]}) for k, v in U.items()}, **kr}

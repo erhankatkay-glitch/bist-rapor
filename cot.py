@@ -73,7 +73,7 @@ def yorum(fon, ticari=None):
         elif e <= 30: m.append(f"fonlar kısa tarafta yoğun (endeks {e:.0f})")
         else: m.append(f"fonlar dengeli (endeks {e:.0f})")
     if fon.get("d4") is not None and abs(fon["d4"]) >= 0.05:
-        m.append(f"son 4 haftada fon net konumu açık pozisyonun %{abs(fon['d4']) * 100:.0f}'i kadar {'arttı' if fon['d4'] > 0 else 'azaldı'}")
+        m.append(f"son 4 haftada fon net konumu {abs(fon['d4']) * 100:.0f} puan {'arttı' if fon['d4'] > 0 else 'azaldı'} (açık pozisyona oranla)")
     if ticari and ticari.get("endeks") is not None:
         t = ticari["endeks"]
         if t >= 90: p += 0.4; m.append(f"üretici/ticari kesim 3 yılın en uzun konumunda (endeks {t:.0f}): gerçek kullanıcılar alıcı")
