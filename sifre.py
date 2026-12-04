@@ -16,7 +16,7 @@ import sys
 
 TUR = 250_000
 KORUNAN = ("fibo/bist.json", "fibo/abd.json", "fibo/kripto.json", "fibo/emtia.json", "fibo/ana.json", "fibo/kayit_*.json",
-           "oto/fibo_*.json", "oto/fibomodel_*.json", "model/fibo_*.json", "arsiv/fibo_*.json", "arsiv/fibomodel_*.json")
+           "oto/fibo_*.json", "oto/fibomodel_*.json", "model/fibo_*.json", "arsiv/fibo_*.json", "arsiv/fibomodel_*.json", "ekip10/*.json")
 
 
 def sifre():

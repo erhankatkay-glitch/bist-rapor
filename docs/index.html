@@ -746,6 +746,7 @@ async function varlik(kod) {
   if (FV) h += fiboHtml(FV, FD.secim || {}, para);
   if (k.pz === "kripto" || k.pz === "emtia") { const T = await temelAl(k.pz); h += varlikTemelHtml(T && T.satirlar && T.satirlar[k.kod], k.pz, para, T && new Date(T.zaman).toLocaleDateString("tr-TR")); }
   if (k.pz === "bist" || k.pz === "abd") { const T = await temelAl(k.pz); h += temelHtml(T && T.satirlar && T.satirlar[k.kod] && Object.assign({tarih: new Date(T.zaman).toLocaleDateString("tr-TR")}, T.satirlar[k.kod]), para); }
+  { const E = await ekip10Al(k.pz); h += ekip10Html(E, E && E.varliklar && E.varliklar[k.kod]); }
   if (k.pz === "bist" || k.pz === "abd") { const BB = await bilancoAl(k.pz); h += bilancoHtml(BB && BB.sirketler && BB.sirketler[k.kod], k.pz === "bist" ? "₺" : "$"); }
   if (k.pz === "abd") { const T = await temelAl("abd_sec"); h += secHtml(T && T.satirlar && T.satirlar[k.kod], T && T.zaman); }
   if (k.senaryo && k.senaryo.length) h += `<h2>Senaryolar</h2>` + k.senaryo.map(x => `<div class="kart"><b style="font-size:13.5px">${esc(x[0])}</b><div class="metin" style="margin-top:4px">Koşul: ${esc(x[1])} · hedef ${esc(x[2])}<br><span class="not">${esc(x[3])}</span></div></div>`).join("");
@@ -1958,10 +1959,10 @@ async function karneBolum(el) {
 let PY_SEKME = LS.get("kk_py_sekme", "genel");
 async function piyasa() {
   const ust = document.getElementById("s-piyasa");
-  ust.innerHTML = `<div class="cip" style="margin-top:4px">${[["genel", "Genel"], ["temel", "Temel"], ["turev", "Türev haritası"], ["takvim", "Takvim"], ["ekonomi", "Ekonomi"], ["tarayici", "Tarayıcı"], ["karsilastir", "Karşılaştır"]].map(([k, a]) => `<button data-py="${k}" class="${k === PY_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="py-ic"></div>`;
+  ust.innerHTML = `<div class="cip" style="margin-top:4px">${[["genel", "Genel"], ["ekip10", "Uzman ekibi"], ["temel", "Temel"], ["turev", "Türev haritası"], ["takvim", "Takvim"], ["ekonomi", "Ekonomi"], ["tarayici", "Tarayıcı"], ["karsilastir", "Karşılaştır"]].map(([k, a]) => `<button data-py="${k}" class="${k === PY_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="py-ic"></div>`;
   ust.querySelectorAll("[data-py]").forEach(b => b.onclick = () => { PY_SEKME = b.dataset.py; LS.set("kk_py_sekme", PY_SEKME); piyasa(); });
   const el = document.getElementById("py-ic");
-  if (PY_SEKME !== "genel") { await karneListe(); return ({temel: temelBolum, turev: turevBolum, takvim: takvimBolum, ekonomi: ekonomiBolum, tarayici: tarayiciBolum, karsilastir: karsilastirBolum})[PY_SEKME](el); }
+  if (PY_SEKME !== "genel") { await karneListe(); return ({temel: temelBolum, ekip10: ekip10Bolum, turev: turevBolum, takvim: takvimBolum, ekonomi: ekonomiBolum, tarayici: tarayiciBolum, karsilastir: karsilastirBolum})[PY_SEKME](el); }
   let h = "";
   const [ko, dn, op] = await Promise.all([al("korelasyon/ozet.json"), al("dunya/ozet.json"), al("opsiyon/ozet.json")]);
   if (op && op.paralar) {
@@ -2044,6 +2045,7 @@ async function grafikVarlik(kod) {   // aramadan açılan herhangi bir varlık: 
     <div class="f"><b id="gs-f" style="font-size:19px">${para}${fy(c ? c.p : g.fiyat)}</b><span id="gs-d" class="${rk(c ? c.d : g.degisim)}">${yz(c ? c.d : g.degisim, 2)}</span></div></div></div>
     <div id="tv-sar"><div id="tv-arac"></div><div id="tv-kutu" style="width:100%;min-height:340px;border-radius:14px;overflow:hidden;background:#0B0B0C"></div><div id="tv-alt"></div></div>
     <a class="btn" href="#v/${encodeURIComponent(kod)}" style="margin-top:8px">Karne, analiz ve seviyeler ›</a>
+    ${await (async () => { const E = await ekip10Al(v.pz); return ekip10Html(E, E && E.varliklar && E.varliklar[kod]); })()}
     ${v.pz === "bist" || v.pz === "abd" ? await (async () => { const BB = await bilancoAl(v.pz); return bilancoHtml(BB && BB.sirketler && BB.sirketler[kod], v.pz === "bist" ? "₺" : "$"); })() : ""}
     ${FV ? fiboHtml(FV, (FD && FD.secim) || {}, para) : ""}
     <div class="not" style="font-size:10.5px;margin-top:8px">Gösterge bazlı analizdir, yatırım tavsiyesi değildir.</div>`;
@@ -2115,6 +2117,37 @@ function bilancoHtml(B, para) {
 const BIL = {};
 async function bilancoAl(pz) { if (!(pz in BIL)) BIL[pz] = (await al(`temel/bilanco_${pz}.json`)) || null; return BIL[pz]; }
 
+// ---------------------------------------------------------------- 🧠 10 uzmanlı araştırma ekibi (uzman_ekibi.py → ekip10/<pz>.json)
+const EK10 = {};
+async function ekip10Al(pz) { if (!(pz in EK10)) EK10[pz] = (await al(`ekip10/${pz}.json`)) || null; return EK10[pz]; }
+function ekip10Html(E, x) {
+  if (!E || !x) return "";
+  const U = E.uzmanlar || {}, gs = {OLUMLU: "al", "NÖTR": "n", OLUMSUZ: "sat"}[x.gorus] || "n";
+  const cubuk = p => `<div style="flex:1;height:8px;background:var(--c);border-radius:4px;position:relative;margin:0 8px"><div style="position:absolute;top:0;bottom:0;${p >= 0 ? "left:50%" : "right:50%"};width:${Math.min(50, Math.abs(p) / 2 * 50)}%;background:${p >= 0 ? "#22C55E" : "#EF4444"};border-radius:4px"></div></div>`;
+  const kom = [["kisa", "Kısa vade (1-2 hafta)"], ["orta", "Orta vade (1-3 ay)"], ["uzun", "Uzun vade (6-12 ay)"]];
+  return `<h2>🧠 Uzman ekibi</h2><div class="kart"><div class="satir"><div class="a"><b>Baş yönetici: <span class="etk ${gs}">${esc(x.gorus)}</span></b><span>güven ${esc(x.guven_ad)} (%${Math.round(x.guven * 100)}) · ${esc(x.kurul.veri)}</span></div></div>
+    ${x.tez_bozucu ? `<div class="not" style="font-size:11.5px;margin-top:4px">⚠️ Tez bozucu: ${esc(x.tez_bozucu.metin)}</div>` : ""}
+    <div style="margin-top:8px">${kom.map(([k, a]) => `<div class="satir" style="font-size:12px;padding:3px 0"><span style="width:130px">${a}</span>${cubuk(x.komite[k] || 0)}<b class="${rk(x.komite[k])}" style="width:42px;text-align:right">${tr(x.komite[k] || 0, 2)}</b></div>`).join("")}</div></div>
+    <details class="kart"><summary>10 uzmanın puanları</summary>${Object.entries(x.uzman).map(([k, v]) => `<div style="padding:5px 0;border-bottom:1px solid var(--c)"><div class="satir" style="font-size:12.5px"><b style="width:150px">${esc(U[k] || k)}</b>${v ? cubuk(v.p) + `<b class="${rk(v.p)}" style="width:36px;text-align:right">${tr(v.p, 1)}</b>` : '<span class="not">veri yok</span>'}</div>${v ? `<div class="not" style="font-size:11px">${esc(v.g.join(" · "))}</div>` : ""}</div>`).join("")}</details>
+    <details class="kart"><summary>Kurul tartışması (boğa · ayı · risk · şeytanın avukatı)</summary>
+      <div style="font-size:12.5px;margin-top:6px"><b class="ust">🐂 Boğa savunucusu</b><ul style="margin:4px 0 8px 18px">${x.kurul.boga.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+      <b class="alt">🐻 Ayı savunucusu</b><ul style="margin:4px 0 8px 18px">${x.kurul.ayi.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+      <b>🛡️ Risk denetçisi</b><ul style="margin:4px 0 8px 18px">${(x.kurul.risk.length ? x.kurul.risk : ["–"]).map(t => `<li>${esc(t)}</li>`).join("")}</ul>
+      <b>😈 Şeytanın avukatı</b><ul style="margin:4px 0 0 18px">${x.kurul.seytan.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div></details>
+    <div class="not" style="font-size:10.5px">${E.ogrenme_olcum ? `Komite ağırlıkları ${E.ogrenme_olcum} ölçümle uzmanların geçmiş isabetine göre ayarlandı.` : "Ekip öğreniyor: her gün puanlar arşivlenir; geçmiş isabet ölçüldükçe ağırlıklar güncellenir."} Kural tabanlı, otomatik değerlendirmedir; yatırım tavsiyesi değildir.</div>`;
+}
+async function ekip10Bolum(el) {   // Piyasa › Uzman ekibi: piyasa başına olumlu / olumsuz görüşler
+  const pz = LS.get("kk_ek10_pz", "bist"), gr = LS.get("kk_ek10_gr", "OLUMLU"), E = await ekip10Al(pz);
+  const L = Object.entries((E || {}).varliklar || {}).filter(([, x]) => x.gorus === gr).sort((a, b) => b[1].guven - a[1].guven || Math.abs(b[1].komite.orta) - Math.abs(a[1].komite.orta));
+  el.innerHTML = `${E ? "" : fiboKilitHtml()}<h2>🧠 10 uzmanlı ekip</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">10 uzman (trend, momentum, Weinstein, FiboAyna, akıllı para, hacim, temel, risk, makro, geçmiş test) puanlar; 5 kişilik kurul tartışır; 3 komite (kısa/orta/uzun vade) birleştirir; baş yönetici karar verir.</div>
+    <div class="cip">${[["bist", "BIST"], ["abd", "ABD"], ["kripto", "Kripto"], ["emtia", "Emtia"]].map(([k, a]) => `<button data-e1="${k}" class="${k === pz ? "s" : ""}">${a}</button>`).join("")}</div>
+    <div class="cip">${["OLUMLU", "NÖTR", "OLUMSUZ"].map(k => `<button data-e2="${k}" class="${k === gr ? "s" : ""}">${k === "NÖTR" ? "Nötr" : k === "OLUMLU" ? "Olumlu" : "Olumsuz"} ${E && E.sayim ? E.sayim[k] : ""}</button>`).join("")}</div>`
+    + (L.slice(0, 80).map(([kod, x]) => `<a class="kart dok" href="#g/${encodeURIComponent(kod)}" style="padding:9px 12px"><div class="satir"><div class="a"><b>${logo(kod, pz, "")}${esc(String(kod).replace(".US", "").split("/")[0])}</b><span>${esc((x.gorus === "OLUMSUZ" ? x.kurul.ayi : x.kurul.boga)[0] || "")}</span></div>
+      <div class="f"><b class="${rk(x.komite.orta)}">${tr(x.komite.orta, 2)}</b><span class="not">güven %${Math.round(x.guven * 100)}</span></div></div></a>`).join("") || "<div class='bos'>Bu grupta varlık yok ya da ekip raporu henüz oluşmadı.</div>");
+  el.querySelectorAll("[data-e1]").forEach(b => b.onclick = () => { LS.set("kk_ek10_pz", b.dataset.e1); ekip10Bolum(el); });
+  el.querySelectorAll("[data-e2]").forEach(b => b.onclick = () => { LS.set("kk_ek10_gr", b.dataset.e2); ekip10Bolum(el); });
+}
+
 // ---------------------------------------------------------------- gezinme, yenileme, kurulum
 const YUK = {ozet, firsat: firsatlar, portfoy, bildirim: bildirimler, haber: haberler, piyasa};
 const yuklendi = {};
@@ -2136,7 +2169,7 @@ document.querySelectorAll("nav button").forEach(b => b.onclick = () => git(b.dat
 async function yenile(b) {   // tüm veriyi önbelleği atlayarak yeniden çek, açık sayfayı yeniden çiz
   const etiketler = [document.getElementById("yenile"), document.getElementById("yenile2")];
   etiketler.forEach(x => x && (x.disabled = true)); document.getElementById("yenile").textContent = "↻ Yenileniyor…";
-  ZORLA = Date.now(); KARNE = null; BEBEK = null; PDF_D = null; Object.keys(TEMEL).forEach(k => delete TEMEL[k]); Object.keys(FIBO).forEach(k => delete FIBO[k]); Object.keys(BIL).forEach(k => delete BIL[k]); ANA_L = null; Object.keys(yuklendi).forEach(k => yuklendi[k] = false);
+  ZORLA = Date.now(); KARNE = null; BEBEK = null; PDF_D = null; Object.keys(TEMEL).forEach(k => delete TEMEL[k]); Object.keys(FIBO).forEach(k => delete FIBO[k]); Object.keys(BIL).forEach(k => delete BIL[k]); Object.keys(EK10).forEach(k => delete EK10[k]); ANA_L = null; Object.keys(yuklendi).forEach(k => yuklendi[k] = false);
   const s = decodeURIComponent((location.hash || "#ozet").slice(1));
   try { git(YUK[s] || s.startsWith("v/") || s.startsWith("g/") ? s : "ozet"); await karneListe(); } catch (e) {}
   setTimeout(() => { ZORLA = 0; }, 8000);
