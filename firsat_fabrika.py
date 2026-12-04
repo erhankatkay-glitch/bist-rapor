@@ -29,11 +29,12 @@ import firsat as F
 EK = A17.EK
 RLER = (1.0, 2.0, 3.0)
 FILTRELER = ["rejim_uyum", "rejim_ters_degil", "ust_uyum", "yapi", "mum", "oda", "kume", "trend_uyum", "adx20", "rvol15",
-             "wt_yukari", "wt_os", "st_yukari", "st_dusuk", "srwt", "rsi_orta", "e20_yakin"]
+             "wt_yukari", "wt_os", "st_yukari", "st_dusuk", "srwt", "rsi_orta", "e20_yakin", "erken", "gec_degil"]
 FILTRE_AD = {"rejim_uyum": "piyasa öncüsü aynı yönde", "rejim_ters_degil": "piyasa öncüsü ters değil", "ust_uyum": "üst zaman dilimi aynı yönde",
              "yapi": "piyasa yapısı uyumlu", "mum": "mum teyidi", "oda": "H1'e yer var", "kume": "toplu sinyal değil", "trend_uyum": "EMA50/SMA200 uyumlu",
              "adx20": "ADX ≥ 20", "rvol15": "hacim ≥ 1,5x", "wt_yukari": "WaveTrend yönü uyumlu", "wt_os": "WaveTrend aşırı bölgeden",
-             "st_yukari": "Stok. RSI yönü uyumlu", "st_dusuk": "Stok. RSI aşırı bölgeden", "srwt": "Stok. RSI → 1-2 mum sonra WaveTrend", "rsi_orta": "RSI 40-65", "e20_yakin": "EMA20'ye yakın"}
+             "st_yukari": "Stok. RSI yönü uyumlu", "st_dusuk": "Stok. RSI aşırı bölgeden", "srwt": "Stok. RSI → 1-2 mum sonra WaveTrend", "rsi_orta": "RSI 40-65", "e20_yakin": "EMA20'ye yakın",
+             "erken": "erken giriş (dipten ≤ 1,5 ATR)", "gec_degil": "geç değil (dipten ≤ 3 ATR)"}
 NMIN = {"4S": 60, "G": 60, "H": 40, "A": 25}
 PLASEBO = ["P~" + f for f in FILTRELER]          # satırları karıştırılmış sahte filtreler (gürültü çıtası için)
 DSR_KAPI = os.environ.get("DSR_KAPI", "kapi")    # "kapi": düzeltilmiş Sharpe < DSR_MIN olan strateji atılır; "kayit": yalnız yazılır
@@ -162,6 +163,8 @@ def bayraklar(df):
     B["rejim_uyum"] = df["rejim"] > 0; B["rejim_ters_degil"] = df["rejim"] >= 0; B["ust_uyum"] = df["ust"] > 0
     for k in ("yapi", "mum", "oda", "kume", "trend_uyum", "rvol15", "wt_yukari", "wt_os", "st_yukari", "st_dusuk", "srwt"): B[k] = df[k] > 0.5
     B["adx20"] = df["adx"] >= 20; B["rsi_orta"] = (df["rsi"] >= 40) & (df["rsi"] <= 65); B["e20_yakin"] = df["e20_atr"] <= 2
+    d_ = df["dip_atr"] if "dip_atr" in df else pd.Series(0.0, index=df.index)
+    B["erken"] = d_ <= 1.5; B["gec_degil"] = d_ <= 3.0
     return B
 
 
@@ -299,6 +302,12 @@ def calistir(is_):
         if son: son.pop("_r", None)
         s["son_dilim"] = son; s["egitim"] = {k: round(v, 3) for k, v in s["egitim"].items()}
         s["ad"] = F.KURULUM.get(s["kurulum"], (s["kurulum"], s["kurulum"]))[0 if s["yon"] == 1 else 1] + (" · " + ", ".join(FILTRE_AD[f] for f in s["filtre"]) if s["filtre"] else "")
+    for s in S:   # gecikme denetimi: stratejinin geçmiş olaylarında girişin dipten uzaklığına göre sonuç
+        m = eslesen(df, B, [s], pd.Series(True, index=df.index)); D_ = df[m]
+        if "dip_atr" in D_ and len(D_):
+            kv = pd.cut(D_["dip_atr"], [-1, 1.5, 3, 99], labels=["≤1,5 ATR", "1,5–3 ATR", "> 3 ATR"])
+            s["gecikme"] = {str(k): {"n": int(len(g)), "R": round(float(g["R"].mean()), 3)} for k, g in D_.groupby(kv, observed=True)}
+            s["gecikme"]["medyan_dip_atr"] = round(float(D_["dip_atr"].median()), 2)
     M = {str(y): model(df, B, S, dil, y) for y in (1, -1)}
     for y, m in M.items(): log(is_, "model", y, m.get("gecerli"), m.get("tur"), {k: v for k, v in (m.get("sinama") or {}).get(m.get("tur") or "", {}).items()})
     json.dump({f"{pz}|{tf}": {"v2": True, "secim": S, "model": M, "ileri": wf}}, open(f"f18/model_{is_}.json", "w"), ensure_ascii=False, default=float)

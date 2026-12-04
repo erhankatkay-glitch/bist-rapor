@@ -582,6 +582,8 @@ def bayrak(oz, f):
     if f == "adx20": return oz["adx"] >= 20
     if f == "rsi_orta": return 40 <= oz["rsi"] <= 65
     if f == "e20_yakin": return oz["e20_atr"] <= 2
+    if f == "erken": return oz.get("dip_atr", 0) <= 1.5
+    if f == "gec_degil": return oz.get("dip_atr", 0) <= 3.0
     return oz.get(f, 0) > 0.5
 
 
@@ -624,7 +626,8 @@ def model_ozellik(M, t, stop, sal, rj, ut, yon, kume):
             "rejim": float(rj or 0), "ust": float(ut * yon), "yapi": float(oz["yapi"]), "mum": float(oz["mum"]), "oda": float(oz["oda"]),
             "kume": float(kume), "wt1": float(np.clip(w1, -100, 100) / 100) if np.isfinite(w1) else 0.0, "wt_yukari": float(w1 > w2),
             "wt_os": float(w1 < -53), "wt_ob": float(w1 > 53), "srk": float(k_ / 100) if np.isfinite(k_) else 0.5,
-            "st_yukari": float(k_ > d_), "st_dusuk": float(k_ < 20), "st_yuksek": float(k_ > 80), "srwt": srwt(M, t)}
+            "st_yukari": float(k_ > d_), "st_dusuk": float(k_ < 20), "st_yuksek": float(k_ > 80), "srwt": srwt(M, t),
+            "dip_atr": float(np.clip((C[t] - np.min(M["Low"][max(0, t - 19):t + 1])) / at[t], 0, 10)) if at[t] > 0 else 0.0}
 
 
 def model_puan(oz, kurulum, Mm):
