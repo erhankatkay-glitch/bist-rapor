@@ -2003,10 +2003,15 @@ with tab_g:
     _hiz = [("XU100", "BIST 100"), ("XU030", "BIST 30"), ("XU100USD", "BIST 100 $"), ("GRAMALTIN", "Gram altın"), ("ALTIN", "Ons altın"),
             ("BTCUSDT", "BTC"), ("ETHUSDT", "ETH"), ("SP500", "S&P 500"), ("NDX", "Nasdaq")]
     if "gr_kod" not in st.session_state: st.session_state["gr_kod"] = "XU100"
-    def _gr_sec(k_): st.session_state["gr_kod"] = k_; st.session_state["gr_tur"] = None
-    hc_ = st.columns(len(_hiz))
-    for i_, (k_, a_) in enumerate(_hiz):
-        hc_[i_].button(a_, key=f"gr_h_{k_}", on_click=_gr_sec, args=(k_,), use_container_width=True)
+    _hiz_ad = dict(_hiz)
+    def _gr_sec():
+        k_ = st.session_state.get("gr_hiz")
+        if k_: st.session_state["gr_kod"] = k_; st.session_state["gr_tur"] = None
+    if hasattr(st, "pills"):   # telefonda tek satır, yana kayan kısayollar (sütunlar telefonda alt alta diziliyordu)
+        st.pills("Kısayol", [k for k, _ in _hiz], format_func=lambda k: _hiz_ad[k], key="gr_hiz", on_change=_gr_sec, label_visibility="collapsed")
+    else:
+        st.selectbox("Kısayol", [k for k, _ in _hiz], format_func=lambda k: _hiz_ad[k], index=None, key="gr_hiz", on_change=_gr_sec,
+                     placeholder="Kısayol: BIST 100, altın, BTC…", label_visibility="collapsed")
     c1_, c2_ = st.columns([3, 2])
     gr_kod = c1_.text_input("Sembol", key="gr_kod", placeholder="XU100, THYAO, BTC/USDT, NVDA.US, GRAMALTIN…",
                             on_change=lambda: st.session_state.update(gr_tur=None)).strip().upper()
