@@ -476,7 +476,7 @@ class FiboKatman {
   ust(target) { const o = this.o; target.useBitmapCoordinateSpace(sc => { const c = sc.context, r = sc.horizontalPixelRatio, v = sc.verticalPixelRatio;
     const x1 = this._x(o.t1), x0 = this._x(o.t0), xs = this._sag(); if (xs == null) return;
     const bas = x1 == null ? 0 : x1, H = sc.bitmapSize.height / v;
-    c.font = `${11.5 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; c.textBaseline = "middle";
+    c.font = `${10.5 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; c.textBaseline = "middle";
     // 1 → 0 kesikli çapraz
     if (x1 != null && x0 != null) { c.setLineDash([5 * r, 4 * r]); c.strokeStyle = o.soluk; c.lineWidth = r; c.beginPath(); c.moveTo(x1 * r, this._y(o.S) * v); c.lineTo(x0 * r, this._y(o.E) * v); c.stroke(); c.setLineDash([]); }
     // fib seviyeleri (yazılar üst üste binmesin)
@@ -556,7 +556,7 @@ async function grafikCiz() {
     let tepki = null; if (!gz && fv.R != null && t1) { let en = 1e9; for (let i = Math.max(0, n - 1 - Math.round(fv.b1)); i < n; i++) { const d = Math.abs(B[i].high - fv.R); if (d < en) { en = d; tepki = {t: T[i], p: fv.R}; } } }
     const S_ = G.S, bulut = S_ && S_.t && kat.bulut ? S_.t.map((t, i) => ({t, a: S_.v5[i], b: S_.v8[i], c: S_.v14[i]})).filter(z => z.t <= son && z.a != null && z.b != null && z.c != null) : null;
     const pz = [fv.S, fv.E, fv.stop, ...(fv.p1 || []), ...(fv.p2 || [])].filter(x => x != null);
-    ana.attachPrimitive(new FiboKatman({S: fv.S, E: fv.E, t1, t0: t0 || t1, n, uzat: 10, kutular, stop: gz || bant ? null : fv.stop, boga: fv.boga, tepki, bulut,
+    ana.attachPrimitive(new FiboKatman({S: fv.S, E: fv.E, t1, t0: t0 || t1, n, uzat: 5, kutular, stop: gz || bant ? null : fv.stop, boga: fv.boga, tepki, bulut,
       yazi: TM.yazi, soluk: TM.soluk, sifir: gz ? "#283593" : "#880E4F", oto: [Math.min(...pz), Math.max(...pz)]}));
     if (bulut) { cizgi(T, S_.v5, acik ? "#000000" : "#F4F4F5", 2, 1); cizgi(T, S_.v8, "#4CAF50", 2, 2); cizgi(T, S_.v14, "#1B5E20", 2, 0); }
     if ((fv.sin || []).length) Ser.createSeriesMarkers(ana, (fv.sin || []).map(s => s.yon === "sat" ? {time: s.tarih, position: "aboveBar", color: "#F23645", shape: "arrowDown", text: "SAT"}
@@ -597,7 +597,7 @@ async function grafikCiz() {
   });
   function i0(z) { return z.time <= son; }
   try { const P = ch.panes(); P[0].setStretchFactor(ustH); for (let j = 1; j < P.length; j++) P[j].setStretchFactor(altH); } catch (e) {}
-  const n = B.length, sag = fiboTV ? Math.round(10 + 100 / 7) : 5; ch.timeScale().setVisibleLogicalRange({from: Math.max(0, n - (G.aralik || (fiboTV ? 70 : 110))), to: n + sag});
+  const n = B.length, sag = fiboTV ? 5 + Math.ceil(105 / Math.max(3, (kutu.clientWidth - 70) / ((G.aralik || 70) + 24))) : 5; ch.timeScale().setVisibleLogicalRange({from: Math.max(0, n - (G.aralik || (fiboTV ? 70 : 110))), to: n + sag});
   if (G.ro) G.ro.disconnect(); G.ro = new ResizeObserver(() => ch.applyOptions({width: kutu.clientWidth})); G.ro.observe(kutu);
   grafikAraclar();
 }
