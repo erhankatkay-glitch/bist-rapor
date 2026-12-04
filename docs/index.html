@@ -1559,15 +1559,17 @@ async function karsilastirBolum(el) {
 }
 
 // ---- fırsat performansı (gerçek kapanan fırsatlar + kurulum istatistikleri)
+const PZ_TUM = ["bist", "abd", "kripto", "emtia"], PZ_KOD = {BIST: "bist", ABD: "abd", Kripto: "kripto", Emtia: "emtia"};
+const pzSecili = () => PZ_KOD[F_PZ] ? [PZ_KOD[F_PZ]] : PZ_TUM;   // Fırsatlar sekmesindeki piyasa seçimi (Tümü → hepsi)
 async function firsatPerformans(el) {
-  const pzl = ["bist", "abd", "kripto", "emtia"];
+  const pzl = pzSecili();
   const [G, I] = await Promise.all([Promise.all(pzl.map(async p => ((await al(`firsat/${p}/gecmis.json`)) || []).map(x => ({...x, piyasa: p})))), Promise.all(pzl.map(p => al(`firsat/${p}/istatistik.json`)))]);
   const kap = G.flat().filter(x => x.durum === "kapandı").sort((a, b) => (b.kapanis || "") < (a.kapanis || "") ? -1 : 1), Rl = kap.map(x => x.R).filter(r => r != null);
   const kaz = Rl.filter(r => r > 0).length;
-  let h = `<h2>Gerçekleşen sonuçlar</h2><div class="izgara"><div class="mini"><small>Kapanan fırsat</small><b>${kap.length}</b></div><div class="mini"><small>Kazanan</small><b>${Rl.length ? "%" + tr(kaz / Rl.length * 100, 0) : "–"}</b></div>
-    <div class="mini"><small>Ortalama</small><b class="${rk(Rl.length ? Rl.reduce((a, b) => a + b, 0) : 0)}">${Rl.length ? rYz(Rl.reduce((a, b) => a + b, 0) / Rl.length, (() => { const P = kap.filter(x => x.giris && x.cikis).map(x => (x.cikis / x.giris - 1) * (x.yon || 1)); return P.length ? P.reduce((a, b) => a + b, 0) / P.length : null; })()) : "–"}</b></div></div>`;
-  h += kap.slice(0, 40).map(x => `<a class="kart dok" href="${ac(x.kod, x.piyasa)}" target="_blank"><div class="satir"><div class="a"><b><span class="etk ${x.yon > 0 ? "al" : "sat"}">${x.yon > 0 ? "AL" : "SAT"}</span>${esc(String(x.kod).replace(".US", ""))}</b>
-    <span>${PZ_AD[x.piyasa]} · ${esc(x.kurulum)} · ${esc(x.tf)} · ${esc(x.sebep || "")} · ${esc(String(x.kapanis || "").slice(0, 10))}</span></div><div class="f"><b class="${rk(x.R)}">${rYz(x.R, x.giris && x.cikis ? (x.cikis / x.giris - 1) * (x.yon || 1) : null)}</b><span class="not">${fy(x.giris)} → ${fy(x.cikis)}</span></div></div></a>`).join("") || "<div class='bos'>Henüz kapanan fırsat yok. Sonuçlar fırsatlar hedefe ya da stopa ulaştıkça birikir.</div>";
+  let h = `<h2>Gerçekleşen sonuçlar · ${F_PZ}</h2><div class="izgara"><div class="mini"><small>Kapanan fırsat</small><b>${kap.length}</b></div><div class="mini"><small>Kazanan</small><b>${Rl.length ? "%" + tr(kaz / Rl.length * 100, 0) : "–"}</b></div>
+    <div class="mini"><small>Ortalama</small><b class="${rk(Rl.length ? Rl.reduce((a, b) => a + b, 0) : 0)}">${Rl.length ? rYz(Rl.reduce((a, b) => a + b, 0) / Rl.length, (() => { const P = kap.filter(x => x.R != null && x.giris && (x.stop_ilk || x.stop)).map(x => rPct(x.R, x.giris, x.stop_ilk || x.stop)); return P.length ? P.reduce((a, b) => a + b, 0) / P.length : null; })()) : "–"}</b></div></div>`;
+  h += kap.slice(0, 40).map(x => `<a class="kart dok" href="#g/${encodeURIComponent(x.kod)}"><div class="satir"><div class="a"><b><span class="etk ${x.yon > 0 ? "al" : "sat"}">${x.yon > 0 ? "AL" : "SAT"}</span>${esc(String(x.kod).replace(".US", ""))}</b>
+    <span>${PZ_AD[x.piyasa]} · ${esc(x.kurulum)} · ${esc(x.tf)} · ${esc(x.sebep || "")} · ${esc(String(x.kapanis || "").slice(0, 10))}</span></div><div class="f"><b class="${rk(x.R)}">${rYz(x.R, rPct(x.R, x.giris, x.stop_ilk || x.stop) ?? (x.giris && x.cikis ? (x.cikis / x.giris - 1) * (x.yon || 1) : null))}</b><span class="not">${fy(x.giris)} → ${fy(x.cikis)}</span></div></div></a>`).join("") || "<div class='bos'>Henüz kapanan fırsat yok. Sonuçlar fırsatlar hedefe ya da stopa ulaştıkça birikir.</div>";
   h += `<h2>Kurulum istatistikleri (geçmiş test)</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Her kurulumun geçmiş verideki sonucu: işlem sayısı, 1. ve 2. hedefe ulaşma oranı, ortalama R. Fırsat puanı bu istatistiklerle hesaplanır.</div>`;
   pzl.forEach((p, i) => { const S = I[i]; if (!S) return; const sat = [];
     Object.entries(S).forEach(([tf, o]) => Object.entries(o).forEach(([k, v]) => { const [ad, yon] = k.split("|"); if (v && v.n >= 30) sat.push({tf, ad, yon: +yon, ...v}); }));
@@ -1576,7 +1578,7 @@ async function firsatPerformans(el) {
   el.innerHTML = h;
 }
 async function sonTarama(el) {
-  const pzl = ["bist", "abd", "kripto", "emtia"], S = await Promise.all(pzl.map(p => al(`firsat/${p}/son.json`)));
+  const pzl = pzSecili(), S = await Promise.all(pzl.map(p => al(`firsat/${p}/son.json`)));
   let h = `<h2>Son taramalar</h2>`;
   pzl.forEach((p, i) => { const s = S[i]; if (!s) return;
     Object.entries(s).forEach(([tf, o]) => { if (!o) return; const f = o.firsatlar || [], a = o.adaylar || [];
@@ -1666,7 +1668,8 @@ function fiboIleri(d) {   // ileri yürüyen sınama: her yıl yalnız önceki y
     <div class="not" style="font-size:10.5px;margin-top:4px">Her yıl için strateji yalnız önceki yıllara bakılarak seçildi, sonra o yıl sınandı (ileriye bakmadan). "rastgele": aynı kurallarla rastgele günlerde giriş.${d.pbo != null ? ` Aşırı uyum olasılığı (PBO): %${tr(d.pbo * 100, 0)}.` : ""}</div>`;
 }
 async function fiboPerf(el, ust) {   // FiboAyna'nın kendi performans defteri (normal fırsat performansından bağımsız)
-  const P = ["bist", "abd", "kripto", "emtia"], AD = {bist: "BIST", abd: "ABD", kripto: "Kripto", emtia: "Emtia"};
+  const fp = PZ_KOD[LS.get("kk_fibo_pz", "BIST")];   // FiboAyna sekmesinde seçili piyasa (Tümü → hepsi)
+  const P = fp ? [fp] : ["bist", "abd", "kripto", "emtia"], AD = {bist: "BIST", abd: "ABD", kripto: "Kripto", emtia: "Emtia"};
   const [K, D] = await Promise.all([Promise.all(P.map(p => al(`fibo/kayit_${p}.json`))), Promise.all(P.map(fiboAl))]);
   await karneListe();
   const adi = (i, a) => (((D[i] || {}).secim || {})[a] || {}).ad || a;
@@ -1759,13 +1762,13 @@ async function gerceklik(el) {   // beklenen (geçmiş test) ↔ gerçekleşen (
   const say = o => Object.entries(o || {}).map(([k, v]) => `${k} ${v}`).join(" · ");
   let h = `<h2>Gerçeklik raporu</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Geçmiş testte beklenen ile canlıda gerçekleşen yan yana. En az 10 canlı işlem olmadan karar verilmez ("az veri"); beklenenin 0,5R'den fazla altında kalan "sapıyor" olarak işaretlenir. Güncelleme ${new Date(d.zaman).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}.</div>`;
   const kart = x => { const [e, c] = KR[x.karar] || ["–", "n"]; return `<span class="etk ${c}">${e}</span>`; };
-  h += `<h2>FiboAyna stratejileri</h2><div class="not" style="font-size:11px;margin:-4px 2px 6px">${esc(say((d.ozet || {}).fibo))}</div>` + (d.fibo || []).map(x => `<div class="kart"><div class="satir"><div class="a"><b style="font-size:12.5px">${PZ_AD[x.pz] || ""} · ${x.yon === "sat" ? "SAT · " : ""}${esc(x.ad)}</b>
+  h += `<h2>FiboAyna stratejileri</h2><div class="not" style="font-size:11px;margin:-4px 2px 6px">${esc(say((d.ozet || {}).fibo))}</div>` + (d.fibo || []).filter(x => pzSecili().includes(x.pz)).map(x => `<div class="kart"><div class="satir"><div class="a"><b style="font-size:12.5px">${PZ_AD[x.pz] || ""} · ${x.yon === "sat" ? "SAT · " : ""}${esc(x.ad)}</b>
       <span>beklenen ${rr(x.beklenen_R)}${x.beklenen_kazanma != null ? ` · kazanma %${tr(x.beklenen_kazanma * 100, 0)}` : ""} · canlı ${x.canli_n} işlem ${rr(x.canli_R)}${x.canli_kazanma != null ? ` · %${tr(x.canli_kazanma * 100, 0)}` : ""}</span></div><div class="f">${kart(x)}</div></div></div>`).join("");
-  h += `<h2>Fırsat kurulumları</h2><div class="not" style="font-size:11px;margin:-4px 2px 6px">${esc(say((d.ozet || {}).firsat))}</div>` + ((d.firsat || []).slice(0, 30).map(x => `<div class="kart"><div class="satir"><div class="a"><b style="font-size:12.5px">${PZ_AD[x.pz] || ""} · ${esc(TF_AD[x.tf] || x.tf)} · ${esc(x.kurulum)}</b>
+  h += `<h2>Fırsat kurulumları</h2><div class="not" style="font-size:11px;margin:-4px 2px 6px">${esc(say((d.ozet || {}).firsat))}</div>` + ((d.firsat || []).filter(x => pzSecili().includes(x.pz)).slice(0, 30).map(x => `<div class="kart"><div class="satir"><div class="a"><b style="font-size:12.5px">${PZ_AD[x.pz] || ""} · ${esc(TF_AD[x.tf] || x.tf)} · ${esc(x.kurulum)}</b>
       <span>beklenen ${rr(x.beklenen_R)} · canlı ${x.canli_n} işlem ${rr(x.canli_R)} · kazanma %${tr(x.canli_kazanma * 100, 0)}</span></div><div class="f">${kart(x)}</div></div></div>`).join("") || "<div class='bos'>Henüz kapanan fırsat yok.</div>");
   const qs = q => q && !q.hata ? ` · Sharpe ${tr(q.sharpe, 2)} · Sortino ${tr(q.sortino, 2)} · en büyük düşüş ${yy(q.en_buyuk_dusus)}` : "";
-  h += `<h2>Oto hesaplar</h2>` + (d.oto || []).map(x => `<div class="sin"><b>${x.kaynak === "fibo" ? "FiboAyna" : "Fırsatlar"} · ${esc((OTO_AD[x.hesap] || x.hesap).split(" · ")[0])}</b> <span class="not">getiri ${yy(x.getiri)} · ${x.kapanan || 0} kapanan${x.kar_faktoru != null ? " · kâr faktörü " + tr(x.kar_faktoru, 2) : ""}${qs(x.qs)}</span></div>`).join("");
-  h += `<h2>Model portföyler</h2>` + (d.model || []).map(x => `<div class="sin"><b>${x.pazar && x.pazar !== "karma" ? PZ_AD[x.pazar] : "Karma"} · ${UFUK_AD[x.ufuk] || x.ufuk}</b> <span class="not">şu an ${yy(x.aktif_getiri)} (kıyas ${yy(x.aktif_kiyas)})${x.donem ? ` · ${x.donem} dönem toplam ${yy(x.toplam)} / kıyas ${yy(x.kiyas_toplam)} · yendiği dönem %${tr((x.yenen || 0) * 100, 0)}` : " · ilk dönem sürüyor"}${qs(x.qs)}</span></div>`).join("");
+  h += `<h2>Oto hesaplar</h2>` + (d.oto || []).filter(x => pzSecili().some(p => String(x.hesap).startsWith(p))).map(x => `<div class="sin"><b>${x.kaynak === "fibo" ? "FiboAyna" : "Fırsatlar"} · ${esc((OTO_AD[x.hesap] || x.hesap).split(" · ")[0])}</b> <span class="not">getiri ${yy(x.getiri)} · ${x.kapanan || 0} kapanan${x.kar_faktoru != null ? " · kâr faktörü " + tr(x.kar_faktoru, 2) : ""}${qs(x.qs)}</span></div>`).join("");
+  h += `<h2>Model portföyler</h2>` + (d.model || []).filter(x => F_PZ === "Tümü" || pzSecili().includes(x.pazar)).map(x => `<div class="sin"><b>${x.pazar && x.pazar !== "karma" ? PZ_AD[x.pazar] : "Karma"} · ${UFUK_AD[x.ufuk] || x.ufuk}</b> <span class="not">şu an ${yy(x.aktif_getiri)} (kıyas ${yy(x.aktif_kiyas)})${x.donem ? ` · ${x.donem} dönem toplam ${yy(x.toplam)} / kıyas ${yy(x.kiyas_toplam)} · yendiği dönem %${tr((x.yenen || 0) * 100, 0)}` : " · ilk dönem sürüyor"}${qs(x.qs)}</span></div>`).join("");
   h += `<div class="uyari">Performans ölçümleri QuantStats (Apache-2.0) ile. Canlı sonuçlar az örnekle yanıltıcı olabilir; karar için en az birkaç hafta beklenmeli.</div>`;
   el.innerHTML = h;
 }
