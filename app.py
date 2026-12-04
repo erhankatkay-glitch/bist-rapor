@@ -1050,7 +1050,7 @@ ONERI = {None: [("kripto", "BTC/USDT"), ("kripto", "ETH/USDT"), ("abd", "NVDA.US
                 ("emtia", "GRAMALTIN"), ("emtia", "BRENT")],
          "kripto": [("kripto", k) for k in ("BTC/USDT", "ETH/USDT", "SOL/USDT", "XRP/USDT", "BNB/USDT", "DOGE/USDT")],
          "dunya": [("abd", k) for k in ("NVDA.US", "AAPL.US", "MSFT.US", "TSLA.US", "AMZN.US")] + [("bist", k) for k in ("THYAO", "ASELS", "GARAN")],
-         "emtia": [("emtia", k) for k in ("GRAMALTIN", "ALTIN", "GUMUS", "PLATIN", "BAKIR")],
+         "emtia": [("emtia", k) for k in ("GRAMALTIN", "GRAMGUMUS", "ALTIN", "GUMUS", "PLATIN", "BAKIR")],
          "enerji": [("emtia", k) for k in ("BRENT", "WTI", "DOGALGAZ")]}
 KAT_PZ = {None: ["bist", "kripto", "abd", "emtia"], "kripto": ["kripto"], "dunya": ["abd", "bist"], "emtia": ["emtia"], "enerji": ["emtia"]}
 ENERJI = {"BRENT", "WTI", "DOGALGAZ"}
@@ -1102,7 +1102,7 @@ def ana_satirlar(kat, liste):
     # emtia satırları: tarama günlük kapanıştır; piyasa panelinde anlık (PAXG / OKX / Bitget 7/24) fiyat varsa onu göster
     try:
         PV_ = piyasa_verisi(ZAMAN)
-        ES = {"ALTIN": "Ons altın", "GRAMALTIN": "Gram altın", "GUMUS": "Gümüş", "PLATIN": "Platin", "BAKIR": "Bakır", "WTI": "WTI petrol",
+        ES = {"ALTIN": "Ons altın", "GRAMALTIN": "Gram altın", "GRAMGUMUS": "Gram gümüş", "GUMUS": "Gümüş", "PLATIN": "Platin", "BAKIR": "Bakır", "WTI": "WTI petrol",
               "DOGALGAZ": "Doğal gaz", "BRENT": "Brent petrol"}
         for x in sat:
             v_ = PV_.get(ES.get(x["kod"], "")) if x["pz"] == "emtia" else None
@@ -1121,7 +1121,7 @@ def satir_html(x, seri=None):
     zem = "rgba(34,197,94,.16)" if d > 0 else "rgba(239,68,68,.16)" if d < 0 else "rgba(255,255,255,.06)"
     kis = x["kod"].replace(".US", "").replace("/USDT", "")
     lg_u = LG.logo_url(x["kod"], x["pz"]) if x["pz"] in ("bist", "abd", "kripto") else None
-    EM_IK = {"GRAMALTIN": "🥇", "ALTIN": "🥇", "GUMUS": "🥈", "PLATIN": "⚪", "PALADYUM": "⚪", "BAKIR": "🟠", "BRENT": "🛢️", "WTI": "🛢️",
+    EM_IK = {"GRAMALTIN": "🥇", "GRAMGUMUS": "🥈", "ALTIN": "🥇", "GUMUS": "🥈", "PLATIN": "⚪", "PALADYUM": "⚪", "BAKIR": "🟠", "BRENT": "🛢️", "WTI": "🛢️",
              "DOGALGAZ": "🔥", "BUGDAY": "🌾", "MISIR": "🌽", "SOYA": "🫘", "KAHVE": "☕", "KAKAO": "🍫", "SEKER": "🍬", "PAMUK": "☁️"}
     lg = (f'<img src="{lg_u}" alt="" class="oc-l">' if lg_u else
           f'<span class="oc-h" style="font-size:1.3rem">{EM_IK[x["kod"]]}</span>' if x["kod"] in EM_IK else f'<span class="oc-h">{kis[:4]}</span>')
@@ -1364,7 +1364,7 @@ def anlik_fiyat(kod, zaman):
 
 def _sanal_tur(kod):
     k = kod.upper().strip()
-    if k in V.VARLIKLAR and V.VARLIKLAR[k][2] == "emtia": return "emtia", ("TL" if k == "GRAMALTIN" else "USD")
+    if k in V.VARLIKLAR and V.VARLIKLAR[k][2] == "emtia": return "emtia", ("TL" if k in ("GRAMALTIN", "GRAMGUMUS") else "USD")
     if "/" in k or k.endswith("-USD"): return "kripto", ("TL" if k.endswith("/TRY") else "USD")
     if k.endswith(".US"): return "abd", "USD"
     return "bist", "TL"

@@ -200,8 +200,12 @@ def usdttry():
 def emtia_saatlik():
     kod = [k for k, v in V.VARLIKLAR.items() if v[2] == "emtia"]
     sym = {k: V.VARLIKLAR[k][0] for k in kod if V.VARLIKLAR[k][0]}
-    ham = yahoo_saatlik(list(sym.values()) + ["GC=F", "TRY=X"], "UTC")
-    out = {k: ham[s] for k, s in sym.items() if s in ham}
+    ham = yahoo_saatlik(list(set(sym.values())) + ["GC=F", "TRY=X"], "UTC")
+    out = {k: ham[s] for k, s in sym.items() if s in ham and k != "GRAMGUMUS"}
+    if "SI=F" in ham and "TRY=X" in ham:
+        fx = ham["TRY=X"]["Close"].reindex(ham["SI=F"].index, method="ffill")
+        g = ham["SI=F"][["Open", "High", "Low", "Close"]].mul(fx, axis=0) / 31.1035
+        g["Volume"] = 0.0; out["GRAMGUMUS"] = g.dropna()
     if "GC=F" in ham and "TRY=X" in ham:
         fx = ham["TRY=X"]["Close"].reindex(ham["GC=F"].index, method="ffill")
         g = ham["GC=F"][["Open", "High", "Low", "Close"]].mul(fx, axis=0) / 31.1035
@@ -724,7 +728,7 @@ def emtia(slot, zorla):
         h4 = {k: tamamlanan(T.yeniden_ornekle(d, "4S", "emtia"), pd.Timedelta(hours=4), simdi) for k, d in h1.items()}
         son_bitis = max((d.index[-1] + pd.Timedelta(hours=4) for d in h4.values() if len(d)), default=None)
         if tazelik_tamam(son_bitis, simdi, zorla):
-            V_ = [{"kod": k, "ad": V.VARLIKLAR[k][1], "para": "₺" if k == "GRAMALTIN" else "$", "a": F.hafif(d, "4S"),
+            V_ = [{"kod": k, "ad": V.VARLIKLAR[k][1], "para": "₺" if k in ("GRAMALTIN", "GRAMGUMUS") else "$", "a": F.hafif(d, "4S"),
                    "ust_fn": (lambda hh=h1[k]: ust_gunluk(hh, "emtia"))}
                   for k, d in h4.items() if len(d) >= 120 and simdi - (d.index[-1] + pd.Timedelta(hours=4)) <= pd.Timedelta(hours=5)]
             firsat_turu(bot, D, "4S", V_)

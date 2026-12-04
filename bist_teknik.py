@@ -93,7 +93,7 @@ def gunluk_veri(kod, fiyat_fn=None):
     if y == "GC=F":                                   # altın: vadeli seri spota ölçeklenir (Binance PAXG)
         import bist_makro as _MK
         h = _MK.altin_spot_olcekle(h)
-    if k == "GRAMALTIN":
+    if k in ("GRAMALTIN", "GRAMGUMUS"):
         fx = (br.kur_cek() if not fiyat_fn else fiyat_fn("TRY=X")["Close"])
         f = fx.reindex(h.index, method="ffill")
         h = h[["Open", "High", "Low", "Close"]].mul(f, axis=0) / 31.1035
@@ -1001,7 +1001,7 @@ def analiz(kod, fiyat_fn=None, tfler=("G", "H", "A"), kisa_vade=False):
         import bist_abd as AB
         ad = V.VARLIKLAR[kod][1] if kod in V.VARLIKLAR else KURESEL[kod][1] if kod in KURESEL else AB.ad(kod) if tur == "abd" else \
             {"XU100": "BIST 100", "XU030": "BIST 30", "XBANK": "BIST Banka", "XHOLD": "BIST Holding"}.get(kod, bv.sirket_adi(kod))
-    sonuc = {"kod": kod, "ad": ad, "tur": tur, "para": para_k or ("₺" if tur == "hisse" or kod == "GRAMALTIN" else "" if tur == "endeks" else "$"),
+    sonuc = {"kod": kod, "ad": ad, "tur": tur, "para": para_k or ("₺" if tur == "hisse" or kod in ("GRAMALTIN", "GRAMGUMUS") else "" if tur == "endeks" else "$"),
              "tf": {}, "fiyat_zamani": h.index[-1]}
     for tf in tfler:
         sonuc["tf"][tf] = tf_analiz(yeniden_ornekle(h, tf, tur), tf, tur)

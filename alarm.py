@@ -171,7 +171,7 @@ def anlik(kod):
             pass
     y, _ = T.yahoo_sembol(kod)
     son, onceki = _son_ve_onceki(y)
-    if kod.upper() == "GRAMALTIN":   # ons altın ($) × USD/TRY / 31,1035
+    if kod.upper() in ("GRAMALTIN", "GRAMGUMUS"):   # ons ($) × USD/TRY / 31,1035
         k_son, k_once = _son_ve_onceki("TRY=X")
         son, onceki = son * k_son / 31.1035, onceki * k_once / 31.1035
     return son, son / onceki - 1

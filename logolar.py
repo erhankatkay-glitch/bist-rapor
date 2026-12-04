@@ -90,7 +90,7 @@ OZEL_ALAN = {
     "Nikkei 225": "nikkei.com", "NIKKEI": "nikkei.com", "Hang Seng": "hsi.com.hk", "HSI": "hsi.com.hk", "Şanghay": "sse.com.cn",
     "KOSPI": "krx.co.kr", "Sensex": "bseindia.com", "ASX 200": "asx.com.au",
     # emtia: işlem gördüğü vadeli borsa (COMEX / NYMEX / CBOT = CME Group; Brent ve yumuşak emtialar = ICE)
-    "ALTIN": "cmegroup.com", "GRAMALTIN": "cmegroup.com", "GUMUS": "cmegroup.com", "PLATIN": "cmegroup.com", "PALADYUM": "cmegroup.com",
+    "ALTIN": "cmegroup.com", "GRAMALTIN": "cmegroup.com", "GRAMGUMUS": "cmegroup.com", "GUMUS": "cmegroup.com", "PLATIN": "cmegroup.com", "PALADYUM": "cmegroup.com",
     "BAKIR": "cmegroup.com", "WTI": "cmegroup.com", "DOGALGAZ": "cmegroup.com", "BUGDAY": "cmegroup.com", "MISIR": "cmegroup.com",
     "SOYA": "cmegroup.com", "BRENT": "ice.com", "KAHVE": "ice.com", "KAKAO": "ice.com", "SEKER": "ice.com", "PAMUK": "ice.com",
     "Altın": "cmegroup.com", "Ons altın": "cmegroup.com", "Gram altın": "cmegroup.com", "Gümüş": "cmegroup.com", "Platin": "cmegroup.com",
@@ -145,7 +145,7 @@ def logo_dosya(kod, piyasa):
 
 
 _LOGOSUZ = {"XU100", "XU030", "XBANK", "XUSIN", "XHOLD", "XUTEK", "SP500", "NASDAQ", "DOW", "VIX", "DAX", "USDTRY", "EURTRY", "DXY", "US10Y",
-            "ALTIN", "GRAMALTIN", "GUMUS", "BRENT", "WTI", "BAKIR", "PLATIN", "PALADYUM", "DOGALGAZ", "BUGDAY", "MISIR", "SOYA", "KAHVE",
+            "ALTIN", "GRAMALTIN", "GRAMGUMUS", "GUMUS", "BRENT", "WTI", "BAKIR", "PLATIN", "PALADYUM", "DOGALGAZ", "BUGDAY", "MISIR", "SOYA", "KAHVE",
             "KAKAO", "SEKER", "PAMUK"}
 
 

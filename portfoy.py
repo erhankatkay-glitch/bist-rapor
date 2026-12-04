@@ -88,7 +88,7 @@ def _seri_tl(kod, fx):
     import bist_teknik as T, bist_kripto as KR, bist_varlik as V, bist_veri as bv
     h, tur = T.gunluk_veri(kod)
     c = h["Close"].dropna()
-    usd = (tur == "kripto" and KR.coz(kod)[1] == "USDT") or (tur == "emtia" and kod.upper() != "GRAMALTIN") or tur in ("abd", "endeks") and kod.upper().endswith(".US")
+    usd = (tur == "kripto" and KR.coz(kod)[1] == "USDT") or (tur == "emtia" and kod.upper() not in ("GRAMALTIN", "GRAMGUMUS")) or tur in ("abd", "endeks") and kod.upper().endswith(".US")
     if usd: c = (c * fx.reindex(c.index, method="ffill")).dropna()
     if tur == "kripto": ad = KR.kod_yap(*KR.coz(kod))
     elif kod.upper() in V.VARLIKLAR: ad = V.VARLIKLAR[kod.upper()][1]

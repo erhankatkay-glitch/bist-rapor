@@ -395,7 +395,7 @@ def kur_yillik(D):
             if kod not in ("BTC/USDT", "ETH/USDT", "SOL/USDT", "BNB/USDT") and not (KAPSAM["pz"] and uygun(p, kod, t) and (t.get("Sıra") or 999) <= 20): continue
             skor = (t.get("Skor") or 2.5) / 5 + 0.2 * min(1, max(0, t.get("Potansiyel") or 0))
         else:
-            if (kod not in ("ALTIN", "GUMUS") and not KAPSAM["pz"]) or kod == "GRAMALTIN": continue   # gram altın onsla aynı (TL karşılığı)
+            if (kod not in ("ALTIN", "GUMUS") and not KAPSAM["pz"]) or kod in ("GRAMALTIN", "GRAMGUMUS"): continue   # gram altın onsla aynı (TL karşılığı)
             skor = (t.get("Skor") or 2.5) / 5 + 0.2 * min(1, max(0, t.get("Potansiyel") or 0))
         ad[p].append({"pz": p, "kod": kod, "kaynak": "Temel kalite + değerleme", "puan": v.get("puan"), "fiyat": v.get("fiyat"), "giris": v.get("fiyat"),
                       "sigma": sigma(v), "skor": skor, "hedef": None,

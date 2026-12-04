@@ -1712,7 +1712,7 @@ async function firsatlar() {
 
 // ---------------------------------------------------------------- Bildirimler
 // bildirimdeki varlığı bul → dokununca tam uygulamada o varlığın analizi açılır
-const EMTIA = new Set(["GRAMALTIN", "ALTIN", "GUMUS", "PLATIN", "PALADYUM", "BAKIR", "BRENT", "WTI", "DOGALGAZ", "BUGDAY", "MISIR", "SOYA", "KAHVE", "KAKAO", "SEKER", "PAMUK"]);
+const EMTIA = new Set(["GRAMALTIN", "GRAMGUMUS", "ALTIN", "GUMUS", "PLATIN", "PALADYUM", "BAKIR", "BRENT", "WTI", "DOGALGAZ", "BUGDAY", "MISIR", "SOYA", "KAHVE", "KAKAO", "SEKER", "PAMUK"]);
 const ENDEKS = {"S&P 500": ["SP500", "abd"], "Nasdaq": ["NASDAQ", "abd"], "VIX": ["VIX", "abd"], "BIST 100": ["XU100", "bist"], "BIST 30": ["XU030", "bist"], "BIST Banka": ["XBANK", "bist"]};
 function bildirimVarlik(m) {
   const t = m.replace(/^[^A-Za-z0-9ÇĞİÖŞÜ]+/u, "");

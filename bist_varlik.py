@@ -30,6 +30,7 @@ C = TS.GRAFIK
 VARLIKLAR = {
     # kod: (yahoo, ad, tür, coingecko_id, haber sorgusu)
     "GRAMALTIN": (None, "Gram Altın (TL)", "emtia", None, "gram altın fiyatı"),
+    "GRAMGUMUS": ("SI=F", "Gram Gümüş (TL)", "emtia", None, "gram gümüş fiyatı"),
     "ALTIN": ("GC=F", "Altın (ons)", "emtia", None, "altın fiyatları ons"),
     "GUMUS": ("SI=F", "Gümüş (ons)", "emtia", None, "gümüş fiyatları"),
     "PLATIN": ("PL=F", "Platin", "emtia", None, "platin fiyatı"),
@@ -238,12 +239,14 @@ def analiz(kod, fiyat_fn=None, fx_fn=None, haber_fn=None, cg_fn=None, korku_fn=N
         ad = ad or baz; sorgu = sorgu or f"{ad} kripto"
         kod = KR.kod_yap(baz, parite, borsa)
     fiyat_fn = fiyat_fn or fiyat_cek
-    if kod == "GRAMALTIN":
-        try: o = fiyat_fn("GC=F", "10y")
-        except Exception: o = fiyat_fn("GC=F")
-        if fiyat_fn is fiyat_cek: o, _ = br.canli_guncelle(o, "GC=F")
-        import bist_makro as _MK
-        o = _MK.altin_spot_olcekle(o)                 # vadeli → spot ons
+    if kod in ("GRAMALTIN", "GRAMGUMUS"):
+        _ys = "GC=F" if kod == "GRAMALTIN" else "SI=F"
+        try: o = fiyat_fn(_ys, "10y")
+        except Exception: o = fiyat_fn(_ys)
+        if fiyat_fn is fiyat_cek: o, _ = br.canli_guncelle(o, _ys)
+        if kod == "GRAMALTIN":
+            import bist_makro as _MK
+            o = _MK.altin_spot_olcekle(o)             # vadeli → spot ons
         f = fx.reindex(o.index, method="ffill")
         h = o[["Open", "High", "Low", "Close"]].mul(f, axis=0) / 31.1035
         h["Volume"] = o.get("Volume", 0); h = h.dropna(subset=["Close"]); para = "TL"
@@ -337,7 +340,7 @@ def analiz(kod, fiyat_fn=None, fx_fn=None, haber_fn=None, cg_fn=None, korku_fn=N
     kiyas_fn = kiyas_fn or (lambda y: fiyat_fn(y, "2y")["Close"] if fiyat_fn is fiyat_cek else fiyat_fn(y)["Close"])
     kor, gor = {}, {}
     for ad_, y in kiyas.items():
-        if y == yahoo or (kod == "GRAMALTIN" and y == "GC=F") or (tur == "kripto" and y == f"{baz}-USD"):
+        if y == yahoo or (kod == "GRAMALTIN" and y == "GC=F") or (kod == "GRAMGUMUS" and y == "SI=F") or (tur == "kripto" and y == f"{baz}-USD"):
             continue
         try:
             b = kiyas_fn(y).dropna()

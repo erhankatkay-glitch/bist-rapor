@@ -22,11 +22,11 @@ KRIPTO_DERIN = 60          # türev / DeFi verisi çekilen en büyük coin sayı
 AY_TR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
 
 # Emtia vadeli kontrat kökleri (Yahoo) ve CFTC COT kodları (legacy, futures only)
-EMTIA_VADE = {"ALTIN": ("GC", "CMX"), "GRAMALTIN": ("GC", "CMX"), "GUMUS": ("SI", "CMX"), "PLATIN": ("PL", "NYM"), "PALADYUM": ("PA", "NYM"),
+EMTIA_VADE = {"ALTIN": ("GC", "CMX"), "GRAMALTIN": ("GC", "CMX"), "GUMUS": ("SI", "CMX"), "GRAMGUMUS": ("SI", "CMX"), "PLATIN": ("PL", "NYM"), "PALADYUM": ("PA", "NYM"),
               "BAKIR": ("HG", "CMX"), "BRENT": ("BZ", "NYM"), "WTI": ("CL", "NYM"), "DOGALGAZ": ("NG", "NYM"), "BUGDAY": ("ZW", "CBT"),
               "MISIR": ("ZC", "CBT"), "SOYA": ("ZS", "CBT"), "KAHVE": ("KC", "NYB"), "KAKAO": ("CC", "NYB"), "SEKER": ("SB", "NYB"),
               "PAMUK": ("CT", "NYB")}
-COT_KOD = {"ALTIN": "088691", "GRAMALTIN": "088691", "GUMUS": "084691", "PLATIN": "076651", "PALADYUM": "075651", "BAKIR": "085692",
+COT_KOD = {"ALTIN": "088691", "GRAMALTIN": "088691", "GUMUS": "084691", "GRAMGUMUS": "084691", "PLATIN": "076651", "PALADYUM": "075651", "BAKIR": "085692",
            "WTI": "067651", "BRENT": "06765T", "DOGALGAZ": "023651", "BUGDAY": "001602", "MISIR": "002602", "SOYA": "005602",
            "KAHVE": "083731", "KAKAO": "073732", "SEKER": "080732", "PAMUK": "033661"}
 COT_URL = "https://publicreporting.cftc.gov/resource/6dca-aqww.json"

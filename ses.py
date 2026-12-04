@@ -66,7 +66,7 @@ KRIPTO = {"BTC": "Bitcoin", "ETH": "Ethereum", "SOL": "Solana", "XRP": "Ripple",
           "TAO": "Bittensor", "FET": "Fetch", "SEI": "Sei", "TIA": "Celestia", "WIF": "Dogwifhat", "BONK": "Bonk",
           "HYPE": "Hyperliquid", "ENA": "Ethena", "ONDO": "Ondo", "JUP": "Jupiter", "XAUT": "Tether altın", "PAXG": "Pax altın"}
 EMTIA = {"GC=F": "ons altın", "SI=F": "gümüş", "CL=F": "WTI petrol", "BZ=F": "Brent petrol", "HG=F": "bakır",
-         "NG=F": "doğal gaz", "PL=F": "platin", "PA=F": "paladyum", "GRAMALTIN": "gram altın", "ALTIN": "altın",
+         "NG=F": "doğal gaz", "PL=F": "platin", "PA=F": "paladyum", "GRAMALTIN": "gram altın", "GRAMGUMUS": "gram gümüş", "ALTIN": "altın",
          "GUMUS": "gümüş", "XAUUSD": "ons altın", "XAGUSD": "gümüş"}
 ULKE = {"USD": "Amerika", "EUR": "Euro Bölgesi", "GBP": "İngiltere", "JPY": "Japonya", "CNY": "Çin", "TRY": "Türkiye",
         "CAD": "Kanada", "AUD": "Avustralya", "NZD": "Yeni Zelanda", "CHF": "İsviçre", "ALL": "küresel"}
