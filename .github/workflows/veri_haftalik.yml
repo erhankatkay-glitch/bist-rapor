@@ -1,0 +1,40 @@
+name: Haftalık resmi veri (COT, faktörler)
+
+# CFTC Commitments of Traders (cuma 15:30 ET yayımlanır) ve Kenneth French faktörleri (aylık güncellenir) → bulten/cot, bulten/faktor
+on:
+  schedule:
+    - cron: "17 7 * * 6"     # cumartesi 10:17 TSİ
+    - cron: "43 9 * * 6"     # yedek
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: veri-haftalik
+  cancel-in-progress: false
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+
+jobs:
+  veri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install requests pandas numpy cryptography
+      - name: COT
+        continue-on-error: true
+        run: python cot.py cikti
+      - name: Faktörler
+        continue-on-error: true
+        run: python faktor.py cikti
+      - name: Yayınla
+        run: python yayinla.py cikti "Haftalık resmi veri $(date -u +%FT%H%M)"
