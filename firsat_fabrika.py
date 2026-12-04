@@ -28,11 +28,11 @@ import firsat as F
 EK = A17.EK
 RLER = (1.0, 2.0, 3.0)
 FILTRELER = ["rejim_uyum", "rejim_ters_degil", "ust_uyum", "yapi", "mum", "oda", "kume", "trend_uyum", "adx20", "rvol15",
-             "wt_yukari", "wt_os", "st_yukari", "st_dusuk", "rsi_orta", "e20_yakin"]
+             "wt_yukari", "wt_os", "st_yukari", "st_dusuk", "srwt", "rsi_orta", "e20_yakin"]
 FILTRE_AD = {"rejim_uyum": "piyasa öncüsü aynı yönde", "rejim_ters_degil": "piyasa öncüsü ters değil", "ust_uyum": "üst zaman dilimi aynı yönde",
              "yapi": "piyasa yapısı uyumlu", "mum": "mum teyidi", "oda": "H1'e yer var", "kume": "toplu sinyal değil", "trend_uyum": "EMA50/SMA200 uyumlu",
              "adx20": "ADX ≥ 20", "rvol15": "hacim ≥ 1,5x", "wt_yukari": "WaveTrend yönü uyumlu", "wt_os": "WaveTrend aşırı bölgeden",
-             "st_yukari": "Stok. RSI yönü uyumlu", "st_dusuk": "Stok. RSI aşırı bölgeden", "rsi_orta": "RSI 40-65", "e20_yakin": "EMA20'ye yakın"}
+             "st_yukari": "Stok. RSI yönü uyumlu", "st_dusuk": "Stok. RSI aşırı bölgeden", "srwt": "Stok. RSI → 1-2 mum sonra WaveTrend", "rsi_orta": "RSI 40-65", "e20_yakin": "EMA20'ye yakın"}
 NMIN = {"4S": 60, "G": 60, "H": 40, "A": 25}
 T_MIN, FARK_MIN, EN_COK = 3.0, 0.05, 6
 
@@ -157,7 +157,7 @@ def olaylar(veri_, onder, tf):
 def bayraklar(df):
     B = pd.DataFrame(index=df.index)
     B["rejim_uyum"] = df["rejim"] > 0; B["rejim_ters_degil"] = df["rejim"] >= 0; B["ust_uyum"] = df["ust"] > 0
-    for k in ("yapi", "mum", "oda", "kume", "trend_uyum", "rvol15", "wt_yukari", "wt_os", "st_yukari", "st_dusuk"): B[k] = df[k] > 0.5
+    for k in ("yapi", "mum", "oda", "kume", "trend_uyum", "rvol15", "wt_yukari", "wt_os", "st_yukari", "st_dusuk", "srwt"): B[k] = df[k] > 0.5
     B["adx20"] = df["adx"] >= 20; B["rsi_orta"] = (df["rsi"] >= 40) & (df["rsi"] <= 65); B["e20_yakin"] = df["e20_atr"] <= 2
     return B
 

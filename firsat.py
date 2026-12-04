@@ -599,6 +599,17 @@ def ust_trend(d, tf):
     return tr_.reindex(d.index, method="ffill").fillna(0).to_numpy()
 
 
+def srwt(M, t):
+    """Kullanıcı gözlemi: Stok. RSI K'nin D'yi yukarı kesmesinden 1-2 mum sonra WaveTrend'in de yukarı kesmesi (son 2 mum içinde).
+    Aynalanmış dizilerde (SAT) aynı tanım aşağı yönü verir."""
+    if not all(x in M for x in ("WT1", "WT2", "SRSI_K", "SRSI_D")) or t < 4: return 0.0
+    w1, w2, k_, d_ = M["WT1"], M["WT2"], M["SRSI_K"], M["SRSI_D"]
+    xu = lambda a, b, j: a[j - 1] <= b[j - 1] and a[j] > b[j]
+    for j in (t, t - 1):
+        if xu(w1, w2, j) and (xu(k_, d_, j - 1) or xu(k_, d_, j - 2)): return 1.0
+    return 0.0
+
+
 def model_ozellik(M, t, stop, sal, rj, ut, yon, kume):
     """arastirma17.ozellik ile birebir aynı (aynalanmış dizilerde)."""
     C, at = M["Close"], M["ATR"]
@@ -613,7 +624,7 @@ def model_ozellik(M, t, stop, sal, rj, ut, yon, kume):
             "rejim": float(rj or 0), "ust": float(ut * yon), "yapi": float(oz["yapi"]), "mum": float(oz["mum"]), "oda": float(oz["oda"]),
             "kume": float(kume), "wt1": float(np.clip(w1, -100, 100) / 100) if np.isfinite(w1) else 0.0, "wt_yukari": float(w1 > w2),
             "wt_os": float(w1 < -53), "wt_ob": float(w1 > 53), "srk": float(k_ / 100) if np.isfinite(k_) else 0.5,
-            "st_yukari": float(k_ > d_), "st_dusuk": float(k_ < 20), "st_yuksek": float(k_ > 80)}
+            "st_yukari": float(k_ > d_), "st_dusuk": float(k_ < 20), "st_yuksek": float(k_ > 80), "srwt": srwt(M, t)}
 
 
 def model_puan(oz, kurulum, Mm):

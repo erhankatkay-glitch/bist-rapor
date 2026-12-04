@@ -53,7 +53,7 @@ def ozellik(M, t, stop, sal, rj, ut, yon):
             "rejim": float(rj), "ust": float(ut * yon), "yapi": float(oz["yapi"]), "mum": float(oz["mum"]), "oda": float(oz["oda"]),
             "wt1": float(np.clip(w1, -100, 100) / 100) if np.isfinite(w1) else 0.0, "wt_yukari": float(w1 > w2), "wt_os": float(w1 < -53),
             "wt_ob": float(w1 > 53), "srk": float(k_ / 100) if np.isfinite(k_) else 0.5, "st_yukari": float(k_ > d_), "st_dusuk": float(k_ < 20),
-            "st_yuksek": float(k_ > 80)}
+            "st_yuksek": float(k_ > 80), "srwt": F.srwt(M, t)}
 
 
 def olaylar(veri, onder, tf, pz):
