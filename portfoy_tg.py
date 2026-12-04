@@ -135,11 +135,31 @@ def sabah_icerik(aile, durum, simdi, pzl):
     return (bol or None), yeni
 
 
+def gerceklik_bolum():
+    """Haftalık gerçeklik özeti (beklenen ↔ canlı): stratejiler geçmiş testte söz verdiği gibi mi çalışıyor.
+    FiboAyna strateji adları gösterilmez (kullanıcının fikri mülkiyeti)."""
+    import kart as K
+    R = al("gerceklik/rapor.json") or {}; oz = R.get("ozet") or {}
+    if not oz: return None
+    say = lambda k: ", ".join(f"{v} {a}" for a, v in sorted((oz.get(k) or {}).items())) or "—"
+    sap = [f"{PZ_AD.get(x.get('pz'), x.get('pz'))} " + ("FiboAyna stratejisi" if k == "fibo" else (x.get("kurulum") or x.get("ad") or "?") + (f" {x['tf']}" if x.get("tf") else ""))
+           for k in ("fibo", "firsat") for x in R.get(k, []) if x.get("karar") in ("sapıyor", "askıda")]
+    sat = [{"sol": "FiboAyna sinyalleri", "alt": say("fibo")}, {"sol": "Fırsat stratejileri", "alt": say("firsat")}]
+    if sap: sat.append({"sol": "Beklenenden sapan", "nokta": K.C["kirmizi"], "alt": ", ".join(sap[:6]) + (" …" if len(sap) > 6 else "")})
+    return {"baslik": "GERÇEKLİK · HAFTALIK", "aciklama": "Stratejiler geçmiş testte beklenen sonucu canlıda veriyor mu", "satirlar": sat}
+
+
 def sabah(cikti, aile, durum, simdi, bot, pzl=None, etiket="AÇILIŞ"):
     import kart as K
     ik, bas, ad, _, _ = AILE[aile]
     pzl = pzl or pazarlar(simdi)
     bol, yeni = sabah_icerik(aile, durum, simdi, pzl)
+    if bol and aile == "model" and etiket == "BIST AÇILIŞ" and simdi.weekday() == 0:   # pazartesi: haftalık gerçeklik satırı
+        try:
+            gb = gerceklik_bolum()
+            if gb: bol.append(gb)
+        except Exception as x:
+            print("gerçeklik özeti eklenemedi:", x)
     if not bol: print(aile, "sabah: liste yok"); return False
     uzun = sorted({k.split("|")[1] for k in yeni if not k.split("|")[1] == "gunluk"}, key=UFUK.index)
     alt = ("Yeni: " + ", ".join(UF_AD[u].lower() for u in uzun) + " listesi" + (" · " if uzun else "")) if uzun else ""
