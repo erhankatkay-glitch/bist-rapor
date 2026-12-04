@@ -755,11 +755,33 @@ function ozkEgri(e) {
   const v = e.map(x => x[1]), a = Math.min(...v), b = Math.max(...v), W = 300, H = 44, P = v.map((y, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(H - 4 - (b > a ? (y - a) / (b - a) : .5) * (H - 8)).toFixed(1)}`).join(" ");
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:44px;margin-top:6px"><polyline points="${P}" fill="none" stroke="${v[v.length - 1] >= v[0] ? "#22C55E" : "#EF4444"}" stroke-width="2"/></svg>`;
 }
+const MOTO_AD = {karma: "Karma", bist: "BIST", abd: "ABD", kripto: "Kripto", emtia: "Emtia"};
+async function pfOtoModel() {
+  const u = LS.get("kk_moto_ufuk", "haftalik"), P = Object.keys(MOTO_AD), tarih = x => new Date(x).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+  const D = await Promise.all(P.map(z => al(`oto/model_${z}_${u}.json`)));
+  let h = `<div class="cip">${[["firsat", "Fırsatlar"], ["fibo", "FiboAyna"], ["model", "Model portföy"]].map(([k, a]) => `<button data-ok="${k}" class="${k === "model" ? "s" : ""}">${a}</button>`).join("")}</div>
+    <div class="cip">${Object.entries(UFUK_AD).map(([k, a]) => `<button data-mou="${k}" class="${k === u ? "s" : ""}">${a}</button>`).join("")}</div>
+    <div class="not" style="font-size:11px;margin:-2px 2px 8px">Her piyasanın ${UFUK_AD[u].toLowerCase()} model portföyü yenilendiğinde ağırlığı en yüksek 5 varlık eşit tutarla (20.000 TL) otomatik alınır; bir sonraki yenilemede kapatılıp yeni 5'li alınır. Ölçüm TL bazlı, komisyon %0,2. Gerçek para ve emir yok.</div>`;
+  P.forEach((z, i) => { const S = D[i]; if (!S) { h += `<div class="kart"><b>${MOTO_AD[z]} · ${UFUK_AD[u]}</b><div class="not">Henüz başlamadı.</div></div>`; return; }
+    const o = S.ozet || {};
+    h += `<details class="kart"${i === 0 ? " open" : ""}><summary><b>${MOTO_AD[z]} · ${UFUK_AD[u]}</b> · <span class="${rk(o.getiri)}">${yz(o.getiri, 1)}</span></summary>
+      <div class="izgara" style="margin-top:8px">${[["Özkaynak", "₺" + tr(o.ozkaynak, 0)], ["Kapanan", `${o.kapanan} · %${o.kazanma == null ? "–" : tr(o.kazanma * 100, 0)}`], ["En büyük düşüş", yz(o.en_buyuk_dusus, 1)], ["Kâr faktörü", o.kar_faktoru == null ? "–" : tr(o.kar_faktoru, 2)]]
+        .map(([a, b]) => `<div class="mini"><small>${a}</small><b>${b}</b></div>`).join("")}</div>${ozkEgri(S.egri)}
+      <div class="not" style="font-size:10.5px">${S.kurulus ? "Portföy kuruluşu " + tarih(S.kurulus) : ""}${S.zaman ? " · son ölçüm " + tarih(S.zaman) : ""}</div>
+      ${(S.acik || []).map(p => `<a class="dok" href="#v/${encodeURIComponent(fiboVKod(p.pz === "karma" ? "bist" : p.pz, p.kod))}" style="display:block;padding:7px 0;border-bottom:1px solid var(--c)"><div class="satir"><div class="a"><b>${esc(String(p.kod).split("/")[0])} <span class="etk al">AL</span></b>
+          <span>giriş ₺${tr(p.giris_tl, 2)} · ₺${tr(p.tutar, 0)}${p.agirlik != null ? " · ağırlık %" + tr(p.agirlik * 100, 0) : ""}</span></div><div class="f"><b class="${rk(p.kar_simdi)}">${p.kar_simdi >= 0 ? "+" : ""}₺${tr(p.kar_simdi, 0)}</b><span class="not">${yz(p.son_tl / p.giris_tl - 1, 1)}</span></div></div></a>`).join("") || "<div class='not' style='margin-top:6px'>Portföy şu an nakitte.</div>"}
+      ${(S.kapali || []).length ? `<div class="not" style="margin-top:8px;font-size:11px">Son kapananlar</div>` + S.kapali.slice(-8).reverse().map(x => `<div class="satir" style="font-size:12px;padding:4px 0"><span>${esc(String(x.kod).split("/")[0])} · ${esc(x.sebep || "")}</span><b class="${rk(x.kar)}">${x.kar >= 0 ? "+" : ""}₺${tr(x.kar, 0)}</b></div>`).join("") : ""}
+    </details>`; });
+  ic().innerHTML = h;
+  ic().querySelectorAll("[data-ok]").forEach(b => b.onclick = () => { LS.set("kk_oto_kaynak", b.dataset.ok); pfOto(); });
+  ic().querySelectorAll("[data-mou]").forEach(b => b.onclick = () => { LS.set("kk_moto_ufuk", b.dataset.mou); pfOtoModel(); });
+}
 async function pfOto() {
   const kaynak = LS.get("kk_oto_kaynak", "firsat");
+  if (kaynak === "model") return pfOtoModel();
   const H = Object.keys(OTO_AD), D = await Promise.all(H.map(h => al(`oto/${kaynak}_${h}.json`)));
   await karneListe();
-  let h = `<div class="cip">${[["firsat", "Fırsatlar"], ["fibo", "FiboAyna"]].map(([k, a]) => `<button data-ok="${k}" class="${k === kaynak ? "s" : ""}">${a}</button>`).join("")}</div>
+  let h = `<div class="cip">${[["firsat", "Fırsatlar"], ["fibo", "FiboAyna"], ["model", "Model portföy"]].map(([k, a]) => `<button data-ok="${k}" class="${k === kaynak ? "s" : ""}">${a}</button>`).join("")}</div>
     <div class="not" style="font-size:11px;margin:-2px 2px 8px">${kaynak === "firsat" ? "Fırsatlar" : "FiboAyna"} sinyallerine kendiliğinden giren sanal hesaplar: her işleme sabit tutar (BIST 20.000 TL, diğerleri 200 $), aynı anda en çok 5 işlem; yalnız 65 ve üstü puanlı sinyallere girilir, puanı en yüksek önce. Spot hesaplar yalnız AL; açığa satış yalnız kripto vadelide (aynı yönde en çok 3 işlem). Kaldıraç (5x/10x/20x, izole) her işlemde stop mesafesine göre seçilir: tasfiye fiyatı stopun en az 1,5 katı uzakta kalmalı, yoksa işleme girilmez. Risk freni: hesap tepeden %15 düşünce yalnız 75+ puan, %25 düşünce toparlanana dek yeni işlem yok.
     Giriş, stop ve çıkışlar sinyal sisteminin kendisiyle aynı; hesaplar yalnız para yönetimini gösterir. Gerçek para ve emir yok. Senin elle tuttuğun sanal defterden ayrıdır.</div>`;
   H.forEach((ad, i) => { const S = D[i]; if (!S) { h += `<div class="kart"><b>${OTO_AD[ad]}</b><div class="not">Henüz başlamadı.</div></div>`; return; }
@@ -789,9 +811,9 @@ async function pfModel() {
   let h = `<div class="cip">${[["karma", "Karma"], ["bist", "BIST"], ["abd", "ABD"], ["kripto", "Kripto"], ["emtia", "Emtia"]].map(([k, a]) => `<button data-mp="${k}" class="${k === pz ? "s" : ""}">${a}</button>`).join("")}</div>
     <div class="cip">${Object.entries(UFUK_AD).map(([k, a]) => `<button data-mu="${k}" class="${k === u ? "s" : ""}">${a}</button>`).join("")}</div>`;
   if (!d || !d.aktif) { ic().innerHTML = h + "<div class='bos'>Model portföy henüz oluşturulmadı; her akşam 20:40'ta güncellenir.</div>"; return mBagla(); }
-  const P = d.aktif, oz = d.ozet || {}, tarih = x => new Date(x).toLocaleDateString("tr-TR", {day: "2-digit", month: "2-digit", year: "numeric"});
+  const P = d.aktif, oz = d.ozet || {}, tarih = x => new Date(x).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"});
   h += `<div class="not" style="font-size:11px;margin:-2px 2px 8px">${esc(UFUK_NOT[u])}.${pz === "karma" ? " Karma: tüm piyasalar birlikte; zayıf piyasanın payı nakde döner." : ` Yalnız ${PZ_AD[pz]}: piyasa zayıf olsa da ekip en iyi varlıkları seçer ve en az bir kısmı yatırımda kalır; "nakitsiz" oran tamamını bu piyasaya yatırmak isteyen içindir.`} Ekibin model portföyüdür, yatırım tavsiyesi değildir.</div>
-    <div class="kart"><div class="satir"><div class="a"><b style="font-size:15px">${pz === "karma" ? "Karma" : PZ_AD[pz]} · ${UFUK_AD[u]} model portföy</b><span>kuruluş ${tarih(P.kurulus)} · ${P.pozisyonlar.length} varlık · nakit %${tr(P.nakit * 100, 0)}</span>
+    <div class="kart"><div class="satir"><div class="a"><b style="font-size:15px">${pz === "karma" ? "Karma" : PZ_AD[pz]} · ${UFUK_AD[u]} model portföy</b><span>kuruluş ${tarih(P.kurulus)}${P.olcum ? " · son güncelleme " + tarih(P.olcum) : ""} · ${P.pozisyonlar.length} varlık · nakit %${tr(P.nakit * 100, 0)}</span>
       <span class="not" style="font-size:11px">${Object.entries(P.piyasa || {}).filter(([, w]) => w > 0).map(([p, w]) => `${PZ_AD[p] || p} %${tr(w * 100, 0)}`).join(" · ")}${P.vol ? ` · tahmini oynaklık %${tr(P.vol * 100, 0)}` : ""}</span></div>
       <div class="f"><b class="${rk(P.getiri)}" style="font-size:20px">${yz(P.getiri || 0, 2)}</b><span class="not">kıyas ${yz(P.kiyas || 0, 2)}</span></div></div>
       <div class="not" style="font-size:10.5px;margin-top:4px">Getiri kuruluştan bu yana, TL bazında (kur dahil). Kıyas: aynı piyasa ağırlıklarıyla BIST 100, S&P 500, Bitcoin ve ons altın.${P.olcum ? " Ölçüm " + tarih(P.olcum) + "." : ""}</div></div>`;

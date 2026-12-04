@@ -87,7 +87,8 @@ def kaynak_islemler(kaynak, pz):
             if not risk > 0: continue
             kapali = "sonuc_tarih" in x
             out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": yon, "giris": g, "risk_yuzde": risk / g, "puan": x.get("puan"),
-                            "acilis": x.get("giris_tarih") or x.get("tarih"),   # giriş (ertesi açılış) başlangıçtan sonraysa hesaba alınır "acik": not kapali, "R_simdi": x.get("R") if kapali else x.get("anlik_R"),
+                            # giriş (ertesi açılış) başlangıçtan sonraysa hesaba alınır
+                            "acilis": x.get("giris_tarih") or x.get("tarih"), "acik": not kapali, "R_simdi": x.get("R") if kapali else x.get("anlik_R"),
                             "R_son": x.get("R") if kapali else None, "sebep": x.get("neden"), "ad": x.get("ad")}
     return out
 
@@ -170,6 +171,66 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
     return S
 
 
+# ------------------------------------------------------------------ model portföy hesapları
+# Her piyasa (bist/abd/kripto/emtia/karma) × ufuk (günlük/haftalık/aylık/yıllık) için ayrı sanal hesap: model portföy her yeniden
+# kurulduğunda ağırlığı en yüksek 5 varlık eşit tutarla alınır, bir sonraki kuruluşta hepsi kapatılıp yeni 5'li alınır.
+# Ölçüm TL bazlı (model portföyün kendi ölçümüyle aynı: giris_tl → son_tl). Komisyon %0,2 (giriş + çıkış).
+MODEL_PZ = ("bist", "abd", "kripto", "emtia", "karma")
+MODEL_UFUK = ("gunluk", "haftalik", "aylik", "yillik")
+MODEL_H = {"baslangic": 100_000.0, "tutar": 20_000.0, "maks": 5, "kom": 0.002}
+
+
+def model_hesap(onceki, pz, uf, simdi):
+    K = _al(f"model/{uf}.json" if pz == "karma" else f"model/{uf}_{pz}.json") or {}
+    A = K.get("aktif") or {}
+    H = MODEL_H
+    S = onceki if isinstance(onceki, dict) and onceki.get("hesap") == f"{pz}_{uf}" else {
+        "kaynak": "model", "hesap": f"{pz}_{uf}", "pazar": pz, "ufuk": uf, "para": "TL", "baslangic": H["baslangic"], "nakit": H["baslangic"],
+        "acik": [], "kapali": [], "egri": [], "kurulus": None, "baslama": simdi[:10]}
+    poz = {x["kod"]: x for x in (A.get("pozisyonlar") or []) if x.get("giris_tl") and x.get("son_tl")}
+    def _deger(p):
+        x = poz.get(p["kod"]) if S["kurulus"] == A.get("kurulus") else None
+        son = float(x["son_tl"]) if x else p.get("son_tl", p["giris_tl"])
+        p["son_tl"] = son
+        return p["tutar"] * (son / p["giris_tl"])
+    for p in S["acik"]:
+        p["deger"] = round(_deger(p), 2); p["kar_simdi"] = round(p["deger"] - p["tutar"] - p["tutar"] * H["kom"], 2)
+    if A.get("kurulus") and A.get("kurulus") != S["kurulus"]:
+        # portföy yeniden kuruldu: eskileri kapat, en iyi 5'i al
+        for p in S["acik"]:
+            kar = p["deger"] - p["tutar"] - p["tutar"] * H["kom"] * 2
+            S["nakit"] += p["tutar"] + kar
+            S["kapali"].append({**p, "kar": round(kar, 2), "getiri": round(kar / p["tutar"], 4), "kapanis": simdi, "sebep": "portföy yenilendi"})
+        S["acik"] = []
+        en_iyi = sorted(poz.values(), key=lambda x: -(x.get("agirlik") or 0))[:H["maks"]]
+        tutar = min(H["tutar"], S["nakit"] / max(1, len(en_iyi)))
+        for x in en_iyi:
+            p = {"id": f"{A['kurulus']}_{x['kod']}", "kod": x["kod"], "ad": x.get("ad"), "pz": x.get("pz", pz), "yon": 1,
+                 "giris_tl": float(x["giris_tl"]), "son_tl": float(x["son_tl"]), "agirlik": x.get("agirlik"), "tutar": round(tutar, 2),
+                 "acilis": A["kurulus"], "neden": x.get("neden")}
+            p["deger"] = p["tutar"] * p["son_tl"] / p["giris_tl"]; p["kar_simdi"] = round(p["deger"] - p["tutar"] - p["tutar"] * H["kom"], 2)
+            S["nakit"] -= p["tutar"]; S["acik"].append(p)
+        S["kurulus"] = A["kurulus"]
+    S["kapali"] = S["kapali"][-500:]
+    ozk = S["nakit"] + sum(p["tutar"] + p["kar_simdi"] for p in S["acik"])
+    gun = simdi[:10]
+    if S["egri"] and S["egri"][-1][0] == gun: S["egri"][-1] = [gun, round(ozk, 2)]
+    else: S["egri"].append([gun, round(ozk, 2)])
+    S["egri"] = S["egri"][-730:]
+    kp = S["kapali"]; tepe, dd = H["baslangic"], 0.0
+    for _, v in S["egri"]:
+        tepe = max(tepe, v); dd = min(dd, v / tepe - 1)
+    S["ozet"] = {"ozkaynak": round(ozk, 2), "getiri": round(ozk / H["baslangic"] - 1, 4), "acik": len(S["acik"]), "kapanan": len(kp),
+                 "kazanma": round(sum(1 for x in kp if x["kar"] > 0) / len(kp), 3) if kp else None,
+                 "toplam_kar": round(sum(x["kar"] for x in kp), 2), "en_buyuk_dusus": round(dd, 4),
+                 "kar_faktoru": (round(sum(x["kar"] for x in kp if x["kar"] > 0) / -sum(x["kar"] for x in kp if x["kar"] < 0), 2)
+                                 if any(x["kar"] < 0 for x in kp) else None), "ort_R": None, "en_uzun_kayip": None}
+    S["kurallar"] = {"baslangic": H["baslangic"], "tutar": H["tutar"], "maks": H["maks"], "kom": H["kom"], "vadeli": False,
+                     "kural": "model portföy her kurulduğunda ağırlığı en yüksek 5 varlık eşit tutarla alınır; sonraki kuruluşta kapatılır (TL bazlı)"}
+    S["zaman"] = simdi
+    return S
+
+
 def calistir(cikti):
     simdi = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     os.makedirs(os.path.join(cikti, "oto"), exist_ok=True)
@@ -182,6 +243,14 @@ def calistir(cikti):
             S = guncelle(onceki, kaynak, ad, H, onbellek[pz], simdi)
             json.dump(S, open(os.path.join(cikti, "oto", f"{kaynak}_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
             print(kaynak, ad, S["ozet"])
+    for pz in MODEL_PZ:
+        for uf in MODEL_UFUK:
+            try:
+                S = model_hesap(_al(f"oto/model_{pz}_{uf}.json") or {}, pz, uf, simdi)
+                json.dump(S, open(os.path.join(cikti, "oto", f"model_{pz}_{uf}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+                print("model", pz, uf, S["ozet"])
+            except Exception as ex:
+                print("model hesabı hata:", pz, uf, ex, file=sys.stderr)
 
 
 if __name__ == "__main__":
