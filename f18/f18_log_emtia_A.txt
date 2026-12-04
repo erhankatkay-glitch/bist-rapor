@@ -1,0 +1,11 @@
+
+1 Failed download:
+['GC=F']: OperationalError('database is locked')
+emtia_A 14 varlık 5 sn
+emtia_A 2086 olay 6 sn
+emtia_A ileri 2 {'baslangic': '2013-10-31', 'ambargo_cikan': 75, 'strateji': ['WT||-1'], 'sonuc': {'-1': {'n': 1, 'R': -0.011, 'kontrolR': 0.028}}}
+emtia_A ileri 3 {'baslangic': '2018-01-31', 'ambargo_cikan': 58, 'strateji': [], 'sonuc': {}}
+emtia_A ileri 4 {'baslangic': '2022-04-30', 'ambargo_cikan': 64, 'strateji': [], 'sonuc': {}}
+emtia_A model 1 False None {}
+emtia_A model -1 False None {}
+emtia_A bitti 9 sn

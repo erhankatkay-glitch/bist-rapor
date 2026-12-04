@@ -1,0 +1,136 @@
+$AVPGY.IS: 1h data not available for startTime=1711002600 and endTime=1796415243. The requested range must be within the last 730 days.
+$ADGYO.IS: 1h data not available for startTime=1711002600 and endTime=1796415243. The requested range must be within the last 730 days.
+$ARTMS.IS: 1h data not available for startTime=1714545000 and endTime=1796415244. The requested range must be within the last 730 days.
+$ALTNY.IS: 1h data not available for startTime=1715841000 and endTime=1796415245. The requested range must be within the last 730 days.
+$BAHKM.IS: 1h data not available for startTime=1723530600 and endTime=1796415246. The requested range must be within the last 730 days.
+$ALKLC.IS: 1h data not available for startTime=1717482600 and endTime=1796415246. The requested range must be within the last 730 days.
+$ASGYO.IS: 1h data not available for startTime=1711002600 and endTime=1796415247. The requested range must be within the last 730 days.
+$AHSGY.IS: 1h data not available for startTime=1724913000 and endTime=1796415247. The requested range must be within the last 730 days.
+$ALVES.IS: 1h data not available for startTime=1709188200 and endTime=1796415247. The requested range must be within the last 730 days.
+
+9 Failed downloads:
+['AVPGY.IS', 'ADGYO.IS']: 1h data not available for startTime=1711002600 and endTime=1796415243. The requested range must be within the last 730 days.
+['ARTMS.IS']: 1h data not available for startTime=1714545000 and endTime=1796415244. The requested range must be within the last 730 days.
+['ALTNY.IS']: 1h data not available for startTime=1715841000 and endTime=1796415245. The requested range must be within the last 730 days.
+['BAHKM.IS']: 1h data not available for startTime=1723530600 and endTime=1796415246. The requested range must be within the last 730 days.
+['ALKLC.IS']: 1h data not available for startTime=1717482600 and endTime=1796415246. The requested range must be within the last 730 days.
+['ASGYO.IS']: 1h data not available for startTime=1711002600 and endTime=1796415247. The requested range must be within the last 730 days.
+['AHSGY.IS']: 1h data not available for startTime=1724913000 and endTime=1796415247. The requested range must be within the last 730 days.
+['ALVES.IS']: 1h data not available for startTime=1709188200 and endTime=1796415247. The requested range must be within the last 730 days.
+$DCTTR.IS: 1h data not available for startTime=1722407400 and endTime=1796415249. The requested range must be within the last 730 days.
+$BIGCH.IS: 1h data not available for startTime=1711002600 and endTime=1796415250. The requested range must be within the last 730 days.
+$BORLS.IS: 1h data not available for startTime=1711002600 and endTime=1796415250. The requested range must be within the last 730 days.
+$CEMZY.IS: 1h data not available for startTime=1725949800 and endTime=1796415252. The requested range must be within the last 730 days.
+$BARMA.IS: 1h data not available for startTime=1710138600 and endTime=1796415253. The requested range must be within the last 730 days.
+$BORSK.IS: 1h data not available for startTime=1707978600 and endTime=1796415253. The requested range must be within the last 730 days.
+$BINBN.IS: 1h data not available for startTime=1728628200 and endTime=1796415253. The requested range must be within the last 730 days.
+$BINHO.IS: 1h data not available for startTime=1711002600 and endTime=1796415253. The requested range must be within the last 730 days.
+$BEGYO.IS: 1h data not available for startTime=1711002600 and endTime=1796415254. The requested range must be within the last 730 days.
+
+9 Failed downloads:
+['DCTTR.IS']: 1h data not available for startTime=1722407400 and endTime=1796415249. The requested range must be within the last 730 days.
+['BIGCH.IS', 'BORLS.IS']: 1h data not available for startTime=1711002600 and endTime=1796415250. The requested range must be within the last 730 days.
+['CEMZY.IS']: 1h data not available for startTime=1725949800 and endTime=1796415252. The requested range must be within the last 730 days.
+['BARMA.IS']: 1h data not available for startTime=1710138600 and endTime=1796415253. The requested range must be within the last 730 days.
+['BORSK.IS']: 1h data not available for startTime=1707978600 and endTime=1796415253. The requested range must be within the last 730 days.
+['BINBN.IS']: 1h data not available for startTime=1728628200 and endTime=1796415253. The requested range must be within the last 730 days.
+['BINHO.IS']: 1h data not available for startTime=1711002600 and endTime=1796415253. The requested range must be within the last 730 days.
+['BEGYO.IS']: 1h data not available for startTime=1711002600 and endTime=1796415254. The requested range must be within the last 730 days.
+$DURKN.IS: 1h data not available for startTime=1726641000 and endTime=1796415256. The requested range must be within the last 730 days.
+$FZLGY.IS: 1h data not available for startTime=1711002600 and endTime=1796415256. The requested range must be within the last 730 days.
+$EKOS.IS: 1h data not available for startTime=1711002600 and endTime=1796415256. The requested range must be within the last 730 days.
+$DMRGD.IS: 1h data not available for startTime=1711002600 and endTime=1796415257. The requested range must be within the last 730 days.
+$EFOR.IS: 1h data not available for startTime=1720161000 and endTime=1796415258. The requested range must be within the last 730 days.
+$EBEBK.IS: 1h data not available for startTime=1711002600 and endTime=1796415258. The requested range must be within the last 730 days.
+$FORTE.IS: 1h data not available for startTime=1711002600 and endTime=1796415259. The requested range must be within the last 730 days.
+$ENTRA.IS: 1h data not available for startTime=1712212200 and endTime=1796415259. The requested range must be within the last 730 days.
+$EYGYO.IS: 1h data not available for startTime=1711002600 and endTime=1796415261. The requested range must be within the last 730 days.
+
+9 Failed downloads:
+['DURKN.IS']: 1h data not available for startTime=1726641000 and endTime=1796415256. The requested range must be within the last 730 days.
+['FZLGY.IS', 'EKOS.IS']: 1h data not available for startTime=1711002600 and endTime=1796415256. The requested range must be within the last 730 days.
+['DMRGD.IS']: 1h data not available for startTime=1711002600 and endTime=1796415257. The requested range must be within the last 730 days.
+['EFOR.IS']: 1h data not available for startTime=1720161000 and endTime=1796415258. The requested range must be within the last 730 days.
+['EBEBK.IS']: 1h data not available for startTime=1711002600 and endTime=1796415258. The requested range must be within the last 730 days.
+['FORTE.IS']: 1h data not available for startTime=1711002600 and endTime=1796415259. The requested range must be within the last 730 days.
+['ENTRA.IS']: 1h data not available for startTime=1712212200 and endTime=1796415259. The requested range must be within the last 730 days.
+['EYGYO.IS']: 1h data not available for startTime=1711002600 and endTime=1796415261. The requested range must be within the last 730 days.
+$HOROZ.IS: 1h data not available for startTime=1717741800 and endTime=1796415262. The requested range must be within the last 730 days.
+$HRKET.IS: 1h data not available for startTime=1716445800 and endTime=1796415262. The requested range must be within the last 730 days.
+$GIPTA.IS: 1h data not available for startTime=1711002600 and endTime=1796415263. The requested range must be within the last 730 days.
+$INVES.IS: 1h data not available for startTime=1710138600 and endTime=1796415265. The requested range must be within the last 730 days.
+$GRTHO.IS: 1h data not available for startTime=1711002600 and endTime=1796415265. The requested range must be within the last 730 days.
+$HATSN.IS: 1h data not available for startTime=1711002600 and endTime=1796415265. The requested range must be within the last 730 days.
+$GUNDG.IS: 1h data not available for startTime=1727764200 and endTime=1796415267. The requested range must be within the last 730 days.
+
+7 Failed downloads:
+['HOROZ.IS']: 1h data not available for startTime=1717741800 and endTime=1796415262. The requested range must be within the last 730 days.
+['HRKET.IS']: 1h data not available for startTime=1716445800 and endTime=1796415262. The requested range must be within the last 730 days.
+['GIPTA.IS']: 1h data not available for startTime=1711002600 and endTime=1796415263. The requested range must be within the last 730 days.
+['INVES.IS']: 1h data not available for startTime=1710138600 and endTime=1796415265. The requested range must be within the last 730 days.
+['GRTHO.IS', 'HATSN.IS']: 1h data not available for startTime=1711002600 and endTime=1796415265. The requested range must be within the last 730 days.
+['GUNDG.IS']: 1h data not available for startTime=1727764200 and endTime=1796415267. The requested range must be within the last 730 days.
+$KOCMT.IS: 1h data not available for startTime=1715927400 and endTime=1796415268. The requested range must be within the last 730 days.
+$KBORU.IS: 1h data not available for startTime=1711002600 and endTime=1796415268. The requested range must be within the last 730 days.
+$KLRHO.IS: 1h data not available for startTime=1711002600 and endTime=1796415268. The requested range must be within the last 730 days.
+$LMKDC.IS: 1h data not available for startTime=1708583400 and endTime=1796415270. The requested range must be within the last 730 days.
+$KTLEV.IS: 1h data not available for startTime=1711002600 and endTime=1796415272. The requested range must be within the last 730 days.
+$KOTON.IS: 1h data not available for startTime=1715322600 and endTime=1796415273. The requested range must be within the last 730 days.
+$LILAK.IS: 1h data not available for startTime=1715236200 and endTime=1796415273. The requested range must be within the last 730 days.
+
+7 Failed downloads:
+['KOCMT.IS']: 1h data not available for startTime=1715927400 and endTime=1796415268. The requested range must be within the last 730 days.
+['KBORU.IS', 'KLRHO.IS']: 1h data not available for startTime=1711002600 and endTime=1796415268. The requested range must be within the last 730 days.
+['LMKDC.IS']: 1h data not available for startTime=1708583400 and endTime=1796415270. The requested range must be within the last 730 days.
+['KTLEV.IS']: 1h data not available for startTime=1711002600 and endTime=1796415272. The requested range must be within the last 730 days.
+['KOTON.IS']: 1h data not available for startTime=1715322600 and endTime=1796415273. The requested range must be within the last 730 days.
+['LILAK.IS']: 1h data not available for startTime=1715236200 and endTime=1796415273. The requested range must be within the last 730 days.
+$MHRGY.IS: 1h data not available for startTime=1711002600 and endTime=1796415274. The requested range must be within the last 730 days.
+$OZYSR.IS: 1h data not available for startTime=1717482600 and endTime=1796415275. The requested range must be within the last 730 days.
+$OBAMS.IS: 1h data not available for startTime=1709274600 and endTime=1796415276. The requested range must be within the last 730 days.
+$PASEU.IS: 1h data not available for startTime=1711002600 and endTime=1796415276. The requested range must be within the last 730 days.
+$MOGAN.IS: 1h data not available for startTime=1714545000 and endTime=1796415276. The requested range must be within the last 730 days.
+$PATEK.IS: 1h data not available for startTime=1707892200 and endTime=1796415278. The requested range must be within the last 730 days.
+$ONRYT.IS: 1h data not available for startTime=1716877800 and endTime=1796415278. The requested range must be within the last 730 days.
+$OZATD.IS: 1h data not available for startTime=1725517800 and endTime=1796415278. The requested range must be within the last 730 days.
+$OFSYM.IS: 1h data not available for startTime=1711002600 and endTime=1796415279. The requested range must be within the last 730 days.
+$ODINE.IS: 1h data not available for startTime=1714545000 and endTime=1796415280. The requested range must be within the last 730 days.
+
+10 Failed downloads:
+['MHRGY.IS']: 1h data not available for startTime=1711002600 and endTime=1796415274. The requested range must be within the last 730 days.
+['OZYSR.IS']: 1h data not available for startTime=1717482600 and endTime=1796415275. The requested range must be within the last 730 days.
+['OBAMS.IS']: 1h data not available for startTime=1709274600 and endTime=1796415276. The requested range must be within the last 730 days.
+['PASEU.IS']: 1h data not available for startTime=1711002600 and endTime=1796415276. The requested range must be within the last 730 days.
+['MOGAN.IS']: 1h data not available for startTime=1714545000 and endTime=1796415276. The requested range must be within the last 730 days.
+['PATEK.IS']: 1h data not available for startTime=1707892200 and endTime=1796415278. The requested range must be within the last 730 days.
+['ONRYT.IS']: 1h data not available for startTime=1716877800 and endTime=1796415278. The requested range must be within the last 730 days.
+['OZATD.IS']: 1h data not available for startTime=1725517800 and endTime=1796415278. The requested range must be within the last 730 days.
+['OFSYM.IS']: 1h data not available for startTime=1711002600 and endTime=1796415279. The requested range must be within the last 730 days.
+['ODINE.IS']: 1h data not available for startTime=1714545000 and endTime=1796415280. The requested range must be within the last 730 days.
+$RGYAS.IS: 1h data not available for startTime=1714545000 and endTime=1796415283. The requested range must be within the last 730 days.
+$TARKM.IS: 1h data not available for startTime=1711002600 and endTime=1796415283. The requested range must be within the last 730 days.
+$SEGMN.IS: 1h data not available for startTime=1720074600 and endTime=1796415283. The requested range must be within the last 730 days.
+$TCKRC.IS: 1h data not available for startTime=1724653800 and endTime=1796415284. The requested range must be within the last 730 days.
+$SKYMD.IS: 1h data not available for startTime=1711002600 and endTime=1796415284. The requested range must be within the last 730 days.
+$REEDR.IS: 1h data not available for startTime=1711002600 and endTime=1796415285. The requested range must be within the last 730 days.
+$SURGY.IS: 1h data not available for startTime=1711002600 and endTime=1796415285. The requested range must be within the last 730 days.
+
+7 Failed downloads:
+['RGYAS.IS']: 1h data not available for startTime=1714545000 and endTime=1796415283. The requested range must be within the last 730 days.
+['TARKM.IS']: 1h data not available for startTime=1711002600 and endTime=1796415283. The requested range must be within the last 730 days.
+['SEGMN.IS']: 1h data not available for startTime=1720074600 and endTime=1796415283. The requested range must be within the last 730 days.
+['TCKRC.IS']: 1h data not available for startTime=1724653800 and endTime=1796415284. The requested range must be within the last 730 days.
+['SKYMD.IS']: 1h data not available for startTime=1711002600 and endTime=1796415284. The requested range must be within the last 730 days.
+['REEDR.IS', 'SURGY.IS']: 1h data not available for startTime=1711002600 and endTime=1796415285. The requested range must be within the last 730 days.
+$YIGIT.IS: 1h data not available for startTime=1717741800 and endTime=1796415288. The requested range must be within the last 730 days.
+
+1 Failed download:
+['YIGIT.IS']: 1h data not available for startTime=1717741800 and endTime=1796415288. The requested range must be within the last 730 days.
+bist_4S 151 varlık 58 sn
+bist_4S 100602 olay 78 sn
+bist_4S ileri 2 {'baslangic': '2025-07-02', 'ambargo_cikan': 1058, 'strateji': ['STOCH|kume+wt_yukari|-1', 'KIRILIM|oda+gec_degil|-1', 'GERI|rvol15+st_dusuk|-1'], 'sonuc': {'-1': {'n': 31, 'R': -0.446, 'kontrolR': -0.124}}}
+bist_4S ileri 3 {'baslangic': '2025-12-24', 'ambargo_cikan': 1140, 'strateji': [], 'sonuc': {}}
+bist_4S ileri 4 {'baslangic': '2026-06-19', 'ambargo_cikan': 1111, 'strateji': ['MOMENTUM|rvol15+rsi_orta|-1', 'EP||-1'], 'sonuc': {'-1': {'n': 91, 'R': 0.508, 'kontrolR': 0.214}}}
+bist_4S model 1 True karisik {'ust65_n': 368, 'ust65_R': 0.22491103539787052, 'alt_R': 0.15468915816462017, 'ceyrek': [0.177, 0.122, 0.189, 0.22], 'pay65': 0.31724137931034485, 'gecerli': True}
+bist_4S model -1 False None {}
+bist_4S bitti 97 sn

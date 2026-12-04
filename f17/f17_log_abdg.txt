@@ -1,0 +1,41 @@
+HTTP Error 401: {"finance":{"result":null,"error":{"code":"Unauthorized","description":"Invalid Crumb"}}}
+HTTP Error 401: {"finance":{"result":null,"error":{"code":"Unauthorized","description":"User is unable to access this feature - https://bit.ly/yahoo-finance-api-feedback"}}}
+$BRK.B: No data found, symbol may be delisted
+
+1 Failed download:
+['BRK.B']: No data found, symbol may be delisted
+abdg: 197 varlık, veri 150 sn
+abdg 51508 olay 69961 kontrol
+abdg AVI -1 {'eski': {'n': 893, 'ortR': -0.157, 'kontrolR': -0.097}, 'yeni': {'n': 834, 'ortR': -0.166, 'kontrolR': -0.142}} 
+abdg AVI 1 {'eski': {'n': 934, 'ortR': 0.059, 'kontrolR': 0.053}, 'yeni': {'n': 748, 'ortR': 0.066, 'kontrolR': 0.066}} 
+abdg BREAKER -1 {'eski': {'n': 195, 'ortR': -0.08, 'kontrolR': -0.097}, 'yeni': {'n': 239, 'ortR': -0.149, 'kontrolR': -0.142}} 
+abdg BREAKER 1 {'eski': {'n': 220, 'ortR': 0.152, 'kontrolR': 0.053}, 'yeni': {'n': 211, 'ortR': 0.079, 'kontrolR': 0.066}} AÇ
+abdg EP -1 {'eski': {'n': 112, 'ortR': 0.012, 'kontrolR': -0.097}, 'yeni': {'n': 160, 'ortR': -0.206, 'kontrolR': -0.142}} 
+abdg EP 1 {'eski': {'n': 134, 'ortR': 0.292, 'kontrolR': 0.053}, 'yeni': {'n': 128, 'ortR': 0.096, 'kontrolR': 0.066}} AÇ
+abdg GERI -1 {'eski': {'n': 2251, 'ortR': -0.064, 'kontrolR': -0.097}, 'yeni': {'n': 1499, 'ortR': -0.182, 'kontrolR': -0.142}} 
+abdg GERI 1 {'eski': {'n': 3187, 'ortR': 0.016, 'kontrolR': 0.053}, 'yeni': {'n': 3752, 'ortR': 0.071, 'kontrolR': 0.066}} 
+abdg HARM -1 {'eski': {'n': 1492, 'ortR': -0.117, 'kontrolR': -0.097}, 'yeni': {'n': 1396, 'ortR': -0.222, 'kontrolR': -0.142}} 
+abdg HARM 1 {'eski': {'n': 1216, 'ortR': 0.009, 'kontrolR': 0.053}, 'yeni': {'n': 1185, 'ortR': 0.086, 'kontrolR': 0.066}} 
+abdg KIRILIM -1 {'eski': {'n': 1257, 'ortR': -0.166, 'kontrolR': -0.097}, 'yeni': {'n': 1317, 'ortR': -0.187, 'kontrolR': -0.142}} 
+abdg KIRILIM 1 {'eski': {'n': 1270, 'ortR': 0.1, 'kontrolR': 0.053}, 'yeni': {'n': 1361, 'ortR': 0.063, 'kontrolR': 0.066}} 
+abdg MOMENTUM -1 {'eski': {'n': 504, 'ortR': -0.021, 'kontrolR': -0.097}, 'yeni': {'n': 677, 'ortR': -0.084, 'kontrolR': -0.142}} 
+abdg MOMENTUM 1 {'eski': {'n': 682, 'ortR': 0.226, 'kontrolR': 0.053}, 'yeni': {'n': 762, 'ortR': 0.151, 'kontrolR': 0.066}} AÇ
+abdg OB -1 {'eski': {'n': 233, 'ortR': -0.117, 'kontrolR': -0.097}, 'yeni': {'n': 270, 'ortR': -0.189, 'kontrolR': -0.142}} 
+abdg OB 1 {'eski': {'n': 247, 'ortR': -0.086, 'kontrolR': 0.053}, 'yeni': {'n': 244, 'ortR': 0.109, 'kontrolR': 0.066}} 
+abdg SIKISMA -1 {'eski': {'n': 664, 'ortR': -0.101, 'kontrolR': -0.097}, 'yeni': {'n': 652, 'ortR': -0.168, 'kontrolR': -0.142}} 
+abdg SIKISMA 1 {'eski': {'n': 710, 'ortR': 0.078, 'kontrolR': 0.053}, 'yeni': {'n': 741, 'ortR': 0.077, 'kontrolR': 0.066}} AÇ
+abdg ST -1 {'eski': {'n': 217, 'ortR': 0.02, 'kontrolR': -0.097}, 'yeni': {'n': 187, 'ortR': -0.224, 'kontrolR': -0.142}} 
+abdg ST 1 {'eski': {'n': 245, 'ortR': 0.03, 'kontrolR': 0.053}, 'yeni': {'n': 269, 'ortR': 0.144, 'kontrolR': 0.066}} 
+abdg STOCH -1 {'eski': {'n': 1516, 'ortR': -0.127, 'kontrolR': -0.097}, 'yeni': {'n': 1294, 'ortR': -0.148, 'kontrolR': -0.142}} 
+abdg STOCH 1 {'eski': {'n': 1991, 'ortR': -0.03, 'kontrolR': 0.053}, 'yeni': {'n': 2218, 'ortR': 0.057, 'kontrolR': 0.066}} 
+abdg UYUMSUZ -1 {'eski': {'n': 1220, 'ortR': -0.074, 'kontrolR': -0.097}, 'yeni': {'n': 1326, 'ortR': -0.176, 'kontrolR': -0.142}} 
+abdg UYUMSUZ 1 {'eski': {'n': 807, 'ortR': 0.076, 'kontrolR': 0.053}, 'yeni': {'n': 677, 'ortR': 0.11, 'kontrolR': 0.066}} AÇ
+abdg VCP -1 {'eski': {'n': 0, 'ortR': None, 'kontrolR': -0.097}, 'yeni': {'n': 1, 'ortR': -1.0, 'kontrolR': -0.142}} 
+abdg VCP 1 {'eski': {'n': 2, 'ortR': -0.608, 'kontrolR': 0.053}, 'yeni': {'n': 8, 'ortR': -0.132, 'kontrolR': 0.066}} 
+abdg WT -1 {'eski': {'n': 1177, 'ortR': -0.066, 'kontrolR': -0.097}, 'yeni': {'n': 1384, 'ortR': -0.212, 'kontrolR': -0.142}} 
+abdg WT 1 {'eski': {'n': 696, 'ortR': 0.181, 'kontrolR': 0.053}, 'yeni': {'n': 559, 'ortR': 0.089, 'kontrolR': 0.066}} AÇ
+abdg WTT -1 {'eski': {'n': 734, 'ortR': -0.075, 'kontrolR': -0.097}, 'yeni': {'n': 669, 'ortR': -0.189, 'kontrolR': -0.142}} 
+abdg WTT 1 {'eski': {'n': 943, 'ortR': -0.026, 'kontrolR': 0.053}, 'yeni': {'n': 991, 'ortR': 0.125, 'kontrolR': 0.066}} 
+abdg yön 1 geçersiz {'n': 10856, 'ust65_n': 3518, 'ust65_R': 0.08082478392522652, 'alt_R': 0.03760016037740769, 'ceyrek': [0.033, 0.029, 0.065, 0.079], 'hepsi_R': 0.05160755035909769, 'baslangic': '2024-12-04'}
+abdg yön -1 geçersiz {'n': 9748, 'ust65_n': 3700, 'ust65_R': -0.16610580724291177, 'alt_R': -0.17088611474582938, 'ceyrek': [-0.164, -0.18, -0.166, -0.167], 'hepsi_R': -0.16907167714213683, 'baslangic': '2024-10-31'}
+abdg süre 170 sn

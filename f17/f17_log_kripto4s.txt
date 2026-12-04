@@ -1,0 +1,33 @@
+kripto4s: 76 varlık, veri 93 sn
+kripto4s 12992 olay 15852 kontrol
+kripto4s AVI -1 {'eski': {'n': 460, 'ortR': -0.206, 'kontrolR': -0.088}, 'yeni': {'n': 243, 'ortR': 0.323, 'kontrolR': 0.281}} 
+kripto4s AVI 1 {'eski': {'n': 254, 'ortR': -0.035, 'kontrolR': 0.089}, 'yeni': {'n': 423, 'ortR': -0.189, 'kontrolR': -0.297}} 
+kripto4s BREAKER -1 {'eski': {'n': 41, 'ortR': -0.379, 'kontrolR': -0.088}, 'yeni': {'n': 48, 'ortR': -0.163, 'kontrolR': 0.281}} 
+kripto4s BREAKER 1 {'eski': {'n': 32, 'ortR': 0.075, 'kontrolR': 0.089}, 'yeni': {'n': 30, 'ortR': -0.53, 'kontrolR': -0.297}} 
+kripto4s GERI -1 {'eski': {'n': 582, 'ortR': -0.069, 'kontrolR': -0.088}, 'yeni': {'n': 1058, 'ortR': 0.261, 'kontrolR': 0.281}} 
+kripto4s GERI 1 {'eski': {'n': 761, 'ortR': 0.039, 'kontrolR': 0.089}, 'yeni': {'n': 328, 'ortR': -0.193, 'kontrolR': -0.297}} 
+kripto4s HARM -1 {'eski': {'n': 250, 'ortR': -0.114, 'kontrolR': -0.088}, 'yeni': {'n': 185, 'ortR': 0.337, 'kontrolR': 0.281}} 
+kripto4s HARM 1 {'eski': {'n': 257, 'ortR': 0.001, 'kontrolR': 0.089}, 'yeni': {'n': 275, 'ortR': -0.318, 'kontrolR': -0.297}} 
+kripto4s KIRILIM -1 {'eski': {'n': 358, 'ortR': -0.159, 'kontrolR': -0.088}, 'yeni': {'n': 636, 'ortR': -0.053, 'kontrolR': 0.281}} 
+kripto4s KIRILIM 1 {'eski': {'n': 578, 'ortR': 0.2, 'kontrolR': 0.089}, 'yeni': {'n': 261, 'ortR': -0.342, 'kontrolR': -0.297}} 
+kripto4s MOMENTUM -1 {'eski': {'n': 62, 'ortR': -0.4, 'kontrolR': -0.088}, 'yeni': {'n': 218, 'ortR': 0.0, 'kontrolR': 0.281}} 
+kripto4s MOMENTUM 1 {'eski': {'n': 188, 'ortR': 0.239, 'kontrolR': 0.089}, 'yeni': {'n': 83, 'ortR': -0.348, 'kontrolR': -0.297}} 
+kripto4s OB -1 {'eski': {'n': 27, 'ortR': -0.39, 'kontrolR': -0.088}, 'yeni': {'n': 48, 'ortR': 0.306, 'kontrolR': 0.281}} 
+kripto4s OB 1 {'eski': {'n': 41, 'ortR': 0.027, 'kontrolR': 0.089}, 'yeni': {'n': 34, 'ortR': -0.448, 'kontrolR': -0.297}} 
+kripto4s SIKISMA -1 {'eski': {'n': 226, 'ortR': -0.113, 'kontrolR': -0.088}, 'yeni': {'n': 317, 'ortR': 0.183, 'kontrolR': 0.281}} 
+kripto4s SIKISMA 1 {'eski': {'n': 245, 'ortR': 0.138, 'kontrolR': 0.089}, 'yeni': {'n': 165, 'ortR': -0.522, 'kontrolR': -0.297}} 
+kripto4s ST -1 {'eski': {'n': 64, 'ortR': -0.056, 'kontrolR': -0.088}, 'yeni': {'n': 42, 'ortR': 0.135, 'kontrolR': 0.281}} 
+kripto4s ST 1 {'eski': {'n': 43, 'ortR': 0.632, 'kontrolR': 0.089}, 'yeni': {'n': 54, 'ortR': -0.436, 'kontrolR': -0.297}} 
+kripto4s STOCH -1 {'eski': {'n': 296, 'ortR': -0.045, 'kontrolR': -0.088}, 'yeni': {'n': 698, 'ortR': 0.081, 'kontrolR': 0.281}} 
+kripto4s STOCH 1 {'eski': {'n': 534, 'ortR': 0.006, 'kontrolR': 0.089}, 'yeni': {'n': 145, 'ortR': -0.261, 'kontrolR': -0.297}} 
+kripto4s UYUMSUZ -1 {'eski': {'n': 224, 'ortR': 0.004, 'kontrolR': -0.088}, 'yeni': {'n': 46, 'ortR': 0.292, 'kontrolR': 0.281}} 
+kripto4s UYUMSUZ 1 {'eski': {'n': 124, 'ortR': 0.27, 'kontrolR': 0.089}, 'yeni': {'n': 317, 'ortR': -0.274, 'kontrolR': -0.297}} 
+kripto4s VCP -1 {'eski': {'n': 3, 'ortR': -0.663, 'kontrolR': -0.088}, 'yeni': {'n': 14, 'ortR': 0.443, 'kontrolR': 0.281}} 
+kripto4s VCP 1 {'eski': {'n': 1, 'ortR': 1.306, 'kontrolR': 0.089}, 'yeni': {'n': 2, 'ortR': -1.0, 'kontrolR': -0.297}} 
+kripto4s WT -1 {'eski': {'n': 262, 'ortR': -0.082, 'kontrolR': -0.088}, 'yeni': {'n': 56, 'ortR': 0.177, 'kontrolR': 0.281}} 
+kripto4s WT 1 {'eski': {'n': 165, 'ortR': 0.335, 'kontrolR': 0.089}, 'yeni': {'n': 347, 'ortR': -0.298, 'kontrolR': -0.297}} 
+kripto4s WTT -1 {'eski': {'n': 194, 'ortR': -0.082, 'kontrolR': -0.088}, 'yeni': {'n': 288, 'ortR': 0.472, 'kontrolR': 0.281}} 
+kripto4s WTT 1 {'eski': {'n': 215, 'ortR': 0.007, 'kontrolR': 0.089}, 'yeni': {'n': 144, 'ortR': -0.111, 'kontrolR': -0.297}} 
+kripto4s yön 1 geçersiz {'n': 2419, 'ust65_n': 1150, 'ust65_R': -0.33254070177356004, 'alt_R': -0.26959182651503905, 'ceyrek': [-0.223, -0.309, -0.305, -0.361], 'hepsi_R': -0.29951791438080966, 'baslangic': '2026-10-01'}
+kripto4s yön -1 geçersiz {'n': 2779, 'ust65_n': 960, 'ust65_R': 0.20448269162423063, 'alt_R': 0.21592544057787277, 'ceyrek': [0.184, 0.28, 0.165, 0.218], 'hepsi_R': 0.21197256580439439, 'baslangic': '2026-10-19'}
+kripto4s süre 103 sn

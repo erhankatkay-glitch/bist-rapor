@@ -1,0 +1,35 @@
+bistg: 151 varlık, veri 35 sn
+bistg 33636 olay 44224 kontrol
+bistg AVI -1 {'eski': {'n': 1317, 'ortR': -0.329, 'kontrolR': -0.296}, 'yeni': {'n': 1036, 'ortR': -0.17, 'kontrolR': -0.126}} 
+bistg AVI 1 {'eski': {'n': 186, 'ortR': 0.13, 'kontrolR': 0.346}, 'yeni': {'n': 376, 'ortR': 0.186, 'kontrolR': 0.108}} 
+bistg BREAKER -1 {'eski': {'n': 122, 'ortR': -0.213, 'kontrolR': -0.296}, 'yeni': {'n': 160, 'ortR': -0.011, 'kontrolR': -0.126}} 
+bistg BREAKER 1 {'eski': {'n': 58, 'ortR': 0.262, 'kontrolR': 0.346}, 'yeni': {'n': 71, 'ortR': -0.033, 'kontrolR': 0.108}} 
+bistg EP -1 {'eski': {'n': 43, 'ortR': 0.436, 'kontrolR': -0.296}, 'yeni': {'n': 101, 'ortR': 0.113, 'kontrolR': -0.126}} AÇ
+bistg EP 1 {'eski': {'n': 39, 'ortR': -0.149, 'kontrolR': 0.346}, 'yeni': {'n': 49, 'ortR': 0.162, 'kontrolR': 0.108}} 
+bistg GERI -1 {'eski': {'n': 487, 'ortR': -0.248, 'kontrolR': -0.296}, 'yeni': {'n': 1456, 'ortR': -0.799, 'kontrolR': -0.126}} 
+bistg GERI 1 {'eski': {'n': 2342, 'ortR': 0.323, 'kontrolR': 0.346}, 'yeni': {'n': 1770, 'ortR': 0.245, 'kontrolR': 0.108}} 
+bistg HARM -1 {'eski': {'n': 992, 'ortR': -0.324, 'kontrolR': -0.296}, 'yeni': {'n': 877, 'ortR': -0.091, 'kontrolR': -0.126}} 
+bistg HARM 1 {'eski': {'n': 614, 'ortR': 0.18, 'kontrolR': 0.346}, 'yeni': {'n': 691, 'ortR': 0.066, 'kontrolR': 0.108}} 
+bistg KIRILIM -1 {'eski': {'n': 188, 'ortR': -0.07, 'kontrolR': -0.296}, 'yeni': {'n': 531, 'ortR': 0.052, 'kontrolR': -0.126}} 
+bistg KIRILIM 1 {'eski': {'n': 1944, 'ortR': 0.453, 'kontrolR': 0.346}, 'yeni': {'n': 1401, 'ortR': 0.198, 'kontrolR': 0.108}} AÇ
+bistg MOMENTUM -1 {'eski': {'n': 136, 'ortR': -0.278, 'kontrolR': -0.296}, 'yeni': {'n': 222, 'ortR': 0.201, 'kontrolR': -0.126}} 
+bistg MOMENTUM 1 {'eski': {'n': 851, 'ortR': 0.504, 'kontrolR': 0.346}, 'yeni': {'n': 711, 'ortR': 0.193, 'kontrolR': 0.108}} AÇ
+bistg OB -1 {'eski': {'n': 79, 'ortR': -0.376, 'kontrolR': -0.296}, 'yeni': {'n': 123, 'ortR': -0.064, 'kontrolR': -0.126}} 
+bistg OB 1 {'eski': {'n': 123, 'ortR': 0.194, 'kontrolR': 0.346}, 'yeni': {'n': 162, 'ortR': 0.04, 'kontrolR': 0.108}} 
+bistg SIKISMA -1 {'eski': {'n': 124, 'ortR': -0.011, 'kontrolR': -0.296}, 'yeni': {'n': 254, 'ortR': -0.111, 'kontrolR': -0.126}} 
+bistg SIKISMA 1 {'eski': {'n': 813, 'ortR': 0.436, 'kontrolR': 0.346}, 'yeni': {'n': 748, 'ortR': 0.158, 'kontrolR': 0.108}} AÇ
+bistg ST -1 {'eski': {'n': 120, 'ortR': -0.212, 'kontrolR': -0.296}, 'yeni': {'n': 135, 'ortR': -0.01, 'kontrolR': -0.126}} 
+bistg ST 1 {'eski': {'n': 176, 'ortR': 0.398, 'kontrolR': 0.346}, 'yeni': {'n': 150, 'ortR': 0.055, 'kontrolR': 0.108}} 
+bistg STOCH -1 {'eski': {'n': 575, 'ortR': -0.358, 'kontrolR': -0.296}, 'yeni': {'n': 1039, 'ortR': -0.048, 'kontrolR': -0.126}} 
+bistg STOCH 1 {'eski': {'n': 1718, 'ortR': 0.295, 'kontrolR': 0.346}, 'yeni': {'n': 1229, 'ortR': 0.239, 'kontrolR': 0.108}} 
+bistg UYUMSUZ -1 {'eski': {'n': 1038, 'ortR': -0.307, 'kontrolR': -0.296}, 'yeni': {'n': 752, 'ortR': -0.07, 'kontrolR': -0.126}} 
+bistg UYUMSUZ 1 {'eski': {'n': 205, 'ortR': 0.593, 'kontrolR': 0.346}, 'yeni': {'n': 466, 'ortR': 0.106, 'kontrolR': 0.108}} 
+bistg VCP -1 {'eski': {'n': 0, 'ortR': None, 'kontrolR': -0.296}, 'yeni': {'n': 2, 'ortR': -1.0, 'kontrolR': -0.126}} 
+bistg VCP 1 {'eski': {'n': 4, 'ortR': 0.167, 'kontrolR': 0.346}, 'yeni': {'n': 3, 'ortR': 0.8, 'kontrolR': 0.108}} 
+bistg WT -1 {'eski': {'n': 1316, 'ortR': -0.33, 'kontrolR': -0.296}, 'yeni': {'n': 841, 'ortR': -0.091, 'kontrolR': -0.126}} 
+bistg WT 1 {'eski': {'n': 276, 'ortR': 0.463, 'kontrolR': 0.346}, 'yeni': {'n': 477, 'ortR': 0.037, 'kontrolR': 0.108}} 
+bistg WTT -1 {'eski': {'n': 241, 'ortR': -0.103, 'kontrolR': -0.296}, 'yeni': {'n': 450, 'ortR': -0.147, 'kontrolR': -0.126}} 
+bistg WTT 1 {'eski': {'n': 684, 'ortR': 0.265, 'kontrolR': 0.346}, 'yeni': {'n': 542, 'ortR': 0.207, 'kontrolR': 0.108}} 
+bistg yön 1 geçersiz {'n': 7552, 'ust65_n': 2321, 'ust65_R': 0.23127424854916384, 'alt_R': 0.18899314837950468, 'ceyrek': [0.147, 0.251, 0.214, 0.196], 'hepsi_R': 0.20198764434001565, 'baslangic': '2025-01-03'}
+bistg yön -1 geçersiz {'n': 5903, 'ust65_n': 2509, 'ust65_R': -0.05127504674503287, 'alt_R': -0.1352936903699584, 'ceyrek': [-0.173, -0.118, -0.055, -0.052], 'hepsi_R': -0.09958256435692467, 'baslangic': '2025-03-19'}
+bistg süre 58 sn

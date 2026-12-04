@@ -1,0 +1,514 @@
+{
+ "kriptog": {
+  "olay": 8583,
+  "kurulum": {
+   "AVI|-1": {
+    "eski": {
+     "n": 238,
+     "ortR": -0.082,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 239,
+     "ortR": -0.052,
+     "kontrolR": -0.028
+    },
+    "ac": false
+   },
+   "AVI|1": {
+    "eski": {
+     "n": 257,
+     "ortR": 0.067,
+     "kontrolR": -0.086
+    },
+    "yeni": {
+     "n": 238,
+     "ortR": -0.099,
+     "kontrolR": 0.041
+    },
+    "ac": false
+   },
+   "BREAKER|-1": {
+    "eski": {
+     "n": 36,
+     "ortR": -0.158,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 46,
+     "ortR": 0.469,
+     "kontrolR": -0.028
+    },
+    "ac": false
+   },
+   "BREAKER|1": {
+    "eski": {
+     "n": 23,
+     "ortR": 0.085,
+     "kontrolR": -0.086
+    },
+    "yeni": {
+     "n": 10,
+     "ortR": -0.452,
+     "kontrolR": 0.041
+    },
+    "ac": false
+   },
+   "GERI|-1": {
+    "eski": {
+     "n": 583,
+     "ortR": 0.07,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 710,
+     "ortR": -0.119,
+     "kontrolR": -0.028
+    },
+    "ac": false
+   },
+   "GERI|1": {
+    "eski": {
+     "n": 312,
+     "ortR": -0.116,
+     "kontrolR": -0.086
+    },
+    "yeni": {
+     "n": 189,
+     "ortR": -0.137,
+     "kontrolR": 0.041
+    },
+    "ac": false
+   },
+   "HARM|-1": {
+    "eski": {
+     "n": 137,
+     "ortR": 0.253,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 145,
+     "ortR": 0.049,
+     "kontrolR": -0.028
+    },
+    "ac": true
+   },
+   "HARM|1": {
+    "eski": {
+     "n": 296,
+     "ortR": 0.093,
+     "kontrolR": -0.086
+    },
+    "yeni": {
+     "n": 221,
+     "ortR": -0.285,
+     "kontrolR": 0.041
+    },
+    "ac": false
+   },
+   "KIRILIM|-1": {
+    "eski": {
+     "n": 225,
+     "ortR": -0.151,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 272,
+     "ortR": 0.161,
+     "kontrolR": -0.028
+    },
+    "ac": false
+   },
+   "KIRILIM|1": {
+    "eski": {
+     "n": 288,
+     "ortR": 0.207,
+     "kontrolR": -0.086
+    },
+    "yeni": {
+     "n": 269,
+     "ortR": 0.021,
+     "kontrolR": 0.041
+    },
+    "ac": false
+   },
+   "MOMENTUM|-1": {
+    "eski": {
+     "n": 30,
+     "ortR": -0.292,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 60,
+     "ortR": 0.261,
+     "kontrolR": -0.028
+    },
+    "ac": false
+   },
+   "MOMENTUM|1": {
+    "eski": {
+     "n": 82,
+     "ortR": 0.205,
+     "kontrolR": -0.086
+    },
+    "yeni": {
+     "n": 91,
+     "ortR": 0.23,
+     "kontrolR": 0.041
+    },
+    "ac": true
+   },
+   "OB|-1": {
+    "eski": {
+     "n": 24,
+     "ortR": 0.158,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 16,
+     "ortR": 0.389,
+     "kontrolR": -0.028
+    },
+    "ac": false
+   },
+   "OB|1": {
+    "eski": {
+     "n": 41,
+     "ortR": -0.035,
+     "kontrolR": -0.086
+    },
+    "yeni": {
+     "n": 20,
+     "ortR": -0.23,
+     "kontrolR": 0.041
+    },
+    "ac": false
+   },
+   "SIKISMA|-1": {
+    "eski": {
+     "n": 190,
+     "ortR": -0.006,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 92,
+     "ortR": 0.006,
+     "kontrolR": -0.028
+    },
+    "ac": false
+   },
+   "SIKISMA|1": {
+    "eski": {
+     "n": 137,
+     "ortR": 0.123,
+     "kontrolR": -0.086
+    },
+    "yeni": {
+     "n": 196,
+     "ortR": 0.094,
+     "kontrolR": 0.041
+    },
+    "ac": true
+   },
+   "ST|-1": {
+    "eski": {
+     "n": 40,
+     "ortR": -0.133,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 69,
+     "ortR": 0.327,
+     "kontrolR": -0.028
+    },
+    "ac": false
+   },
+   "ST|1": {
+    "eski": {
+     "n": 30,
+     "ortR": 0.135,
+     "kontrolR": -0.086
+    },
+    "yeni": {
+     "n": 38,
+     "ortR": -0.115,
+     "kontrolR": 0.041
+    },
+    "ac": false
+   },
+   "STOCH|-1": {
+    "eski": {
+     "n": 337,
+     "ortR": 0.234,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 329,
+     "ortR": 0.04,
+     "kontrolR": -0.028
+    },
+    "ac": true
+   },
+   "STOCH|1": {
+    "eski": {
+     "n": 247,
+     "ortR": -0.066,
+     "kontrolR": -0.086
+    },
+    "yeni": {
+     "n": 231,
+     "ortR": -0.206,
+     "kontrolR": 0.041
+    },
+    "ac": false
+   },
+   "UYUMSUZ|-1": {
+    "eski": {
+     "n": 118,
+     "ortR": 0.033,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 108,
+     "ortR": 0.105,
+     "kontrolR": -0.028
+    },
+    "ac": false
+   },
+   "UYUMSUZ|1": {
+    "eski": {
+     "n": 66,
+     "ortR": -0.2,
+     "kontrolR": -0.086
+    },
+    "yeni": {
+     "n": 116,
+     "ortR": 0.206,
+     "kontrolR": 0.041
+    },
+    "ac": false
+   },
+   "VCP|-1": {
+    "eski": {
+     "n": 0,
+     "ortR": null,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 1,
+     "ortR": -1.0,
+     "kontrolR": -0.028
+    },
+    "ac": false
+   },
+   "WT|-1": {
+    "eski": {
+     "n": 135,
+     "ortR": -0.029,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 105,
+     "ortR": -0.011,
+     "kontrolR": -0.028
+    },
+    "ac": false
+   },
+   "WT|1": {
+    "eski": {
+     "n": 166,
+     "ortR": -0.145,
+     "kontrolR": -0.086
+    },
+    "yeni": {
+     "n": 165,
+     "ortR": -0.07,
+     "kontrolR": 0.041
+    },
+    "ac": false
+   },
+   "WTT|-1": {
+    "eski": {
+     "n": 116,
+     "ortR": 0.048,
+     "kontrolR": 0.071
+    },
+    "yeni": {
+     "n": 220,
+     "ortR": -0.082,
+     "kontrolR": -0.028
+    },
+    "ac": false
+   },
+   "WTT|1": {
+    "eski": {
+     "n": 133,
+     "ortR": -0.109,
+     "kontrolR": -0.086
+    },
+    "yeni": {
+     "n": 100,
+     "ortR": -0.09,
+     "kontrolR": 0.041
+    },
+    "ac": false
+   }
+  },
+  "model": {
+   "1": {
+    "gecerli": true,
+    "sinama": {
+     "n": 1585,
+     "ust65_n": 452,
+     "ust65_R": 0.12223052778124859,
+     "alt_R": -0.12080251914362923,
+     "ceyrek": [
+      -0.092,
+      -0.109,
+      -0.117,
+      0.112
+     ],
+     "hepsi_R": -0.05149593415306471,
+     "baslangic": "2026-02-13"
+    },
+    "dagilim": [
+     -0.3193995616890773,
+     -0.15892311144437207,
+     -0.030537822323233942,
+     0.1052162575280365,
+     0.3064637690736788
+    ],
+    "n": 3962,
+    "agirlik_sirasi": [
+     [
+      "e20_atr",
+      0.436
+     ],
+     [
+      "rsi",
+      -0.407
+     ],
+     [
+      "srk",
+      -0.167
+     ],
+     [
+      "yapi",
+      0.085
+     ],
+     [
+      "adx",
+      -0.066
+     ],
+     [
+      "st_yukari",
+      0.065
+     ],
+     [
+      "k_WT",
+      -0.055
+     ],
+     [
+      "wt_yukari",
+      0.048
+     ],
+     [
+      "wt_ob",
+      0.04
+     ],
+     [
+      "rvol15",
+      0.039
+     ],
+     [
+      "k_SIKISMA",
+      0.034
+     ],
+     [
+      "k_ST",
+      0.034
+     ]
+    ]
+   },
+   "-1": {
+    "gecerli": false,
+    "sinama": {
+     "n": 1849,
+     "ust65_n": 699,
+     "ust65_R": -0.03719351155677712,
+     "alt_R": -0.01337115562751504,
+     "ceyrek": [
+      0.082,
+      -0.124,
+      -0.014,
+      -0.034
+     ],
+     "hepsi_R": -0.022377011114023525,
+     "baslangic": "2026-02-23"
+    },
+    "dagilim": [
+     -0.22294586851760428,
+     -0.08433616915445424,
+     0.017366639041415683,
+     0.12608715893441877,
+     0.2925170319127953
+    ],
+    "n": 4621,
+    "agirlik_sirasi": [
+     [
+      "rsi",
+      0.127
+     ],
+     [
+      "trend_uyum",
+      -0.109
+     ],
+     [
+      "srk",
+      0.105
+     ],
+     [
+      "wt1",
+      -0.078
+     ],
+     [
+      "st_yuksek",
+      -0.073
+     ],
+     [
+      "wt_os",
+      -0.07
+     ],
+     [
+      "adx",
+      0.066
+     ],
+     [
+      "rejim",
+      0.062
+     ],
+     [
+      "mum",
+      -0.058
+     ],
+     [
+      "k_STOCH",
+      0.043
+     ],
+     [
+      "wt_ob",
+      -0.041
+     ],
+     [
+      "e20_atr",
+      -0.036
+     ]
+    ]
+   }
+  },
+  "kontrol": {
+   "1": -0.022,
+   "-1": 0.021
+  }
+ }
+}

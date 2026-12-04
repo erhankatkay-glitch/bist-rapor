@@ -1,0 +1,8 @@
+bist_H 151 varlık 85 sn
+bist_H 64809 olay 95 sn
+bist_H ileri 2 {'baslangic': '2014-12-19', 'ambargo_cikan': 617, 'strateji': ['UYUMSUZ|oda+erken|1'], 'sonuc': {'1': {'n': 48, 'R': 0.27, 'kontrolR': 0.112}}}
+bist_H ileri 3 {'baslangic': '2019-08-09', 'ambargo_cikan': 623, 'strateji': [], 'sonuc': {}}
+bist_H ileri 4 {'baslangic': '2023-08-25', 'ambargo_cikan': 863, 'strateji': ['SIKISMA||1', 'WTT|yapi+trend_uyum|-1'], 'sonuc': {'1': {'n': 200, 'R': 0.304, 'kontrolR': 0.206}, '-1': {'n': 16, 'R': -0.318, 'kontrolR': -0.22}}}
+bist_H model 1 True mutlak {'ust65_n': 95, 'ust65_R': 0.7925669757819148, 'alt_R': 0.5651180755784228, 'ceyrek': [0.484, 0.549, 0.726, 0.696], 'pay65': 0.21252796420581654, 'gecerli': True}
+bist_H model -1 False None {}
+bist_H bitti 105 sn

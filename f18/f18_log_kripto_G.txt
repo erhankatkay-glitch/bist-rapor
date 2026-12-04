@@ -1,0 +1,8 @@
+kripto_G 59 varlık 127 sn
+kripto_G 52832 olay 136 sn
+kripto_G ileri 2 {'baslangic': '2023-10-15', 'ambargo_cikan': 580, 'strateji': ['KIRILIM|gec_degil|-1'], 'sonuc': {'-1': {'n': 10, 'R': -0.19, 'kontrolR': -0.081}}}
+kripto_G ileri 3 {'baslangic': '2025-01-15', 'ambargo_cikan': 745, 'strateji': [], 'sonuc': {}}
+kripto_G ileri 4 {'baslangic': '2026-01-16', 'ambargo_cikan': 954, 'strateji': ['MOMENTUM||1'], 'sonuc': {'1': {'n': 69, 'R': 0.516, 'kontrolR': -0.067}}}
+kripto_G model 1 False None {}
+kripto_G model -1 False None {}
+kripto_G bitti 148 sn

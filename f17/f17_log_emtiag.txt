@@ -1,0 +1,35 @@
+emtiag: 15 varlık, veri 2 sn
+emtiag 6365 olay 9818 kontrol
+emtiag AVI -1 {'eski': {'n': 137, 'ortR': -0.176, 'kontrolR': -0.125}, 'yeni': {'n': 131, 'ortR': -0.016, 'kontrolR': -0.089}} 
+emtiag AVI 1 {'eski': {'n': 68, 'ortR': 0.194, 'kontrolR': 0.08}, 'yeni': {'n': 98, 'ortR': 0.009, 'kontrolR': 0.047}} 
+emtiag BREAKER -1 {'eski': {'n': 24, 'ortR': -0.368, 'kontrolR': -0.125}, 'yeni': {'n': 17, 'ortR': -0.505, 'kontrolR': -0.089}} 
+emtiag BREAKER 1 {'eski': {'n': 16, 'ortR': 0.029, 'kontrolR': 0.08}, 'yeni': {'n': 16, 'ortR': 0.031, 'kontrolR': 0.047}} 
+emtiag EP -1 {'eski': {'n': 0, 'ortR': None, 'kontrolR': -0.125}, 'yeni': {'n': 1, 'ortR': -1.0, 'kontrolR': -0.089}} 
+emtiag EP 1 {'eski': {'n': 1, 'ortR': 0.809, 'kontrolR': 0.08}, 'yeni': {'n': 0, 'ortR': None, 'kontrolR': 0.047}} 
+emtiag GERI -1 {'eski': {'n': 264, 'ortR': -0.137, 'kontrolR': -0.125}, 'yeni': {'n': 431, 'ortR': -0.15, 'kontrolR': -0.089}} 
+emtiag GERI 1 {'eski': {'n': 404, 'ortR': 0.131, 'kontrolR': 0.08}, 'yeni': {'n': 310, 'ortR': 0.037, 'kontrolR': 0.047}} 
+emtiag HARM -1 {'eski': {'n': 187, 'ortR': -0.099, 'kontrolR': -0.125}, 'yeni': {'n': 162, 'ortR': -0.029, 'kontrolR': -0.089}} 
+emtiag HARM 1 {'eski': {'n': 155, 'ortR': 0.176, 'kontrolR': 0.08}, 'yeni': {'n': 156, 'ortR': -0.031, 'kontrolR': 0.047}} 
+emtiag KIRILIM -1 {'eski': {'n': 148, 'ortR': -0.148, 'kontrolR': -0.125}, 'yeni': {'n': 162, 'ortR': -0.105, 'kontrolR': -0.089}} 
+emtiag KIRILIM 1 {'eski': {'n': 212, 'ortR': 0.022, 'kontrolR': 0.08}, 'yeni': {'n': 150, 'ortR': -0.057, 'kontrolR': 0.047}} 
+emtiag MOMENTUM -1 {'eski': {'n': 49, 'ortR': -0.154, 'kontrolR': -0.125}, 'yeni': {'n': 43, 'ortR': -0.432, 'kontrolR': -0.089}} 
+emtiag MOMENTUM 1 {'eski': {'n': 56, 'ortR': 0.192, 'kontrolR': 0.08}, 'yeni': {'n': 56, 'ortR': -0.335, 'kontrolR': 0.047}} 
+emtiag OB -1 {'eski': {'n': 23, 'ortR': -0.357, 'kontrolR': -0.125}, 'yeni': {'n': 22, 'ortR': 0.44, 'kontrolR': -0.089}} 
+emtiag OB 1 {'eski': {'n': 25, 'ortR': 0.243, 'kontrolR': 0.08}, 'yeni': {'n': 24, 'ortR': -0.146, 'kontrolR': 0.047}} 
+emtiag SIKISMA -1 {'eski': {'n': 93, 'ortR': -0.055, 'kontrolR': -0.125}, 'yeni': {'n': 80, 'ortR': 0.023, 'kontrolR': -0.089}} 
+emtiag SIKISMA 1 {'eski': {'n': 89, 'ortR': 0.272, 'kontrolR': 0.08}, 'yeni': {'n': 82, 'ortR': 0.186, 'kontrolR': 0.047}} AÇ
+emtiag ST -1 {'eski': {'n': 18, 'ortR': 0.077, 'kontrolR': -0.125}, 'yeni': {'n': 20, 'ortR': -0.059, 'kontrolR': -0.089}} 
+emtiag ST 1 {'eski': {'n': 40, 'ortR': 0.275, 'kontrolR': 0.08}, 'yeni': {'n': 37, 'ortR': -0.338, 'kontrolR': 0.047}} 
+emtiag STOCH -1 {'eski': {'n': 204, 'ortR': -0.146, 'kontrolR': -0.125}, 'yeni': {'n': 239, 'ortR': -0.276, 'kontrolR': -0.089}} 
+emtiag STOCH 1 {'eski': {'n': 278, 'ortR': 0.113, 'kontrolR': 0.08}, 'yeni': {'n': 233, 'ortR': 0.021, 'kontrolR': 0.047}} 
+emtiag UYUMSUZ -1 {'eski': {'n': 141, 'ortR': -0.172, 'kontrolR': -0.125}, 'yeni': {'n': 116, 'ortR': -0.137, 'kontrolR': -0.089}} 
+emtiag UYUMSUZ 1 {'eski': {'n': 65, 'ortR': 0.212, 'kontrolR': 0.08}, 'yeni': {'n': 86, 'ortR': 0.158, 'kontrolR': 0.047}} AÇ
+emtiag VCP -1 {'eski': {'n': 0, 'ortR': None, 'kontrolR': -0.125}, 'yeni': {'n': 2, 'ortR': -0.547, 'kontrolR': -0.089}} 
+emtiag VCP 1 {'eski': {'n': 0, 'ortR': None, 'kontrolR': 0.08}, 'yeni': {'n': 2, 'ortR': 0.981, 'kontrolR': 0.047}} 
+emtiag WT -1 {'eski': {'n': 168, 'ortR': -0.001, 'kontrolR': -0.125}, 'yeni': {'n': 127, 'ortR': -0.183, 'kontrolR': -0.089}} 
+emtiag WT 1 {'eski': {'n': 77, 'ortR': 0.133, 'kontrolR': 0.08}, 'yeni': {'n': 105, 'ortR': 0.108, 'kontrolR': 0.047}} AÇ
+emtiag WTT -1 {'eski': {'n': 111, 'ortR': -0.159, 'kontrolR': -0.125}, 'yeni': {'n': 160, 'ortR': -0.251, 'kontrolR': -0.089}} 
+emtiag WTT 1 {'eski': {'n': 129, 'ortR': 0.193, 'kontrolR': 0.08}, 'yeni': {'n': 115, 'ortR': 0.078, 'kontrolR': 0.047}} AÇ
+emtiag yön 1 geçersiz {'n': 1234, 'ust65_n': 447, 'ust65_R': 0.08050647847903412, 'alt_R': 0.027390572976065744, 'ceyrek': [0.058, 0.041, 0.059, 0.028], 'hepsi_R': 0.04663109952373743, 'baslangic': '2023-03-07'}
+emtiag yön -1 geçersiz {'n': 1312, 'ust65_n': 396, 'ust65_R': -0.21357728638513093, 'alt_R': -0.12398490455471399, 'ceyrek': [-0.126, -0.207, -0.083, -0.189], 'hepsi_R': -0.1510265076071874, 'baslangic': '2023-05-02'}
+emtiag süre 5 sn

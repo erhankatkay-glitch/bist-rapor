@@ -1,0 +1,15 @@
+
+1 Failed download:
+['AIAI']: OperationalError('database is locked')
+$BRK.B: No data found, symbol may be delisted
+
+1 Failed download:
+['BRK.B']: No data found, symbol may be delisted
+abd_G 198 varlık 261 sn
+abd_G 256092 olay 320 sn
+abd_G ileri 2 {'baslangic': '2021-09-02', 'ambargo_cikan': 2158, 'strateji': [], 'sonuc': {}}
+abd_G ileri 3 {'baslangic': '2023-06-13', 'ambargo_cikan': 2149, 'strateji': ['EP|rejim_ters_degil+kume|1', 'EP|wt_yukari+e20_yakin|-1'], 'sonuc': {'1': {'n': 64, 'R': 0.254, 'kontrolR': 0.132}, '-1': {'n': 21, 'R': -0.076, 'kontrolR': -0.179}}}
+abd_G ileri 4 {'baslangic': '2025-03-10', 'ambargo_cikan': 2257, 'strateji': ['EP|wt_yukari+e20_yakin|-1'], 'sonuc': {'-1': {'n': 16, 'R': -0.029, 'kontrolR': -0.148}}}
+abd_G model 1 False None {}
+abd_G model -1 False None {}
+abd_G bitti 373 sn

@@ -1,0 +1,38 @@
+{
+ "is": "emtia_G",
+ "olay": 18742,
+ "varlik": 14,
+ "secim": [],
+ "ileri": {
+  "dilim2": {
+   "baslangic": "2021-06-11",
+   "ambargo_cikan": 163,
+   "strateji": [],
+   "sonuc": {}
+  },
+  "dilim3": {
+   "baslangic": "2023-04-05",
+   "ambargo_cikan": 182,
+   "strateji": [],
+   "sonuc": {}
+  },
+  "dilim4": {
+   "baslangic": "2025-01-30",
+   "ambargo_cikan": 182,
+   "strateji": [],
+   "sonuc": {}
+  }
+ },
+ "model": {
+  "1": {
+   "gecerli": false,
+   "not": "az olay",
+   "n": 0
+  },
+  "-1": {
+   "gecerli": false,
+   "not": "az olay",
+   "n": 0
+  }
+ }
+}

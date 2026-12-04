@@ -1,0 +1,12 @@
+$BRK.B: possibly delisted; no timezone found
+
+1 Failed download:
+['BRK.B']: possibly delisted; no timezone found
+abd_A 198 varlık 337 sn
+abd_A 40871 olay 355 sn
+abd_A ileri 2 {'baslangic': '2004-04-30', 'ambargo_cikan': 541, 'strateji': ['ST|mum+e20_yakin|1'], 'sonuc': {'1': {'n': 22, 'R': 0.241, 'kontrolR': 0.304}}}
+abd_A ileri 3 {'baslangic': '2012-10-31', 'ambargo_cikan': 640, 'strateji': [], 'sonuc': {}}
+abd_A ileri 4 {'baslangic': '2020-01-31', 'ambargo_cikan': 900, 'strateji': [], 'sonuc': {}}
+abd_A model 1 False None {}
+abd_A model -1 False None {}
+abd_A bitti 369 sn

@@ -1,0 +1,46 @@
+{
+ "is": "bist_A",
+ "olay": 11545,
+ "varlik": 151,
+ "secim": [],
+ "ileri": {
+  "dilim2": {
+   "baslangic": "2016-04-30",
+   "ambargo_cikan": 483,
+   "strateji": [
+    "HARM|st_yukari+rsi_orta|-1"
+   ],
+   "sonuc": {
+    "-1": {
+     "n": 9,
+     "R": -0.584,
+     "kontrolR": -0.299
+    }
+   }
+  },
+  "dilim3": {
+   "baslangic": "2020-02-29",
+   "ambargo_cikan": 448,
+   "strateji": [],
+   "sonuc": {}
+  },
+  "dilim4": {
+   "baslangic": "2023-06-30",
+   "ambargo_cikan": 466,
+   "strateji": [],
+   "sonuc": {}
+  }
+ },
+ "model": {
+  "1": {
+   "gecerli": false,
+   "not": "az olay",
+   "n": 0
+  },
+  "-1": {
+   "gecerli": false,
+   "not": "az olay",
+   "n": 0
+  }
+ }
+}

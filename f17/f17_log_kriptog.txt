@@ -1,0 +1,32 @@
+kriptog: 64 varlık, veri 58 sn
+kriptog 8583 olay 11256 kontrol
+kriptog AVI -1 {'eski': {'n': 238, 'ortR': -0.082, 'kontrolR': 0.071}, 'yeni': {'n': 239, 'ortR': -0.052, 'kontrolR': -0.028}} 
+kriptog AVI 1 {'eski': {'n': 257, 'ortR': 0.067, 'kontrolR': -0.086}, 'yeni': {'n': 238, 'ortR': -0.099, 'kontrolR': 0.041}} 
+kriptog BREAKER -1 {'eski': {'n': 36, 'ortR': -0.158, 'kontrolR': 0.071}, 'yeni': {'n': 46, 'ortR': 0.469, 'kontrolR': -0.028}} 
+kriptog BREAKER 1 {'eski': {'n': 23, 'ortR': 0.085, 'kontrolR': -0.086}, 'yeni': {'n': 10, 'ortR': -0.452, 'kontrolR': 0.041}} 
+kriptog GERI -1 {'eski': {'n': 583, 'ortR': 0.07, 'kontrolR': 0.071}, 'yeni': {'n': 710, 'ortR': -0.119, 'kontrolR': -0.028}} 
+kriptog GERI 1 {'eski': {'n': 312, 'ortR': -0.116, 'kontrolR': -0.086}, 'yeni': {'n': 189, 'ortR': -0.137, 'kontrolR': 0.041}} 
+kriptog HARM -1 {'eski': {'n': 137, 'ortR': 0.253, 'kontrolR': 0.071}, 'yeni': {'n': 145, 'ortR': 0.049, 'kontrolR': -0.028}} AÇ
+kriptog HARM 1 {'eski': {'n': 296, 'ortR': 0.093, 'kontrolR': -0.086}, 'yeni': {'n': 221, 'ortR': -0.285, 'kontrolR': 0.041}} 
+kriptog KIRILIM -1 {'eski': {'n': 225, 'ortR': -0.151, 'kontrolR': 0.071}, 'yeni': {'n': 272, 'ortR': 0.161, 'kontrolR': -0.028}} 
+kriptog KIRILIM 1 {'eski': {'n': 288, 'ortR': 0.207, 'kontrolR': -0.086}, 'yeni': {'n': 269, 'ortR': 0.021, 'kontrolR': 0.041}} 
+kriptog MOMENTUM -1 {'eski': {'n': 30, 'ortR': -0.292, 'kontrolR': 0.071}, 'yeni': {'n': 60, 'ortR': 0.261, 'kontrolR': -0.028}} 
+kriptog MOMENTUM 1 {'eski': {'n': 82, 'ortR': 0.205, 'kontrolR': -0.086}, 'yeni': {'n': 91, 'ortR': 0.23, 'kontrolR': 0.041}} AÇ
+kriptog OB -1 {'eski': {'n': 24, 'ortR': 0.158, 'kontrolR': 0.071}, 'yeni': {'n': 16, 'ortR': 0.389, 'kontrolR': -0.028}} 
+kriptog OB 1 {'eski': {'n': 41, 'ortR': -0.035, 'kontrolR': -0.086}, 'yeni': {'n': 20, 'ortR': -0.23, 'kontrolR': 0.041}} 
+kriptog SIKISMA -1 {'eski': {'n': 190, 'ortR': -0.006, 'kontrolR': 0.071}, 'yeni': {'n': 92, 'ortR': 0.006, 'kontrolR': -0.028}} 
+kriptog SIKISMA 1 {'eski': {'n': 137, 'ortR': 0.123, 'kontrolR': -0.086}, 'yeni': {'n': 196, 'ortR': 0.094, 'kontrolR': 0.041}} AÇ
+kriptog ST -1 {'eski': {'n': 40, 'ortR': -0.133, 'kontrolR': 0.071}, 'yeni': {'n': 69, 'ortR': 0.327, 'kontrolR': -0.028}} 
+kriptog ST 1 {'eski': {'n': 30, 'ortR': 0.135, 'kontrolR': -0.086}, 'yeni': {'n': 38, 'ortR': -0.115, 'kontrolR': 0.041}} 
+kriptog STOCH -1 {'eski': {'n': 337, 'ortR': 0.234, 'kontrolR': 0.071}, 'yeni': {'n': 329, 'ortR': 0.04, 'kontrolR': -0.028}} AÇ
+kriptog STOCH 1 {'eski': {'n': 247, 'ortR': -0.066, 'kontrolR': -0.086}, 'yeni': {'n': 231, 'ortR': -0.206, 'kontrolR': 0.041}} 
+kriptog UYUMSUZ -1 {'eski': {'n': 118, 'ortR': 0.033, 'kontrolR': 0.071}, 'yeni': {'n': 108, 'ortR': 0.105, 'kontrolR': -0.028}} 
+kriptog UYUMSUZ 1 {'eski': {'n': 66, 'ortR': -0.2, 'kontrolR': -0.086}, 'yeni': {'n': 116, 'ortR': 0.206, 'kontrolR': 0.041}} 
+kriptog VCP -1 {'eski': {'n': 0, 'ortR': None, 'kontrolR': 0.071}, 'yeni': {'n': 1, 'ortR': -1.0, 'kontrolR': -0.028}} 
+kriptog WT -1 {'eski': {'n': 135, 'ortR': -0.029, 'kontrolR': 0.071}, 'yeni': {'n': 105, 'ortR': -0.011, 'kontrolR': -0.028}} 
+kriptog WT 1 {'eski': {'n': 166, 'ortR': -0.145, 'kontrolR': -0.086}, 'yeni': {'n': 165, 'ortR': -0.07, 'kontrolR': 0.041}} 
+kriptog WTT -1 {'eski': {'n': 116, 'ortR': 0.048, 'kontrolR': 0.071}, 'yeni': {'n': 220, 'ortR': -0.082, 'kontrolR': -0.028}} 
+kriptog WTT 1 {'eski': {'n': 133, 'ortR': -0.109, 'kontrolR': -0.086}, 'yeni': {'n': 100, 'ortR': -0.09, 'kontrolR': 0.041}} 
+kriptog yön 1 geçerli {'n': 1585, 'ust65_n': 452, 'ust65_R': 0.12223052778124859, 'alt_R': -0.12080251914362923, 'ceyrek': [-0.092, -0.109, -0.117, 0.112], 'hepsi_R': -0.05149593415306471, 'baslangic': '2026-02-13'}
+kriptog yön -1 geçersiz {'n': 1849, 'ust65_n': 699, 'ust65_R': -0.03719351155677712, 'alt_R': -0.01337115562751504, 'ceyrek': [0.082, -0.124, -0.014, -0.034], 'hepsi_R': -0.022377011114023525, 'baslangic': '2026-02-23'}
+kriptog süre 66 sn

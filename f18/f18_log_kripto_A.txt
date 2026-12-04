@@ -1,0 +1,8 @@
+kripto_A 59 varlık 99 sn
+kripto_A 249 olay 100 sn
+kripto_A ileri 2 {'baslangic': '2024-12-31', 'ambargo_cikan': 50, 'strateji': [], 'sonuc': {}}
+kripto_A ileri 3 {'baslangic': '2025-05-31', 'ambargo_cikan': 50, 'strateji': [], 'sonuc': {}}
+kripto_A ileri 4 {'baslangic': '2025-10-31', 'ambargo_cikan': 50, 'strateji': [], 'sonuc': {}}
+kripto_A model 1 False None {}
+kripto_A model -1 False None {}
+kripto_A bitti 102 sn

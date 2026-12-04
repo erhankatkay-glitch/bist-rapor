@@ -1,0 +1,62 @@
+{
+ "is": "emtia_H",
+ "olay": 10785,
+ "varlik": 14,
+ "secim": [],
+ "ileri": {
+  "dilim2": {
+   "baslangic": "2011-09-16",
+   "ambargo_cikan": 125,
+   "strateji": [
+    "AVI|st_yukari+st_dusuk|-1"
+   ],
+   "sonuc": {
+    "-1": {
+     "n": 6,
+     "R": 0.733,
+     "kontrolR": 0.101
+    }
+   }
+  },
+  "dilim3": {
+   "baslangic": "2016-10-28",
+   "ambargo_cikan": 80,
+   "strateji": [
+    "AVI|st_yukari+st_dusuk|-1"
+   ],
+   "sonuc": {
+    "-1": {
+     "n": 6,
+     "R": 0.562,
+     "kontrolR": -0.162
+    }
+   }
+  },
+  "dilim4": {
+   "baslangic": "2021-10-29",
+   "ambargo_cikan": 94,
+   "strateji": [
+    "AVI|st_yukari+st_dusuk|-1"
+   ],
+   "sonuc": {
+    "-1": {
+     "n": 6,
+     "R": -0.414,
+     "kontrolR": -0.148
+    }
+   }
+  }
+ },
+ "model": {
+  "1": {
+   "gecerli": false,
+   "not": "az olay",
+   "n": 0
+  },
+  "-1": {
+   "gecerli": false,
+   "not": "az olay",
+   "n": 0
+  }
+ }
+}

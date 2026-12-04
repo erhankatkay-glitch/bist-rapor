@@ -1,0 +1,8 @@
+bist_G 151 varlık 60 sn
+bist_G 154079 olay 82 sn
+bist_G ileri 2 {'baslangic': '2022-01-06', 'ambargo_cikan': 1269, 'strateji': ['SIKISMA||-1', 'UYUMSUZ|rejim_uyum+mum|-1'], 'sonuc': {'-1': {'n': 82, 'R': -0.061, 'kontrolR': -0.293}}}
+bist_G ileri 3 {'baslangic': '2023-11-15', 'ambargo_cikan': 1458, 'strateji': ['MOMENTUM||1', 'MOMENTUM|kume+rvol15|-1', 'EP||-1', 'UYUMSUZ|rejim_uyum+mum|-1'], 'sonuc': {'1': {'n': 432, 'R': 0.222, 'kontrolR': 0.146}, '-1': {'n': 132, 'R': 0.004, 'kontrolR': -0.142}}}
+bist_G ileri 4 {'baslangic': '2025-07-10', 'ambargo_cikan': 1832, 'strateji': ['MOMENTUM||1', 'MOMENTUM|kume+rvol15|-1', 'EP||-1', 'UYUMSUZ|adx20+rvol15|-1'], 'sonuc': {'1': {'n': 455, 'R': 0.203, 'kontrolR': 0.099}, '-1': {'n': 162, 'R': 0.159, 'kontrolR': -0.099}}}
+bist_G model 1 False None {}
+bist_G model -1 True mutlak {'ust65_n': 96, 'ust65_R': 0.44477661972143984, 'alt_R': 0.02938338930317777, 'ceyrek': [0.071, -0.044, 0.278, 0.406], 'pay65': 0.35687732342007433, 'gecerli': True}
+bist_G bitti 114 sn

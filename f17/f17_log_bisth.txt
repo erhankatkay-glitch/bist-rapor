@@ -1,0 +1,33 @@
+bisth: 151 varlık, veri 37 sn
+bisth 6683 olay 8455 kontrol
+bisth AVI -1 {'eski': {'n': 245, 'ortR': -0.369, 'kontrolR': -0.431}, 'yeni': {'n': 182, 'ortR': -0.209, 'kontrolR': -0.227}} 
+bisth AVI 1 {'eski': {'n': 13, 'ortR': 0.225, 'kontrolR': 0.543}, 'yeni': {'n': 60, 'ortR': 0.235, 'kontrolR': 0.174}} 
+bisth BREAKER -1 {'eski': {'n': 7, 'ortR': 0.015, 'kontrolR': -0.431}, 'yeni': {'n': 32, 'ortR': -0.463, 'kontrolR': -0.227}} 
+bisth BREAKER 1 {'eski': {'n': 9, 'ortR': 1.108, 'kontrolR': 0.543}, 'yeni': {'n': 8, 'ortR': 0.937, 'kontrolR': 0.174}} 
+bisth EP -1 {'eski': {'n': 5, 'ortR': -0.656, 'kontrolR': -0.431}, 'yeni': {'n': 10, 'ortR': 0.024, 'kontrolR': -0.227}} 
+bisth EP 1 {'eski': {'n': 3, 'ortR': 0.0, 'kontrolR': 0.543}, 'yeni': {'n': 10, 'ortR': 0.467, 'kontrolR': 0.174}} 
+bisth GERI -1 {'eski': {'n': 87, 'ortR': -0.335, 'kontrolR': -0.431}, 'yeni': {'n': 146, 'ortR': -0.217, 'kontrolR': -0.227}} 
+bisth GERI 1 {'eski': {'n': 637, 'ortR': 0.55, 'kontrolR': 0.543}, 'yeni': {'n': 613, 'ortR': 0.092, 'kontrolR': 0.174}} 
+bisth HARM -1 {'eski': {'n': 178, 'ortR': -0.321, 'kontrolR': -0.431}, 'yeni': {'n': 189, 'ortR': -0.207, 'kontrolR': -0.227}} 
+bisth HARM 1 {'eski': {'n': 110, 'ortR': 0.709, 'kontrolR': 0.543}, 'yeni': {'n': 151, 'ortR': 0.234, 'kontrolR': 0.174}} AÇ
+bisth KIRILIM -1 {'eski': {'n': 16, 'ortR': -0.108, 'kontrolR': -0.431}, 'yeni': {'n': 85, 'ortR': -0.114, 'kontrolR': -0.227}} 
+bisth KIRILIM 1 {'eski': {'n': 384, 'ortR': 0.653, 'kontrolR': 0.543}, 'yeni': {'n': 257, 'ortR': 0.143, 'kontrolR': 0.174}} 
+bisth MOMENTUM -1 {'eski': {'n': 4, 'ortR': -0.142, 'kontrolR': -0.431}, 'yeni': {'n': 21, 'ortR': -0.091, 'kontrolR': -0.227}} 
+bisth MOMENTUM 1 {'eski': {'n': 126, 'ortR': 0.677, 'kontrolR': 0.543}, 'yeni': {'n': 88, 'ortR': 0.141, 'kontrolR': 0.174}} 
+bisth OB -1 {'eski': {'n': 8, 'ortR': -0.447, 'kontrolR': -0.431}, 'yeni': {'n': 7, 'ortR': -0.345, 'kontrolR': -0.227}} 
+bisth OB 1 {'eski': {'n': 19, 'ortR': 0.793, 'kontrolR': 0.543}, 'yeni': {'n': 38, 'ortR': 0.262, 'kontrolR': 0.174}} 
+bisth SIKISMA -1 {'eski': {'n': 2, 'ortR': 0.742, 'kontrolR': -0.431}, 'yeni': {'n': 59, 'ortR': -0.175, 'kontrolR': -0.227}} 
+bisth SIKISMA 1 {'eski': {'n': 89, 'ortR': 0.876, 'kontrolR': 0.543}, 'yeni': {'n': 158, 'ortR': 0.201, 'kontrolR': 0.174}} AÇ
+bisth ST -1 {'eski': {'n': 17, 'ortR': -0.566, 'kontrolR': -0.431}, 'yeni': {'n': 30, 'ortR': 0.084, 'kontrolR': -0.227}} 
+bisth ST 1 {'eski': {'n': 47, 'ortR': 0.796, 'kontrolR': 0.543}, 'yeni': {'n': 18, 'ortR': 0.178, 'kontrolR': 0.174}} 
+bisth STOCH -1 {'eski': {'n': 23, 'ortR': -0.429, 'kontrolR': -0.431}, 'yeni': {'n': 120, 'ortR': -0.077, 'kontrolR': -0.227}} 
+bisth STOCH 1 {'eski': {'n': 465, 'ortR': 0.465, 'kontrolR': 0.543}, 'yeni': {'n': 354, 'ortR': 0.158, 'kontrolR': 0.174}} 
+bisth UYUMSUZ -1 {'eski': {'n': 295, 'ortR': -0.272, 'kontrolR': -0.431}, 'yeni': {'n': 175, 'ortR': -0.057, 'kontrolR': -0.227}} 
+bisth UYUMSUZ 1 {'eski': {'n': 11, 'ortR': 1.448, 'kontrolR': 0.543}, 'yeni': {'n': 54, 'ortR': 0.088, 'kontrolR': 0.174}} 
+bisth WT -1 {'eski': {'n': 354, 'ortR': -0.291, 'kontrolR': -0.431}, 'yeni': {'n': 223, 'ortR': -0.2, 'kontrolR': -0.227}} 
+bisth WT 1 {'eski': {'n': 12, 'ortR': 0.261, 'kontrolR': 0.543}, 'yeni': {'n': 46, 'ortR': 0.347, 'kontrolR': 0.174}} 
+bisth WTT -1 {'eski': {'n': 14, 'ortR': -0.07, 'kontrolR': -0.431}, 'yeni': {'n': 67, 'ortR': -0.227, 'kontrolR': -0.227}} 
+bisth WTT 1 {'eski': {'n': 157, 'ortR': 0.752, 'kontrolR': 0.543}, 'yeni': {'n': 145, 'ortR': 0.282, 'kontrolR': 0.174}} AÇ
+bisth yön 1 geçersiz {'n': 1633, 'ust65_n': 791, 'ust65_R': 0.08217968562615408, 'alt_R': 0.22787497123748746, 'ceyrek': [0.303, 0.155, 0.018, 0.154], 'hepsi_R': 0.15730242321632107, 'baslangic': '2025-01-10'}
+bisth yön -1 geçersiz {'n': 1041, 'ust65_n': 350, 'ust65_R': -0.16813072931339043, 'alt_R': -0.23171990842209056, 'ceyrek': [-0.254, -0.212, -0.233, -0.142], 'hepsi_R': -0.21034026126738828, 'baslangic': '2025-03-21'}
+bisth süre 49 sn

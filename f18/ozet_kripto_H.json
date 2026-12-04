@@ -1,0 +1,38 @@
+{
+ "is": "kripto_H",
+ "olay": 6044,
+ "varlik": 59,
+ "secim": [],
+ "ileri": {
+  "dilim2": {
+   "baslangic": "2023-10-13",
+   "ambargo_cikan": 193,
+   "strateji": [],
+   "sonuc": {}
+  },
+  "dilim3": {
+   "baslangic": "2024-11-29",
+   "ambargo_cikan": 243,
+   "strateji": [],
+   "sonuc": {}
+  },
+  "dilim4": {
+   "baslangic": "2025-11-14",
+   "ambargo_cikan": 310,
+   "strateji": [],
+   "sonuc": {}
+  }
+ },
+ "model": {
+  "1": {
+   "gecerli": false,
+   "not": "az olay",
+   "n": 0
+  },
+  "-1": {
+   "gecerli": false,
+   "not": "az olay",
+   "n": 0
+  }
+ }
+}

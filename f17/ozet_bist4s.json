@@ -1,0 +1,553 @@
+{
+ "bist4s": {
+  "olay": 34978,
+  "kurulum": {
+   "AVI|-1": {
+    "eski": {
+     "n": 909,
+     "ortR": -0.048,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 922,
+     "ortR": -0.125,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "AVI|1": {
+    "eski": {
+     "n": 402,
+     "ortR": 0.165,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 511,
+     "ortR": 0.147,
+     "kontrolR": -0.027
+    },
+    "ac": true
+   },
+   "BREAKER|-1": {
+    "eski": {
+     "n": 168,
+     "ortR": -0.022,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 150,
+     "ortR": 0.1,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "BREAKER|1": {
+    "eski": {
+     "n": 84,
+     "ortR": 0.255,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 82,
+     "ortR": -0.011,
+     "kontrolR": -0.027
+    },
+    "ac": false
+   },
+   "EP|-1": {
+    "eski": {
+     "n": 45,
+     "ortR": 0.24,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 88,
+     "ortR": 0.483,
+     "kontrolR": 0.0
+    },
+    "ac": true
+   },
+   "EP|1": {
+    "eski": {
+     "n": 33,
+     "ortR": 0.281,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 53,
+     "ortR": 0.112,
+     "kontrolR": -0.027
+    },
+    "ac": true
+   },
+   "GERI|-1": {
+    "eski": {
+     "n": 1665,
+     "ortR": -0.022,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 1666,
+     "ortR": 0.049,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "GERI|1": {
+    "eski": {
+     "n": 1477,
+     "ortR": 0.198,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 1376,
+     "ortR": 0.105,
+     "kontrolR": -0.027
+    },
+    "ac": true
+   },
+   "HARM|-1": {
+    "eski": {
+     "n": 800,
+     "ortR": -0.091,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 794,
+     "ortR": -0.134,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "HARM|1": {
+    "eski": {
+     "n": 675,
+     "ortR": 0.136,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 722,
+     "ortR": -0.029,
+     "kontrolR": -0.027
+    },
+    "ac": false
+   },
+   "KIRILIM|-1": {
+    "eski": {
+     "n": 768,
+     "ortR": 0.017,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 782,
+     "ortR": 0.182,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "KIRILIM|1": {
+    "eski": {
+     "n": 1511,
+     "ortR": 0.149,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 1482,
+     "ortR": 0.144,
+     "kontrolR": -0.027
+    },
+    "ac": true
+   },
+   "MOMENTUM|-1": {
+    "eski": {
+     "n": 356,
+     "ortR": -0.072,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 361,
+     "ortR": 0.198,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "MOMENTUM|1": {
+    "eski": {
+     "n": 846,
+     "ortR": 0.217,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 901,
+     "ortR": 0.183,
+     "kontrolR": -0.027
+    },
+    "ac": true
+   },
+   "OB|-1": {
+    "eski": {
+     "n": 108,
+     "ortR": -0.029,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 125,
+     "ortR": 0.028,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "OB|1": {
+    "eski": {
+     "n": 129,
+     "ortR": 0.124,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 154,
+     "ortR": 0.111,
+     "kontrolR": -0.027
+    },
+    "ac": true
+   },
+   "SIKISMA|-1": {
+    "eski": {
+     "n": 414,
+     "ortR": -0.046,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 324,
+     "ortR": -0.069,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "SIKISMA|1": {
+    "eski": {
+     "n": 791,
+     "ortR": 0.104,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 678,
+     "ortR": 0.228,
+     "kontrolR": -0.027
+    },
+    "ac": true
+   },
+   "ST|-1": {
+    "eski": {
+     "n": 199,
+     "ortR": -0.05,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 192,
+     "ortR": -0.011,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "ST|1": {
+    "eski": {
+     "n": 160,
+     "ortR": -0.026,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 165,
+     "ortR": -0.049,
+     "kontrolR": -0.027
+    },
+    "ac": false
+   },
+   "STOCH|-1": {
+    "eski": {
+     "n": 1188,
+     "ortR": 0.046,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 1331,
+     "ortR": 0.003,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "STOCH|1": {
+    "eski": {
+     "n": 1187,
+     "ortR": 0.157,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 1145,
+     "ortR": 0.104,
+     "kontrolR": -0.027
+    },
+    "ac": true
+   },
+   "UYUMSUZ|-1": {
+    "eski": {
+     "n": 626,
+     "ortR": -0.049,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 639,
+     "ortR": -0.076,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "UYUMSUZ|1": {
+    "eski": {
+     "n": 564,
+     "ortR": 0.11,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 502,
+     "ortR": 0.04,
+     "kontrolR": -0.027
+    },
+    "ac": true
+   },
+   "VCP|-1": {
+    "eski": {
+     "n": 0,
+     "ortR": null,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 2,
+     "ortR": -0.25,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "VCP|1": {
+    "eski": {
+     "n": 17,
+     "ortR": 0.578,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 13,
+     "ortR": 0.688,
+     "kontrolR": -0.027
+    },
+    "ac": false
+   },
+   "WT|-1": {
+    "eski": {
+     "n": 696,
+     "ortR": -0.161,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 694,
+     "ortR": -0.112,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "WT|1": {
+    "eski": {
+     "n": 553,
+     "ortR": 0.13,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 598,
+     "ortR": 0.046,
+     "kontrolR": -0.027
+    },
+    "ac": true
+   },
+   "WTT|-1": {
+    "eski": {
+     "n": 544,
+     "ortR": -0.029,
+     "kontrolR": -0.051
+    },
+    "yeni": {
+     "n": 538,
+     "ortR": 0.048,
+     "kontrolR": 0.0
+    },
+    "ac": false
+   },
+   "WTT|1": {
+    "eski": {
+     "n": 563,
+     "ortR": 0.301,
+     "kontrolR": 0.031
+    },
+    "yeni": {
+     "n": 510,
+     "ortR": 0.161,
+     "kontrolR": -0.027
+    },
+    "ac": true
+   }
+  },
+  "model": {
+   "1": {
+    "gecerli": true,
+    "sinama": {
+     "n": 7154,
+     "ust65_n": 2673,
+     "ust65_R": 0.15637765492004832,
+     "alt_R": 0.0991797168897346,
+     "ceyrek": [
+      0.088,
+      0.102,
+      0.14,
+      0.153
+     ],
+     "hepsi_R": 0.1205509900732723,
+     "baslangic": "2025-12-22"
+    },
+    "dagilim": [
+     0.003348059269963784,
+     0.09421872534265024,
+     0.1518912571313741,
+     0.2092422664366519,
+     0.28568170922901326
+    ],
+    "n": 17884,
+    "agirlik_sirasi": [
+     [
+      "kume",
+      -0.046
+     ],
+     [
+      "wt_os",
+      0.033
+     ],
+     [
+      "wt1",
+      -0.032
+     ],
+     [
+      "e20_atr",
+      0.03
+     ],
+     [
+      "rsi",
+      0.028
+     ],
+     [
+      "st_yuksek",
+      -0.026
+     ],
+     [
+      "vk",
+      0.025
+     ],
+     [
+      "k_AVI",
+      0.025
+     ],
+     [
+      "st_yukari",
+      0.024
+     ],
+     [
+      "k_WT",
+      -0.024
+     ],
+     [
+      "k_WTT",
+      0.023
+     ],
+     [
+      "trend_uyum",
+      0.02
+     ]
+    ]
+   },
+   "-1": {
+    "gecerli": true,
+    "sinama": {
+     "n": 6838,
+     "ust65_n": 2302,
+     "ust65_R": 0.08104639917457816,
+     "alt_R": -0.005737699792854271,
+     "ceyrek": [
+      0.005,
+      -0.032,
+      0.028,
+      0.094
+     ],
+     "hepsi_R": 0.023478005943183985,
+     "baslangic": "2025-12-18"
+    },
+    "dagilim": [
+     -0.16728825248565227,
+     -0.08031536697261532,
+     -0.01051877126009515,
+     0.054601811665932885,
+     0.1579379877117926
+    ],
+    "n": 17094,
+    "agirlik_sirasi": [
+     [
+      "wt1",
+      -0.084
+     ],
+     [
+      "e20_atr",
+      0.083
+     ],
+     [
+      "srk",
+      -0.052
+     ],
+     [
+      "risk_atr",
+      -0.041
+     ],
+     [
+      "rsi",
+      0.033
+     ],
+     [
+      "vk",
+      0.031
+     ],
+     [
+      "wt_os",
+      -0.031
+     ],
+     [
+      "kume",
+      -0.026
+     ],
+     [
+      "k_GERI",
+      0.026
+     ],
+     [
+      "k_WT",
+      -0.026
+     ],
+     [
+      "rejim",
+      -0.022
+     ],
+     [
+      "oda",
+      0.019
+     ]
+    ]
+   }
+  },
+  "kontrol": {
+   "1": 0.002,
+   "-1": -0.026
+  }
+ }
+}

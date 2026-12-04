@@ -1,0 +1,527 @@
+{
+ "abdh": {
+  "olay": 10426,
+  "kurulum": {
+   "AVI|-1": {
+    "eski": {
+     "n": 218,
+     "ortR": -0.125,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 204,
+     "ortR": -0.182,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "AVI|1": {
+    "eski": {
+     "n": 173,
+     "ortR": 0.122,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 156,
+     "ortR": 0.264,
+     "kontrolR": 0.234
+    },
+    "ac": false
+   },
+   "BREAKER|-1": {
+    "eski": {
+     "n": 28,
+     "ortR": -0.61,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 52,
+     "ortR": -0.491,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "BREAKER|1": {
+    "eski": {
+     "n": 46,
+     "ortR": 0.044,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 54,
+     "ortR": 0.26,
+     "kontrolR": 0.234
+    },
+    "ac": false
+   },
+   "EP|-1": {
+    "eski": {
+     "n": 3,
+     "ortR": 1.084,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 5,
+     "ortR": 0.41,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "EP|1": {
+    "eski": {
+     "n": 8,
+     "ortR": 0.267,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 5,
+     "ortR": 0.325,
+     "kontrolR": 0.234
+    },
+    "ac": false
+   },
+   "GERI|-1": {
+    "eski": {
+     "n": 630,
+     "ortR": -0.167,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 137,
+     "ortR": -0.23,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "GERI|1": {
+    "eski": {
+     "n": 920,
+     "ortR": 0.125,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 1013,
+     "ortR": 0.21,
+     "kontrolR": 0.234
+    },
+    "ac": false
+   },
+   "HARM|-1": {
+    "eski": {
+     "n": 276,
+     "ortR": -0.062,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 272,
+     "ortR": -0.218,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "HARM|1": {
+    "eski": {
+     "n": 250,
+     "ortR": 0.224,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 236,
+     "ortR": 0.303,
+     "kontrolR": 0.234
+    },
+    "ac": true
+   },
+   "KIRILIM|-1": {
+    "eski": {
+     "n": 197,
+     "ortR": -0.242,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 254,
+     "ortR": -0.439,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "KIRILIM|1": {
+    "eski": {
+     "n": 238,
+     "ortR": 0.176,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 280,
+     "ortR": 0.25,
+     "kontrolR": 0.234
+    },
+    "ac": true
+   },
+   "MOMENTUM|-1": {
+    "eski": {
+     "n": 55,
+     "ortR": -0.341,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 89,
+     "ortR": -0.368,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "MOMENTUM|1": {
+    "eski": {
+     "n": 137,
+     "ortR": 0.322,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 148,
+     "ortR": 0.079,
+     "kontrolR": 0.234
+    },
+    "ac": false
+   },
+   "OB|-1": {
+    "eski": {
+     "n": 25,
+     "ortR": -0.216,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 34,
+     "ortR": -0.245,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "OB|1": {
+    "eski": {
+     "n": 34,
+     "ortR": 0.015,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 51,
+     "ortR": 0.295,
+     "kontrolR": 0.234
+    },
+    "ac": false
+   },
+   "SIKISMA|-1": {
+    "eski": {
+     "n": 65,
+     "ortR": -0.412,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 136,
+     "ortR": -0.261,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "SIKISMA|1": {
+    "eski": {
+     "n": 106,
+     "ortR": 0.347,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 102,
+     "ortR": 0.25,
+     "kontrolR": 0.234
+    },
+    "ac": true
+   },
+   "ST|-1": {
+    "eski": {
+     "n": 29,
+     "ortR": -0.345,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 30,
+     "ortR": -0.362,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "ST|1": {
+    "eski": {
+     "n": 29,
+     "ortR": 0.194,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 36,
+     "ortR": 0.199,
+     "kontrolR": 0.234
+    },
+    "ac": false
+   },
+   "STOCH|-1": {
+    "eski": {
+     "n": 228,
+     "ortR": 0.131,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 117,
+     "ortR": -0.099,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "STOCH|1": {
+    "eski": {
+     "n": 415,
+     "ortR": 0.054,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 552,
+     "ortR": 0.147,
+     "kontrolR": 0.234
+    },
+    "ac": false
+   },
+   "UYUMSUZ|-1": {
+    "eski": {
+     "n": 252,
+     "ortR": -0.312,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 395,
+     "ortR": -0.221,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "UYUMSUZ|1": {
+    "eski": {
+     "n": 102,
+     "ortR": 0.074,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 69,
+     "ortR": 0.24,
+     "kontrolR": 0.234
+    },
+    "ac": false
+   },
+   "WT|-1": {
+    "eski": {
+     "n": 285,
+     "ortR": -0.237,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 450,
+     "ortR": -0.217,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "WT|1": {
+    "eski": {
+     "n": 95,
+     "ortR": 0.227,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 52,
+     "ortR": 0.198,
+     "kontrolR": 0.234
+    },
+    "ac": false
+   },
+   "WTT|-1": {
+    "eski": {
+     "n": 138,
+     "ortR": -0.29,
+     "kontrolR": -0.148
+    },
+    "yeni": {
+     "n": 55,
+     "ortR": -0.336,
+     "kontrolR": -0.238
+    },
+    "ac": false
+   },
+   "WTT|1": {
+    "eski": {
+     "n": 204,
+     "ortR": 0.145,
+     "kontrolR": 0.15
+    },
+    "yeni": {
+     "n": 256,
+     "ortR": 0.249,
+     "kontrolR": 0.234
+    },
+    "ac": false
+   }
+  },
+  "model": {
+   "1": {
+    "gecerli": false,
+    "sinama": {
+     "n": 2307,
+     "ust65_n": 762,
+     "ust65_R": 0.11635618883107787,
+     "alt_R": 0.17942519654634234,
+     "ceyrek": [
+      0.166,
+      0.142,
+      0.189,
+      0.137
+     ],
+     "hepsi_R": 0.15859356070801053,
+     "baslangic": "2025-01-17"
+    },
+    "dagilim": [
+     0.023871208848988176,
+     0.11117608355536562,
+     0.17253636148864424,
+     0.2433787462277986,
+     0.36591217732503556
+    ],
+    "n": 5767,
+    "agirlik_sirasi": [
+     [
+      "rsi",
+      0.093
+     ],
+     [
+      "wt1",
+      -0.082
+     ],
+     [
+      "st_dusuk",
+      -0.061
+     ],
+     [
+      "adx",
+      0.052
+     ],
+     [
+      "ust",
+      -0.046
+     ],
+     [
+      "wt_os",
+      0.046
+     ],
+     [
+      "k_WT",
+      -0.042
+     ],
+     [
+      "trend_uyum",
+      0.039
+     ],
+     [
+      "k_HARM",
+      0.037
+     ],
+     [
+      "e20_atr",
+      -0.036
+     ],
+     [
+      "rejim",
+      0.032
+     ],
+     [
+      "rvol15",
+      0.021
+     ]
+    ]
+   },
+   "-1": {
+    "gecerli": false,
+    "sinama": {
+     "n": 1864,
+     "ust65_n": 442,
+     "ust65_R": -0.16386235258910475,
+     "alt_R": -0.2522195096761443,
+     "ceyrek": [
+      -0.381,
+      -0.203,
+      -0.182,
+      -0.158
+     ],
+     "hepsi_R": -0.23126786620378842,
+     "baslangic": "2024-11-01"
+    },
+    "dagilim": [
+     -0.46326282913808775,
+     -0.30685420555186654,
+     -0.2103343209110162,
+     -0.12353470691614951,
+     0.044188423924336834
+    ],
+    "n": 4659,
+    "agirlik_sirasi": [
+     [
+      "wt1",
+      0.094
+     ],
+     [
+      "trend_uyum",
+      0.059
+     ],
+     [
+      "wt_yukari",
+      -0.05
+     ],
+     [
+      "k_STOCH",
+      0.05
+     ],
+     [
+      "kume",
+      -0.042
+     ],
+     [
+      "k_KIRILIM",
+      -0.042
+     ],
+     [
+      "rejim",
+      -0.041
+     ],
+     [
+      "rsi",
+      -0.039
+     ],
+     [
+      "st_yuksek",
+      -0.038
+     ],
+     [
+      "st_dusuk",
+      -0.037
+     ],
+     [
+      "k_EP",
+      0.036
+     ],
+     [
+      "yapi",
+      -0.034
+     ]
+    ]
+   }
+  },
+  "kontrol": {
+   "1": 0.19,
+   "-1": -0.19
+  }
+ }
+}

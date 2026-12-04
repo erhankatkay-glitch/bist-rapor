@@ -1,0 +1,8 @@
+kripto_H 59 varlık 136 sn
+kripto_H 6044 olay 140 sn
+kripto_H ileri 2 {'baslangic': '2023-10-13', 'ambargo_cikan': 193, 'strateji': [], 'sonuc': {}}
+kripto_H ileri 3 {'baslangic': '2024-11-29', 'ambargo_cikan': 243, 'strateji': [], 'sonuc': {}}
+kripto_H ileri 4 {'baslangic': '2025-11-14', 'ambargo_cikan': 310, 'strateji': [], 'sonuc': {}}
+kripto_H model 1 False None {}
+kripto_H model -1 False None {}
+kripto_H bitti 147 sn

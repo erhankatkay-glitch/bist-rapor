@@ -1,0 +1,8 @@
+bist_A 151 varlık 92 sn
+bist_A 11545 olay 98 sn
+bist_A ileri 2 {'baslangic': '2016-04-30', 'ambargo_cikan': 483, 'strateji': ['HARM|st_yukari+rsi_orta|-1'], 'sonuc': {'-1': {'n': 9, 'R': -0.584, 'kontrolR': -0.299}}}
+bist_A ileri 3 {'baslangic': '2020-02-29', 'ambargo_cikan': 448, 'strateji': [], 'sonuc': {}}
+bist_A ileri 4 {'baslangic': '2023-06-30', 'ambargo_cikan': 466, 'strateji': [], 'sonuc': {}}
+bist_A model 1 False None {}
+bist_A model -1 False None {}
+bist_A bitti 104 sn

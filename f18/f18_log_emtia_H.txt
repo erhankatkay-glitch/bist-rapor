@@ -1,0 +1,11 @@
+
+1 Failed download:
+['CT=F']: OperationalError('database is locked')
+emtia_H 14 varlık 6 sn
+emtia_H 10785 olay 9 sn
+emtia_H ileri 2 {'baslangic': '2011-09-16', 'ambargo_cikan': 125, 'strateji': ['AVI|st_yukari+st_dusuk|-1'], 'sonuc': {'-1': {'n': 6, 'R': 0.733, 'kontrolR': 0.101}}}
+emtia_H ileri 3 {'baslangic': '2016-10-28', 'ambargo_cikan': 80, 'strateji': ['AVI|st_yukari+st_dusuk|-1'], 'sonuc': {'-1': {'n': 6, 'R': 0.562, 'kontrolR': -0.162}}}
+emtia_H ileri 4 {'baslangic': '2021-10-29', 'ambargo_cikan': 94, 'strateji': ['AVI|st_yukari+st_dusuk|-1'], 'sonuc': {'-1': {'n': 6, 'R': -0.414, 'kontrolR': -0.148}}}
+emtia_H model 1 False None {}
+emtia_H model -1 False None {}
+emtia_H bitti 15 sn
