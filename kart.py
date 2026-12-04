@@ -485,9 +485,9 @@ def bildirim_karti(ust, baslik, alt, bolumler, dosya, vurgu=None, not_=None, bas
                 if s.get("logo"):
                     kod_, pz_ = s["logo"] if isinstance(s["logo"], (tuple, list)) else (s["logo"], None)
                     logo_ciz(ax, kod_, sx + kw - 46, sy + IZ_H - 46, 32, pz_)
-                _t(ax, sx + 16, sy + IZ_H - 30, textwrap.shorten(str(s["sol"]), 20, placeholder="…"), 15, C["soluk"], "semibold")
+                _t(ax, sx + 16, sy + IZ_H - 30, textwrap.shorten(str(s["sol"]), int(20 * 3 / iz), placeholder="…"), 15, C["soluk"], "semibold")
                 _t(ax, sx + 16, sy + IZ_H - 66, str(s.get("sag", "")), 23, s.get("sag_renk") or C["yazi"], "bold")
-                if s.get("alt"): _t(ax, sx + 16, sy + 16, textwrap.shorten(str(s["alt"]), 26, placeholder="…"), 12.5, C["silik"])
+                if s.get("alt"): _t(ax, sx + 16, sy + 16, textwrap.shorten(str(s["alt"]), int(26 * 3 / iz), placeholder="…"), 12.5, C["silik"])
             y -= ((len(b["satirlar"]) + iz - 1) // iz) * (IZ_H + 12)
         else:
             for s in b["satirlar"]:

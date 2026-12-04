@@ -1,0 +1,57 @@
+name: Model portföy bildirimleri (açılış / kapanış)
+
+# 📊 Model portföy ve 🪞 FiboAyna model portföy ayrı kartlarla (portfoy_tg.py):
+#  açılış: 09:30 TSİ — günlük listeler + yeni kurulan haftalık / aylık / yıllık listeler (hafta sonu yalnız kripto)
+# GitHub zamanlayıcısı 1-2 saat gecikebildiği için iş erken başlar ve 09:30'u bekler; yedek tetikler aynı gün ikinci kez göndermez.
+on:
+  schedule:
+    - cron: "7 4 * * *"      # 07:07 TSİ başlar → 09:30'u bekler
+    - cron: "41 4 * * *"     # yedek
+    - cron: "19 5 * * *"     # yedek
+  workflow_dispatch:
+    inputs:
+      tur:
+        description: 'sabah ya da kapanis'
+        required: false
+        default: 'sabah'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: portfoy-tg
+  cancel-in-progress: false
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}   # FiboAyna çıktılarının şifresi (kullanıcının; yoksa şifrelenmez)
+
+jobs:
+  gonder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      DURUM_KLON: onceki
+      DURUM_CIKTI: cikti
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: 09:30 TSİ'yi bekle
+        if: github.event_name == 'schedule'
+        run: |
+          python - <<'PY'
+          import datetime as d, time
+          s = d.datetime.now(d.timezone.utc); h = s.replace(hour=6, minute=30, second=0, microsecond=0)
+          sn = (h - s).total_seconds()
+          if 0 < sn <= 190 * 60: print(f"{sn / 60:.0f} dk bekleniyor"); time.sleep(sn)
+          PY
+      - name: Gönder
+        run: python portfoy_tg.py cikti ${{ github.event_name == 'workflow_dispatch' && inputs.tur || 'sabah' }} model fibomodel
+      - name: Yayınla
+        run: rm -f cikti/ptg/*.png; python yayinla.py cikti "Portföy bildirimi $(date -u +%FT%H%M)"
