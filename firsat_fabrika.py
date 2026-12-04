@@ -36,6 +36,7 @@ FILTRE_AD = {"rejim_uyum": "piyasa öncüsü aynı yönde", "rejim_ters_degil": 
              "st_yukari": "Stok. RSI yönü uyumlu", "st_dusuk": "Stok. RSI aşırı bölgeden", "srwt": "Stok. RSI → 1-2 mum sonra WaveTrend", "rsi_orta": "RSI 40-65", "e20_yakin": "EMA20'ye yakın",
              "erken": "erken giriş (dipten ≤ 1,5 ATR)", "gec_degil": "geç değil (dipten ≤ 3 ATR)"}
 NMIN = {"4S": 60, "G": 60, "H": 40, "A": 25}
+MALIYET = {"bist": 0.004, "abd": 0.002, "kripto": 0.002, "emtia": 0.002}   # gidiş-dönüş komisyon + kayma (oran); kapı: 2 katında da kârlı mı
 PLASEBO = ["P~" + f for f in FILTRELER]          # satırları karıştırılmış sahte filtreler (gürültü çıtası için)
 DSR_KAPI = os.environ.get("DSR_KAPI", "kapi")    # "kapi": düzeltilmiş Sharpe < DSR_MIN olan strateji atılır; "kayit": yalnız yazılır
 T_MIN, FARK_MIN, EN_COK = 3.0, 0.05, 6
@@ -176,7 +177,9 @@ class Hiz:
         sut = FILTRELER + [p for p in PLASEBO if p in B]; self.Bm = B[sut].to_numpy(bool)
         self.fi = {f: i for i, f in enumerate(sut)}
         g = df.groupby(["kurulum", "yon"]).indices; self.idx = {k: np.asarray(v) for k, v in g.items()}
-        self.gun = pd.factorize(pd.to_datetime(df["zaman"]).dt.normalize())[0]   # tarih kümeleri (aynı gün olayları birbirine bağlı)
+        self.gun = pd.factorize(pd.to_datetime(df["zaman"]).dt.normalize())[0]
+        ry = df["risk_yuzde"].to_numpy(float) if "risk_yuzde" in df else np.full(len(df), 0.05)
+        self.mR = MALIYET.get(getattr(df, "attrs", {}).get("pz", ""), 0.003) / np.clip(ry, 0.003, None)   # işlem başı maliyet (R cinsinden)   # tarih kümeleri (aynı gün olayları birbirine bağlı)
 
     def degerle(self, kur, yon, fl, dilim):
         """dilim: kabul edilen dilim numaraları (küme)."""
@@ -197,7 +200,8 @@ class Hiz:
         se = math.sqrt(kse(a, r) + kse(b, r0))
         return {"n": int(len(r)), "R": float(r.mean()), "R0": float(r0.mean()), "fark": float(r.mean() - r0.mean()),
                 "t": float((r.mean() - r0.mean()) / se) if se > 0 else 0.0, "kazanma": float((r > 0).mean()), "p1": float((self.a[a] >= 1).mean()),
-                "sr": float(r.mean() / r.std(ddof=1)) if r.std(ddof=1) > 0 else 0.0, "_r": r}
+                "sr": float(r.mean() / r.std(ddof=1)) if r.std(ddof=1) > 0 else 0.0, "_r": r,
+                "R_2x_maliyet": float((r - 2 * self.mR[a]).mean())}
 
 
 def sec(H, df, son_dilim, tf):
@@ -224,6 +228,7 @@ def sec(H, df, son_dilim, tf):
                 if d and d["n"] >= nmin: srs.append(d["sr"])
                 if not d or d["n"] < nmin or d["fark"] < FARK_MIN or d["t"] < T_MIN or d["R"] < FARK_MIN: continue
                 if fl and d["t"] <= pb: continue          # filtre, sahte filtrelerin tesadüfen ulaştığından iyi değil → bulgu değil
+                if d["R_2x_maliyet"] <= 0: continue        # komisyon + kayma iki katına çıkınca zarar ediyor → kâğıt üstünde kazanç
                 aday.append((d["t"], kur, fl, d))
         aday.sort(key=lambda x: -x[0]); secilen = []
         # Sharpe varyansı yalnız sahte (bilgisiz) adaylardan: şansın ürettiği Sharpe yayılımı; deneme sayısı = tüm adaylar
@@ -288,7 +293,7 @@ def calistir(is_):
     df = olaylar(veri_, onder, tf); log(is_, len(df), "olay", round(time.time() - t0), "sn")
     os.makedirs("f18", exist_ok=True)
     if not len(df): return
-    df = df.sort_values("zaman").reset_index(drop=True)
+    df = df.sort_values("zaman").reset_index(drop=True); df.attrs["pz"] = pz
     B = bayraklar(df)
     for k, v in DG.plasebo(B, FILTRELER).items(): B[k] = v
     z = df["zaman"].rank(method="first") / len(df); dil = np.minimum(4, (z * 5).astype(int))

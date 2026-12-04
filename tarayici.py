@@ -143,6 +143,7 @@ def _pro_alanlar(G, h, c):
     }
     out.update(weinstein(h))
     out.update(hacim_radari(h))
+    out.update(cvd(h))
     # 12 madde için ham koşullar (RS tabloda eklenince puan hesaplanır)
     cl = h["Close"]; s150 = cl.rolling(150).mean()
     out["_m"] = {"s50": bool(sma50 and c > sma50), "s150": bool(len(cl) > 150 and c > s150.iloc[-1]), "s200": bool(sma200 and c > sma200),
@@ -174,6 +175,24 @@ def weinstein(h):
         yeni = bool(ev == "2 · Yükseliş" and not ust.iloc[0] and ust.iloc[-1]
                     and w["Volume"].iloc[-4:].max() >= 1.5 * w["Volume"].iloc[-30:-4].mean() if w["Volume"].iloc[-30:-4].mean() > 0 else False)
         return {"Weinstein evresi": ev, "Evre 2'ye yeni geçiş": yeni, "30H ortalamaya uzaklık": float(c.iloc[-1] / ma.iloc[-1] - 1)}
+    except Exception:
+        return {}
+
+
+def cvd(h, n=20):
+    """Tahmini alış / satış hacmi ve CVD (kümülatif hacim farkı). Her mumun alış payı, kapanışın mum aralığındaki yeri
+    (close location value): P = (kapanış − düşük) / (yüksek − düşük); alış = hacim·P, satış = hacim·(1 − P).
+    (Fikir: "Volume, Smart Machine Learning Series" göstergesindeki alış/satış hacmi ayrıştırması; kendi basit uygulamamız.)
+    Uyumsuzluk: son n mumda fiyat düşerken CVD artıyorsa birikim (pozitif), fiyat yükselirken CVD düşüyorsa dağıtım (negatif)."""
+    try:
+        H, L, C, V = h["High"], h["Low"], h["Close"], h["Volume"].astype(float)
+        if len(h) < n + 5 or V.iloc[-n:].sum() <= 0: return {}
+        rng = (H - L).replace(0, np.nan); P = ((C - L) / rng).fillna(0.5).clip(0, 1)
+        d = V * (2 * P - 1); c = d.cumsum()
+        egim = float((c.iloc[-1] - c.iloc[-n - 1]) / V.iloc[-n:].sum())     # son n mumdaki net alış payı (−1…+1)
+        fd = float(C.iloc[-1] / C.iloc[-n - 1] - 1)
+        uy = "Birikim (fiyat ↓, CVD ↑)" if fd < -0.02 and egim > 0.05 else "Dağıtım (fiyat ↑, CVD ↓)" if fd > 0.02 and egim < -0.05 else ""
+        return {"Alış hacmi payı": round(float(P.iloc[-n:].mul(V.iloc[-n:]).sum() / V.iloc[-n:].sum()), 3), "CVD eğimi": round(egim, 3), "Fiyat–CVD uyumsuzluğu": uy}
     except Exception:
         return {}
 
@@ -252,6 +271,8 @@ ALANLAR = {
     "30H ortalamaya uzaklık": ("30 haftalık ortalamaya uzaklık %", "sayi", 100),
     "Momentum puanı": ("Momentum puanı (en iyi kazananlar, 0-100)", "sayi", 1), "12 madde": ("12 madde eleme puanı (0-12)", "sayi", 1),
     "Hacim z-skoru": ("Hacim z-skoru (olağan dışılık)", "sayi", 1), "Olağan dışı hacim": ("Olağan dışı hacim", "secim", None),
+    "Alış hacmi payı": ("Tahmini alış hacmi payı (20 mum) %", "sayi", 100), "CVD eğimi": ("CVD eğimi (net alış payı, 20 mum)", "sayi", 1),
+    "Fiyat–CVD uyumsuzluğu": ("Fiyat–CVD uyumsuzluğu", "secim", None),
 }
 
 
@@ -304,6 +325,8 @@ HAZIR = {
     "Weinstein: evre 2'ye yeni geçiş": [{"alan": "Evre 2'ye yeni geçiş", "deger": True}],
     "12 madde: en az 10'u geçenler": [{"alan": "12 madde", "min": 10}],
     "En iyi kazananlar (momentum ilk %10)": [{"alan": "Momentum puanı", "min": 90}, {"alan": "SMA50 üstünde", "deger": True}],
+    "Gizli birikim (fiyat düşerken alış hacmi artıyor)": [{"alan": "Fiyat–CVD uyumsuzluğu", "deger": ["Birikim (fiyat ↓, CVD ↑)"]}],
+    "Dağıtım (fiyat yükselirken satış hacmi artıyor)": [{"alan": "Fiyat–CVD uyumsuzluğu", "deger": ["Dağıtım (fiyat ↑, CVD ↓)"]}],
     "Olağan dışı hacim (alıcılı)": [{"alan": "Olağan dışı hacim", "deger": ["Alıcılı"]}],
     "Olağan dışı hacim (satıcılı)": [{"alan": "Olağan dışı hacim", "deger": ["Satıcılı"]}],
     "Ortalamaya geri çekilme (trend içinde)": [{"alan": "SMA200 üstünde", "deger": True}, {"alan": "EMA20'ye uzaklık", "min": -2, "max": 1.5},

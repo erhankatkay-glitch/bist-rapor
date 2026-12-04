@@ -55,7 +55,8 @@ def ozellik(M, t, stop, sal, rj, ut, yon):
             "wt_ob": float(w1 > 53), "srk": float(k_ / 100) if np.isfinite(k_) else 0.5, "st_yukari": float(k_ > d_), "st_dusuk": float(k_ < 20),
             "st_yuksek": float(k_ > 80), "srwt": F.srwt(M, t),
             # gecikme ölçüsü: girişin son 20 mumdaki uç noktadan (AL'da dip, SAT'ta ayna sayesinde tepe) uzaklığı, ATR cinsinden
-            "dip_atr": float(np.clip((C[t] - np.min(M["Low"][max(0, t - 19):t + 1])) / at[t], 0, 10)) if at[t] > 0 else 0.0}
+            "dip_atr": float(np.clip((C[t] - np.min(M["Low"][max(0, t - 19):t + 1])) / at[t], 0, 10)) if at[t] > 0 else 0.0,
+            "risk_yuzde": float(np.clip(abs(C[t] - stop) / C[t], 1e-4, 1)) if C[t] else 0.05}
 
 
 def olaylar(veri, onder, tf, pz):
