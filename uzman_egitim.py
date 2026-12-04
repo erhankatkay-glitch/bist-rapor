@@ -44,14 +44,19 @@ def satirlar(h, G, t):
     return r
 
 
+EN_AZ = 15   # bir günde ölçüm için en az varlık (emtiada evren küçük: 8)
+
+
 def _ic(a, b):
     a, b = pd.Series(a, dtype=float), pd.Series(b, dtype=float); m = a.notna() & b.notna()
-    if m.sum() < 15 or a[m].nunique() < 3: return None
+    if m.sum() < EN_AZ or a[m].nunique() < 3: return None
     return float(a[m].rank().corr(b[m].rank()))
 
 
 def calistir(cikti, pz):
     import firsat_fabrika as FF
+    global EN_AZ
+    EN_AZ = 8 if pz == "emtia" else 15
     t0 = time.time()
     veri, onder = FF.veri(pz, "G")
     endeks = veri.get(onder) if onder else None
@@ -67,12 +72,12 @@ def calistir(cikti, pz):
     for tr in tarihler:
         R, fy, kod_ = [], [], []
         for k, d in V.items():
-            if tr not in d.index: continue
-            t = d.index.get_loc(tr)
+            t = int(d.index.searchsorted(tr, side="right")) - 1          # o güne kadarki son mum (vadeli tatil günleri farklı olabilir)
+            if t < 0 or (tr - d.index[t]).days > 4: continue
             if t < 260: continue
             r = satirlar(d, G[k], t); R.append(r); kod_.append(k)
             fy.append({u: (float(d["Close"].iloc[t + n] / d["Close"].iloc[t] - 1) if t + n < len(d) else np.nan) for u, n in UFUK.items()})
-        if len(R) < 15: continue
+        if len(R) < EN_AZ: continue
         df = pd.DataFrame(R)
         # kesitsel alanlar (tarayici.tablo ile aynı tanım): momentum puanı ve göreli güç (6 aylık getirinin sıra yüzdeliği)
         b = sum(w * pd.to_numeric(df.get(c_), errors="coerce").fillna(0) for c_, w in (("3A değişim", 0.4), ("6A değişim", 0.2), ("9A değişim", 0.2), ("1Y değişim", 0.2)))
