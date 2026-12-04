@@ -1,39 +1,73 @@
 name: Model portföy bildirimleri (açılış / kapanış)
 
 # 📊 Model portföy ve 🪞 FiboAyna model portföy ayrı kartlarla (portfoy_tg.py):
-#  açılış: 09:30 TSİ — günlük listeler + yeni kurulan haftalık / aylık / yıllık listeler (hafta sonu yalnız kripto)
-# GitHub zamanlayıcısı 1-2 saat gecikebildiği için iş erken başlar ve 09:30'u bekler; yedek tetikler aynı gün ikinci kez göndermez.
+#  açılış : 09:30 TSİ — günlük listeler + yeni kurulan haftalık / aylık / yıllık listeler (hafta sonu yalnız kripto)
+#  kapanış: piyasa piyasa, gerçek kapanıştan sonra (15 dk gecikmeli veri payıyla):
+#           BIST 18:45 · ABD 00:45 · emtia 01:15 · kripto 03:15 TSİ (günlük mum 03:00'te kapanır)
+#           oto hesaplar o anki (kapanış) fiyatla bu işte yeniden hesaplanıp karta yazılır (yayınlanmaz; defteri oto_sanal işi tutar).
+# GitHub zamanlayıcısı 1-2 saat gecikebildiği için iş erken başlar ve hedef saati bekler; yedek tetikler aynı gün ikinci kez göndermez.
 on:
   schedule:
-    - cron: "7 4 * * *"      # 07:07 TSİ başlar → 09:30'u bekler
-    - cron: "41 4 * * *"     # yedek
-    - cron: "19 5 * * *"     # yedek
+    - cron: "7 4 * * *"        # açılış: 07:07 TSİ başlar → 09:30
+    - cron: "41 4 * * *"       # açılış yedek
+    - cron: "19 5 * * *"       # açılış yedek
+    - cron: "52 13 * * 1-5"    # BIST kapanış: 16:52 TSİ başlar → 18:45
+    - cron: "31 14 * * 1-5"    # BIST yedek
+    - cron: "14 15 * * 1-5"    # BIST yedek
+    - cron: "56 19 * * 1-5"    # ABD kapanış: 22:56 TSİ başlar → 00:45
+    - cron: "37 20 * * 1-5"    # ABD yedek
+    - cron: "18 21 * * 1-5"    # ABD yedek
+    - cron: "28 19 * * 1-5"    # emtia kapanış: 22:28 TSİ başlar → 01:15
+    - cron: "9 20 * * 1-5"     # emtia yedek
+    - cron: "51 20 * * 1-5"    # emtia yedek
+    - cron: "27 21 * * *"      # kripto kapanış: 00:27 TSİ başlar → 03:15
+    - cron: "8 22 * * *"       # kripto yedek
+    - cron: "49 22 * * *"      # kripto yedek
   workflow_dispatch:
     inputs:
       tur:
-        description: 'sabah ya da kapanis'
+        description: 'sabah | bist | abd | emtia | kripto'
         required: false
         default: 'sabah'
 
 permissions:
   contents: write
 
-concurrency:
-  group: portfoy-tg
-  cancel-in-progress: false
-
 env:
   FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}   # FiboAyna çıktılarının şifresi (kullanıcının; yoksa şifrelenmez)
 
 jobs:
+  hazirla:
+    runs-on: ubuntu-latest
+    outputs:
+      tur: ${{ steps.s.outputs.tur }}
+      hedef: ${{ steps.s.outputs.hedef }}
+    steps:
+      - id: s
+        run: |
+          case "${{ github.event.schedule }}" in
+            "7 4 * * *"|"41 4 * * *"|"19 5 * * *") T=sabah; H="06:30" ;;
+            "52 13 * * 1-5"|"31 14 * * 1-5"|"14 15 * * 1-5") T=bist; H="15:45" ;;
+            "56 19 * * 1-5"|"37 20 * * 1-5"|"18 21 * * 1-5") T=abd; H="21:45" ;;
+            "28 19 * * 1-5"|"9 20 * * 1-5"|"51 20 * * 1-5") T=emtia; H="22:15" ;;
+            "27 21 * * *"|"8 22 * * *"|"49 22 * * *") T=kripto; H="00:15" ;;
+            *) T="${{ inputs.tur || 'sabah' }}"; H="" ;;
+          esac
+          echo "tur=$T" >> $GITHUB_OUTPUT; echo "hedef=$H" >> $GITHUB_OUTPUT; echo "tür: $T, hedef (UTC): $H"
   gonder:
+    needs: hazirla
     runs-on: ubuntu-latest
     timeout-minutes: 200
+    # aynı türün yedek tetikleri sırayla: ilki gönderir, sonrakiler 'bugün gönderildi' görüp çıkar
+    concurrency:
+      group: ptg-${{ needs.hazirla.outputs.tur }}
+      cancel-in-progress: false
     env:
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       DURUM_KLON: onceki
       DURUM_CIKTI: cikti
+      PTG_YEREL: cikti
       GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
@@ -42,16 +76,30 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: 09:30 TSİ'yi bekle
-        if: github.event_name == 'schedule'
+      - name: Hedef saati bekle
+        if: needs.hazirla.outputs.hedef != ''
         run: |
-          python - <<'PY'
-          import datetime as d, time
-          s = d.datetime.now(d.timezone.utc); h = s.replace(hour=6, minute=30, second=0, microsecond=0)
+          python - "${{ needs.hazirla.outputs.hedef }}" <<'PY'
+          import datetime as d, sys, time
+          sa, dk = map(int, sys.argv[1].split(":"))
+          s = d.datetime.now(d.timezone.utc); h = s.replace(hour=sa, minute=dk, second=0, microsecond=0)
           sn = (h - s).total_seconds()
+          if sn < -6 * 3600: sn += 86400          # hedef ertesi gün (kripto 00:15 UTC)
           if 0 < sn <= 190 * 60: print(f"{sn / 60:.0f} dk bekleniyor"); time.sleep(sn)
           PY
+      - name: Oto hesapları kapanış fiyatıyla güncelle
+        if: needs.hazirla.outputs.tur != 'sabah'
+        run: |
+          git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
+          python oto_sanal.py cikti
       - name: Gönder
-        run: python portfoy_tg.py cikti ${{ github.event_name == 'workflow_dispatch' && inputs.tur || 'sabah' }} model fibomodel
+        run: |
+          case "${{ needs.hazirla.outputs.tur }}" in
+            sabah) python portfoy_tg.py cikti sabah model fibomodel ;;
+            bist) python portfoy_tg.py cikti kapanis model fibomodel --pz=bist "--etiket=BIST KAPANIŞI" ;;
+            abd) python portfoy_tg.py cikti kapanis model fibomodel --pz=abd "--etiket=ABD KAPANIŞI" ;;
+            emtia) python portfoy_tg.py cikti kapanis model fibomodel --pz=emtia "--etiket=EMTİA KAPANIŞI" ;;
+            kripto) python portfoy_tg.py cikti kapanis model fibomodel --pz=kripto "--etiket=KRİPTO GÜNLÜK KAPANIŞ" ;;
+          esac
       - name: Yayınla
-        run: rm -f cikti/ptg/*.png; python yayinla.py cikti "Portföy bildirimi $(date -u +%FT%H%M)"
+        run: rm -rf cikti/ptg/*.png cikti/oto cikti/arsiv; python yayinla.py cikti "Portföy bildirimi ${{ needs.hazirla.outputs.tur }} $(date -u +%FT%H%M)"

@@ -699,3 +699,13 @@ def test_sifreleme_basarisizsa_yayinlanmaz(tmp_path, monkeypatch):
     import pytest
     with pytest.raises(RuntimeError):
         sifre.sifrele_klasor(str(tmp_path), yalniz=["fibo/bist.json"])
+
+
+def test_portfoy_tg_islem_gunu():
+    import datetime as dt, portfoy_tg as P
+    T = dt.timezone(dt.timedelta(hours=3))
+    g = lambda s: P.islem_gunu(dt.datetime.fromisoformat(s).replace(tzinfo=T)).isoformat()
+    assert g("2026-12-05T03:15") == "2026-12-04"      # kripto günlük mum 03:00 TSİ'de kapanır: kart biten günü anlatır
+    assert g("2026-12-05T00:45") == "2026-12-04"      # ABD kartı gece yarısından sonra
+    assert g("2026-12-04T18:45") == "2026-12-04"
+    assert P.kapanis_pz(["emtia", "kripto"], dt.datetime(2026, 12, 6, 3, 15, tzinfo=T)) == ["kripto"]   # hafta sonu yalnız kripto

@@ -27,7 +27,13 @@ AILE = {"model": ("📊", "MODEL PORTFÖY", "Model portföy", "model/{uf}_{pz}.j
 MAKS = 5   # oto hesap her kuruluşta ağırlığı en yüksek 5 varlığı alır (oto_sanal.MODEL_H)
 
 
+YEREL = os.environ.get("PTG_YEREL", "")   # bu işte az önce güncellenen dosyalar (ör. oto hesaplar) önce buradan okunur
+
+
 def al(yol):
+    if YEREL and os.path.exists(os.path.join(YEREL, yol)):
+        try: return __import__("sifre").acik(json.load(open(os.path.join(YEREL, yol), encoding="utf-8")))
+        except Exception: pass
     try:
         r = requests.get(HAM + yol, timeout=40)
         return __import__("sifre").acik(r.json()) if r.status_code == 200 else None
@@ -49,6 +55,15 @@ def _fy(x):
     return s.replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def _kucuk(s):
+    """Türkçe küçük harf (İ→i, I→ı)."""
+    return str(s).replace("İ", "i").replace("I", "ı").lower()
+
+
+ALT_YAZI = {"BIST KAPANIŞI": "BIST kapanışı", "ABD KAPANIŞI": "ABD kapanışı", "EMTİA KAPANIŞI": "emtia kapanışı",
+            "KRİPTO GÜNLÜK KAPANIŞ": "kripto günlük kapanış", "KAPANIŞ": "kapanış"}
+
+
 def _gun(s):
     return str(s or "")[:10]
 
@@ -56,6 +71,17 @@ def _gun(s):
 def pazarlar(simdi):
     """Hafta sonu yalnız kripto (kullanıcı kararı); hafta içi dört piyasa."""
     return ("kripto",) if simdi.weekday() >= 5 else PZ
+
+
+def islem_gunu(simdi):
+    """Kapanış kartının anlattığı gün: UTC − 1 saat (kripto günlük mumu 00:00 UTC = 03:00 TSİ'de kapanır; kart 03:15'te
+    biten günü anlatır. BIST 15:45, ABD 21:45, emtia 22:15 UTC'de zaten aynı gün)."""
+    return (simdi.astimezone(dt.timezone.utc) - dt.timedelta(hours=1)).date()
+
+
+def kapanis_pz(pzl, simdi):
+    """Kapanış kartı: hafta sonu (işlem günü) yalnız kripto kalır."""
+    return [p for p in pzl if p == "kripto" or islem_gunu(simdi).weekday() < 5]
 
 
 # ------------------------------------------------------------------ sabah: listeler
@@ -111,7 +137,7 @@ def kapanis_icerik(aile, durum, simdi, pzl):
     import kart as K
     _, _, _, m_yol, o_yol = AILE[aile]
     rk = lambda x: K.C["soluk"] if x is None else (K.C["yesil"] if x >= 0 else K.C["kirmizi"])
-    bol, kapanan, yeni_kap = [], [], {}
+    bol, kapanan, yeni_kap, tek, gun_poz = [], [], {}, [], []
     toplam = {"deger": 0.0, "bas": 0.0}
     for uf in UFUK:
         sat = []
@@ -119,15 +145,18 @@ def kapanis_icerik(aile, durum, simdi, pzl):
             S = al(o_yol.format(pz=pz, uf=uf)) or {}; M = al(m_yol.format(uf=uf, pz=pz)) or {}
             oz = S.get("ozet") or {}
             if oz.get("ozkaynak") is None: continue
-            eg = S.get("egri") or []; bugun_ = simdi.date().isoformat()
+            eg = S.get("egri") or []; bugun_ = islem_gunu(simdi).isoformat()   # hesap eğrisi UTC gününe göre; önceki günün son değeri
             dun = next((v for t, v in reversed(eg) if str(t)[:10] < bugun_), None)
             gunluk = oz["ozkaynak"] / dun - 1 if dun else None
             A = M.get("aktif") or {}
-            sat.append({"sol": f"{PZ_AD[pz]} · başl. {_yz(oz.get('getiri'))}", "sag": _tl(oz["ozkaynak"]), "sag_renk": rk(oz.get("getiri")),
-                        "alt": f"bugün {_yz(gunluk)} · liste {_yz(A.get('getiri'))}"})
+            ac = S.get("acik") or []
+            # listenin dönem getirisi: oto hesabın açık pozisyonları şimdiki (kapanış) fiyatla; yoksa model dosyasının son ölçümü
+            lg = (sum(p.get("deger") or p["tutar"] for p in ac) / sum(p["tutar"] for p in ac) - 1) if ac and sum(p["tutar"] for p in ac) else A.get("getiri")
+            sat.append({"sol": (f"{PZ_AD[pz]} · " if len(pzl) > 1 else "") + f"başl. {_yz(oz.get('getiri'))}", "sag": _tl(oz["ozkaynak"]), "sag_renk": rk(oz.get("getiri")),
+                        "alt": f"bugün {_yz(gunluk)} · liste {_yz(lg)}"})
             toplam["deger"] += oz["ozkaynak"]; toplam["bas"] += S.get("baslangic") or 100_000
             # kapanan dönemler: model geçmişindeki, henüz duyurulmamış son dönem
-            G = M.get("gecmis") or []
+            G = (M.get("gecmis") or []) if uf != "gunluk" else []   # günlük listenin sonucu zaten kartta ("liste")
             if G:
                 g = G[-1]; anahtar = f"{aile}|{uf}|{pz}"
                 if durum.get("kapanan", {}).get(anahtar) != g.get("kapanis") and _gun(g.get("kapanis")) >= (simdi.date() - dt.timedelta(days=4)).isoformat():
@@ -138,7 +167,17 @@ def kapanis_icerik(aile, durum, simdi, pzl):
                     alt_ += f" · en iyi {g.get('en_iyi') or '–'}, en zayıf {g.get('en_kotu') or '–'}"
                     kapanan.append({"sol": f"{UF_AD[uf]} · {PZ_AD[pz]}", "sag": _yz(g.get("getiri")), "sag_renk": rk(g.get("getiri")), "alt": alt_})
                     yeni_kap[anahtar] = g.get("kapanis")
-        if sat: bol.append({"baslik": f"{UF_AD[uf].upper()} HESAPLAR", "izgara": True, "sutun": 2, "satirlar": sat})
+        if not sat: continue
+        if len(pzl) == 1:   # tek piyasa kartı: dört ufuk tek ızgarada; günlük listenin varlıkları ayrıca
+            sat[0]["sol"] = f"{UF_AD[uf]} · " + sat[0]["sol"]; tek.append(sat[0])
+            if uf == "gunluk" and ac:
+                gun_poz = [{"sol": str(p["kod"]).replace(".US", "").split("/")[0], "sag": _yz((p.get("deger") or p["tutar"]) / p["tutar"] - 1),
+                            "sag_renk": rk((p.get("deger") or p["tutar"]) - p["tutar"]),
+                            "alt": f"{_fy(p.get('giris_tl'))} → {_fy(p.get('son_tl'))} ₺", "logo": (p["kod"], pzl[0])} for p in ac]
+        else:
+            bol.append({"baslik": f"{UF_AD[uf].upper()} HESAPLAR", "izgara": True, "sutun": 2, "satirlar": sat})
+    if tek: bol.append({"baslik": "HESAPLAR", "izgara": True, "sutun": 2, "satirlar": tek})
+    if gun_poz: bol.append({"baslik": "GÜNLÜK LİSTE · VARLIKLAR", "izgara": True, "satirlar": gun_poz})
     if kapanan: bol.insert(0, {"baslik": "DÖNEMİ KAPANAN LİSTELER", "renk": K.C["altin"], "satirlar": kapanan})
     return (bol or None), yeni_kap, toplam
 
@@ -146,17 +185,19 @@ def kapanis_icerik(aile, durum, simdi, pzl):
 def kapanis(cikti, aile, durum, simdi, bot, pzl=None, etiket="KAPANIŞ"):
     import kart as K
     ik, bas, ad, _, _ = AILE[aile]
-    pzl = pzl or pazarlar(simdi)
+    pzl = kapanis_pz(pzl or pazarlar(simdi), simdi)
+    if not pzl: print("hafta sonu: bu piyasa için kapanış kartı yok"); return False
     bol, yeni_kap, top = kapanis_icerik(aile, durum, simdi, pzl)
     if not bol: print(aile, "kapanış: hesap yok"); return False
     tg_ = top["deger"] / top["bas"] - 1 if top["bas"] else None
     yol = os.path.join(cikti, "ptg", f"kapanis_{aile}_{'_'.join(pzl)}.png")
-    K.bildirim_karti(f"{bas}  ·  {etiket}  ·  {simdi:%d.%m.%Y}", f"Oto hesaplar: {_tl(top['deger'])}",
-                     f"{len(pzl)} piyasa × 4 ufuk · toplam başlangıçtan {_yz(tg_)}", bol, yol,
+    ig = islem_gunu(simdi)   # işlem günü (ABD ve kripto kartı TSİ gece yarısından sonra gelir)
+    K.bildirim_karti(f"{bas}  ·  {etiket}  ·  {ig:%d.%m.%Y}", f"Oto hesaplar: {_tl(top['deger'])}",
+                     f"{' + '.join(PZ_AD[p] for p in pzl)} · 4 ufuk · toplam başlangıçtan {_yz(tg_)}", bol, yol,
                      not_="Her hesap ₺100.000 ile başladı; listedeki en güçlü 5 varlık ₺20.000'er alınır, liste yenilenince satılır (komisyon %0,2). "
                           "Sanal hesaptır, yatırım tavsiyesi değildir.")
     dg = {"inline_keyboard": [[{"text": "🗂 Tarihli döküm (Raporlar)", "url": tg.UYG + "#firsat/rapor"}]]}
-    if bot.album([(yol, f"{ik} <b>{ad}</b> · {etiket.lower()} · {simdi:%d.%m.%Y}")], f"ptg_kapanis_{aile}_{'_'.join(pzl)}", 26, yerine=True, dugme=dg):
+    if bot.album([(yol, f"{ik} <b>{ad}</b> · {ALT_YAZI.get(etiket, _kucuk(etiket))} · {ig:%d.%m.%Y}")], f"ptg_kapanis_{aile}_{'_'.join(pzl)}", 26, yerine=True, dugme=dg):
         durum.setdefault("kapanan", {}).update(yeni_kap); return True
     return False
 
@@ -165,7 +206,7 @@ def calistir(cikti, tur, aileler, pzl=None, etiket="KAPANIŞ"):
     os.makedirs(os.path.join(cikti, "ptg"), exist_ok=True)
     simdi = dt.datetime.now(TSI)
     durum = al("ptg/durum.json") or {}
-    gun_ = simdi.date().isoformat(); kilit = f"{tur}|{etiket}|{','.join(pzl or pazarlar(simdi))}"
+    gun_ = (simdi.date() if tur == "sabah" else islem_gunu(simdi)).isoformat(); kilit = f"{tur}|{etiket}|{','.join(pzl or pazarlar(simdi))}"
     if durum.get("gonderildi", {}).get(kilit) == gun_ and "--zorla" not in sys.argv:   # yedek tetik: aynı gün ikinci kez gönderme
         print("bugün zaten gönderildi:", kilit); return
     bot = tg.Bot("model"); gitti = False

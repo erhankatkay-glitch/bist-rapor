@@ -173,5 +173,7 @@ def telegram_ozet(cikti, zorla=False):
 
 if __name__ == "__main__":
     calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti")
-    try: telegram_ozet(sys.argv[1] if len(sys.argv) > 1 else "cikti", zorla="--tg" in sys.argv)
-    except Exception as x: print("performans özeti gönderilemedi:", x, file=sys.stderr)
+    # akşam performans özeti artık portfoy_tg.py kapanış kartlarında (piyasa piyasa); yalnız elle --tg ile gönderilir
+    if "--tg" in sys.argv:
+        try: telegram_ozet(sys.argv[1] if len(sys.argv) > 1 else "cikti", zorla=True)
+        except Exception as x: print("performans özeti gönderilemedi:", x, file=sys.stderr)
