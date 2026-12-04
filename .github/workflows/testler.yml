@@ -7,6 +7,9 @@ on:
   pull_request: {}
   workflow_dispatch: {}
 
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}   # FiboAyna çıktılarının şifresi (kullanıcının; yoksa şifrelenmez)
+
 jobs:
   test:
     runs-on: ubuntu-latest

@@ -21,7 +21,7 @@ BIST30 = ["AKBNK", "ALARK", "ASELS", "ASTOR", "BIMAS", "BRSAN", "CCOLA", "DOAS",
 
 def _al(yol):
     try:
-        r = requests.get(HAM + yol, timeout=30); return r.json() if r.status_code == 200 else None
+        r = requests.get(HAM + yol, timeout=30); return __import__("sifre").acik(r.json()) if r.status_code == 200 else None
     except Exception:
         return None
 

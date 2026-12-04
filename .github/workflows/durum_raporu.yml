@@ -19,6 +19,9 @@ concurrency:
   group: durum-raporu
   cancel-in-progress: false
 
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}   # FiboAyna çıktılarının şifresi (kullanıcının; yoksa şifrelenmez)
+
 jobs:
   rapor:
     runs-on: ubuntu-latest

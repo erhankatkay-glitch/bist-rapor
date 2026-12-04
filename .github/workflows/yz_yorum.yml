@@ -19,6 +19,9 @@ concurrency:
   group: yz-yorum
   cancel-in-progress: false
 
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}   # FiboAyna çıktılarının şifresi (kullanıcının; yoksa şifrelenmez)
+
 jobs:
   yorum:
     runs-on: ubuntu-latest

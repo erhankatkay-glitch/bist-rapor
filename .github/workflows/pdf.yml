@@ -13,6 +13,9 @@ concurrency:
   group: pdf-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}   # FiboAyna çıktılarının şifresi (kullanıcının; yoksa şifrelenmez)
+
 jobs:
   pdf:
     runs-on: ubuntu-latest

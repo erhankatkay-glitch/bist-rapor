@@ -9,6 +9,7 @@ on:
         default: "qd"
 
 env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
   QD_KAYNAK: ${{ github.event.inputs.kaynak || 'qd' }}
 
 permissions:

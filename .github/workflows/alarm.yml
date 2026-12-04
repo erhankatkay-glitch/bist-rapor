@@ -15,6 +15,9 @@ concurrency:
   group: alarm
   cancel-in-progress: false
 
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}   # FiboAyna çıktılarının şifresi (kullanıcının; yoksa şifrelenmez)
+
 jobs:
   alarm:
     runs-on: ubuntu-latest

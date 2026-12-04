@@ -21,6 +21,9 @@ concurrency:
   group: fibo-tarama-${{ github.event.schedule || 'el' }}
   cancel-in-progress: false
 
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}   # FiboAyna çıktılarının şifresi (kullanıcının; yoksa şifrelenmez)
+
 jobs:
   hazirla:
     runs-on: ubuntu-latest

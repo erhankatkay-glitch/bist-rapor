@@ -158,10 +158,32 @@ const ac = (kod, pz, bolum = "seviye") => UYG + "/?kk=" + encodeURIComponent(`${
 
 let ZORLA = 0;   // Yenile'ye basılınca önbellek atlanır
 async function al(yol) {
-  try { const r = await fetch(VERI + yol + "?t=" + (ZORLA || Math.floor(Date.now() / 300000)), ZORLA ? {cache: "no-store"} : {}); if (r.ok) return await r.json(); } catch (e) {}
-  try { const c = await caches.match(VERI + yol); if (c) { cevrim(true); return await c.json(); } } catch (e) {}
+  try { const r = await fetch(VERI + yol + "?t=" + (ZORLA || Math.floor(Date.now() / 300000)), ZORLA ? {cache: "no-store"} : {}); if (r.ok) return await zarfAc(await r.json()); } catch (e) {}
+  try { const c = await caches.match(VERI + yol); if (c) { cevrim(true); return await zarfAc(await c.json()); } } catch (e) {}
   return null;
 }
+// FiboAyna çıktıları kullanıcının şifresiyle şifreli olabilir (sifre.py ile aynı: PBKDF2-SHA256 → AES-256-GCM).
+// Şifre yalnız bu telefonda saklanır (localStorage); depoda / sunucuda yoktur.
+let FIBO_KILIT = 0; const ANAHTAR_ON = {};
+const b64b = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
+async function zarfAc(o) {
+  if (!o || o.kk_sifreli !== 1) return o;
+  const s = LS.get("kk_fibo_sifre", ""); if (!s) { FIBO_KILIT = 1; return null; }
+  try {
+    const k = s + "|" + o.tuz + "|" + o.iter;
+    if (!ANAHTAR_ON[k]) { const ham = await crypto.subtle.importKey("raw", new TextEncoder().encode(s), "PBKDF2", false, ["deriveKey"]);
+      ANAHTAR_ON[k] = await crypto.subtle.deriveKey({name: "PBKDF2", salt: b64b(o.tuz), iterations: o.iter || 250000, hash: "SHA-256"}, ham, {name: "AES-GCM", length: 256}, false, ["decrypt"]); }
+    const d = await crypto.subtle.decrypt({name: "AES-GCM", iv: b64b(o.iv)}, ANAHTAR_ON[k], b64b(o.veri));
+    FIBO_KILIT = 0; return JSON.parse(new TextDecoder().decode(d));
+  } catch (e) { FIBO_KILIT = 2; return null; }
+}
+function fiboKilitHtml() {   // şifre girilmemiş / yanlışsa FiboAyna bölümlerinin başında gösterilir
+  if (!FIBO_KILIT) return "";
+  return `<div class="kart" style="border-color:var(--a)"><b>🔒 FiboAyna verileri şifreli</b><div class="not" style="font-size:12px;margin:4px 0 8px">${FIBO_KILIT === 2 ? "Girilen şifre bu verileri açmadı. GitHub Secrets'taki FIBO_SIFRE ile aynı olmalı." : "GitHub Secrets'a koyduğun FIBO_SIFRE şifresini bir kez gir; yalnız bu telefonda saklanır."}</div>
+    <input class="ara" id="fs-sifre" type="password" autocomplete="off" placeholder="FiboAyna şifresi" style="margin:0 0 6px"><button class="btn" id="fs-kaydet" style="width:100%;border:none">Kaydet ve aç</button></div>`;
+}
+document.addEventListener("click", e => { if (e.target && e.target.id === "fs-kaydet") { const v = (document.getElementById("fs-sifre") || {}).value || "";
+  if (v.trim()) { LS.set("kk_fibo_sifre", v.trim()); FIBO_KILIT = 0; location.reload(); } } });
 function cevrim(v) { document.getElementById("cevrim").classList.toggle("ac", !!v || !navigator.onLine); }
 
 // ---------------------------------------------------------------- canlı akış
@@ -886,7 +908,7 @@ async function pfOtoModel(fibo) {
           <span>giriş ₺${tr(p.giris_tl, 2)} · ₺${tr(p.tutar, 0)}${p.agirlik != null ? " · ağırlık %" + tr(p.agirlik * 100, 0) : ""}</span></div><div class="f"><b class="${rk(p.kar_simdi)}">${p.kar_simdi >= 0 ? "+" : ""}₺${tr(p.kar_simdi, 0)}</b><span class="not">${yz(p.son_tl / p.giris_tl - 1, 1)}</span></div></div></a>`).join("") || "<div class='not' style='margin-top:6px'>Portföy şu an nakitte.</div>"}
       ${(S.kapali || []).length ? `<div class="not" style="margin-top:8px;font-size:11px">Son kapananlar</div>` + S.kapali.slice(-8).reverse().map(x => `<div class="satir" style="font-size:12px;padding:4px 0"><span>${esc(String(x.kod).split("/")[0])} · ${esc(x.sebep || "")}</span><b class="${rk(x.kar)}">${x.kar >= 0 ? "+" : ""}₺${tr(x.kar, 0)}</b></div>`).join("") : ""}
     </details>`; });
-  ic().innerHTML = h;
+  ic().innerHTML = (fibo ? fiboKilitHtml() : "") + h;
   ic().querySelectorAll("[data-ok]").forEach(b => b.onclick = () => { LS.set("kk_oto_kaynak", b.dataset.ok); pfOto(); });
   ic().querySelectorAll("[data-mou]").forEach(b => b.onclick = () => { LS.set("kk_moto_ufuk", b.dataset.mou); pfOtoModel(fibo); });
 }
@@ -909,7 +931,7 @@ async function pfOto() {
           <span>giriş ${fy(p.giris)} · ${pr}${tr(p.tutar, 0)}${p.puan != null ? " · puan " + tr(p.puan, 0) : ""}</span></div><div class="f"><b class="${rk(p.kar_simdi)}">${p.kar_simdi >= 0 ? "+" : ""}${pr}${tr(p.kar_simdi, 0)}</b><span class="not">${p.R_simdi == null ? "" : rYz(p.R_simdi, p.giris && p.stop ? rPct(p.R_simdi, p.giris, p.stop) : (p.tutar ? p.kar_simdi / p.tutar : null))}</span></div></div></a>`; }).join("") || "<div class='not' style='margin-top:6px'>Açık işlem yok.</div>"}
       ${(S.kapali || []).length ? `<div class="not" style="margin-top:8px;font-size:11px">Son kapananlar</div>` + S.kapali.slice(-8).reverse().map(x => `<div class="satir" style="font-size:12px;padding:4px 0"><span>${esc(String(x.kod).split("/")[0])}${x.kaldirac ? " " + x.kaldirac + "x" : ""} · ${esc(x.sebep || "")}</span><b class="${rk(x.kar)}">${x.kar >= 0 ? "+" : ""}${pr}${tr(x.kar, 0)}</b></div>`).join("") : ""}
     </details>`; });
-  ic().innerHTML = h;
+  ic().innerHTML = (kaynak === "fibo" ? fiboKilitHtml() : "") + h;
   ic().querySelectorAll("[data-ok]").forEach(b => b.onclick = () => { LS.set("kk_oto_kaynak", b.dataset.ok); pfOto(); });
 }
 
@@ -959,7 +981,7 @@ async function pfModel(EL, fiboPz) {   // EL verilirse oraya çizer; fiboPz: Fib
         ${(S.acik || []).map(x => `<div class="satir" style="font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--c)"><span><b>${esc(String(x.kod).replace(".US", "").split("/")[0])}</b> · ₺${tr(x.tutar, 0)}</span><b class="${rk(x.kar_simdi)}">${x.kar_simdi >= 0 ? "+" : "-"}₺${tr(Math.abs(x.kar_simdi), 0)} <small>(${yz(x.son_tl / x.giris_tl - 1, 1)})</small></b></div>`).join("")}`
         : `<div class="not" style="margin-top:6px">Hesap ilk akşam ölçümünde açılacak.</div>`}</div>`; }
   h += `<div class="not" style="font-size:10.5px;margin-top:8px">Model portföy ve sanal hesaplar gösterge bazlı analizdir, yatırım tavsiyesi değildir.</div>`;
-  cik().innerHTML = h; bagla();
+  cik().innerHTML = (kay === "fibo" ? fiboKilitHtml() : "") + h; bagla();
 }
 
 // ---------------------------------------------------------------- Çıkış uyarıları (uygulama içinde; Telegram'a gönderilmez)
@@ -1654,7 +1676,8 @@ async function fiboBolum(el) {   // Fırsatlar › FiboAyna
   // her piyasanın kendi FiboAyna sekmesi: önce piyasa, sonra sinyaller / formasyonlar / model portföy / performans
   const ust = `<div class="cip">${["BIST", "ABD", "Kripto", "Emtia", "Tümü"].map(k => `<button data-fp="${k}" class="${k === fpz ? "s" : ""}">${k}</button>`).join("")}</div>
     <div class="cip">${[["sin", "Sinyaller"], ["fm", "Formasyonlar"], ["model", "Model portföy"], ["perf", "Performans"]].map(([k, a]) => `<button data-fa="${k}" class="${k === alt ? "s" : ""}">${a}</button>`).join("")}</div>`;
-  const bagla = () => { el.querySelectorAll("[data-fa]").forEach(b => b.onclick = () => { LS.set("kk_fibo_alt", b.dataset.fa); fiboBolum(el); });
+  const bagla = () => { if (FIBO_KILIT && !el.querySelector("#fs-sifre")) el.insertAdjacentHTML("afterbegin", fiboKilitHtml());
+    el.querySelectorAll("[data-fa]").forEach(b => b.onclick = () => { LS.set("kk_fibo_alt", b.dataset.fa); fiboBolum(el); });
     el.querySelectorAll("[data-fp]").forEach(b => b.onclick = () => { LS.set("kk_fibo_pz", b.dataset.fp); fiboBolum(el); }); };
   if (alt === "model") { el.innerHTML = `<h2>FiboAyna model portföy · ${fpz === "Tümü" ? "BIST" : fpz}</h2>${ust}<div id="fa-model"></div>`; bagla();
     return pfModel(document.getElementById("fa-model"), PZK[fpz] || "bist"); }

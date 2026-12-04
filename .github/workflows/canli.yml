@@ -13,6 +13,9 @@ concurrency:
   group: canli
   cancel-in-progress: true
 
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}   # FiboAyna çıktılarının şifresi (kullanıcının; yoksa şifrelenmez)
+
 jobs:
   canli:
     runs-on: ubuntu-latest

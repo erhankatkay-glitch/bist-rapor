@@ -12,6 +12,9 @@ on:
 permissions:
   contents: read
 
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}   # FiboAyna çıktılarının şifresi (kullanıcının; yoksa şifrelenmez)
+
 jobs:
   kontrol:
     runs-on: ubuntu-latest

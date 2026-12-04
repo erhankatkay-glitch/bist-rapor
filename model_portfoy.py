@@ -34,7 +34,7 @@ UFUK = {"gunluk": ("Günlük", 3), "haftalik": ("Haftalık", 10), "aylik": ("Ayl
 def al(yol):
     try:
         r = requests.get(HAM + yol, timeout=40)
-        return r.json() if r.status_code == 200 else None
+        return __import__("sifre").acik(r.json()) if r.status_code == 200 else None   # FiboAyna dosyaları şifreliyse açılır
     except Exception:
         return None
 

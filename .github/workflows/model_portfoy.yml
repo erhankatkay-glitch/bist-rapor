@@ -18,6 +18,9 @@ concurrency:
   group: model-portfoy
   cancel-in-progress: false
 
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}   # FiboAyna çıktılarının şifresi (kullanıcının; yoksa şifrelenmez)
+
 jobs:
   model:
     runs-on: ubuntu-latest

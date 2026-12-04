@@ -28,6 +28,9 @@ concurrency:
   group: fibo-fabrika
   cancel-in-progress: false
 
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}   # FiboAyna çıktılarının şifresi (kullanıcının; yoksa şifrelenmez)
+
 jobs:
   panel:
     if: ${{ inputs.yalniz_fabrika != '1' }}

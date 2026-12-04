@@ -54,7 +54,7 @@ def kaldirac_sec(stop_yuzde):
 def _al(yol):
     try:
         r = requests.get(HAM + yol, timeout=30)
-        return r.json() if r.status_code == 200 else None
+        return __import__("sifre").acik(r.json()) if r.status_code == 200 else None   # FiboAyna dosyaları şifreliyse açılır
     except Exception:
         return None
 
