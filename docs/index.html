@@ -106,7 +106,8 @@ header{position:relative;z-index:1}
 h1,h2{text-wrap:balance}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 #tv-kutu{position:relative}.fa-etiket{position:absolute;right:72px;bottom:30px;z-index:3;background:#4DB6AC;color:#fff;font:600 12px -apple-system,Segoe UI,Roboto,sans-serif;padding:5px 9px;border-radius:3px;pointer-events:none}
-.ho-tablo{position:absolute;top:6px;right:70px;z-index:3;display:flex;gap:4px;pointer-events:none}.ho-tablo table{border-collapse:collapse;font:10px -apple-system,Segoe UI,Roboto,sans-serif;background:#F5EEDC;color:#333}
+.tv-lejant{position:absolute;top:6px;left:6px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.tv-lejant button{background:rgba(255,255,255,.82);color:#131722;border:0;border-radius:3px;font:11px -apple-system,Segoe UI,Roboto,sans-serif;padding:2px 6px;cursor:pointer}.tv-lejant button.kapali{color:#9598A1;text-decoration:line-through}
+.ho-tablo{position:absolute;top:6px;right:70px;z-index:3;display:flex;gap:4px;pointer-events:none}.ho-tablo table{border-collapse:collapse;font:9px -apple-system,Segoe UI,Roboto,sans-serif;background:#F5EEDC;color:#333}
 .ho-tablo th{color:#fff;padding:3px 5px;font-weight:600}.ho-tablo td{padding:2px 5px;border-top:1px solid #E5DCC5;text-align:right}
 #tv-sar.tam{position:fixed;inset:0;z-index:9999;background:#0B0B0C;padding:calc(env(safe-area-inset-top) + 4px) 6px calc(env(safe-area-inset-bottom) + 4px);overflow:hidden}#tv-sar.tam #tv-kutu{border-radius:0}.cip>button{flex:none}
 </style>
@@ -442,7 +443,7 @@ function _stochRsi(c) { const r = _rsi(c), st = r.map((v, i) => { if (i < 13 || 
 function _wt(B) { const ap = B.map(b => (b.high + b.low + b.close) / 3), esa = _ema(ap, 10), d = _ema(ap.map((v, i) => Math.abs(v - esa[i])), 10);
   const ci = ap.map((v, i) => d[i] ? (v - esa[i]) / (0.015 * d[i]) : null), w1 = _ema(ci, 21); return [w1, _sma(w1, 4)]; }
 function _macd(c) { const e26 = _ema(c, 26), mm = _ema(c, 12).map((v, i) => v - e26[i]), sg = _ema(mm, 9); return [mm, sg, mm.map((v, i) => v - sg[i])]; }
-const KAT0 = {sma: false, fibo: true, bulut: true, fm: true, ho: false, wt: true, srsi: true, rsi: false, macd: false};
+const KAT0 = {sma: false, fibo: true, bulut: true, fm: true, ho: true, wt: true, srsi: true, rsi: false, macd: false};
 
 // ---------------------------------------------------------------- FiboAyna çizim katmanı (TradingView'daki FiboAyna göstergesinin görünümü)
 // Fib seviyeleri 1 noktasından sağa doğru (−2…+2), etiket "oran(fiyat)", 0 ve 1 kalın düz; PDA-1/PDA-2/Golden Zone kutuları 0 noktasından;
@@ -493,7 +494,7 @@ class FiboKatman {
     // Boğa Çizgisi
     if (o.boga != null) { const y = this._y(o.boga), xb = this.ch.timeScale().logicalToCoordinate(o.n - 9); if (y != null && xb != null) {
       c.strokeStyle = o.yazi; c.lineWidth = 2.5 * r; c.beginPath(); c.moveTo(xb * r, y * v); c.lineTo(xs * r, y * v); c.stroke();
-      c.font = `600 ${12 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; c.fillStyle = o.yazi; c.textAlign = "right"; c.fillText("Boğa Çizgisi", (xs - 4) * r, (y - 11) * v); c.textAlign = "left"; } }
+      c.font = `600 ${12 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; c.fillStyle = o.yazi; c.textAlign = "right"; c.fillText("Boğa Çizgisi " + fy(o.boga), (xs - 4) * r, (y - 11) * v); c.textAlign = "left"; } }
     // formasyon (senin kodundaki formasyon çizimi: dönüş noktaları, boyun kesikli, hedef noktalı)
     if (o.fm && o.fm.nokta && o.fm.nokta.length >= 2) { const f = o.fm, renk = f.ucgen ? "#FB8C00" : f.yukselis ? "#2E7D32" : "#C62828";
       const P = f.nokta.map(([t, p]) => [this._x(t), this._y(p), p, t]); const xr = this.ch.timeScale().logicalToCoordinate(o.n - 1 + 3);
@@ -552,7 +553,7 @@ async function grafikCiz() {
     ana = ch.addSeries(Ser.CandlestickSeries, {upColor: bos ? "rgba(0,0,0,0)" : yesil, downColor: kirmizi, borderUpColor: yesil, borderDownColor: kirmizi, wickUpColor: yesil, wickDownColor: kirmizi, priceLineColor: "#F4F4F5", priceLineStyle: 2});
     ana.setData(G.tip === "ha" ? heikin(B) : B); }
   const son = B[B.length - 1].time;
-  const cizgi = (t, d, renk, kalin = 1, stil = 0, pane = 0) => { const x = ch.addSeries(Ser.LineSeries, {color: renk, lineWidth: kalin, lineStyle: stil, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false,
+  const cizgi = (t, d, renk, kalin = 1, stil = 0, pane = 0, baslik = null) => { const x = ch.addSeries(Ser.LineSeries, {color: renk, lineWidth: kalin, lineStyle: stil, priceLineVisible: false, lastValueVisible: !!baslik, title: baslik || "", crosshairMarkerVisible: false,
       ...(pane ? {priceFormat: {type: "custom", formatter: v => tr(v, Math.abs(v) < 10 && v !== 0 ? 2 : 0), minMove: 0.01}} : {})}, pane);
     x.setData(t.map((z, i) => ({time: z, value: d[i]})).filter(z => z.value != null && z.time <= son)); return x; };
   const T = B.map(b => b.time), C = B.map(b => b.close);
@@ -570,12 +571,19 @@ async function grafikCiz() {
     const pz = [fv.S, fv.E, fv.stop, ...(fv.p1 || []), ...(fv.p2 || [])].filter(x => x != null);
     ana.attachPrimitive(new FiboKatman({S: fv.S, E: fv.E, t1, t0: t0 || t1, n, uzat: 5, kutular, stop: gz || bant ? null : fv.stop, boga: fv.boga, tepki, bulut, fm: kat.fm === false ? null : fv.fm,
       yazi: TM.yazi, soluk: TM.soluk, sifir: gz ? "#283593" : "#880E4F", oto: [Math.min(...pz), Math.max(...pz)]}));
-    if (bulut) { cizgi(T, S_.v5, acik ? "#000000" : "#F4F4F5", 2, 1); cizgi(T, S_.v8, "#4CAF50", 2, 2); cizgi(T, S_.v14, "#1B5E20", 2, 0); }
+    if (bulut) { cizgi(T, S_.v5, acik ? "#000000" : "#F4F4F5", 2, 1, 0, "VIDYA 5"); cizgi(T, S_.v8, "#4CAF50", 2, 2, 0, "VIDYA 8"); cizgi(T, S_.v14, "#1B5E20", 2, 0, 0, "VIDYA 14"); }
     if ((fv.sin || []).length) Ser.createSeriesMarkers(ana, (fv.sin || []).map(s => s.yon === "sat" ? {time: s.tarih, position: "aboveBar", color: "#F23645", shape: "arrowDown", text: "SAT"}
       : {time: s.tarih, position: "belowBar", color: "#089981", shape: "arrowUp", text: "AL"}).sort((a, b) => a.time < b.time ? -1 : 1));
     const yon = gz ? "↗" : bant ? "↔" : "↘", etk = document.createElement("div"); etk.className = "fa-etiket";
     etk.textContent = `FiboAyna | Yön: ${yon}${fv.bas ? " · " + fv.bas : ""}`; kutu.appendChild(etk);
     if (kat.ho && fv.ho) hoTablo(fv.ho, B[n - 1].close, kutu);
+  }
+  if (G.fv && gunluk && !G.replay) {   // sol üstte TradingView gibi gösterge listesi: dokununca gizle / göster
+    const lj = document.createElement("div"); lj.className = "tv-lejant";
+    const sat = [["fibo", "FiboAyna"], ["bulut", "VIDYA 5 · 8 · 14"], ["fm", "Formasyon"], ["ho", "HO tablosu"], ["wt", "WaveTrend"], ["srsi", "Stok. RSI"]];
+    lj.innerHTML = sat.map(([k, a]) => `<button data-lj="${k}" class="${kat[k] ? "" : "kapali"}">${kat[k] ? "👁" : "🚫"} ${a}</button>`).join("");
+    lj.querySelectorAll("[data-lj]").forEach(b => b.onclick = e => { e.stopPropagation(); const kt = Object.assign({}, KAT0, LS.get("kk_grafik_kat2", {})); kt[b.dataset.lj] = !kt[b.dataset.lj]; LS.set("kk_grafik_kat2", kt); grafikCiz(); });
+    kutu.appendChild(lj);
   } else if (fv && kat.fibo && !G.replay) {
     const fmin = Math.min(...B.map(b => b.low)), fmax = Math.max(...B.map(b => b.high)), pay = (fmax - fmin) * 0.35;
     ["2", "1.618", "1", "0.786", "0.618", "0.5", "0.382", "0", "-0.382", "-0.5", "-0.618", "-0.786", "-1"].forEach(r => { const p = (fv.sv || {})[r];
