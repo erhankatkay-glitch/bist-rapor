@@ -95,8 +95,50 @@ def satir(s, piyasa, ek=None):
         "Teknik puan": round(s["puan"], 1) if s.get("puan") is not None else None, "Genel": s.get("etiket"),
         "Veri zamanı": h.index[-1].strftime("%Y-%m-%d"),
     }
+    out.update(_pro_alanlar(G, h, c))
     out.update(sin)
     if ek: out.update({k: v for k, v in ek.items() if k in ("RS", "Sektör") and v is not None})
+    return out
+
+
+def _kesisim(a, b, n=3):
+    """Son n mumda a, b'yi yukarı (+1) / aşağı (−1) kesti mi; yoksa 0."""
+    try:
+        a, b = a.iloc[-(n + 1):].values, b.iloc[-(n + 1):].values
+        for i in range(len(a) - 1, 0, -1):
+            if np.isfinite([a[i], b[i], a[i - 1], b[i - 1]]).all():
+                if a[i - 1] <= b[i - 1] and a[i] > b[i]: return 1
+                if a[i - 1] >= b[i - 1] and a[i] < b[i]: return -1
+    except Exception:
+        pass
+    return 0
+
+
+def _pro_alanlar(G, h, c):
+    """Profesyonel tarama alanları (yalnız kapanmış mumlardan; geleceğe bakmaz)."""
+    son = lambda k: float(G[k].iloc[-1]) if k in G and np.isfinite(G[k].iloc[-1]) else None
+    hi52 = float(h["High"].iloc[-252:].max()) if len(h) else None; lo52 = float(h["Low"].iloc[-252:].min()) if len(h) else None
+    sma200, sma50, ema20 = son("SMA200"), son("SMA50"), son("EMA20")
+    bb_gen = G["BB_GEN"].dropna() if "BB_GEN" in G else pd.Series(dtype=float)
+    sa, sb = son("SPAN_A"), son("SPAN_B")
+    yon = lambda x: "Yukarı" if x == 1 else "Aşağı" if x == -1 else ""
+    out = {
+        "52H zirveye uzaklık": (hi52 / c - 1) if hi52 and c else None,
+        "52H dibe uzaklık": (c / lo52 - 1) if lo52 and c else None,
+        "SMA200 üstünde": bool(sma200 and c > sma200), "SMA50 üstünde": bool(sma50 and c > sma50),
+        "EMA20'ye uzaklık": (c / ema20 - 1) if ema20 else None,
+        "Altın/ölüm kesişimi": yon(_kesisim(G["SMA50"], G["SMA200"], 5)) if "SMA50" in G and "SMA200" in G else "",
+        "MACD kesişimi": yon(_kesisim(G["MACD"], G["MACD_SIG"], 3)) if "MACD" in G and "MACD_SIG" in G else "",
+        "Stok. RSI kesişimi": yon(_kesisim(G["SRSI_K"], G["SRSI_D"], 2)) if "SRSI_K" in G else "",
+        "WaveTrend kesişimi": yon(_kesisim(G["WT1"], G["WT2"], 2)) if "WT1" in G else "",
+        "SuperTrend": ("AL" if son("ST_YON") > 0 else "SAT") if son("ST_YON") is not None else "",
+        "Bulut (Ichimoku)": ("Üstünde" if c > max(sa, sb) else "Altında" if c < min(sa, sb) else "İçinde") if sa and sb else "",
+        "Bollinger sıkışması": bool(len(bb_gen) > 130 and bb_gen.iloc[-1] <= bb_gen.iloc[-126:].quantile(0.1)),
+        "MFI": son("MFI"), "CMF": son("CMF"), "Williams %R": son("WILLR"), "CCI": son("CCI"),
+        "Ardışık yükselen gün": int((h["Close"].diff().iloc[::-1].gt(0).cumprod()).sum()) if len(h) > 2 else 0,
+        "3A değişim": float(c / h["Close"].iloc[-64] - 1) if len(h) > 64 else None,
+        "1Y değişim": float(c / h["Close"].iloc[-253] - 1) if len(h) > 253 else None,
+    }
     return out
 
 
@@ -130,6 +172,17 @@ ALANLAR = {
     "Bölge": ("Premium / iskonto", "secim", None),
     "Sinyal yönü": ("Son sinyal yönü", "secim", None), "Sinyal yaşı": ("Sinyal yaşı (mum)", "sayi", 1),
     "Sinyalden beri": ("Sinyalden beri değişim %", "sayi", 100),
+    # profesyonel alanlar
+    "52H zirveye uzaklık": ("52 hafta zirvesine uzaklık %", "sayi", 100), "52H dibe uzaklık": ("52 hafta dibinden yükseliş %", "sayi", 100),
+    "SMA200 üstünde": ("Fiyat 200 günlük ortalama üstünde", "evet", None), "SMA50 üstünde": ("Fiyat 50 günlük ortalama üstünde", "evet", None),
+    "EMA20'ye uzaklık": ("20 günlük ortalamaya uzaklık %", "sayi", 100),
+    "Altın/ölüm kesişimi": ("50/200 kesişimi (son 5 gün)", "secim", None), "MACD kesişimi": ("MACD kesişimi (son 3 gün)", "secim", None),
+    "Stok. RSI kesişimi": ("Stokastik RSI kesişimi (son 2 gün)", "secim", None), "WaveTrend kesişimi": ("WaveTrend kesişimi (son 2 gün)", "secim", None),
+    "SuperTrend": ("SuperTrend yönü", "secim", None), "Bulut (Ichimoku)": ("Ichimoku bulutuna göre", "secim", None),
+    "Bollinger sıkışması": ("Bollinger sıkışması (6 ayın en dar %10'u)", "evet", None),
+    "MFI": ("Para akışı (MFI)", "sayi", 1), "CMF": ("Chaikin para akışı (CMF)", "sayi", 1), "Williams %R": ("Williams %R", "sayi", 1),
+    "CCI": ("CCI", "sayi", 1), "Ardışık yükselen gün": ("Ardışık yükselen gün", "sayi", 1),
+    "3A değişim": ("3 aylık değişim %", "sayi", 100), "1Y değişim": ("1 yıllık değişim %", "sayi", 100),
 }
 
 
@@ -166,6 +219,20 @@ HAZIR = {
     "Çoklu zaman dilimi AL uyumu": [{"alan": "Çoklu zaman uyumu", "deger": True}, {"alan": "Günlük", "deger": ["AL", "GÜÇLÜ AL"]}],
     "Endeksten güçlü (RS ≥ 80)": [{"alan": "RS", "min": 80}, {"alan": "Teknik puan", "min": 55}],
     "Sıkışma (düşük oynaklık)": [{"alan": "ATR %", "max": 2.0}, {"alan": "ADX", "max": 18}],
+    # profesyonel hazır taramalar
+    "Minervini trend şablonu (aşama 2)": [{"alan": "SMA200 üstünde", "deger": True}, {"alan": "SMA50 üstünde", "deger": True},
+                                          {"alan": "52H zirveye uzaklık", "max": 25}, {"alan": "52H dibe uzaklık", "min": 30}, {"alan": "RS", "min": 70}],
+    "52 hafta zirvesine yakın + hacim": [{"alan": "52H zirveye uzaklık", "max": 3}, {"alan": "RVOL", "min": 1.5}],
+    "Altın kesişim (50/200 yukarı)": [{"alan": "Altın/ölüm kesişimi", "deger": ["Yukarı"]}],
+    "Bollinger sıkışması + trend üstü": [{"alan": "Bollinger sıkışması", "deger": True}, {"alan": "SMA200 üstünde", "deger": True}],
+    "Stok. RSI + WaveTrend aynı yönde yukarı": [{"alan": "Stok. RSI kesişimi", "deger": ["Yukarı"]}, {"alan": "WaveTrend kesişimi", "deger": ["Yukarı"]}],
+    "MACD yukarı kesişim + SuperTrend AL": [{"alan": "MACD kesişimi", "deger": ["Yukarı"]}, {"alan": "SuperTrend", "deger": ["AL"]}],
+    "Ichimoku bulutu üstü + güçlü trend": [{"alan": "Bulut (Ichimoku)", "deger": ["Üstünde"]}, {"alan": "ADX", "min": 25}],
+    "Para girişi (MFI + CMF)": [{"alan": "MFI", "min": 55, "max": 80}, {"alan": "CMF", "min": 0.1}, {"alan": "RVOL", "min": 1.2}],
+    "Aşırı satım + para girişi": [{"alan": "RSI", "max": 35}, {"alan": "CMF", "min": 0}],
+    "Momentum liderleri (3A ve 1Y)": [{"alan": "3A değişim", "min": 20}, {"alan": "1Y değişim", "min": 40}, {"alan": "SMA50 üstünde", "deger": True}],
+    "Ortalamaya geri çekilme (trend içinde)": [{"alan": "SMA200 üstünde", "deger": True}, {"alan": "EMA20'ye uzaklık", "min": -2, "max": 1.5},
+                                               {"alan": "ADX", "min": 20}],
 }
 
 

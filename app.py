@@ -1072,6 +1072,29 @@ def seri_toplu(semboller, zaman):
     return out
 
 
+@st.cache_data(ttl=120, show_spinner=False)
+def canli_fiyatlar(dakika):
+    """PWA ile aynı canlı kaynak: canli/<pz>.json (BIST/ABD/emtia, 15 dk'da bir) + kripto Binance anlık. {kod: (fiyat, değişim)}"""
+    import requests
+    out = {}
+    for pz in ("bist", "abd", "emtia"):
+        try:
+            r = requests.get(f"https://raw.githubusercontent.com/{REPO}/bulten/canli/{pz}.json?t={dakika}", timeout=12)
+            if r.status_code == 200:
+                for k, v in (r.json().get("fiyat") or {}).items():
+                    if v and v[0] is not None: out[k] = (float(v[0]), float(v[1]) if v[1] is not None else None)
+        except Exception:
+            pass
+    try:
+        t = requests.get("https://data-api.binance.vision/api/v3/ticker/24hr?type=MINI", timeout=12).json()
+        for x in t:
+            if x["symbol"].endswith("USDT") and float(x["openPrice"] or 0):
+                out[x["symbol"][:-4] + "/USDT"] = (float(x["lastPrice"]), float(x["lastPrice"]) / float(x["openPrice"]) - 1)
+    except Exception:
+        pass
+    return out
+
+
 def ana_satirlar(kat, liste):
     """Öne çıkanlar: kategori + liste türüne göre satırlar (tarama tablolarından; BIST resmi kapanış dahil)."""
     fav = [x for x in st.query_params.get("takip", "").split(",") if x]
@@ -1099,13 +1122,24 @@ def ana_satirlar(kat, liste):
         r = tablo[pz].loc[k]
         sat.append({"kod": k, "pz": pz, "fiyat": float(r["Fiyat"]), "deg": float(r["Değişim"]) if pd.notna(r["Değişim"]) else None,
                     "ad": str(r.get("Ad") or "")[:28], "alt": str(r.get("Genel") or "")})
+    # tarama günlük kapanıştır → PWA ile aynı canlı fiyatlar üstüne yazılır (tam uygulamada fiyatlar bayat kalmasın)
+    try:
+        CF = canli_fiyatlar(dt.datetime.now().strftime("%Y%m%d%H%M")[:-1])
+        for x in sat:
+            c_ = CF.get(x["kod"])
+            if c_:
+                x["fiyat"] = c_[0]
+                if c_[1] is not None: x["deg"] = c_[1]
+                x["canli"] = True
+    except Exception:
+        pass
     # emtia satırları: tarama günlük kapanıştır; piyasa panelinde anlık (PAXG / OKX / Bitget 7/24) fiyat varsa onu göster
     try:
         PV_ = piyasa_verisi(ZAMAN)
         ES = {"ALTIN": "Ons altın", "GRAMALTIN": "Gram altın", "GRAMGUMUS": "Gram gümüş", "GUMUS": "Gümüş", "PLATIN": "Platin", "BAKIR": "Bakır", "WTI": "WTI petrol",
               "DOGALGAZ": "Doğal gaz", "BRENT": "Brent petrol"}
         for x in sat:
-            v_ = PV_.get(ES.get(x["kod"], "")) if x["pz"] == "emtia" else None
+            v_ = PV_.get(ES.get(x["kod"], "")) if x["pz"] == "emtia" and not x.get("canli") else None
             if v_ and v_.get("deger"):
                 x["fiyat"] = float(v_["deger"])
                 if v_.get("d1G") is not None: x["deg"] = float(v_["d1G"])
@@ -1134,7 +1168,7 @@ def satir_html(x, seri=None):
             f'<div class="oc-sp">{sp}</div></div>'
             f'<div class="oc-f"><b>{TK.sayi(x["fiyat"])}</b><br><span class="oc-p" style="color:{renk};background:{zem}">{br.yz(x["deg"]) if x["deg"] is not None else "–"}</span></div>'
             f'<div class="oc-d2"><span class="oc-t" role="button" data-kk="{istek}|rapor|">{ik_a}<i>Analiz</i></span>'
-            f'<span class="oc-t oc-t2" role="button" data-kk="{istek}|seviye|">{ik_s}<i>Harita</i></span></div></div>')
+            f'<span class="oc-t oc-t2" role="button" data-kk="{istek}|harita|">{ik_s}<i>Harita</i></span></div></div>')
 
 
 def akilli_uyari():
@@ -1661,8 +1695,8 @@ if not st.session_state.get("sanal_yuklendi"):
 # Ana sayfadaki satır düğmeleri (Analiz / Seviye) bu gizli kutuya "KOD|TÜR|BÖLÜM|zaman" yazar (uygulama_stil.CANLI_JS → kkIstek)
 # Aşama 15: PWA'dan gelen derin bağlantı (?kk=KOD|Tür|bölüm|) → aynı gizli istek yolu; parametre bir kez okunup silinir
 _kk_qp = st.query_params.get("kk", "")
-if _kk_qp and not st.session_state.get("_kk_qp_ok"):
-    st.session_state["_kk_qp_ok"] = True
+if _kk_qp and st.session_state.get("_kk_qp_ok") != _kk_qp:   # her yeni derin bağlantı bir kez işlenir
+    st.session_state["_kk_qp_ok"] = _kk_qp
     _q = (_kk_qp.split("|") + ["", "", ""])[:3]
     st.session_state["kk_istek"] = f"{_q[0].strip().upper()[:20]}|{_q[1]}|{_q[2]}|{dt.datetime.now().timestamp():.0f}"
     if _q[2] != "rapor": st.session_state["_kk_git"] = True
@@ -1677,9 +1711,25 @@ if _ist and _ist != st.session_state.get("_kk_son"):
         _rt = {"Hisse": "BIST", "ABD": "ABD", "Kripto": "Kripto", "Emtia": "Emtia"}.get(_p[1], "BIST")
         st.session_state["r_tur"] = _rt
         st.session_state["_kk_rapor"] = (_p[0], _rt)
+    elif _p[0] and _p[2] == "harita":   # Harita düğmesi → bulunduğu yerde açılan seviye haritası penceresi (analiz sekmesine gitmez)
+        st.session_state["_kk_harita"] = _p[0]
     elif _p[0]:                         # Seviye düğmesi ve arama → Keşfet › Teknik
         st.session_state["tk_tur"] = _p[1] if _p[1] in ("Hisse", "ABD", "Emtia", "Kripto") else "Hisse"
         st.session_state["_kk_analiz"] = (_p[0], _p[2])
+if st.session_state.get("_kk_harita"):
+    @st.dialog("Seviye haritası", width="large")
+    def _harita_penceresi(kod_):
+        try:
+            with st.spinner(f"{kod_} seviyeleri hesaplanıyor… (15–40 sn)"):
+                r_ = teknik_analiz(kod_, ZAMAN, br.SURUM, False)
+            st.markdown(f"**{r_['ad']} ({r_['kod']})** · {TK.sayi(r_['fiyat'])} {r_['para']} · {br.yz(r_.get('degisim') or 0)}")
+            st.markdown(seviye_karti(r_) or "Seviye bulunamadı.", unsafe_allow_html=True)
+            if (r_.get("graf_ha") or {}).get("G") or (r_.get("graf") or {}).get("G"):
+                st.image((r_.get("graf_ha") or {}).get("G") or r_["graf"]["G"], use_container_width=True)
+            st.caption("Günlük destek/direnç haritası. Gösterge bazlı analizdir, yatırım tavsiyesi değildir.")
+        except Exception as e_:
+            st.error(f"Seviye haritası hazırlanamadı: {e_}")
+    _harita_penceresi(st.session_state.pop("_kk_harita"))
 with _ust_yer.container():
     try:   # tetiklenmiş bildirim (iğne / önemli alarm): referanstaki gibi en üstte; yoksa hiç görünmez
         _uy = akilli_uyari()
@@ -2505,7 +2555,7 @@ def teknik_tarayici():
     if df is None or not len(df):
         st.info("Bu piyasanın tarama tablosu bir sonraki kapanış bülteninde oluşacak."); return
     st.caption(f"{len(df)} varlık · veri: son kapanış ({df['Veri zamanı'].max()}) · günlük mumlar. "
-               "Tablo her kapanışta otomatik yenilenir; filtreler anında uygulanır.")
+               "Tablo her kapanışta otomatik yenilenir; koşulları kurup **Uygula**'ya basın.")
     kayitli = _sablonlar()
     secenek = ["— Boş (kendin kur) —"] + [f"Hazır: {k}" for k in TRY.HAZIR] + [f"Kayıtlı: {k}" for k in kayitli]
     sec = st.selectbox("Şablon", secenek, key="tt_sablon")
@@ -2519,6 +2569,7 @@ def teknik_tarayici():
             if "min" in k: st.session_state[f"tt_min_{k['alan']}"] = float(k["min"])
             if "max" in k: st.session_state[f"tt_max_{k['alan']}"] = float(k["max"])
             if isinstance(k.get("deger"), list): st.session_state[f"tt_deger_{k['alan']}"] = k["deger"]
+        st.session_state["tt_uyg"] = kos   # hazır/kayıtlı şablon seçilince hemen uygulanır
     mevcut = [a for a in TRY.ALANLAR if a in df.columns]
     alanlar = st.multiselect("Koşullar (hepsi birlikte sağlanmalı)", mevcut, key="tt_alanlar",
                              format_func=lambda a: TRY.ALANLAR[a][0], placeholder="Filtre ekleyin: RSI, RVOL, harmonik, sinyal yaşı…")
@@ -2539,7 +2590,12 @@ def teknik_tarayici():
             kosullar.append({"alan": a, "deger": dg})
         else:
             st.caption(f"✓ {et}"); kosullar.append({"alan": a, "deger": True})
-    sonuc = TRY.uygula(df, kosullar)
+    uyg = st.session_state.get("tt_uyg", [])
+    degisti = json.dumps(kosullar, sort_keys=True, default=str) != json.dumps(uyg, sort_keys=True, default=str)
+    if st.button(":material/filter_alt: Uygula" + (" · değişiklik var" if degisti else ""), type="primary" if degisti else "secondary",
+                 key="tt_uygula", use_container_width=True):
+        st.session_state["tt_uyg"] = uyg = kosullar
+    sonuc = TRY.uygula(df, uyg)
     sira = st.selectbox("Sırala", ["Teknik puan", "Sinyal yaşı", "RVOL", "RS", "Değişim", "Hacim", "RSI"], key="tt_sira")
     if sira in sonuc.columns:
         sonuc = sonuc.sort_values(sira, ascending=(sira in ("Sinyal yaşı", "RSI")), na_position="last")
@@ -2548,11 +2604,12 @@ def teknik_tarayici():
         g = sonuc.copy()
         lp = {"BIST": "bist", "ABD": "abd", "Kripto": "kripto"}.get(pz)
         g.insert(0, "Logo", [LG.logo_url(k, lp) if lp else None for k in g["Kod"]])
-        for c in ("Değişim", "1A", "ATR %", "Sinyalden beri", "Desteğe uzaklık", "Dirence uzaklık"):
+        for c in [a for a, v in TRY.ALANLAR.items() if v[1] == "sayi" and v[2] == 100]:
             if c in g: g[c] = pd.to_numeric(g[c], errors="coerce") * 100
-        goster = [c for c in ("Logo", "Kod", "Ad", "Fiyat", "Değişim", "Hacim", "RVOL", "RSI", "ATR %", "Trend", "Teknik puan", "RS",
-                              "Sinyal yönü", "Sinyal", "Sinyal tarihi", "Sinyal fiyatı", "Sinyal yaşı", "Sinyalden beri",
-                              "Harmonik", "Emir bloğu içinde", "Veri zamanı") if c in g]
+        _temel = ("Logo", "Kod", "Ad", "Fiyat", "Değişim", "Hacim", "RVOL", "RSI", "ATR %", "Trend", "Teknik puan", "RS")
+        goster = [c for c in _temel if c in g] + [k["alan"] for k in uyg if k["alan"] in g and k["alan"] not in _temel] + \
+                 [c for c in ("Sinyal yönü", "Sinyal", "Sinyal tarihi", "Sinyal fiyatı", "Sinyal yaşı", "Sinyalden beri",
+                              "Harmonik", "Emir bloğu içinde", "Veri zamanı") if c in g and c not in [k["alan"] for k in uyg]]
         sec_ = st.dataframe(g[goster], hide_index=True, use_container_width=True, on_select="rerun", selection_mode="single-row", key="tt_tablo",
                             column_config={"Logo": st.column_config.ImageColumn("", width="small"),
                                            "Fiyat": st.column_config.NumberColumn(format="%.2f"),

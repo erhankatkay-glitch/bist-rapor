@@ -2,7 +2,11 @@ name: Sabah özeti (kart + sesli)
 
 on:
   schedule:
-    - cron: "20 5 * * *"   # 08:20 TSİ başlar, 09:00 TSİ'de gönderir
+    # GitHub zamanlanmış işleri 1-2 saat gecikebiliyor → üç erken deneme; ilk başlayan hazırlanır ve 09:00 TSİ'yi bekler,
+    # sonrakiler o gün gönderilmişse hiçbir şey yapmadan çıkar
+    - cron: "7 3 * * *"
+    - cron: "41 3 * * *"
+    - cron: "23 4 * * *"
   push:
     branches: [main]
     paths: [".github/tetik/sabah"]
@@ -18,7 +22,7 @@ concurrency:
 jobs:
   sabah:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 360
     env:
       DURUM_KLON: onceki
       DURUM_CIKTI: cikti
@@ -33,11 +37,18 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt gTTS edge-tts; (which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)) >/dev/null || true
-      - name: 09:00 TSİ'yi bekle
-        if: github.event_name == 'schedule'
-        run: python kapanis.py bekle sabah
       - name: Önceki durumu al
         run: git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
+      - name: Bugün gönderildi mi?
+        id: gun
+        run: |
+          python - <<'P' >> "$GITHUB_OUTPUT"
+          import json, datetime as d
+          try: z = json.load(open("onceki/sabah/ozet.json"))["zaman"][:10]
+          except Exception: z = ""
+          bugun = (d.datetime.utcnow() + d.timedelta(hours=3)).date().isoformat()
+          print("tamam=" + ("1" if z == bugun else "0"))
+          P
       - name: Türkiye makro verisi (TCMB enflasyon + politika faizi)
         continue-on-error: true
         env:
@@ -52,8 +63,12 @@ jobs:
       - name: Temel listeler karnesi ve değişimler
         continue-on-error: true
         run: python temel_karne.py cikti
+      - name: 09:00 TSİ'yi bekle
+        if: github.event_name == 'schedule' && steps.gun.outputs.tamam != '1'
+        run: python -c "import kapanis as K; K.bekle('sabah', sinir_dk=330)"
       - name: Sabah özetini üret ve gönder
+        if: github.event_name != 'schedule' || steps.gun.outputs.tamam != '1'
         run: python sabah.py
       - name: Yayınla
-        if: always()
+        if: always() && (github.event_name != 'schedule' || steps.gun.outputs.tamam != '1')
         run: python yayinla.py cikti "Sabah özeti $(date -u +%F)"

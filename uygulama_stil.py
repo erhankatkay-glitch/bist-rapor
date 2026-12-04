@@ -637,7 +637,7 @@ CANLI_JS = """
           document.addEventListener("click",function(e){
             const b=e.target.closest("[data-kk]"); if(!b) return; e.preventDefault(); e.stopPropagation();
             const bolum=(b.dataset.kk.split("|")[2]||"");
-            if(window.kkIstek(b.dataset.kk)){ if(bolum==="rapor") window.kkSekmeGit("Hisse",".vb"); else window.kkTeknikGit(bolum); }
+            if(window.kkIstek(b.dataset.kk)){ if(bolum==="rapor") window.kkSekmeGit("Hisse",".vb"); else if(bolum!=="harita") window.kkTeknikGit(bolum); }
           },true);
         }
         window.kkBildirim=function(){

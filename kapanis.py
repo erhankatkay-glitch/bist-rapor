@@ -26,7 +26,10 @@ TSI = dt.timezone(dt.timedelta(hours=3)); UTC = dt.timezone.utc
 KLON, CIKTI = tg.KLON, tg.CIKTI
 PIYASA_AD = {"bist": "BIST", "kripto": "Kripto", "emtia": "Emtia", "abd": "ABD"}
 ADET = 5
-MIN_TL_HACIM = 20e6       # BIST: 20 günlük medyan işlem hacmi
+MIN_TL_HACIM = 20e6       # BIST: 20 günlük medyan işlem hacmi (bu altı "sığ hisse")
+TARAMA_TL_HACIM = 3e6     # BIST tarama alt sınırı: neredeyse tüm hisseler taranır; sığ hisseler ancak +10 puanla fırsat olur
+SIG_EK_PUAN = 10
+SIG = set()               # bu turdaki sığ hisse kodları
 MIN_USD_HACIM = 2e6       # Kripto: 24 saatlik USDT hacmi
 YONLER = {"bist": (1,), "kripto": (1, -1), "emtia": (1,), "abd": (1,)}
 MIN_USD_HISSE = 20e6      # ABD: 20 günlük medyan dolar hacmi
@@ -252,7 +255,7 @@ def takip_et(D, bars_fn, simdi):
                       "alt": f"H{i + 1} seviyesi {F.fy(f_)} ({F.yz((f_ - g) / g * k['yon'])}) · {ne}"
                              + (f" · kurulum tamamlandı, sonuç {F.rrs(k['R'])} ({F.yz(F.getiri(k))})" if k["durum"] == "kapandı" else "")}
             else:
-                kk = {"tur": tur, "sol": sol, "sag": F.rrs(k["R"]), "alt": {"stop": "Stop oldu", "basabas": "İlk hedef sonrası girişte kapandı",
+                kk = {"tur": tur, "sol": sol, "sag": f"{F.rrs(k['R'])} ({F.yz(F.getiri(k))})", "alt": {"stop": "Stop oldu", "basabas": "İlk hedef sonrası girişte kapandı",
                        "sure": "Süre doldu, piyasadan kapatıldı"}.get(tur, "") + f" · çıkış {F.fy(k.get('cikis'))} · sonuç {F.yz(F.getiri(k))}"}
             D.olaylar.append({"zaman": dt.datetime.now(UTC).isoformat(), "id": k["id"], "metin": m, "kart": kk})
         (D.gecmis if k["durum"] == "kapandı" else kalan).append(k)
@@ -388,8 +391,17 @@ def firsat_turu(bot, D, tf, varliklar, ekstra_fn=None, tl_fn=None):
     except Exception as ex: log("portföy uyarısı:", ex)
     acik_anahtar = {(k["kod"], k["tf"], k["yon"]) for k in D.acik}
     secilen = [f for f in secilen if (f["kod"], f["tf"], f["yon"]) not in acik_anahtar]
-    secilen = yogunluk_siniri(D, secilen)[:ADET]
-    log(f"{D.p} {tf}: {len(varliklar)} varlık, {len(adaylar)} aday, {len(secilen)} fırsat ({time.time() - t0:.0f} sn)")
+    # sığ hisse (20 günlük medyan hacim < 20 mn TL): manipülasyon/kayma riski → ancak puanı +10 yüksekse fırsat; karta not düşülür
+    sec2 = []
+    for f in secilen:
+        if D.p == "bist" and f["kod"] in SIG:
+            if f["puan"] < F.MIN_PUAN + SIG_EK_PUAN: continue
+            f["sig"] = True
+            try: f.setdefault("risk", []).append("Sığ hisse: işlem hacmi düşük (günlük < 20 mn TL); kayma ve sert hareket riski yüksek")
+            except Exception: pass
+        sec2.append(f)
+    secilen = yogunluk_siniri(D, sec2)[:ADET]
+    log(f"{D.p} {tf}: {len(varliklar)} varlık tarandı" + (f" ({len([v for v in varliklar if v['kod'] in SIG])} sığ)" if D.p == "bist" else "") + f", {len(adaylar)} aday, {len(secilen)} fırsat ({time.time() - t0:.0f} sn)")
     by = {v["kod"]: v for v in varliklar}
     for f in secilen:
         if ekstra_fn:
@@ -607,7 +619,9 @@ def bist(slot, zorla):
         V_ = []
         for k, d in h4.items():
             if len(d) < 80 or d.index[-1] + pd.Timedelta(hours=4) != son_bitis: continue
-            if bist_gunluk_hacim(h1[k]) < MIN_TL_HACIM: continue
+            hv = bist_gunluk_hacim(h1[k])
+            if hv < TARAMA_TL_HACIM: continue
+            if hv < MIN_TL_HACIM: SIG.add(k)
             V_.append({"kod": k, "ad": k, "para": "₺", "a": F.hafif(d, "4S"), "ust_fn": (lambda hh=h1[k]: ust_gunluk(hh, "hisse"))})
         firsat_turu(bot, D, "4S", V_, ekstra_fn=bist_bilanco_riski)
     else:
@@ -619,7 +633,10 @@ def bist(slot, zorla):
             analizler = TB.SON["bist"]["analizler"]
             try: REJIM[("bist", "G")] = F.rejim(TB.SON["bist"]["endeks"]["tf"]["G"]["h"])
             except Exception as ex: log("BIST 100 günlük yönü:", ex)
-            likit = lambda s: float((s["tf"]["G"]["h"]["Close"] * s["tf"]["G"]["h"]["Volume"]).iloc[-20:].median()) >= MIN_TL_HACIM
+            def likit(s):
+                hv = float((s["tf"]["G"]["h"]["Close"] * s["tf"]["G"]["h"]["Volume"]).iloc[-20:].median())
+                if hv < MIN_TL_HACIM: SIG.add(s["kod"])
+                return hv >= TARAMA_TL_HACIM
             gunluk_tf_turu(bot, D, analizler, ("G", "H", "A"), zorla, False, lambda s: "₺", likit, ekstra_fn=bist_bilanco_riski)
             TB.telegram_gonder("bist", *r, klasor=CIKTI, bot=bot)
             rejim_turu("bist", analizler, TB.SON["bist"]["endeks"], bot)
