@@ -327,8 +327,13 @@ def dersler(eg):
             L = [(k, v["ic"], v.get("t")) for k, v in (T_.get(uf) or {}).items() if v.get("ic") is not None]
             if not L: continue
             b = max(L, key=lambda x: x[1]); z = min(L, key=lambda x: x[1])
-            out.append(f"{ra} ({ua} ufuk) en isabetli: {ad.get(b[0], b[0]).lower()} (IC {b[1]:+.3f}"
-                       + (f", t {b[2]:.1f})" if b[2] is not None else ")") + f"; en zayıf: {ad.get(z[0], z[0]).lower()} (IC {z[1]:+.3f}).")
+            bt = (f", t {b[2]:.1f})" if b[2] is not None else ")")
+            if b[1] <= 0 or (b[2] is not None and b[2] < 2):   # istatistiksel olarak anlamlı değilse "isabetli" deme
+                out.append(f"{ra} ({ua} ufuk) anlamlı isabetli uzman yok; en iyisi {ad.get(b[0], b[0]).lower()} (IC {b[1]:+.3f}" + bt
+                           + f", en zayıfı {ad.get(z[0], z[0]).lower()} (IC {z[1]:+.3f}).")
+            else:
+                out.append(f"{ra} ({ua} ufuk) en isabetli: {ad.get(b[0], b[0]).lower()} (IC {b[1]:+.3f}"
+                           + bt + f"; en zayıf: {ad.get(z[0], z[0]).lower()} (IC {z[1]:+.3f}).")
     for uf, v in ((eg or {}).get("dogrulama") or {}).items():
         out.append(f"{ {'kisa': 'Kısa', 'orta': 'Orta', 'uzun': 'Uzun'}[uf]} vade komitesi: örneklem dışında "
                    + {"öğrenilmiş": "öğrenilmiş ağırlık kazandı, kullanılıyor.", "eşit": "eşit ağırlık kazandı (ağırlık öğrenilmiyor).",
