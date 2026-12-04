@@ -1,23 +1,27 @@
-# Veri kaynağı yoklaması: CFTC COT (SODA) alanları ve sözleşme kodları; Kenneth French dosya biçimi
-import json, os, io, zipfile, requests
-os.makedirs("denetim", exist_ok=True); o = {}
-B = "https://publicreporting.cftc.gov/resource/"
-for ad, ds in (("disagg_fut", "72hh-3qpy"), ("tff_fut", "gpe5-46if"), ("legacy_fut", "6dca-aqww")):
-    try:
-        r = requests.get(B + ds + ".json", params={"$limit": 2, "$order": "report_date_as_yyyy_mm_dd DESC"}, timeout=60)
-        j = r.json(); o[ad] = {"durum": r.status_code, "alanlar": sorted(j[0].keys()) if isinstance(j, list) and j else j, "ornek": j[0] if isinstance(j, list) and j else None}
-        r = requests.get(B + ds + ".json", params={"$select": "market_and_exchange_names,cftc_contract_market_code", "$group": "market_and_exchange_names,cftc_contract_market_code",
-                                                   "$where": "report_date_as_yyyy_mm_dd > '2026-10-01'", "$limit": 2000}, timeout=60)
-        o[ad]["piyasalar"] = r.json()
-    except Exception as x:
-        o[ad] = {"hata": str(x)}
-F = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/"
-for f in ("F-F_Research_Data_5_Factors_2x3_daily_CSV.zip", "F-F_Momentum_Factor_daily_CSV.zip", "Emerging_5_Factors_CSV.zip", "Emerging_MOM_Factor_CSV.zip"):
-    try:
-        r = requests.get(F + f, timeout=60, headers={"User-Agent": "Mozilla/5.0"})
-        z = zipfile.ZipFile(io.BytesIO(r.content)); t = z.read(z.namelist()[0]).decode("latin-1").splitlines()
-        o[f] = {"durum": r.status_code, "satir": len(t), "bas": t[:8], "son": t[-6:]}
-    except Exception as x:
-        o[f] = {"hata": str(x)}
-json.dump(o, open("denetim/yoklama.json", "w"), ensure_ascii=False, indent=1)
+# Görsel denetim: grafikte imleç bir mumun üstündeyken OHLC satırı (PWA, iPhone boyutu)
+import subprocess, sys, os, asyncio, time
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "playwright"], check=True)
+subprocess.run([sys.executable, "-m", "playwright", "install", "--with-deps", "chromium"], check=True)
+from playwright.async_api import async_playwright
+PWA = "https://erhankatkay-glitch.github.io/bist-rapor/index.html"
+os.makedirs("denetim", exist_ok=True)
+async def main():
+    async with async_playwright() as p:
+        br = await p.chromium.launch()
+        pg = await (await br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)).new_page(); pg.on("pageerror", lambda e: print("HATA", e))
+        for dene in range(12):   # GitHub Pages yeni sürümü yayınlayana dek bekle
+            await pg.goto(PWA + "?v=" + str(time.time()) + "#g/XU100", timeout=90000); await pg.wait_for_timeout(9000)
+            if await pg.locator(".tv-ohlc").count(): break
+            print("ohlc yok, bekleniyor", dene); await pg.wait_for_timeout(30000)
+        await pg.screenshot(path="denetim/ohlc_son.png")
+        k = await pg.locator("#tv-kutu").bounding_box()
+        await pg.mouse.move(k["x"] + k["width"] * 0.45, k["y"] + 200); await pg.wait_for_timeout(800)
+        await pg.screenshot(path="denetim/ohlc_imlec.png")
+        print("ohlc metni:", await pg.locator(".tv-ohlc").inner_text())
+        await pg.goto(PWA + "?v=2#g/BTCUSDT", timeout=90000); await pg.wait_for_timeout(9000)
+        k = await pg.locator("#tv-kutu").bounding_box()
+        if k: await pg.mouse.move(k["x"] + k["width"] * 0.6, k["y"] + 180); await pg.wait_for_timeout(800)
+        await pg.screenshot(path="denetim/ohlc_btc.png")
+        await br.close()
+asyncio.run(main())
 print("bitti")
