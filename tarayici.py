@@ -145,6 +145,11 @@ def _pro_alanlar(G, h, c):
     out.update(hacim_radari(h))
     out.update(cvd(h))
     out.update(mum_formasyonu(h))
+    try:
+        import lppls as _LP
+        out.update(_LP.alan(h))   # yalnız son 6 ayda ±%40'tan sert hareket edenlerde hesaplanır
+    except Exception:
+        pass
     # 12 madde için ham koşullar (RS tabloda eklenince puan hesaplanır)
     cl = h["Close"]; s150 = cl.rolling(150).mean()
     out["_m"] = {"s50": bool(sma50 and c > sma50), "s150": bool(len(cl) > 150 and c > s150.iloc[-1]), "s200": bool(sma200 and c > sma200),
@@ -334,6 +339,7 @@ ALANLAR = {
     "Hacim z-skoru": ("Hacim z-skoru (olağan dışılık)", "sayi", 1), "Olağan dışı hacim": ("Olağan dışı hacim", "secim", None),
     "Alış hacmi payı": ("Tahmini alış hacmi payı (20 mum) %", "sayi", 100), "CVD eğimi": ("CVD eğimi (net alış payı, 20 mum)", "sayi", 1),
     "Fiyat–CVD uyumsuzluğu": ("Fiyat–CVD uyumsuzluğu", "secim", None), "Hacim kaynağı": ("Alış/satış hacmi kaynağı", "secim", None),
+    "Balon riski (LPPLS)": ("LPPLS balon güveni (−1 ters balon … +1 balon)", "sayi", 1), "LPPLS": ("LPPLS balon işareti", "secim", None),
     "Mum formasyonu": ("Son mumdaki formasyon", "secim", None), "Mum yönü": ("Mum formasyonunun yönü", "secim", None),
 }
 
@@ -392,6 +398,8 @@ HAZIR = {
     "Olağan dışı hacim (alıcılı)": [{"alan": "Olağan dışı hacim", "deger": ["Alıcılı"]}],
     "Olağan dışı hacim (satıcılı)": [{"alan": "Olağan dışı hacim", "deger": ["Satıcılı"]}],
     "Destekte yükseliş mumu (çekiç, yutan boğa, sabah yıldızı…)": [{"alan": "Mum yönü", "deger": ["Yükseliş"]}, {"alan": "Desteğe uzaklık", "max": 4}],
+    "Balon işareti (LPPLS, sert yükselenlerde)": [{"alan": "Balon riski (LPPLS)", "min": 0.6}],
+    "Ters balon: sert düşüşte dip yakınlığı (LPPLS)": [{"alan": "Balon riski (LPPLS)", "max": -0.6}],
     "Hacimli yutan boğa": [{"alan": "Mum formasyonu", "deger": ["Yutan boğa"]}, {"alan": "RVOL", "min": 1.5}],
     "Trend içinde yükseliş mumu": [{"alan": "Mum yönü", "deger": ["Yükseliş"]}, {"alan": "SMA200 üstünde", "deger": True}],
     "Dirençte düşüş mumu (kayan yıldız, yutan ayı, akşam yıldızı…)": [{"alan": "Mum yönü", "deger": ["Düşüş"]}, {"alan": "Dirence uzaklık", "max": 3}],

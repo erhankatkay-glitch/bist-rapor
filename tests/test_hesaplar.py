@@ -709,3 +709,11 @@ def test_portfoy_tg_islem_gunu():
     assert g("2026-12-05T00:45") == "2026-12-04"      # ABD kartı gece yarısından sonra
     assert g("2026-12-04T18:45") == "2026-12-04"
     assert P.kapanis_pz(["emtia", "kripto"], dt.datetime(2026, 12, 6, 3, 15, tzinfo=T)) == ["kripto"]   # hafta sonu yalnız kripto
+
+
+def test_lppls_balon_ve_rastgele():
+    import numpy as np, pandas as pd, lppls as LP
+    r = np.random.default_rng(5); n = 300; t = np.arange(n); d = n - 1 + 20 - t
+    b = pd.Series(np.exp(5 - 0.08 * d ** 0.5 * (1 + 0.08 * np.cos(8 * np.log(d))) + r.normal(0, 0.01, n)))
+    assert LP.olc(b)["guven"] >= 0.5 and LP.olc(b)["yon"] == "balon"
+    assert LP.alan(pd.DataFrame({"Close": 100 * np.exp(np.cumsum(r.normal(0, 0.005, 300)))})).get("LPPLS") == ""   # sakin varlık: hesaplanmaz

@@ -219,6 +219,9 @@ def u_risk(r, **_):
         if abs(d_) < 0.03: p += 0.4; g.append("desteğe yakın (stop mesafesi kısa)")
         elif abs(d_) > 0.12: p -= 0.4; g.append(f"en yakın destek uzak ({_yz(-abs(d_))})")
     if z is not None and z < 0.02: p -= 0.2; g.append("52 hafta zirvesine dayanmış")
+    lp = _f(r.get("Balon riski (LPPLS)"))
+    if lp is not None and lp >= 0.6: p -= 0.6; g.append(f"LPPLS balon işareti (güven {lp:.2f}): hızlanan yükseliş, kırılganlık artıyor")
+    elif lp is not None and lp <= -0.6: p += 0.3; g.append(f"LPPLS ters balon (güven {-lp:.2f}): sert düşüşte dip yakın olabilir")
     return (_k(p), g) if g else None
 
 
