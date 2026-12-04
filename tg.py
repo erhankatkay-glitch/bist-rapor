@@ -98,6 +98,15 @@ def guvenli_aciklama(s, limit=1000):
     return s + "".join(f"</{a}>" for a in reversed(acik))
 
 
+# Kullanıcı kararı (04.12.2026): haber etkisi, takvim, dünya piyasaları, korelasyon, kripto opsiyon ve yabancı akışı ayrı mesaj olarak
+# gönderilmez; sabah özetinin "Sabah eki" mesajında birer satır olarak yer alır (ayrıntısı uygulamada).
+SABAHA_KATILAN = ("haber", "takvim", "dunya", "korelasyon", "opsiyon", "yabanci_akis")
+
+
+def sabaha_katilir(anahtar):
+    return any(str(anahtar).startswith(k) for k in SABAHA_KATILAN)
+
+
 class Bot:
     def __init__(self, kaynak):
         self.kaynak = kaynak
@@ -135,6 +144,7 @@ class Bot:
     def mesaj(self, metin, anahtar, omur_saat, bag=None, yerine=True, notlu=True, dugme=None):
         """HTML metin; gerekirse birden çok parçaya bölünür. yerine=True: aynı anahtarlı eski mesajlar silinir.
         notlu=True: sona uyarı notu eklenir."""
+        if sabaha_katilir(anahtar): print(f"[sabah özetine katılır, ayrı gönderilmez] {anahtar}"); return []
         if notlu: metin = metin.rstrip() + "\n\n" + NOT
         if not self.aktif:
             print(f"[Telegram kapalı] {anahtar}:\n{re.sub('<[^>]+>', '', metin)[:1500]}\n"); return []
@@ -154,6 +164,7 @@ class Bot:
         return ids
 
     def album(self, dosyalar, anahtar, omur_saat, bag=None, yerine=False, dugme=None):
+        if sabaha_katilir(anahtar): print(f"[sabah özetine katılır, ayrı gönderilmez] {anahtar}"); return []
         dosyalar = [(y, guvenli_aciklama(b)) for y, b in dosyalar]
         return self._album(dosyalar, anahtar, omur_saat, bag, yerine, dugme)
 

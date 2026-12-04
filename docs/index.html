@@ -406,7 +406,9 @@ document.addEventListener("click", ev => {
 }, true);
 function altRota(h) {   // #piyasa/temel/kripto gibi derin bağlantılar (Telegram düğmeleri): alt sekmeyi seç, bölümü aç
   const [b, alt, mod] = h.split("/");
-  if (b === "firsat" && alt) { FR_SEKME = alt; yuklendi.firsat = false; return "firsat"; }
+  if (b === "firsat" && alt) { const m = {fibo: ["fibo", "sin"], model: ["model", null], rapor: ["rapor", null], perf: ["firsat", "perf"], acik: ["firsat", "acik"]}[alt] || ["firsat", "acik"];
+    AILE = m[0]; if (m[1]) AILE_ALT = m[1]; yuklendi.firsat = false; return "firsat"; }
+  if (b === "portfoy" && (alt === "model" || alt === "oto")) { AILE = alt === "model" ? "model" : "firsat"; if (alt === "oto") AILE_ALT = "oto"; yuklendi.firsat = false; return "firsat"; }
   if (b === "portfoy" && alt) { PF_SEKME = alt; LS.set("kk_pf_sekme", alt); yuklendi.portfoy = false; return "portfoy"; }
   if (b !== "piyasa" || !alt) return h;
   PY_SEKME = alt; LS.set("kk_py_sekme", alt); if (mod) LS.set("kk_temel_mod", mod); yuklendi.piyasa = false; return "piyasa";
@@ -884,11 +886,13 @@ async function portfoy() {
   const el = document.getElementById("s-portfoy");
   el.innerHTML = "<div class='bos'>Yükleniyor…</div>";
   await karneListe(); await kurAl();
-  el.innerHTML = `<div class="cip" style="margin-top:4px">${[["varlik", "Varlıklarım"], ["model", "Model portföy"], ["sanal", "Sanal işlem"], ["oto", "Oto hesaplar"], ["takip", "Takip"], ["risk", "Risk hesap"]].map(([k, a]) => `<button data-p="${k}" class="${k === PF_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="pf-ic"></div>`;
+  IC_EL = null; if (!["varlik", "sanal", "takip", "risk"].includes(PF_SEKME)) PF_SEKME = "varlik";
+  el.innerHTML = `<div class="cip" style="margin-top:4px">${[["varlik", "Varlıklarım"], ["sanal", "Sanal işlem"], ["takip", "Takip"], ["risk", "Risk hesap"]].map(([k, a]) => `<button data-p="${k}" class="${k === PF_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="pf-ic"></div>`;
   el.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { PF_SEKME = b.dataset.p; LS.set("kk_pf_sekme", PF_SEKME); portfoy(); });
   ({varlik: pfVarlik, model: pfModel, sanal: pfSanal, oto: pfOto, takip: pfTakip, risk: pfRisk})[PF_SEKME]();
 }
-const ic = () => document.getElementById("pf-ic");
+let IC_EL = null;   // oto hesap / model görünümleri Fırsatlar sekmesinin içinde de çizilebilsin
+const ic = () => IC_EL || document.getElementById("pf-ic");
 const durumRenk = {ok: "var(--g)", uyari: "var(--a)", hata: "var(--r)"};
 
 // ---------------------------------------------------------------- Otomatik sanal hesaplar (sunucuda; bulten/oto/) — elle sanal işlemden ayrı
@@ -921,12 +925,12 @@ async function pfOtoModel(fibo) {
   ic().querySelectorAll("[data-ok]").forEach(b => b.onclick = () => { LS.set("kk_oto_kaynak", b.dataset.ok); pfOto(); });
   ic().querySelectorAll("[data-mou]").forEach(b => b.onclick = () => { LS.set("kk_moto_ufuk", b.dataset.mou); pfOtoModel(fibo); });
 }
-async function pfOto() {
-  const kaynak = LS.get("kk_oto_kaynak", "firsat");
+async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar sekmesindeki aile), pzSec: yalnız o piyasanın hesapları
+  const kaynak = sabit || LS.get("kk_oto_kaynak", "firsat");
   if (kaynak === "model" || kaynak === "fibomodel") return pfOtoModel(kaynak === "fibomodel");
-  const H = Object.keys(OTO_AD), D = await Promise.all(H.map(h => al(`oto/${kaynak}_${h}.json`)));
+  const H = Object.keys(OTO_AD).filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))), D = await Promise.all(H.map(h => al(`oto/${kaynak}_${h}.json`)));
   await karneListe();
-  let h = `<div class="cip">${OTO_KAYNAK.map(([k, a]) => `<button data-ok="${k}" class="${k === kaynak ? "s" : ""}">${a}</button>`).join("")}</div>
+  let h = `${sabit ? "" : `<div class="cip">${OTO_KAYNAK.map(([k, a]) => `<button data-ok="${k}" class="${k === kaynak ? "s" : ""}">${a}</button>`).join("")}</div>`}
     <div class="not" style="font-size:11px;margin:-2px 2px 8px">${kaynak === "firsat" ? "Fırsatlar" : "FiboAyna"} sinyallerine kendiliğinden giren sanal hesaplar: her işleme sabit tutar (BIST 20.000 TL, diğerleri 200 $), aynı anda en çok 5 işlem; yalnız 65 ve üstü puanlı sinyallere girilir, puanı en yüksek önce. Spot hesaplar yalnız AL; açığa satış yalnız kripto vadelide (aynı yönde en çok 3 işlem). Kaldıraç (5x/10x/20x, izole) her işlemde stop mesafesine göre seçilir: tasfiye fiyatı stopun en az 1,5 katı uzakta kalmalı, yoksa işleme girilmez. Risk freni: hesap tepeden %15 düşünce yalnız 75+ puan, %25 düşünce toparlanana dek yeni işlem yok.
     Giriş, stop ve çıkışlar sinyal sisteminin kendisiyle aynı; hesaplar yalnız para yönetimini gösterir. Gerçek para ve emir yok. Senin elle tuttuğun sanal defterden ayrıdır.</div>`;
   H.forEach((ad, i) => { const S = D[i]; if (!S) { h += `<div class="kart"><b>${OTO_AD[ad]}</b><div class="not">Henüz başlamadı.</div></div>`; return; }
@@ -983,7 +987,7 @@ async function pfModel(EL, fiboPz) {   // EL verilirse oraya çizer; fiboPz: Fib
     .map(([a, b]) => `<div class="mini"><small>${a}</small><b>${b}</b></div>`).join("")}</div>`;
   h += (d.gecmis || []).length ? `<table class="tablo" style="margin-top:8px"><tr><td class="not">Dönem</td><td class="not">Portföy</td><td class="not">Kıyas</td><td class="not">En iyi / kötü</td></tr>${d.gecmis.slice(-15).reverse().map(x => `<tr><td>${tarih(x.kurulus)}</td><td class="${rk(x.getiri)}">${yz(x.getiri, 1)}</td><td class="${rk(x.kiyas)}">${yz(x.kiyas, 1)}</td><td class="not">${esc(String(x.en_iyi || "").replace(".US", ""))} / ${esc(String(x.en_kotu || "").replace(".US", ""))}</td></tr>`).join("")}</table>`
     : `<div class="not" style="margin-top:6px">İlk dönem sonuçları ${UFUK_AD[u].toLowerCase()} dönem kapandığında burada görünecek.</div>`;
-  if (kay === "fibo") { const S = await al(`oto/fibomodel_${pz}_${u}.json`), o = (S || {}).ozet || {};
+  { const S = await al(`oto/${kay === "fibo" ? "fibomodel" : "model"}_${pz}_${u}.json`), o = (S || {}).ozet || {};
     h += `<h2>Otomatik sanal hesap</h2><div class="kart"><div class="not" style="font-size:11px">Bu portföy her yenilendiğinde ağırlığı en yüksek 5 varlık 20.000 TL eşit tutarla sanal olarak alınır, sonraki yenilemede kapatılır (TL bazlı, komisyon %0,2).</div>
       ${S ? `<div class="izgara" style="margin-top:8px">${[["Özkaynak", "₺" + tr(o.ozkaynak, 0)], ["Getiri", yz(o.getiri, 1)], ["Kapanan", `${o.kapanan} · %${o.kazanma == null ? "–" : tr(o.kazanma * 100, 0)}`], ["En büyük düşüş", yz(o.en_buyuk_dusus, 1)]]
         .map(([a, b]) => `<div class="mini"><small>${a}</small><b>${b}</b></div>`).join("")}</div>${ozkEgri(S.egri)}
@@ -1684,12 +1688,13 @@ async function fiboBolum(el) {   // Fırsatlar › FiboAyna
   const fpz = LS.get("kk_fibo_pz", "BIST");
   // her piyasanın kendi FiboAyna sekmesi: önce piyasa, sonra sinyaller / formasyonlar / model portföy / performans
   const ust = `<div class="cip">${["BIST", "ABD", "Kripto", "Emtia", "Tümü"].map(k => `<button data-fp="${k}" class="${k === fpz ? "s" : ""}">${k}</button>`).join("")}</div>
-    <div class="cip">${[["sin", "Sinyaller"], ["fm", "Formasyonlar"], ["model", "Model portföy"], ["perf", "Performans"]].map(([k, a]) => `<button data-fa="${k}" class="${k === alt ? "s" : ""}">${a}</button>`).join("")}</div>`;
+    <div class="cip">${[["sin", "Sinyaller"], ["fm", "Formasyonlar"], ["perf", "Performans"], ["oto", "Oto hesap"]].map(([k, a]) => `<button data-fa="${k}" class="${k === alt ? "s" : ""}">${a}</button>`).join("")}</div>`;
   const bagla = () => { if (FIBO_KILIT && !el.querySelector("#fs-sifre")) el.insertAdjacentHTML("afterbegin", fiboKilitHtml());
     el.querySelectorAll("[data-fa]").forEach(b => b.onclick = () => { LS.set("kk_fibo_alt", b.dataset.fa); fiboBolum(el); });
     el.querySelectorAll("[data-fp]").forEach(b => b.onclick = () => { LS.set("kk_fibo_pz", b.dataset.fp); fiboBolum(el); }); };
-  if (alt === "model") { el.innerHTML = `<h2>FiboAyna model portföy · ${fpz === "Tümü" ? "BIST" : fpz}</h2>${ust}<div id="fa-model"></div>`; bagla();
-    return pfModel(document.getElementById("fa-model"), PZK[fpz] || "bist"); }
+  if (alt === "oto") { el.innerHTML = `<h2>FiboAyna oto hesap · ${fpz}</h2>${ust}<div id="fa-oto"></div>`; bagla();
+    IC_EL = document.getElementById("fa-oto"); return pfOto("fibo", PZK[fpz]); }
+  if (alt === "model") LS.set("kk_fibo_alt", "sin");
   if (alt === "perf") { await fiboPerf(el, ust); return bagla(); }
   const P = ["bist", "abd", "kripto", "emtia"], D = await Promise.all(P.map(fiboAl));
   if (alt === "fm") { await karneListe(); const m = fpz;
@@ -1777,25 +1782,45 @@ function fiboHtml(v, sec, para) {   // varlık sayfası: FiboAyna çizimi
 // ---------------------------------------------------------------- Fırsatlar
 let FIRSAT = [], F_PZ = "Tümü";
 var FR_SEKME = "acik";
+// Fırsatlar sekmesi: dört aile, hepsinde aynı düzen (önce aile, sonra piyasa, sonra görünüm)
+//  🎯 Fırsatlar      : Açık · Son taramalar · Performans · Oto hesap · Gerçeklik
+//  🪞 FiboAyna       : Sinyaller · Formasyonlar · Performans · Oto hesap
+//  📊 Model portföy  : Normal / FiboAyna → piyasa → ufuk (liste + oto hesap + geçmiş)
+//  🗂 Raporlar       : her liste tarihli: hangi tarihte hangi varlıklar, giriş / son fiyat, kâr-zarar
+var AILE = LS.get("kk_aile", "firsat"), AILE_ALT = LS.get("kk_aile_alt", "acik");
+const AILELER = [["firsat", "🎯 Fırsatlar"], ["fibo", "🪞 FiboAyna"], ["model", "📊 Model portföyler"], ["rapor", "🗂 Raporlar"]];
 async function firsatlar() {
-  const ust = document.getElementById("s-firsat");
-  ust.innerHTML = `<div class="cip" style="margin-top:4px">${[["acik", "Açık kurulumlar"], ["fibo", "FiboAyna"], ["son", "Son taramalar"], ["perf", "Performans"], ["gercek", "Gerçeklik"]].map(([k, a]) => `<button data-fr="${k}" class="${k === FR_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="fr-ic"></div>`;
-  ust.querySelectorAll("[data-fr]").forEach(b => b.onclick = () => { FR_SEKME = b.dataset.fr; firsatlar(); });
+  const ust = document.getElementById("s-firsat"); IC_EL = null;
+  ust.innerHTML = `<div class="cip" style="margin-top:4px">${AILELER.map(([k, a]) => `<button data-ai="${k}" class="${k === AILE ? "s" : ""}">${a}</button>`).join("")}</div><div id="fr-ic"></div>`;
+  ust.querySelectorAll("[data-ai]").forEach(b => b.onclick = () => { AILE = b.dataset.ai; LS.set("kk_aile", AILE); firsatlar(); });
   const el = document.getElementById("fr-ic");
-  if (FR_SEKME === "son") return sonTarama(el);
-  if (FR_SEKME === "fibo") return fiboBolum(el);
-  if (FR_SEKME === "gercek") return gerceklik(el);
-  if (FR_SEKME === "perf") return firsatPerformans(el);
+  if (AILE === "fibo") { if (AILE_ALT === "model") LS.set("kk_fibo_alt", "sin"); return fiboBolum(el); }
+  if (AILE === "model") { IC_EL = el; return pfModel(); }
+  if (AILE === "rapor") return raporBolum(el);
+  // 🎯 Fırsatlar
+  const fpz = LS.get("kk_fr_pz", "Tümü"), alt = ["acik", "son", "perf", "oto", "gercek"].includes(AILE_ALT) ? AILE_ALT : "acik";
+  el.innerHTML = `<div class="cip">${["Tümü", "BIST", "ABD", "Kripto", "Emtia"].map(k => `<button data-fp2="${k}" class="${k === fpz ? "s" : ""}">${k}</button>`).join("")}</div>
+    <div class="cip">${[["acik", "Açık"], ["son", "Son taramalar"], ["perf", "Performans"], ["oto", "Oto hesap"], ["gercek", "Gerçeklik"]].map(([k, a]) => `<button data-fa2="${k}" class="${k === alt ? "s" : ""}">${a}</button>`).join("")}</div><div id="fr-ic2"></div>`;
+  el.querySelectorAll("[data-fp2]").forEach(b => b.onclick = () => { LS.set("kk_fr_pz", b.dataset.fp2); F_PZ = b.dataset.fp2; firsatlar(); });
+  el.querySelectorAll("[data-fa2]").forEach(b => b.onclick = () => { AILE_ALT = b.dataset.fa2; LS.set("kk_aile_alt", AILE_ALT); firsatlar(); });
+  F_PZ = fpz;
+  const el2 = document.getElementById("fr-ic2"), PZK = {BIST: "bist", ABD: "abd", Kripto: "kripto", Emtia: "emtia"};
+  if (alt === "son") return sonTarama(el2);
+  if (alt === "gercek") return gerceklik(el2);
+  if (alt === "perf") return firsatPerformans(el2);
+  if (alt === "oto") { IC_EL = el2; return pfOto("firsat", PZK[fpz]); }
+  return firsatAcik(el2);
+}
+async function firsatAcik(el) {
   const l = await Promise.all(["bist", "abd", "kripto", "emtia"].map(async p => ((await al(`firsat/${p}/acik.json`)) || []).map(x => ({...x, piyasa: p}))));
   FIRSAT = l.flat().filter(x => x.durum === "açık").sort((a, b) => b.puan - a.puan);
   ciz();
   function ciz() {
     const sec = FIRSAT.filter(x => F_PZ === "Tümü" || PZ_AD[x.piyasa] === F_PZ);
-    el.innerHTML = "<h2>Açık fırsatlar</h2><div class='cip'>" + ["Tümü", "BIST", "ABD", "Kripto", "Emtia"].map(k =>
-      `<button class="${k === F_PZ ? "s" : ""}" data-f="${k}">${k}</button>`).join("") + "</div>" +
+    el.innerHTML = `<h2>Açık fırsatlar · ${F_PZ} · ${sec.length}</h2>` +
       (sec.length ? sec.map(x => {
         const al_ = x.yon === 1, R = x.son_fiyat && x.risk ? (x.son_fiyat - x.giris) * x.yon / x.risk : null;
-        return `<a class="kart" style="display:block;text-decoration:none;color:inherit" href="${ac(x.kod, x.piyasa)}" target="_blank">
+        return `<a class="kart" style="display:block;text-decoration:none;color:inherit" href="#g/${encodeURIComponent(x.kod)}">
           <div class="satir"><div class="a"><b><span class="etk ${al_ ? "al" : "sat"}">${al_ ? "AL" : "SAT"}</span>${logo(x.kod, x.piyasa, x.ad)}${esc(x.kod.replace(".US", ""))}</b>
           <span>${PZ_AD[x.piyasa]} · ${esc(x.tf)} · ${esc(x.kurulum)}</span></div>
           <div class="f"><b>${fy(x.son_fiyat)}</b><span class="${rk(R)}">${R == null ? "" : rYz(R, x.giris ? R * x.risk / x.giris : null)}</span></div></div>
@@ -1804,6 +1829,48 @@ async function firsatlar() {
       }).join("") : "<div class='bos'>Bu piyasada şu an açık fırsat yok.</div>");
     el.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { F_PZ = b.dataset.f; ciz(); });
   }
+}
+
+// ---------------------------------------------------------------- 🗂 Raporlar: oluşturulan her listenin tarihli performansı (bulten/arsiv/<aile>_<pz>.json)
+const RP_AILE = [["firsat", "Fırsatlar"], ["fibo", "FiboAyna"], ["model", "Model portföy"], ["fibomodel", "FiboAyna model"]];
+const RP_DONEM = {firsat: [["4saat", "4 saat"], ["gunluk", "Günlük"], ["haftalik", "Haftalık"], ["aylik", "Aylık"]], fibo: [["gunluk", "Günlük"]],
+  model: [["gunluk", "Günlük"], ["haftalik", "Haftalık"], ["aylik", "Aylık"], ["yillik", "Yıllık"]], fibomodel: [["gunluk", "Günlük"], ["haftalik", "Haftalık"], ["aylik", "Aylık"], ["yillik", "Yıllık"]]};
+async function raporBolum(el) {
+  const a = LS.get("kk_rp_aile", "model"), PZL = a === "model" ? ["bist", "abd", "kripto", "emtia", "karma"] : ["bist", "abd", "kripto", "emtia"];
+  let pz = LS.get("kk_rp_pz", "bist"); if (!PZL.includes(pz)) pz = "bist";
+  const DL = RP_DONEM[a]; let d = LS.get("kk_rp_donem", DL[0][0]); if (!DL.some(x => x[0] === d)) d = DL[0][0];
+  el.innerHTML = "<div class='bos'>Rapor yükleniyor…</div>";
+  const R = await al(`arsiv/${a}_${pz}.json`), L = ((R || {}).donemler || {})[d] || [];
+  const tarih = x => x ? String(x).slice(0, 10).split("-").reverse().join(".") : "–";
+  const kap = L.filter(x => x.durum === "kapandı"), pg = x => x.ozet && (x.ozet.portfoy_getiri ?? x.ozet.ort_getiri);
+  const kapG = kap.map(pg).filter(x => x != null), ort = kapG.length ? kapG.reduce((t, x) => t + x, 0) / kapG.length : null;
+  let h = (FIBO_KILIT && a.startsWith("fibo") ? fiboKilitHtml() : "") + `<h2>Performans raporları</h2>
+    <div class="not" style="font-size:11px;margin:-2px 2px 8px">Oluşturulan her liste tarihiyle saklanır: hangi gün hangi varlıklar seçildi, giriş fiyatı, bugünkü ya da çıkış fiyatı ve kâr/zarar. Araştırma ekipleri de başarı/hata arşivi olarak bunu kullanır.</div>
+    <div class="cip">${RP_AILE.map(([k, t]) => `<button data-ra="${k}" class="${k === a ? "s" : ""}">${t}</button>`).join("")}</div>
+    <div class="cip">${PZL.map(k => `<button data-rp="${k}" class="${k === pz ? "s" : ""}">${k === "karma" ? "Karma" : PZ_AD[k]}</button>`).join("")}</div>
+    <div class="cip">${DL.map(([k, t]) => `<button data-rd="${k}" class="${k === d ? "s" : ""}">${t}</button>`).join("")}</div>
+    <div class="izgara">${[["Liste", L.length], ["Kapanan", kap.length], ["Kâr eden liste", kapG.length ? "%" + tr(kapG.filter(x => x > 0).length / kapG.length * 100, 0) : "–"], ["Ort. sonuç", ort == null ? "–" : yz(ort, 1)]]
+      .map(([x, y]) => `<div class="mini"><small>${x}</small><b class="${typeof y === "string" && y.startsWith("-") ? "alt" : ""}">${y}</b></div>`).join("")}</div>
+    <button class="btn" id="rp-csv" style="width:100%;border:none;margin:8px 0">⬇︎ Bu raporu indir (CSV · Excel'de açılır)</button>`;
+  h += L.map((x, i) => { const o = x.ozet || {}, g = pg(x), K = x.kalemler || [];
+    return `<details class="kart"${i === 0 ? " open" : ""}><summary><b>${tarih(x.tarih)}</b>${x.kapanis ? " → " + tarih(x.kapanis) : ""} · ${o.n ?? K.length} varlık · <span class="${rk(g)}">${g == null ? "–" : yz(g, 1)}</span> <span class="etk ${x.durum === "açık" ? "al" : "n"}">${x.durum}</span>${o.kiyas != null ? ` <span class="not" style="font-size:11px">kıyas ${yz(o.kiyas, 1)}</span>` : ""}</summary>
+      ${K.length ? `<table class="tablo" style="margin-top:6px"><tr><td class="not">Varlık</td><td class="not">Giriş</td><td class="not">${x.durum === "açık" ? "Son" : "Çıkış"}</td><td class="not">K/Z</td></tr>
+      ${K.map(k => { const gi = k.giris_tl ?? k.giris, so = k.son_tl ?? k.son;
+        return `<tr><td><a href="#g/${encodeURIComponent(k.kod)}" style="color:inherit"><b>${esc(String(k.kod).replace(".US", "").split("/")[0])}</b></a>${k.yon && k.yon !== "AL" ? ' <span class="etk sat">SAT</span>' : ""}${k.agirlik ? ` <span class="not" style="font-size:10.5px">%${tr(k.agirlik * 100, 0)}</span>` : ""}${k.durum === "kapandı" && k.cikis_tarih ? `<br><span class="not" style="font-size:10px">${esc(k.neden || "")} ${tarih(k.cikis_tarih)}</span>` : ""}</td>
+          <td>${fy(gi)}</td><td>${fy(so)}</td><td class="${rk(k.getiri)}">${k.getiri == null ? "–" : yz(k.getiri, 1)}${k.R != null ? `<br><small class="not">${tr(k.R, 2)}R</small>` : ""}</td></tr>`; }).join("")}</table>`
+        : `<div class="not" style="margin-top:6px">${o.ayrinti_yok ? `Bu dönemin varlık ayrıntısı arşivlenmeden önce kapandı (en iyi: ${esc(o.en_iyi || "–")}, en kötü: ${esc(o.en_kotu || "–")}). Yeni dönemlerde tam liste saklanıyor.` : "Liste boş."}</div>`}</details>`; }).join("")
+    || `<div class="bos">Bu seçimde henüz liste yok. Rapor her 2 saatte bir güncellenir.</div>`;
+  h += `<div class="not" style="font-size:10.5px;margin-top:8px">${R ? "Güncelleme " + new Date(R.zaman).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) + " · " : ""}Model portföylerde fiyatlar TL bazındadır (kur dahil). Geçmiş performans geleceğin garantisi değildir; yatırım tavsiyesi değildir.</div>`;
+  el.innerHTML = h;
+  el.querySelectorAll("[data-ra]").forEach(b => b.onclick = () => { LS.set("kk_rp_aile", b.dataset.ra); raporBolum(el); });
+  el.querySelectorAll("[data-rp]").forEach(b => b.onclick = () => { LS.set("kk_rp_pz", b.dataset.rp); raporBolum(el); });
+  el.querySelectorAll("[data-rd]").forEach(b => b.onclick = () => { LS.set("kk_rp_donem", b.dataset.rd); raporBolum(el); });
+  document.getElementById("rp-csv").onclick = () => {
+    const sat = [["liste_tarihi", "kapanis", "durum", "varlik", "yon", "agirlik", "giris", "son_veya_cikis", "getiri_yuzde", "R", "cikis_tarihi", "neden"]];
+    L.forEach(x => (x.kalemler || []).forEach(k => sat.push([x.tarih, x.kapanis || "", k.durum || x.durum, k.kod, k.yon || "AL", k.agirlik ?? "", k.giris_tl ?? k.giris ?? "", k.son_tl ?? k.son ?? "",
+      k.getiri == null ? "" : (k.getiri * 100).toFixed(2), k.R ?? "", k.cikis_tarih || "", (k.neden || "").replace(/[;\n]/g, " ")])));
+    const csv = "\ufeff" + sat.map(r => r.map(v => /^-?\d+\.\d+$/.test(String(v)) ? String(v).replace(".", ",") : String(v)).join(";")).join("\n");
+    const a_ = document.createElement("a"); a_.href = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"})); a_.download = `katkay_rapor_${a}_${pz}_${d}.csv`; a_.click(); };
 }
 
 // ---------------------------------------------------------------- Bildirimler

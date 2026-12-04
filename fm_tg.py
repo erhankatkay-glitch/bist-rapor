@@ -25,7 +25,7 @@ def calistir(cikti, pz):
         ok = "🟢" if f.get("yon") == "yukari" else "🔴"
         s.append(f"{ok} <b>{kod.split('/')[0]}</b> · {f['ad']} · hedef {f['hedef']} · ihtimal %{f['ihtimal']}{' (hacimli)' if f.get('hacimli') else ''}")
     b = tg.Bot("fibo_fm")
-    b.mesaj("\n".join(s), f"fm_{pz}", 30, dugme={"inline_keyboard": [[{"text": "📲 Tüm formasyonlar uygulamada", "url": tg.UYG + "#firsat"}]]})
+    b.mesaj("\n".join(s), f"fm_{pz}", 30, dugme={"inline_keyboard": [[{"text": "📲 Tüm formasyonlar uygulamada", "url": tg.UYG + "#firsat/fibo"}]]})
     b.kaydet()
 
 

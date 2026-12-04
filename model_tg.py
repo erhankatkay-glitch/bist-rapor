@@ -65,7 +65,7 @@ def calistir(mk, gk):
     if not m:
         print("Bugün haftalık model portföy kurulmadı; Telegram özeti yok."); return
     b = tg.Bot("model")
-    b.mesaj(m, "portfoy_model", 46, dugme={"inline_keyboard": [[{"text": "📲 Model portföyü uygulamada aç", "url": tg.UYG + "#portfoy/model"}]]})
+    b.mesaj(m, "portfoy_model", 46, dugme={"inline_keyboard": [[{"text": "📲 Model portföyü uygulamada aç", "url": tg.UYG + "#firsat/model"}]]})
     b.kaydet()
 
 

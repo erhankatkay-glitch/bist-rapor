@@ -21,12 +21,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      DURUM_KLON: onceki
+      DURUM_CIKTI: cikti
       GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests
+      - run: pip install -r requirements.txt cryptography
+      - run: git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
       - run: python oto_sanal.py cikti
+      - name: Performans raporu arşivi (her liste tarihli)
+        continue-on-error: true
+        run: python rapor_arsiv.py cikti
       - run: python yayinla.py cikti "Oto sanal $(date -u +%FT%H%M)"

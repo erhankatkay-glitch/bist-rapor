@@ -629,7 +629,9 @@ def tek(cikti, D, simdi, ad, pazar, dosya):
             gecmis.append({"kurulus": P["kurulus"], "kapanis": simdi.isoformat(timespec="minutes"), "getiri": P.get("getiri", 0.0),
                            "kiyas": P.get("kiyas", 0.0), "adet": len(P["pozisyonlar"]), "nakit": P.get("nakit"), "seyir": P.get("seyir", [])[-60:],
                            "en_iyi": max(P["pozisyonlar"], key=lambda x: x.get("getiri") or -9, default={}).get("kod"),
-                           "en_kotu": min(P["pozisyonlar"], key=lambda x: x.get("getiri") or 9, default={}).get("kod")})
+                           "en_kotu": min(P["pozisyonlar"], key=lambda x: x.get("getiri") or 9, default={}).get("kod"),
+                           # rapor arşivi için dönemin tam listesi: varlık, ağırlık, giriş / son fiyat (TL), getiri
+                           "pozisyonlar": [{k: x.get(k) for k in ("kod", "ad", "pz", "agirlik", "giris", "giris_tl", "son_tl", "getiri", "neden")} for x in P["pozisyonlar"]]})
         P = kur(ad, D, {"gecmis": gecmis}); P["getiri"], P["kiyas"] = 0.0, 0.0; P["olcum"] = P["kurulus"]
         P["seyir"] = [[simdi.date().isoformat(), 0.0, 0.0]]; P["pazar"] = pazar
         yat = sum(x["agirlik"] for x in P["pozisyonlar"]) or 1

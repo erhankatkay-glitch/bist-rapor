@@ -279,6 +279,35 @@ def ses_parcalari(PV, tk, acik, firs, hab):
     return SES.senaryo(PV, tk, acik, firs, hab, yab, f"{t.day} {AYLAR[t.month - 1]} {GUNLER[t.weekday()]}")
 
 
+
+def oku2(yol, v=None):
+    """Önce bu işin yeni ürettiği (CIKTI), yoksa yayındaki (KLON) dosya."""
+    for k in (CIKTI, KLON):
+        try: return json.load(open(os.path.join(k, yol), encoding="utf-8"))
+        except Exception: pass
+    return v
+
+
+def sabah_eki(hab, tk):
+    """Ayrı gönderilmeyen bildirimlerin (haber etkisi, takvim, dünya, korelasyon, kripto opsiyon, yabancı akışı) birer satırlık özeti."""
+    S = []
+    if hab: S.append(f"📰 <b>Haber etkisi</b> (son 14 saat): {len(hab)} önemli haber · " + "; ".join(tg_kac(a["baslik"][:70]) for a in hab[:2]))
+    if tk: S.append(f"🗓 <b>Takvim</b>: bugün {len(tk)} önemli veri · " + ", ".join(tg_kac(e.get("ad") or e.get("baslik") or "")[:40] for e in tk[:3]))
+    d = oku2("dunya/ozet.json") or {}; e = d.get("egri") or {}
+    if e: S.append(f"🌍 <b>Dünya</b>: ABD faiz eğrisi {tg_kac(e.get('durum', ''))}" + (f" (10Y–2Y {e['f10_2']:+.2f})" if e.get("f10_2") is not None else ""))
+    k = oku2("korelasyon/ozet.json") or {}
+    if k: S.append("🔗 <b>Korelasyon</b>: " + (f"kırılma var: {tg_kac(', '.join(k['kirilmalar'][:3]))}" if k.get("kirilmalar") else "alışılmış ilişkilerde kırılma yok"))
+    o = oku2("opsiyon/ozet.json") or {}
+    for c, p in list((o.get("paralar") or {}).items())[:2]:
+        if p.get("yorum"): S.append(f"🎯 <b>{c} opsiyon</b>: {tg_kac(str(p['yorum'])[:110])}")
+    try:
+        import yabanci_akis as YA
+        y = YA.cumle(YA.ozet(YA.arsiv_oku(KLON)))
+        if y: S.append("🌍 <b>Yabancı akışı</b>: " + tg_kac(y))
+    except Exception:
+        pass
+    return S
+
 def calistir():
     os.makedirs(os.path.join(CIKTI, "sabah"), exist_ok=True)
     PV = piyasalar(); tk = takvim_bugun(); acik = acik_kurulumlar(); firs = en_iyi_firsatlar(); hab = haberler()
@@ -307,6 +336,12 @@ def calistir():
             if j.get("ok"): b._kaydet([j["result"]["message_id"]], "sabah", 20, None)
         except Exception as ex:
             print("Ses gönderilemedi:", ex, file=sys.stderr)
+    try:   # Sabah eki: ayrı mesaj olarak gönderilmeyen bildirimler tek mesajda (kullanıcı kararı)
+        ek = sabah_eki(hab, tk)
+        if ek: b.mesaj(f"📌 <b>Sabah eki</b> · {t:%d.%m.%Y}\n{tg.AYRAC}\n" + "\n".join(ek), "sabah_ek", 20, yerine=True,
+                       dugme=tg.uygulama_dugme("piyasa", metin="📲 Ayrıntılar uygulamada"))
+    except Exception as ex:
+        print("Sabah eki gönderilemedi:", ex, file=sys.stderr)
     try:   # sabah temel özeti kartı (BIST değer, halka arzlar, kripto, emtia)
         import temel_bildirim as TBL
         TBL.gonder(b)
