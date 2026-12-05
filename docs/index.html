@@ -251,7 +251,7 @@ async function baglantiTesti() {   // telefonda hangi fiyat kaynağına ulaşıl
   await ncors("Binance", "https://data-api.binance.vision/api/v3/ping");
   await ncors("OKX", "https://www.okx.com/api/v5/public/time");
   const wsDene = (ad, u) => new Promise(res => { const t0 = Date.now(); let ok = false;
-    try { const w = new WebSocket(u); const z = setTimeout(() => { try { w.close(); } catch (e) {} if (!ok) { satir.push(`❌ ${ad}: 6 sn içinde veri gelmedi`); yaz(); } res(); }, 6000);
+    try { const w = new WebSocket(u); const z = setTimeout(() => { try { w.close(); } catch (e) {} if (!ok) { ok = true; satir.push(`❌ ${ad}: 6 sn içinde veri gelmedi`); yaz(); } res(); }, 6000);
       w.onopen = () => { if (ok) return; ok = true; clearTimeout(z); satir.push(`✅ ${ad}: bağlandı · ${Date.now() - t0} ms`); yaz(); w.close(); res(); };
       w.onmessage = () => { if (ok) return; ok = true; clearTimeout(z); satir.push(`✅ ${ad}: veri geldi · ${Date.now() - t0} ms`); yaz(); w.close(); res(); };
       w.onerror = () => { if (ok) return; ok = true; clearTimeout(z); satir.push(`❌ ${ad}: bağlantı hatası`); yaz(); res(); };
