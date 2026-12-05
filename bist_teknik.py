@@ -31,7 +31,9 @@ ETIKETLER = ["GÜÇLÜ SAT", "SAT", "NÖTR", "AL", "GÜÇLÜ AL"]
 # =====================================================================
 KURESEL = {"USDTRY": ("TRY=X", "Dolar/TL"), "EURTRY": ("EURTRY=X", "Euro/TL"), "DXY": ("DX-Y.NYB", "Dolar endeksi (DXY)"),
            "SP500": ("^GSPC", "S&P 500"), "NASDAQ": ("^IXIC", "Nasdaq"), "DOW": ("^DJI", "Dow Jones"), "DAX": ("^GDAXI", "DAX"),
-           "VIX": ("^VIX", "VIX korku endeksi"), "US10Y": ("^TNX", "ABD 10 yıllık faiz")}
+           "VIX": ("^VIX", "VIX korku endeksi"), "US10Y": ("^TNX", "ABD 10 yıllık faiz"),
+           "NDX": ("^NDX", "Nasdaq 100"), "NQ": ("NQ=F", "Nasdaq 100 vadeli"), "SOX": ("^SOX", "Filadelfiya yarı iletken"),
+           "RUT": ("^RUT", "Russell 2000"), "ES": ("ES=F", "S&P 500 vadeli")}
 
 
 def yahoo_sembol(kod):

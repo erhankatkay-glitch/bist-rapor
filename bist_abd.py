@@ -65,6 +65,27 @@ def tum_hisseler():
     return df.drop_duplicates("Kod")[["Kod", "Sembol", "Ad", "Borsa"]].reset_index(drop=True)
 
 
+def etf_listesi():
+    """DataFrame[Kod, Sembol, Ad, Borsa] — borsada işlem gören fonlar (QQQ, TQQQ, SPY, sektör ETF'leri…): teknik analiz için."""
+    parca = []
+    for url, sk in ((NASDAQ, "Symbol"), (DIGER, "ACT Symbol")):
+        try:
+            d = _oku(url); d = d[d[sk].notna() & ~d[sk].astype(str).str.startswith("File Creation")]
+            d = d[(d["ETF"] == "Y") & (d["Test Issue"] == "N")]
+            parca.append(pd.DataFrame({"Sembol": d[sk].astype(str).str.strip(), "Ad": d["Security Name"].astype(str), "Borsa": "ETF"}))
+        except Exception as ex:
+            print("ETF listesi alınamadı:", ex)
+    if not parca: return pd.DataFrame(columns=["Kod", "Sembol", "Ad", "Borsa"])
+    df = pd.concat(parca); df = df[~df["Sembol"].str.contains(r"[\$\^\s]", regex=True)]
+    df["Kod"] = df["Sembol"].map(kod_yap)
+    return df.drop_duplicates("Kod")[["Kod", "Sembol", "Ad", "Borsa"]].reset_index(drop=True)
+
+
+ENDEKS = {"SP500": "S&P 500 endeksi", "NASDAQ": "Nasdaq Bileşik (Composite) endeksi", "NDX": "Nasdaq 100 endeksi",
+          "NQ": "Nasdaq 100 vadeli (futures)", "SOX": "Filadelfiya yarı iletken endeksi", "DOW": "Dow Jones", "RUT": "Russell 2000",
+          "ES": "S&P 500 vadeli (futures)", "VIX": "VIX korku endeksi"}
+
+
 def likit_hisseler(df=None, min_dolar=20e6, min_fiyat=3.0, parca=250):
     """Son 3 ayın verisiyle 20 günlük medyan dolar hacmi ≥ min_dolar ve fiyat ≥ min_fiyat olanlar.
     Döner: (DataFrame[Kod, Sembol, Ad, Borsa, Dolar hacim], not)."""

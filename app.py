@@ -124,17 +124,29 @@ def abd_listesi_cek(gun):
     return df
 
 
+@st.cache_data(ttl=24 * 3600, show_spinner=False)
+def etf_listesi_cek(gun):
+    import bist_abd as AB
+    try:
+        return AB.etf_listesi()
+    except Exception:
+        return pd.DataFrame(columns=["Kod", "Sembol", "Ad", "Borsa"])
+
+
 def abd_sec(key, endeks=True):
     """ABD hissesi seçimi (NYSE + Nasdaq) → 'AAPL.US' gibi kod. Endeksler (endeks=True): SP500, NASDAQ, DOW, VIX."""
     import bist_abd as AB
     df = abd_listesi_cek(GUN)
     dev = [f"{k} — {v}" for k, v in AB.DEV.items()]
-    ops = dev + [f"{r.Sembol} — {r.Ad}" for r in df.itertuples() if r.Sembol not in AB.DEV] + \
-        (["SP500 — S&P 500 endeksi", "NASDAQ — Nasdaq endeksi", "DOW — Dow Jones", "VIX — Korku endeksi"] if endeks else [])
-    sec = st.selectbox(f"ABD hissesi ({len(df):,} hisse, sembol veya ad yazın)".replace(",", "."), ops, index=None, key=key, placeholder="ör. NVDA, Apple")
+    en = [f"{k} — {v}" for k, v in AB.ENDEKS.items()] if endeks else []
+    ef = etf_listesi_cek(GUN) if endeks else pd.DataFrame(columns=["Sembol", "Ad"])
+    ops = en + dev + [f"{r.Sembol} — {r.Ad}" for r in df.itertuples() if r.Sembol not in AB.DEV] + [f"{r.Sembol} — {r.Ad} (ETF)" for r in ef.itertuples()]
+    say = lambda n: f"{n:,}".replace(",", ".")
+    etk = f"ABD hissesi ({say(len(df))} hisse" + (f" + {say(len(ef))} ETF + endeksler" if endeks else "") + "; sembol veya ad yazın)"
+    sec = st.selectbox(etk, ops, index=None, key=key, placeholder="ör. NVDA, Apple, QQQ, NASDAQ")
     if not sec: return ""
     sem = sec.split(" — ")[0]
-    return sem if sem in ("SP500", "NASDAQ", "DOW", "VIX") else AB.kod_yap(sem)
+    return sem if sem in AB.ENDEKS else AB.kod_yap(sem)
 
 
 def kripto_sec(key):
