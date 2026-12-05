@@ -37,8 +37,16 @@ def main(cikti):
                     f[b] = [float(x["last"]), round(float(x["last"]) / op - 1, 5) if op else 0.0, None]
         except Exception as e:
             print("OKX", str(e)[:80])
+    isaret = {}   # vadeli işaret fiyatı (OKX sürekli sözleşme; Binance fapi Actions'tan engelli): vadeli pozisyonlar spotla değil bununla
+    try:
+        for x in requests.get("https://www.okx.com/api/v5/public/mark-price?instType=SWAP", timeout=20).json().get("data", []):
+            b, q = x["instId"].split("-")[:2]
+            if q == "USDT" and (b in sec or b in pozisyon):
+                isaret[b] = float(x["markPx"])
+    except Exception as e:
+        print("OKX işaret", str(e)[:80])
     os.makedirs(os.path.join(cikti, "canli"), exist_ok=True)
-    json.dump({"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "fiyat": f},
+    json.dump({"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "fiyat": f, "isaret": isaret},
               open(os.path.join(cikti, "canli", "kripto.json"), "w"), separators=(",", ":"))
     print(len(f), "kripto fiyatı")
 
