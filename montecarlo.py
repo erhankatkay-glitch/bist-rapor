@@ -39,7 +39,9 @@ def olasilik(d, yon, giris, stop, hedefler, ufuk=UFUK, n=N, tohum=7):
     for h in hedefler:
         hd = ilk(yuksek >= h) if yon > 0 else ilk(dusuk <= h)
         out["hedef"].append(round(float(np.mean(hd < st)), 3))       # aynı gün: stop önce
-    out["stop"] = round(float(np.mean(st <= ufuk)), 3)
+    h1_ = ilk(yuksek >= hedefler[0]) if yon > 0 else ilk(dusuk <= hedefler[0])
+    out["stop"] = round(float(np.mean((st <= ufuk) & (st <= h1_))), 3)       # hedef-1'den ÖNCE stop
+    out["sure_doldu"] = round(1 - out["hedef"][0] - out["stop"], 3)
     # beklenen R: hedef-1'de yarısı, hedef-2'de kalanı kapanır; stop −1R; süre dolunca son kapanış
     h1 = ilk(yuksek >= hedefler[0]) if yon > 0 else ilk(dusuk <= hedefler[0])
     h2 = ilk(yuksek >= hedefler[-1]) if yon > 0 else ilk(dusuk <= hedefler[-1])
@@ -64,4 +66,5 @@ def kurulum(d, yon, dip_tepe, atr_yuzde=None, bolge=None):
     iyi = mc["hedef"][0] >= 0.45 and mc["beklenen_r"] > 0.1
     return {"yon": yon, "giris": round(c, 6), "stop": round(stop, 6), "hedef": [round(h1, 6), round(h2, 6)], "mc": mc,
             "karar": ("AL" if yon > 0 else "SAT") if iyi else "BEKLE",
-            "neden": f"1000 senaryoda hedef-1 önce: %{mc['hedef'][0] * 100:.0f}, stop: %{mc['stop'] * 100:.0f}, beklenen {mc['beklenen_r']:+.2f}R".replace(".", ",")}
+            "neden": (f"1000 senaryoda {mc['ufuk']} günde: önce hedef-1 %{mc['hedef'][0] * 100:.0f}, önce stop %{mc['stop'] * 100:.0f}, "
+                      f"ikisi de yok %{mc['sure_doldu'] * 100:.0f}; beklenen {mc['beklenen_r']:+.2f}R").replace(".", ",")}

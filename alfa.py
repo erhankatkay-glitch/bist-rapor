@@ -173,7 +173,7 @@ def canli(cikti, pzl=("bist", "abd", "kripto", "emtia")):
         bugun = pd.Timestamp(dt.datetime.utcnow().date())
         S, SPV = {}, {}
         for k, d in veri.items():
-            if k == onder or len(d) < 80: continue
+            if (k == onder and pz != "kripto") or len(d) < 80: continue      # kriptoda önder (BTC) evrenin parçası
             if (bugun - d.index[-1].tz_localize(None).normalize()).days > 6: continue      # işlem görmeyen
             acik_mum = None
             if pz == "kripto" and d.index[-1].tz_localize(None).normalize() >= bugun:      # Binance günlük mumu 00:00 UTC'de kapanır
