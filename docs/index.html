@@ -282,6 +282,27 @@ async function yedekFiyatlar(B) {
   }
   return {};
 }
+async function kriptoTicker(sem) {   // tek parite son fiyat + 24 saatlik değişim: Binance, olmazsa yedek kaynaklar. sem: BTCUSDT / BTCTRY
+  try { const t = await zfetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${sem}`).then(r => r.json()); if (t.lastPrice) return {p: +t.lastPrice, c: +t.priceChangePercent / 100}; } catch (e) {}
+  const b = sem.replace(/(USDT|TRY)$/, ""), F = await yedekFiyatlar([b]), x = F[b]; if (!x) return null;
+  if (sem.endsWith("TRY")) { const p = x.t || x.p * (await kurAl()); return {p, c: x.c}; }
+  return {p: x.p, c: x.c};
+}
+async function kriptoMumYedek(s, tf) {   // grafik mumları Binance'ten gelmezse: Bybit, OKX, CryptoCompare (sıra)
+  const b = s.replace(/(USDT|TRY)$/, ""), q = s.endsWith("TRY") ? "TRY" : "USDT";
+  const zm = x => tf === "1S" || tf === "4S" ? Math.floor(x / 1000) + 10800 : new Date(+x).toISOString().slice(0, 10);
+  const yap = L => L.filter(x => x && isFinite(x.open)).sort((a, b) => (a.time > b.time ? 1 : -1)).filter((x, i, a) => !i || a[i - 1].time !== x.time);
+  try { const iv = {"1S": "60", "4S": "240", G: "D", H: "W", A: "M"}[tf];
+    const j = await zfetch(`https://api.bybit.com/v5/market/kline?category=spot&symbol=${b}${q}&interval=${iv}&limit=1000`).then(r => r.json());
+    const L = ((j.result || {}).list || []).map(x => ({time: zm(x[0]), open: +x[1], high: +x[2], low: +x[3], close: +x[4]})); if (L.length > 20) return yap(L); } catch (e) {}
+  try { const iv = {"1S": "1H", "4S": "4H", G: "1Dutc", H: "1Wutc", A: "1Mutc"}[tf];
+    const j = await zfetch(`https://www.okx.com/api/v5/market/history-candles?instId=${b}-${q}&bar=${iv}&limit=300`).then(r => r.json());
+    const L = (j.data || []).map(x => ({time: zm(x[0]), open: +x[1], high: +x[2], low: +x[3], close: +x[4]})); if (L.length > 20) return yap(L); } catch (e) {}
+  try { const [yol, ag] = {"1S": ["histohour", 1], "4S": ["histohour", 4], G: ["histoday", 1], H: ["histoday", 7], A: ["histoday", 30]}[tf];
+    const j = await zfetch(`https://min-api.cryptocompare.com/data/v2/${yol}?fsym=${b}&tsym=${q}&limit=1000&aggregate=${ag}`).then(r => r.json());
+    const L = (((j.Data || {}).Data) || []).filter(x => x.open > 0).map(x => ({time: zm(x.time * 1000), open: x.open, high: x.high, low: x.low, close: x.close})); if (L.length > 20) return yap(L); } catch (e) {}
+  return null;
+}
 async function okxYedek() {   // Binance'e ulaşılamıyorsa ana ekran kripto kutuları yedek kaynaklardan, 5 sn'de bir
   try {
     const B = [...new Set(SEM.map(s => s.replace(/(USDT|TRY)$/, "")))], F = await yedekFiyatlar(B);
@@ -387,7 +408,7 @@ async function imza(gizli, metin) {
   return [...new Uint8Array(s)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 async function bnHesap(a) {
-  const st = await fetch("https://data-api.binance.vision/api/v3/time").then(r => r.json()).catch(() => ({serverTime: Date.now()}));
+  const st = await zfetch("https://data-api.binance.vision/api/v3/time").then(r => r.json()).catch(() => ({serverTime: Date.now()}));
   const p = {apiKey: a.k, omitZeroBalances: true, recvWindow: 20000, timestamp: st.serverTime};
   const yuk = Object.keys(p).sort().map(x => `${x}=${p[x]}`).join("&");
   p.signature = await imza(a.g, yuk);
@@ -396,7 +417,7 @@ async function bnHesap(a) {
     ws.onopen = () => ws.send(JSON.stringify({id: "kk1", method: "account.status", params: p}));
     ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id !== "kk1") return; clearTimeout(sure); ws.close();
       d.status === 200 ? ok(d.result) : red(new Error((d.error && d.error.msg) || "hata " + d.status)); };
-    ws.onerror = () => { clearTimeout(sure); red(new Error("bağlantı kurulamadı")); };
+    ws.onerror = () => { clearTimeout(sure); red(new Error("Binance'e bu ağdan bağlantı kurulamadı. Bazı operatörler / ağlar Binance alan adlarını engelliyor; anahtarın güvenliği için cüzdan yalnız doğrudan Binance'e bağlanır (aracı sunucu kullanılmaz). Binance uygulamasının açıldığı bir ağda tekrar dene."));; };
   });
 }
 const STABIL = new Set(["USDT", "USDC", "FDUSD", "BUSD", "TUSD", "DAI", "USDP"]);
@@ -411,7 +432,9 @@ async function cuzdan() {
   el.innerHTML = `<div class="kart"><div class="bos" style="padding:6px">Binance cüzdanı okunuyor…</div></div>`;
   try {
     const h = await bnHesap(a);
-    const fiyat = Object.fromEntries((await fetch("https://data-api.binance.vision/api/v3/ticker/price").then(r => r.json())).map(x => [x.symbol, +x.price]));
+    let fiyat = {};
+    try { fiyat = Object.fromEntries((await zfetch("https://data-api.binance.vision/api/v3/ticker/price").then(r => r.json())).map(x => [x.symbol, +x.price])); }
+    catch (e) { const k = await al("canli/kripto.json"); Object.entries((k && k.fiyat) || {}).forEach(([b, v]) => { fiyat[b + "USDT"] = v[0]; if (v[2]) fiyat[b + "TRY"] = v[2]; }); fiyat.USDTTRY = await kurAl(); }
     const sat = h.balances.map(b => {
       let v = b.asset, n = +b.free + +b.locked;
       if (v.startsWith("LD") && (fiyat[v.slice(2) + "USDT"] || STABIL.has(v.slice(2)))) v = v.slice(2);   // Simple Earn esnek
@@ -419,7 +442,7 @@ async function cuzdan() {
       return {v, n, d: n * px};
     }).reduce((m, x) => { const o = m[x.v] || {v: x.v, n: 0, d: 0}; o.n += x.n; o.d += x.d; m[x.v] = o; return m; }, {});
     const l = Object.values(sat).filter(x => x.d >= 1).sort((x, y) => y.d - x.d), top = l.reduce((t, x) => t + x.d, 0);
-    const ch = l.length ? await fetch("https://data-api.binance.vision/api/v3/ticker/24hr?symbols=" + encodeURIComponent(JSON.stringify(l.filter(x => !STABIL.has(x.v) && fiyat[x.v + "USDT"]).map(x => x.v + "USDT")))).then(r => r.json()).catch(() => []) : [];
+    const ch = l.length ? await zfetch("https://data-api.binance.vision/api/v3/ticker/24hr?symbols=" + encodeURIComponent(JSON.stringify(l.filter(x => !STABIL.has(x.v) && fiyat[x.v + "USDT"]).map(x => x.v + "USDT")))).then(r => r.json()).catch(() => []) : [];
     const deg = Object.fromEntries((ch || []).map(x => [x.symbol.replace("USDT", ""), +x.priceChangePercent / 100]));
     const gun = top ? l.reduce((t, x) => t + x.d * ((deg[x.v] || 0) / (1 + (deg[x.v] || 0))), 0) / top : 0;
     const pf = l.filter(x => !STABIL.has(x.v)).map(x => `${x.v}/USDT ${String(+x.n.toPrecision(6)).replace(".", ",")}`).join(";");
@@ -465,16 +488,19 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
     // gün içi canlı fiyatlar: BIST/ABD/emtia → canli/<pz>.json (15 dk'da bir), kripto → Binance (anlık)
     const c = await Promise.all(["bist", "abd", "emtia"].map(pz => al(`canli/${pz}.json`)));
     c.forEach(x => x && Object.entries(x.fiyat || {}).forEach(([k, v]) => CANLI_F[k] = {p: v[0], d: v[1], saat: v[2], gun: v[3], z: x.zaman || ""}));
+    const saat = new Date().toLocaleTimeString("tr-TR", {hour: "2-digit", minute: "2-digit"});
     try {
-      const t = await fetch("https://data-api.binance.vision/api/v3/ticker/24hr?type=MINI").then(r => r.json());
-      const saat = new Date().toLocaleTimeString("tr-TR", {hour: "2-digit", minute: "2-digit"});
+      const t = await zfetch("https://data-api.binance.vision/api/v3/ticker/24hr?type=MINI").then(r => r.json());
       t.forEach(x => { if (x.symbol.endsWith("USDT")) CANLI_F[x.symbol.slice(0, -4) + "/USDT"] = {p: +x.lastPrice, d: +x.openPrice ? x.lastPrice / x.openPrice - 1 : null, saat, gun: "9999"}; });
-    } catch (e) {}
+    } catch (e) {   // Binance'e ulaşılamıyor: sunucunun 5 dakikalık kripto fiyatları
+      const k = await al("canli/kripto.json"); const zs = k && k.zaman ? new Date(k.zaman).toLocaleTimeString("tr-TR", {hour: "2-digit", minute: "2-digit"}) : saat;
+      Object.entries((k && k.fiyat) || {}).forEach(([b, v]) => CANLI_F[b + "/USDT"] = {p: v[0], d: v[1], saat: zs, gun: "9999"});
+    }
   }
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v101";
+const SAYFA_SURUM = "v102";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -532,9 +558,9 @@ function heikin(B) { const o = []; B.forEach((b, i) => { const c = (b.open + b.h
   o.push({time: b.time, open: op, close: c, high: Math.max(b.high, op, c), low: Math.min(b.low, op, c)}); }); return o; }
 async function binanceMum(kod, tf) {
   const s = String(kod).split("@")[0].replace("/", ""), iv = {"1S": "1h", "4S": "4h", G: "1d", H: "1w", A: "1M"}[tf];
-  try { const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${iv}&limit=1000`); if (!r.ok) return null;
+  try { const r = await zfetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${iv}&limit=1000`); if (!r.ok) throw 0;
     const d = await r.json(); return d.map(x => ({time: tf === "1S" || tf === "4S" ? Math.floor(x[0] / 1000) + 10800 : new Date(x[0]).toISOString().slice(0, 10),
-      open: +x[1], high: +x[2], low: +x[3], close: +x[4]})); } catch (e) { return null; }
+      open: +x[1], high: +x[2], low: +x[3], close: +x[4]})); } catch (e) { return await kriptoMumYedek(s, tf); }
 }
 async function grafikVeri(G, tf) {
   if (G.k.pz === "kripto") { const b = await binanceMum(G.k.kod, tf); if (b && b.length) return b; }
@@ -868,8 +894,8 @@ async function varlik(kod) {
     if (c && k.pz !== "kripto") { document.getElementById("v-fiyat").textContent = para + fy(c.p); const d = document.getElementById("v-deg"); d.textContent = yz(c.d, 2); d.className = rk(c.d); }
     document.getElementById("v-not").innerHTML = c ? `<span class="canli"><i></i>${k.pz === "kripto" ? "fiyat anlık" : c.saat === "kapanış" ? "kapanış fiyatı" : "fiyat " + c.saat + (k.pz === "bist" ? " (~15 dk gecikmeli)" : "")}</span> · analiz ${tarihTr(k.grafik.t[k.grafik.t.length - 1])} kapanışıyla` : `analiz ${tarihTr(k.grafik.t[k.grafik.t.length - 1])} kapanışıyla`; }
   if (k.pz === "kripto") {   // kriptoda fiyat canlı
-    try { const t = await fetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${String(k.kod).replace("/", "")}`).then(r => r.json());
-      document.getElementById("v-fiyat").textContent = "$" + fy(+t.lastPrice); const d = document.getElementById("v-deg"); d.textContent = yz(+t.priceChangePercent / 100, 2); d.className = rk(+t.priceChangePercent); } catch (e) {}
+    try { const t = await kriptoTicker(String(k.kod).split("@")[0].replace("/", ""));
+      if (t) { document.getElementById("v-fiyat").textContent = "$" + fy(t.p); const d = document.getElementById("v-deg"); d.textContent = yz(t.c, 2); d.className = rk(t.c); } } catch (e) {}
   }
 }
 
@@ -2239,8 +2265,8 @@ async function grafikSayfa(id) {   // ana göstergeler: varlık sayfasındaki Tr
     ${FV ? fiboHtml(FV, (FD && FD.secim) || {}, para === "$" ? "$" : "₺") : ""}
     <div class="not" style="font-size:10.5px;margin-top:8px">Dolar grafikleri her mumu o günün USD/TRY kapanışıyla çevirir. Gösterge bazlı analizdir, yatırım tavsiyesi değildir.</div>`;
   const kutu = document.getElementById("tv-kutu"); tvGrafik(kutu, g, {}, k, FV);
-  if (kr) try { const t = await fetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${id}`).then(r => r.json());
-    document.getElementById("gs-f").textContent = (tl ? "" : "$") + fy(+t.lastPrice); const e = document.getElementById("gs-d"); e.textContent = yz(+t.priceChangePercent / 100, 2); e.className = rk(+t.priceChangePercent); } catch (e) {}
+  if (kr) try { const t = await kriptoTicker(id);
+    if (t) { document.getElementById("gs-f").textContent = (tl ? "" : "$") + fy(t.p); const e = document.getElementById("gs-d"); e.textContent = yz(t.c, 2); e.className = rk(t.c); } } catch (e) {}
 }
 
 async function grafikVarlik(kod) {   // aramadan açılan herhangi bir varlık: ana göstergelerle aynı görünüm (önce grafik), analiz düğmesi altta
@@ -2263,8 +2289,8 @@ async function grafikVarlik(kod) {   // aramadan açılan herhangi bir varlık: 
     ${FV ? fiboHtml(FV, (FD && FD.secim) || {}, para) : ""}
     <div class="not" style="font-size:10.5px;margin-top:8px">Gösterge bazlı analizdir, yatırım tavsiyesi değildir.</div>`;
   tvGrafik(document.getElementById("tv-kutu"), k.grafik, g, {...k, pz: v.pz, kod}, FV);
-  if (v.pz === "kripto") try { const t = await fetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${String(kod).split("@")[0].replace("/", "")}`).then(r => r.json());
-    document.getElementById("gs-f").textContent = "$" + fy(+t.lastPrice); const e = document.getElementById("gs-d"); e.textContent = yz(+t.priceChangePercent / 100, 2); e.className = rk(+t.priceChangePercent); } catch (e) {}
+  if (v.pz === "kripto") try { const t = await kriptoTicker(String(kod).split("@")[0].replace("/", ""));
+    if (t) { document.getElementById("gs-f").textContent = "$" + fy(t.p); const e = document.getElementById("gs-d"); e.textContent = yz(t.c, 2); e.className = rk(t.c); } } catch (e) {}
 }
 
 // ---------------------------------------------------------------- Olağan dışı hacim radarı (son kapanış taraması; hacim 50 günlük ortalamanın ≥3 std üstü)
