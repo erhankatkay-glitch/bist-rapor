@@ -1,0 +1,27 @@
+name: deneme yf
+on:
+  push:
+    branches: [deneme-yf]
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -r requirements.txt
+      - run: |
+          python - <<'PY'
+          import yfinance as yf, traceback
+          print(yf.__version__)
+          for s,p in [("^IXIC","15y"),("^IXIC","max"),("^GSPC","15y"),("THYAO.IS","15y"),("^DJI","15y"),("^VIX","15y")]:
+              try:
+                  h=yf.Ticker(s).history(period=p, auto_adjust=True); print(s,p,len(h))
+              except Exception as e: print(s,p,"HATA",e)
+          import bist_teknik as TK
+          for k in ["NASDAQ","SP500"]:
+              try:
+                  h,t=TK.gunluk_veri(k); print(k,len(h),t)
+                  s=TK.analiz(k); print(k,"analiz ok",s["etiket"])
+              except Exception: traceback.print_exc()
+          PY
