@@ -608,7 +608,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v117";
+const SAYFA_SURUM = "v118";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1272,7 +1272,7 @@ async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K
     catch (x) { if (x !== 0) oldur("Binance"); const F = await yedekFiyatlar(sp.map(s_ => s_.replace(/USDT$/, ""))); Object.entries(F).forEach(([b, v]) => SPOT[b + "USDT"] = v.p); }
   }
   kr.forEach(([, d]) => { const b = d.k.split("/")[0], m = MARK[b + "USDT"]; if (!d.k.includes("@") && m && simdi - m[1] < 5000) { fiyat[b] = m[0]; kay[b] = "Binance vadeli işaret"; } });
-  { const hl = [...new Set(kr.filter(([, d]) => !d.k.includes("@")).map(([, d]) => d.k.split("/")[0]).filter(b => !(b in fiyat)))]; if (hl.length) hlAkis(hl);
+  { const hl = [...new Set(kr.map(([, d]) => d.k.split("/")[0]).filter(b => !(b in fiyat)))];   // OKX'teki coinler de: Hyperliquid'de varsa canlı if (hl.length) hlAkis(hl);
     hl.forEach(b => { const m = HLM[b]; if (m && simdi - m[1] < 15000) { fiyat[b] = m[0]; kay[b] = "● canlı · Hyperliquid"; } }); }
   const eksik = [...new Set(kr.map(([, d]) => d.k.split("/")[0]).filter(b => !(b in fiyat)))];
   if (eksik.length && simdi - CP_REST > 4000) {   // akış yoksa 5 sn'de bir: önce Binance vadeli REST, sonra OKX vadeli işaret, en son spot
