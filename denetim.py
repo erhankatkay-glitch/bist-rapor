@@ -7,7 +7,7 @@ PWA = "https://erhankatkay-glitch.github.io/bist-rapor/index.html"
 os.makedirs("denetim", exist_ok=True)
 async def main():
     async with async_playwright() as p:
-        br = await p.webkit.launch(); ctx = await br.new_context(**p.devices["iPhone 13"], service_workers="block")
+        br = await p.webkit.launch(); ctx = await br.new_context(**p.devices["iPhone 13"])
         await ctx.route(lambda u: not any(h in u for h in ("github.io", "githubusercontent.com", "jsdelivr")), lambda r: r.abort())
         import re as _re
         try:
@@ -17,7 +17,7 @@ async def main():
         pg = await ctx.new_page(); pg.on("pageerror", lambda e: print("HATA", e))
         for dene in range(8):
             await pg.goto(PWA + "?v=" + str(time.time()), timeout=90000, wait_until="domcontentloaded"); await pg.wait_for_timeout(6000)
-            if "v103" in (await pg.locator("#tani-surum").inner_text() if await pg.locator("#tani-surum").count() else ""): break
+            if "v104" in (await pg.locator("#tani-surum").inner_text() if await pg.locator("#tani-surum").count() else ""): break
             print("bekleniyor", dene); await pg.wait_for_timeout(30000)
         await pg.locator("button:has-text('Kripto')").first.click(); await pg.wait_for_timeout(25000)
         t = await pg.locator("body").inner_text(); i = t.find("ANA GÖSTERGELER"); print("ANA", t[i:i + 260].replace("\n", " | "))
