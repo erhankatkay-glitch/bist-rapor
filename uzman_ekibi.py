@@ -30,12 +30,13 @@ HAM = "https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/"
 PZ = ("bist", "abd", "kripto", "emtia")
 UZMAN = [("trend", "Trend uzmanı"), ("momentum", "Momentum uzmanı"), ("weinstein", "Weinstein evre uzmanı"), ("fibo", "FiboAyna uzmanı"),
          ("smc", "Akıllı para (SMC) uzmanı"), ("akis", "Hacim ve para akışı uzmanı"), ("temel", "Temel analist"), ("risk", "Risk ve oynaklık uzmanı"),
-         ("makro", "Makro / rejim uzmanı"), ("gecmis", "Geçmiş test uzmanı")]
+         ("makro", "Makro / rejim uzmanı"), ("gecmis", "Geçmiş test uzmanı"),
+         ("alfa", "Alfa uzmanı (Qlib + akademik faktörler)"), ("supurme", "Süpürme uzmanı (stop avı ve geri alma)")]
 UK = [k for k, _ in UZMAN]
 # komitelerin başlangıç (önsel) ağırlıkları — öğrenme kanıtı biriktikçe güncellenir
-ONSEL = {"kisa": {"trend": 1, "momentum": 1.5, "weinstein": 0.5, "fibo": 1.2, "smc": 1.2, "akis": 1.2, "temel": 0.3, "risk": 0.6, "makro": 0.8, "gecmis": 1},
-         "orta": {"trend": 1.2, "momentum": 1, "weinstein": 1.2, "fibo": 1, "smc": 0.8, "akis": 1, "temel": 0.8, "risk": 0.6, "makro": 1, "gecmis": 1},
-         "uzun": {"trend": 1, "momentum": 0.6, "weinstein": 1.5, "fibo": 0.8, "smc": 0.4, "akis": 0.6, "temel": 1.6, "risk": 0.6, "makro": 1, "gecmis": 0.6}}
+ONSEL = {"kisa": {"trend": 1, "momentum": 1.5, "weinstein": 0.5, "fibo": 1.2, "smc": 1.2, "akis": 1.2, "temel": 0.3, "risk": 0.6, "makro": 0.8, "gecmis": 1, "alfa": 0.8, "supurme": 1.0},
+         "orta": {"trend": 1.2, "momentum": 1, "weinstein": 1.2, "fibo": 1, "smc": 0.8, "akis": 1, "temel": 0.8, "risk": 0.6, "makro": 1, "gecmis": 1, "alfa": 0.8, "supurme": 0.6},
+         "uzun": {"trend": 1, "momentum": 0.6, "weinstein": 1.5, "fibo": 0.8, "smc": 0.4, "akis": 0.6, "temel": 1.6, "risk": 0.6, "makro": 1, "gecmis": 0.6, "alfa": 0.6, "supurme": 0.3}}
 UFUK_GUN = {"kisa": 10, "orta": 20, "uzun": 60}
 PENCERE = {"kisa": 10, "orta": 10, "uzun": 28}   # ölçüm penceresi (takvim günü): uzun ufukta anlık görüntüler seyreltildiği için geniş
 
@@ -225,7 +226,7 @@ def u_risk(r, **_):
     return (_k(p), g) if g else None
 
 
-def u_makro(r, rj=None, ct=None, **_):
+def u_makro(r, rj=None, ct=None, mk=None, **_):
     """Piyasa rejimi + (emtia ve BTC/ETH için) CFTC COT konumlanması: fonlar aşırı uçta mı, üretici/ticari kesim ne yapıyor."""
     p, g = 0.0, []
     if rj:
@@ -237,6 +238,9 @@ def u_makro(r, rj=None, ct=None, **_):
     if ct and ct.get("ipucu") is not None:
         p += 0.8 * ct["ipucu"]
         if ct.get("yorum"): g.insert(0, "COT: " + ct["yorum"][0])
+    if mk:   # FRED finansal koşullar (yalnız geçmişte bu piyasada iki yarıda da işe yaradıysa puana girer)
+        if mk.get("dogrulandi"): p += 0.6 * (mk.get("skor") or 0)
+        if mk.get("yorum"): g.append("FRED: " + mk["yorum"] + ("" if mk.get("dogrulandi") else " (bilgi; geçmişte doğrulanmadı)"))
     return (_k(p), g) if g else None
 
 
@@ -247,8 +251,37 @@ def u_gecmis(r, k=None, **_):
     return _k(p), [f"karne: {e}" + (f" ({pu:.0f}/100)" if pu is not None else "")]
 
 
+def _ts(x):
+    """Türkçe sayı: 44966.3 → 44.966,30 ; küçük sayılarda daha çok basamak."""
+    x = float(x); b = 2 if abs(x) >= 1 else 6
+    return f"{x:,.{b}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def u_alfa(r, a=None, **_):
+    if not a: return None
+    return _k(a["p"]), (a.get("g") or ["alfa: kesitsel sıralama"])
+
+
+def u_supurme(r, s=None, **_):
+    """Likidite süpürmesi + geri alma: geçmiş dip/tepe (geriye dönük ölçülen) ve FiboAyna bölgeleri (PDA, stop, Boğa Çizgisi)."""
+    if not s: return None
+    p, g = float(s.get("p") or 0), []
+    ol = s.get("olay")
+    if p and ol: g.append(f"{ol['tarih']}: önceki {'dip' if ol['yon'] > 0 else 'tepe'} ({_ts(ol['seviye'])}) süpürüldü, kapanış "
+                          + ("üstünde" if ol["yon"] > 0 else "altında") + " — " + ("dönüş yukarı" if ol["yon"] > 0 else "dönüş aşağı"))
+    b = s.get("bolge")
+    if b:
+        p += 0.8 * b["yon"] * b["guc"]
+        g.insert(0, f"{b['seviye_ad']} ({_ts(b['seviye'])}) {'altına iğne atıp üstünde' if b['yon'] > 0 else 'üstüne iğne atıp altında'} kapandı (geri alma)")
+    iz = s.get("izleniyor")
+    if iz:
+        g.append(f"açık mum {iz['seviye_ad']} ({_ts(iz['seviye'])}) {'altını süpürüyor; kapanış üstünde olursa AL kurulumu' if iz['yon'] > 0 else 'üstünü süpürüyor; kapanış altında olursa SAT kurulumu'}")
+    if not g: return None
+    return _k(p), g
+
+
 FN = {"trend": u_trend, "momentum": u_momentum, "weinstein": u_weinstein, "fibo": u_fibo, "smc": u_smc, "akis": u_akis, "temel": u_temel,
-      "risk": u_risk, "makro": u_makro, "gecmis": u_gecmis}
+      "risk": u_risk, "makro": u_makro, "gecmis": u_gecmis, "alfa": u_alfa, "supurme": u_supurme}
 
 
 def bilanco_ozet(B):
@@ -284,7 +317,81 @@ def ogren(gecmis, fiyat_simdi):
     return {uf: {k: {"ic": round(float(np.mean(v)), 4) if v else None, "n": len(v)} for k, v in d.items()} for uf, d in IC.items()}
 
 
-def agirliklar(ic, egitim=None, rejim=None):
+# ------------------------------------------------------------------ çevrimiçi ağırlık (Hedge) ve yansıma hafızası
+ETA, PAYLAS = 4.0, 0.05     # öğrenme hızı; "sabit pay" (Herbster–Warmuth): her adımda %5 eşite dönüş → rejim değişince toparlanır
+
+
+def _baskin(puanlar, gorus):
+    L = [(k, v) for k, v in puanlar.items() if v is not None]
+    if not L or gorus not in ("OLUMLU", "OLUMSUZ"): return None
+    return (max if gorus == "OLUMLU" else min)(L, key=lambda x: x[1])[0]
+
+
+def hedge_guncelle(H, gecmis, fiyat_simdi, bugun):
+    """Olgunlaşan her canlı anlık görüntü bir kez işlenir: uzmanın IC'si kadar ağırlığı çarpımsal artar/azalır (Hedge / üstel
+    ağırlıklı ortalama — river.ensemble.EWARegressor ile aynı kural). Aynı anda "önceden" (prequential) karşılaştırma: güncellemeden
+    ÖNCEKİ Hedge ağırlıklarıyla komitenin IC'si ile eşit ağırlıklı komitenin IC'si kaydedilir; Hedge ancak kazanıyorsa kullanılır.
+    Yansıma hafızası: orta ufukta olgunlaşan görüşler kurulum imzasına (rejim | görüş | sürükleyen uzman) göre sayılır."""
+    H.setdefault("w", {}); H.setdefault("islenen", {}); H.setdefault("kiyas", {}); H.setdefault("hafiza", {})
+    for s_ in sorted(gecmis, key=lambda x: x["tarih"]):
+        gun = (bugun - dt.date.fromisoformat(s_["tarih"])).days
+        for uf, h in UFUK_GUN.items():
+            if not (h * 1.4 <= gun <= h * 1.4 + PENCERE[uf]) or s_["tarih"] in H["islenen"].setdefault(uf, []): continue
+            ret = [((fiyat_simdi.get(kd) or np.nan) / p - 1) if p else np.nan for kd, p in zip(s_["kodlar"], s_["fiyat"])]
+            w = H["w"].setdefault(uf, {})
+            P = {k: [np.nan if x is None else x for x in v] for k, v in s_["puan"].items() if v and any(x is not None for x in v)}
+            for k in P: w.setdefault(k, 1.0)
+            # önceden kıyas
+            def kom(agr):
+                t_ = sum(agr.get(k, 0) for k in P) or 1
+                return [sum(agr.get(k, 0) * (0 if np.isnan(P[k][i]) else P[k][i]) for k in P) / t_ for i in range(len(ret))]
+            ich, ice = _spearman(kom(w), ret), _spearman(kom({k: 1.0 for k in P}), ret)
+            if ich is not None and ice is not None: H["kiyas"].setdefault(uf, []).append([round(ich, 4), round(ice, 4)])
+            for k in P:
+                ic = _spearman(P[k], ret)
+                if ic is not None: w[k] *= math.exp(ETA * ic)
+            t_ = sum(w.values()) or 1; n_ = len(w)
+            for k in w: w[k] = round((1 - PAYLAS) * w[k] / t_ + PAYLAS / n_, 6)
+            H["islenen"][uf] = (H["islenen"][uf] + [s_["tarih"]])[-400:]
+            if uf == "orta" and s_.get("gorus"):
+                ex = pd.Series(ret, dtype=float); ex = ex - ex.mean()
+                for i, gr in enumerate(s_["gorus"]):
+                    if gr not in ("OLUMLU", "OLUMSUZ") or pd.isna(ex.iloc[i]): continue
+                    bk = _baskin({k: P[k][i] if not np.isnan(P[k][i]) else None for k in P}, gr)
+                    if not bk: continue
+                    im = f"{s_.get('rejim') or '-'}|{gr}|{bk}"; c_ = H["hafiza"].setdefault(im, [0, 0, 0.0])
+                    c_[0] += 1; c_[1] += int(ex.iloc[i] > 0 if gr == "OLUMLU" else ex.iloc[i] < 0); c_[2] = round(c_[2] + float(ex.iloc[i]), 5)
+    return H
+
+
+def hedge_carpan(H, uf, en_az=20):
+    """Hedge yeterli adım gördüyse ve önceden kıyasta eşit ağırlığı geçtiyse uzman başına çarpan (ortalama 1); yoksa None."""
+    K = (H or {}).get("kiyas", {}).get(uf) or []; w = (H or {}).get("w", {}).get(uf) or {}
+    if len(K) < en_az or not w: return None
+    if np.mean([a for a, _ in K[-60:]]) <= np.mean([b for _, b in K[-60:]]): return None
+    t_ = sum(w.values()) or 1
+    return {k: len(w) * v / t_ for k, v in w.items()}
+
+
+def hafiza_birlestir(eg_h, canli_h):
+    """Geçmiş eğitimin hafızası + canlı hafıza → {imza: {n, isabet, fazla}}."""
+    T_ = {im: [v["n"], v["isabet"] * v["n"], v["fazla"] * v["n"]] for im, v in (eg_h or {}).items()}
+    for im, (n, h, f) in (canli_h or {}).items():
+        t = T_.setdefault(im, [0, 0, 0.0]); t[0] += 2 * n; t[1] += 2 * h; t[2] += 2 * f      # canlı kanıt iki kat
+    return {im: {"n": n, "isabet": round(h / n, 3), "fazla": round(f / n, 4)} for im, (n, h, f) in T_.items() if n}
+
+
+def hafiza_notu(HF, rejim, gorus, baskin, ad):
+    v = (HF or {}).get(f"{rejim or '-'}|{gorus}|{baskin}")
+    if not v or v["n"] < 40: return None, 0.0
+    r_ = {"yukselis": "yükselişte", "dusus": "düşüşte"}.get(rejim, "")
+    m = f"Hafıza: {r_ + ' ' if r_ else ''}{ad.lower()} sürüklediğinde {gorus} görüş ≈1 ayda %{v['isabet'] * 100:.0f} isabetli ({v['n']} örnek)"
+    if v["isabet"] < 0.45: return m + " — zayıf kurulum, güven düşürüldü", -0.15
+    if v["isabet"] >= 0.58: return m + " — güçlü kurulum", 0.05
+    return None, 0.0
+
+
+def agirliklar(ic, egitim=None, rejim=None, hedge=None):
     """Komite ağırlıkları. Kanıt iki kaynaktan: (1) geçmiş eğitimi (uzman_egitim.py; ~5 yıl, binlerce görüntü; piyasa rejimine
     göre ayrı) ve (2) canlı anlık görüntüler (ogren). Kurallar ("tahmin birleştirme bulmacası": basit ortalama çoğu zaman tahmin
     edilmiş ağırlıkları geçer):
@@ -314,6 +421,8 @@ def agirliklar(ic, egitim=None, rejim=None):
                 w[k] = taban[k] * (0.5 + 0.5 * carp)
             else:
                 w[k] = taban[k]
+        hc = hedge_carpan(hedge, uf)
+        if hc: w = {k: v * (0.5 + 0.5 * hc.get(k, 1.0)) for k, v in w.items()}     # Hedge çarpanı da %50 büzülür
         t = sum(w.values()) or 1; W[uf] = {k: round(v / t, 4) for k, v in w.items()}
     return W
 
@@ -343,7 +452,7 @@ def dersler(eg):
 
 
 # ------------------------------------------------------------------ kurul, komite, yönetici
-def karar(kod, U, W, r, fv, rj):
+def karar(kod, U, W, r, fv, rj, HF=None, rejim=None):
     """U: {uzman: (puan, gerekçe) | None}."""
     ok = {k: v for k, v in U.items() if v}
     kom = {}
@@ -363,6 +472,12 @@ def karar(kod, U, W, r, fv, rj):
     guven = max(0.0, min(1.0, 0.35 * veri + 0.35 * max(0, 1 - yayilim / 1.6) + 0.3 * min(1, abs(kom["orta"]) / 1.0) - 0.12 * len(celiski)))
     o = kom["orta"]
     gorus = "OLUMLU" if o >= 0.45 else "OLUMSUZ" if o <= -0.45 else "NÖTR"
+    sp_ = ok.get("supurme")
+    if sp_ and gorus != "NÖTR":
+        for g_ in sp_[1]:
+            if g_.startswith("açık mum") and (("AL kurulumu" in g_) == (gorus == "OLUMSUZ")): celiski.append("Süpürme uzmanı: " + g_)
+    hn, hd = hafiza_notu(HF, rejim, gorus, _baskin({k: v[0] for k, v in ok.items()}, gorus), ad.get(_baskin({k: v[0] for k, v in ok.items()}, gorus) or "", ""))
+    if hn: celiski.append(hn); guven = max(0.0, min(1.0, guven + hd))   # güven zaten hesaplandı; not ek çelişki cezası almaz
     risk = []
     a = _f(r.get("ATR %"))
     if a is not None: risk.append(f"günlük oynaklık %{(a if a > 0.5 else a * 100):.1f}".replace(".", ","))
@@ -406,8 +521,20 @@ def calistir(cikti, pzl=PZ):
         EG = al(f"ekip10/egitim_{pz}.json") or {}
         rj_ = str((RJ or {}).get("durum", ""))
         rejim = "yukselis" if rj_ in ("yukselis", "onayli_yukselis") else "dusus" if rj_ in ("duzeltme", "dusus", "baski") else None
-        W = agirliklar(IC, EG, rejim)
-        out = {}; snap = {"tarih": bugun, "kodlar": [], "fiyat": [], "puan": {k: [] for k in UK}, "gorus": [], "orta": []}
+        def yerel(yol):   # aynı çalışmada üretilen dosya (alfa.py, makro.py) önce yerelden
+            f_ = os.path.join(cikti, yol)
+            if os.path.exists(f_):
+                try: return json.load(open(f_, encoding="utf-8"))
+                except Exception: pass
+            return al(yol)
+        AL_ = yerel(f"alfa/{pz}.json") or {}
+        MK_ = ((yerel("makro/ozet.json") or {}).get("piyasa") or {}).get(pz)
+        if MK_: MK_ = dict(MK_, dogrulandi=bool((EG.get("makro") or {}).get("dogrulandi")))
+        H = al(f"ekip10/hedge_{pz}.json") or {}
+        H = hedge_guncelle(H, G["anlik"], fiyat_simdi, dt.date.fromisoformat(bugun))
+        HF = hafiza_birlestir(EG.get("hafiza"), H.get("hafiza"))
+        W = agirliklar(IC, EG, rejim, H)
+        out = {}; snap = {"tarih": bugun, "rejim": rejim, "kodlar": [], "fiyat": [], "puan": {k: [] for k in UK}, "gorus": [], "orta": []}
         for _, r in D.iterrows():
             kod = str(r["Kod"]); r = r.to_dict()
             fk = kod if pz != "abd" else (kod if kod.endswith(".US") else kod + ".US")
@@ -418,9 +545,10 @@ def calistir(cikti, pzl=PZ):
                 except Exception: bo = None
             U = {}
             for k in UK:
-                try: U[k] = FN[k](r, fv=fv, t=t, bo=bo, rj=RJ, k=K.get(kod) or K.get(fk), ct=cot_kayit(kod) if pz in ("emtia", "kripto") else None)
+                try: U[k] = FN[k](r, fv=fv, t=t, bo=bo, rj=RJ, k=K.get(kod) or K.get(fk), ct=cot_kayit(kod) if pz in ("emtia", "kripto") else None,
+                                  a=(AL_.get("varliklar") or {}).get(fk), s=(AL_.get("supurme") or {}).get(fk), mk=MK_)
                 except Exception: U[k] = None
-            kr = karar(kod, U, W, r, fv, RJ)
+            kr = karar(kod, U, W, r, fv, RJ, HF, rejim)
             out[fk] = {"uzman": {k: (None if v is None else {"p": round(v[0], 2), "g": v[1][:3]}) for k, v in U.items()}, **kr}
             snap["kodlar"].append(fk); snap["fiyat"].append(_f(r.get("Fiyat"))); snap["gorus"].append(kr["gorus"]); snap["orta"].append(kr["komite"]["orta"])
             for k in UK: snap["puan"][k].append(None if U[k] is None else round(U[k][0], 2))
@@ -430,8 +558,12 @@ def calistir(cikti, pzl=PZ):
         json.dump({"zaman": simdi, "pz": pz, "uzmanlar": dict(UZMAN), "agirlik": W, "ic": IC, "rejim": rejim,
                    "egitim": {"goruntu": EG.get("goruntu"), "donem": EG.get("donem"), "dogrulama": EG.get("dogrulama"), "dersler": dersler(EG),
                               "ic_orta": ((EG.get("ic") or {}).get("tum") or {}).get("orta")} if EG else None, "ogrenme_olcum": max((v["n"] for d in IC.values() for v in d.values()), default=0),
-                   "sayim": sayim, "varliklar": out}, open(os.path.join(cikti, "ekip10", f"{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+                   "sayim": sayim, "hedge": {uf: {"adim": len((H.get("kiyas") or {}).get(uf) or []), "aktif": hedge_carpan(H, uf) is not None} for uf in UFUK_GUN},
+                   "makro_fred": MK_, "alfa_acik": bool(AL_.get("acik")), "supurme_egitim": (EG.get("supurme") or {}).get("istatistik"),
+                   "hafiza": sorted(({"imza": k, **v} for k, v in HF.items() if v["n"] >= 40), key=lambda x: x["isabet"])[:12],
+                   "varliklar": out}, open(os.path.join(cikti, "ekip10", f"{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         json.dump(G, open(os.path.join(cikti, "ekip10", f"gecmis_{pz}.json"), "w", encoding="utf-8"), separators=(",", ":"))
+        json.dump(H, open(os.path.join(cikti, "ekip10", f"hedge_{pz}.json"), "w", encoding="utf-8"), separators=(",", ":"))
         print(pz, len(out), "varlık", sayim, "öğrenme ölçümü:", max((v["n"] for d in IC.values() for v in d.values()), default=0))
 
 

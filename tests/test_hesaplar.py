@@ -730,3 +730,70 @@ def test_havuz_oto_hesap():
         assert S["acik"] == [] and S["nakit"] == 102100.0 and S["donemler"][0]["kar"] == 2100.0     # durdurulan strateji nakde geçer
     finally:
         O.canli_tl = eski
+
+
+def test_alfa_ozellik_gelecege_bakmaz():
+    import numpy as np
+    import alfa as AL
+    import gelecek_denetimi as GD
+    d = GD.yapay(600, 3)
+    tam = AL.ozellikler(d); kes = AL.ozellikler(d.iloc[:450])
+    a, b = tam.iloc[449].values.astype(float), kes.iloc[-1].values.astype(float)
+    assert np.allclose(a, b, equal_nan=True, rtol=1e-6, atol=1e-9), list(tam.columns[~np.isclose(a, b, equal_nan=True, rtol=1e-6, atol=1e-9)])
+    assert tam.shape[1] >= 75
+
+
+def test_alfa_egit_puanla():
+    import numpy as np, pandas as pd
+    import alfa as AL
+    rng = np.random.default_rng(0); K = []
+    for _ in range(30):
+        X = pd.DataFrame(rng.random((40, 3)), columns=["A", "B", "C"])
+        ileri = (X["A"] - X["C"] + rng.normal(0, 0.3, 40)).tolist()
+        K.append({"alfa_x": X, "ileri": {"orta": ileri}})
+    m = AL.egit(K)
+    assert set(m["ozellik"]) <= {"A", "C"} and dict(zip(m["ozellik"], m["isaret"])).get("A") == 1
+    p, _ = AL.puanla(K[0]["alfa_x"], m)
+    assert p.between(-2, 2).all()
+    cp, _ = AL.capraz(K, ambargo=2)
+    assert sum(x is not None for x in cp) >= 20
+
+
+def test_makro_skor_ve_dogrulama():
+    import numpy as np, pandas as pd
+    import makro as MK
+    gun = pd.date_range("2015-01-01", "2024-12-31", freq="D"); rng = np.random.default_rng(1)
+    S = {k: pd.Series(np.cumsum(rng.normal(0, 1, len(gun))) + 50, index=gun) for k in MK.SERI}
+    B = MK.bilesenler(S); s = MK.skor(B, "bist")
+    assert s.dropna().between(-2, 2).all() and len(s.dropna()) > 1000
+    c = pd.Series(np.exp(np.cumsum(rng.normal(0, 0.01, len(gun)))), index=gun)
+    o = MK.dogrula(s, c)
+    assert o is not None and "20" in o["ufuk"]
+
+
+def test_supurme_olay_ve_bolge():
+    import pandas as pd
+    import supurme as SP
+    i = pd.date_range("2024-01-01", periods=30, freq="D")
+    d = pd.DataFrame({"Open": 100.0, "High": 101.0, "Low": 99.0, "Close": 100.0, "Volume": 1000.0}, index=i)
+    d.iloc[-1] = [99.5, 100.5, 95.0, 100.2, 3000.0]          # önceki 20 günün dibi (99) altına iğne, üstünde kapanış
+    E = SP.olaylar(d); assert E["yon"].iloc[-1] == 1 and E["guc"].iloc[-1] > 0.5
+    assert SP.puan_seri(E).iloc[-1] > 0 and (SP.olaylar(d.iloc[:-1])["yon"] == 0).all()
+    b = SP.bolge_supurme(d.iloc[-1], {"p1": [98.0, 97.0]})
+    assert b and b["yon"] == 1 and b["seviye_ad"].startswith("PDA-1")
+
+
+def test_hedge_ogrenir_ve_kiyaslar():
+    import datetime as dt
+    import numpy as np
+    import uzman_ekibi as U
+    rng = np.random.default_rng(2); kod = [f"K{i}" for i in range(30)]; fs = {k: 100.0 for k in kod}
+    bugun = dt.date(2025, 6, 1); G = []
+    for g in range(40):
+        iyi = rng.normal(0, 1, 30); fs = {k: fs[k] for k in kod}
+        G.append({"tarih": str(bugun - dt.timedelta(days=28 + g)), "kodlar": kod, "fiyat": [100.0] * 30,
+                  "puan": {"iyi": list(iyi), "kotu": list(-iyi)}, "gorus": ["OLUMLU"] * 30})
+    simdi = {k: 100 * (1 + 0.05 * G[0]["puan"]["iyi"][i]) for i, k in enumerate(kod)}
+    H = U.hedge_guncelle({}, G[:1], simdi, bugun)
+    assert H["w"]["orta"]["iyi"] > H["w"]["orta"]["kotu"]
+    assert U.hedge_carpan(H, "orta") is None          # 20 ölçüm dolmadan devreye girmez

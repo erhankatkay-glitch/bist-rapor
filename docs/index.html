@@ -2198,7 +2198,7 @@ function ekip10Html(E, x) {
   return `<h2>🧠 Uzman ekibi</h2><div class="kart"><div class="satir"><div class="a"><b>Baş yönetici: <span class="etk ${gs}">${esc(x.gorus)}</span></b><span>güven ${esc(x.guven_ad)} (%${Math.round(x.guven * 100)}) · ${esc(x.kurul.veri)}</span></div></div>
     ${x.tez_bozucu ? `<div class="not" style="font-size:11.5px;margin-top:4px">⚠️ Tez bozucu: ${esc(x.tez_bozucu.metin)}</div>` : ""}
     <div style="margin-top:8px">${kom.map(([k, a]) => `<div class="satir" style="font-size:12px;padding:3px 0"><span style="width:130px">${a}</span>${cubuk(x.komite[k] || 0)}<b class="${rk(x.komite[k])}" style="width:42px;text-align:right">${tr(x.komite[k] || 0, 2)}</b></div>`).join("")}</div></div>
-    <details class="kart"><summary>10 uzmanın puanları</summary>${Object.entries(x.uzman).map(([k, v]) => `<div style="padding:5px 0;border-bottom:1px solid var(--c)"><div class="satir" style="font-size:12.5px"><b style="width:150px">${esc(U[k] || k)}</b>${v ? cubuk(v.p) + `<b class="${rk(v.p)}" style="width:36px;text-align:right">${tr(v.p, 1)}</b>` : '<span class="not">veri yok</span>'}</div>${v ? `<div class="not" style="font-size:11px">${esc(v.g.join(" · "))}</div>` : ""}</div>`).join("")}</details>
+    <details class="kart"><summary>${Object.keys(x.uzman).length} uzmanın puanları</summary>${Object.entries(x.uzman).map(([k, v]) => `<div style="padding:5px 0;border-bottom:1px solid var(--c)"><div class="satir" style="font-size:12.5px"><b style="width:150px">${esc(U[k] || k)}</b>${v ? cubuk(v.p) + `<b class="${rk(v.p)}" style="width:36px;text-align:right">${tr(v.p, 1)}</b>` : '<span class="not">veri yok</span>'}</div>${v ? `<div class="not" style="font-size:11px">${esc(v.g.join(" · "))}</div>` : ""}</div>`).join("")}</details>
     <details class="kart"><summary>Kurul tartışması (boğa · ayı · risk · şeytanın avukatı)</summary>
       <div style="font-size:12.5px;margin-top:6px"><b class="ust">🐂 Boğa savunucusu</b><ul style="margin:4px 0 8px 18px">${x.kurul.boga.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
       <b class="alt">🐻 Ayı savunucusu</b><ul style="margin:4px 0 8px 18px">${x.kurul.ayi.map(t => `<li>${esc(t)}</li>`).join("")}</ul>
@@ -2215,8 +2215,17 @@ function egitimHtml(E, K) {   // eğitim dersleri + iki ekibin karnesi (görüş
   if (eg) h += `<div class="not" style="font-size:11.5px;margin:6px 0 4px">Geçmiş eğitimi: ${eg.goruntu || 0} anlık görüntü (${esc(((eg.donem || [])[0] || "").slice(0, 7))} → ${esc(((eg.donem || [])[1] || "").slice(0, 7))}); fiyat ve hacimden kurulabilen 5 uzman, piyasa rejimine göre ayrı ölçüldü. Ağırlıklar ancak örneklem dışında kazanırsa öğrenilir.</div>`
     + (eg.dersler || []).map(d => `<div class="sin" style="font-size:12.5px">• ${esc(d)}</div>`).join("");
   else h += `<div class="not" style="font-size:11.5px;margin:6px 0">Geçmiş eğitimi ilk aylık çalışmada oluşacak.</div>`;
+  const ek = [];
+  if (E && E.alfa_acik != null) ek.push(`Alfa uzmanı (Qlib + akademik faktörler): ${E.alfa_acik ? "açık — örneklem dışında anlamlı çıktı" : "kapalı — örneklem dışında anlamlı çıkmadı"}.`);
+  const sp = E && E.supurme_egitim, sa = sp && sp.al_10, ss = sp && sp.sat_10;
+  if (sa) ek.push(`Süpürme (dibi süpürüp geri alma) geçmişte: ${sa.n} olay, ≈2 haftada ortalama fazla getiri ${yz(sa.fazla, 2)}, isabet %${tr(sa.isabet * 100, 0)}${ss ? `; tepe süpürmesi sonrası düşüş: ${yz(ss.fazla, 2)}` : ""}.`);
+  if (E && E.makro_fred) ek.push(`FRED makro: ${esc(E.makro_fred.yorum || "")} (skor ${tr(E.makro_fred.skor, 2)}${E.makro_fred.dogrulandi ? "" : "; bu piyasada geçmişte doğrulanmadı, puana girmiyor"}).`);
+  if (E && E.hedge) { const a = Object.values(E.hedge); ek.push(`Günlük öğrenme (Hedge): ${a.some(x => x.aktif) ? "aktif" : `bekliyor (${Math.max(...a.map(x => x.adim))}/20 ölçüm)`} — uzman ağırlıkları canlı isabete göre her gün güncellenir, eşit ağırlığı geçerse devreye girer.`); }
+  if (ek.length) h += `<h3 style="margin:10px 0 2px;font-size:13px">Dış kaynaklı uzmanlar ve öğrenme</h3>` + ek.map(d => `<div class="sin" style="font-size:12.5px">• ${d}</div>`).join("");
+  const hf = (E && E.hafiza) || [];
+  if (hf.length) h += `<h3 style="margin:10px 0 2px;font-size:13px">Hafıza: en zayıf kurulumlar</h3>` + hf.slice(0, 4).map(v => { const [rj, g, u] = v.imza.split("|"); return `<div class="sin" style="font-size:12.5px">• ${rj === "yukselis" ? "Yükselişte" : rj === "dusus" ? "Düşüşte" : "Her rejimde"} ${esc((E.uzmanlar || {})[u] || u).toLowerCase()} sürüklediğinde ${g}: %${tr(v.isabet * 100, 0)} isabet (${v.n})</div>`; }).join("") + `<div class="not" style="font-size:10.5px">Bu kurulumlar çıkınca güven otomatik düşürülür.</div>`;
   if (K) {
-    h += `<h3 style="margin:10px 0 2px;font-size:13px">10 uzmanlı ekibin görüşleri · ${UF.orta} sonra</h3>` + grup((K.uzman_ekibi || {}).orta, ["OLUMLU", "NÖTR", "OLUMSUZ"]);
+    h += `<h3 style="margin:10px 0 2px;font-size:13px">Uzman ekibinin görüşleri · ${UF.orta} sonra</h3>` + grup((K.uzman_ekibi || {}).orta, ["OLUMLU", "NÖTR", "OLUMSUZ"]);
     h += `<h3 style="margin:10px 0 2px;font-size:13px">7 rollü karne ekibinin etiketleri · ${UF.orta} sonra</h3>` + grup((K.karne_ekibi || {}).orta, ["GÜÇLÜ AL", "AL", "NÖTR", "SAT", "GÜÇLÜ SAT"]);
     h += `<div class="not" style="font-size:10.5px;margin-top:4px">Fazla getiri: aynı gün tüm varlıkların ortalamasına göre. İsabet: olumlu görüşte fazla getiri artı, olumsuzda eksi çıkma oranı. Ölçüm ilk görüşlerden ≈1 ay sonra başlar; kayıt: karne ${K.karne_kayit} gün, uzman ${K.uzman_kayit} gün.</div>`;
   }
@@ -2225,7 +2234,7 @@ function egitimHtml(E, K) {   // eğitim dersleri + iki ekibin karnesi (görüş
 async function ekip10Bolum(el) {   // Piyasa › Uzman ekibi: piyasa başına olumlu / olumsuz görüşler
   const pz = LS.get("kk_ek10_pz", "bist"), gr = LS.get("kk_ek10_gr", "OLUMLU"), E = await ekip10Al(pz);
   const L = Object.entries((E || {}).varliklar || {}).filter(([, x]) => x.gorus === gr).sort((a, b) => b[1].guven - a[1].guven || Math.abs(b[1].komite.orta) - Math.abs(a[1].komite.orta));
-  el.innerHTML = `${E ? "" : fiboKilitHtml()}<h2>🧠 10 uzmanlı ekip</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">10 uzman (trend, momentum, Weinstein, FiboAyna, akıllı para, hacim, temel, risk, makro, geçmiş test) puanlar; 5 kişilik kurul tartışır; 3 komite (kısa/orta/uzun vade) birleştirir; baş yönetici karar verir.</div>
+  el.innerHTML = `${E ? "" : fiboKilitHtml()}<h2>🧠 Uzman ekibi</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">12 uzman (trend, momentum, Weinstein, FiboAyna, akıllı para, hacim, temel, risk, makro, geçmiş test, alfa faktörleri, süpürme/geri alma) puanlar; 5 kişilik kurul tartışır; 3 komite (kısa/orta/uzun vade) birleştirir; baş yönetici karar verir.</div>
     <div class="cip">${[["bist", "BIST"], ["abd", "ABD"], ["kripto", "Kripto"], ["emtia", "Emtia"]].map(([k, a]) => `<button data-e1="${k}" class="${k === pz ? "s" : ""}">${a}</button>`).join("")}</div>
     <div class="cip">${["OLUMLU", "NÖTR", "OLUMSUZ"].map(k => `<button data-e2="${k}" class="${k === gr ? "s" : ""}">${k === "NÖTR" ? "Nötr" : k === "OLUMLU" ? "Olumlu" : "Olumsuz"} ${E && E.sayim ? E.sayim[k] : ""}</button>`).join("")}</div>`
     + egitimHtml(E, await al(`ekip_karne/${pz}.json`))

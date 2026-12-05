@@ -21,7 +21,10 @@ import time
 import numpy as np
 import pandas as pd
 
+import alfa as AL
 import bist_teknik as T
+import makro as MK
+import supurme as SP
 import tarayici as TR
 import uzman_ekibi as U
 
@@ -62,6 +65,12 @@ def calistir(cikti, pz):
     endeks = veri.get(onder) if onder else None
     V = {k: d for k, d in veri.items() if k != onder and len(d) > 300}
     G = {k: T.gostergeler(d) for k, d in V.items()}
+    AF, SPP = {}, {}
+    for k, d in V.items():
+        try: SPP[k] = SP.puan_seri(SP.olaylar(d))
+        except Exception as e: print("süpürme", k, str(e)[:60])
+        try: AF[k] = AL.ozellikler(d)
+        except Exception as e: print("alfa özellik", k, str(e)[:60])
     tum = sorted(set().union(*[d.index for d in V.values()]))
     tum = [x for x in tum if x >= tum[-1] - pd.Timedelta(days=int(365 * YIL))]
     tarihler = tum[260:-1:ADIM]
@@ -84,23 +93,34 @@ def calistir(cikti, pz):
         df["Momentum puanı"] = (b.rank(pct=True) * 100).round(0)
         df["RS"] = (pd.to_numeric(df.get("6A değişim"), errors="coerce").rank(pct=True) * 100).round(0)
         puan = {u: [] for u in GERI}
+        puan["supurme"] = [float(SPP[k].iloc[V[k].index.searchsorted(tr, side="right") - 1]) if k in SPP else None for k in kod_]
         for _, r in df.iterrows():
             r = r.to_dict()
             for u in GERI:
                 try: v = U.FN[u](r); puan[u].append(None if v is None else v[0])
                 except Exception: puan[u].append(None)
+        X = AL.kesit({k: AF[k].iloc[V[k].index.searchsorted(tr, side="right") - 1] for k in kod_ if k in AF}).reindex(kod_)
         F = pd.DataFrame(fy)
         ex = F - F.mean()                    # kesitsel fazla getiri (eşit ağırlıklı evren ortalamasına göre)
         r_ = None if rej is None else bool(rej.asof(tr)) if not pd.isna(rej.asof(tr)) else None
         kayit.append({"tarih": str(tr.date()), "rejim": None if r_ is None else ("yukselis" if r_ else "dusus"), "n": len(df),
-                      "puan": puan, "ileri": {u: ex[u].tolist() for u in UFUK}})
+                      "puan": puan, "ileri": {u: ex[u].tolist() for u in UFUK}, "alfa_x": X.reset_index(drop=True)})
     print(pz, len(kayit), "anlık görüntü", round(time.time() - t0), "sn")
+    # alfa uzmanı: çapraz uydurmayla örneklem dışı puanlar → diğer uzmanlarla aynı tablolarda ölçülür
+    UZ = list(GERI) + ["supurme"]; alfa_bilgi = None
+    if len(kayit) >= 30:
+        cp, ara = AL.capraz(kayit, "orta", ambargo=-(-UFUK["uzun"] // ADIM), en_az=EN_AZ)
+        if any(x is not None for x in cp):
+            for k, x in zip(kayit, cp): k["puan"]["alfa"] = x if x is not None else [None] * k["n"]
+            UZ.append("alfa")
+            son = AL.egit(kayit, "orta", EN_AZ)
+            alfa_bilgi = {"model": son, "capraz": ara}
     # IC tabloları
     def ic_tablo(K):
         out = {}
         for uf in UFUK:
             out[uf] = {}
-            for u in GERI:
+            for u in UZ:
                 L = [x for x in (_ic(k["puan"][u], k["ileri"][uf]) for k in K) if x is not None]
                 if len(L) < 6: out[uf][u] = {"ic": None, "n": len(L)}; continue
                 m, s = float(np.mean(L)), float(np.std(L, ddof=1))
@@ -116,24 +136,70 @@ def calistir(cikti, pz):
             def komite(K, w):
                 L = []
                 for k in K:
-                    P = pd.DataFrame({u: pd.Series(k["puan"][u], dtype=float) for u in GERI})
-                    s = sum(P[u].fillna(0) * w.get(u, 0) for u in GERI) / (sum(w.values()) or 1)
+                    P = pd.DataFrame({u: pd.Series(k["puan"][u], dtype=float) for u in UZ})
+                    s = sum(P[u].fillna(0) * w.get(u, 0) for u in UZ) / (sum(w.values()) or 1)
                     x = _ic(s, k["ileri"][uf])
                     if x is not None: L.append(x)
                 return round(float(np.mean(L)), 4) if L else None, len(L)
-            esit = {u: 1.0 for u in GERI}
-            onsel = {u: U.ONSEL[{"kisa": "kisa", "orta": "orta", "uzun": "uzun"}[uf]][u] for u in GERI}
-            ogr = {u: max(0.0, 1 + 10 * ((ica[uf][u] or {}).get("ic") or 0)) for u in GERI}
-            ogr = {u: 0.5 * ogr[u] + 0.5 for u in GERI}       # eşite doğru %50 büzülme
+            esit = {u: 1.0 for u in UZ}
+            onsel = {u: U.ONSEL[uf].get(u, 1.0) for u in UZ}
+            ogr = {u: max(0.0, 1 + 10 * ((ica[uf][u] or {}).get("ic") or 0)) for u in UZ}
+            ogr = {u: 0.5 * ogr[u] + 0.5 for u in UZ}       # eşite doğru %50 büzülme
             dogrula[uf] = {"esit": komite(B, esit)[0], "onsel": komite(B, onsel)[0], "ogrenilmis": komite(B, ogr)[0], "n": komite(B, esit)[1]}
             dogrula[uf]["karar"] = "öğrenilmiş" if (dogrula[uf]["ogrenilmis"] or -9) > max(dogrula[uf]["esit"] or -9, dogrula[uf]["onsel"] or -9) else \
                                    "eşit" if (dogrula[uf]["esit"] or -9) >= (dogrula[uf]["onsel"] or -9) else "önsel"
-    o = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "pz": pz, "uzmanlar": list(GERI), "goruntu": len(kayit),
+    if alfa_bilgi:   # örneklem dışı (çapraz) orta vade IC'si anlamlı ve artıysa canlıda açılır
+        a_ = ozet["tum"]["orta"].get("alfa") or {}
+        alfa_bilgi["acik"] = bool(alfa_bilgi["model"]) and (a_.get("ic") or 0) > 0 and (a_.get("t") or 0) >= 2
+        alfa_bilgi["dis_ic"] = {uf: ozet["tum"][uf].get("alfa") for uf in UFUK}
+    # makro (FRED) skorunun bu piyasanın endeksiyle geçmiş ilişkisi
+    mk = None
+    try:
+        B = MK.bilesenler(MK.seriler())
+        if not B.empty:
+            if endeks is not None: ek = endeks["Close"]
+            else:
+                Rt = pd.DataFrame({k: d["Close"].pct_change() for k, d in V.items()}).mean(axis=1, skipna=True)
+                ek = (1 + Rt.fillna(0)).cumprod()
+            ek = ek[ek.index >= ek.index[-1] - pd.Timedelta(days=int(365 * 10))]
+            mk = MK.dogrula(MK.skor(B, pz), ek)
+    except Exception as e:
+        print("makro doğrulama", str(e)[:100])
+    hafiza = hafiza_kur(kayit, UZ)
+    sp = None
+    try: sp = SP.olay_calismasi(V)
+    except Exception as e: print("süpürme olay çalışması", str(e)[:100])
+    o = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "pz": pz, "uzmanlar": UZ,
+         "alfa": alfa_bilgi, "makro": mk, "hafiza": hafiza, "supurme": sp, "goruntu": len(kayit),
          "donem": [kayit[0]["tarih"], kayit[-1]["tarih"]] if kayit else None, "ic": ozet, "dogrulama": dogrula,
          "not": "Geçmiş eğitim yalnız fiyat ve hacimden kurulabilen 5 uzmanı kapsar; diğerleri canlı öğrenir. Evren bugünkü likit varlıklar (hayatta kalma yanlılığı)."}
     os.makedirs(os.path.join(cikti, "ekip10"), exist_ok=True)
-    json.dump(o, open(os.path.join(cikti, "ekip10", f"egitim_{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    json.dump(o, open(os.path.join(cikti, "ekip10", f"egitim_{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=lambda x: x.item() if hasattr(x, "item") else str(x))
     for uf in UFUK: print(pz, uf, {u: (v["ic"], v.get("t")) for u, v in ozet["tum"][uf].items()}, "| doğrulama", dogrula.get(uf))
+    print(pz, "alfa:", None if not alfa_bilgi else (alfa_bilgi["acik"], (alfa_bilgi["model"] or {}).get("ozellik")), "| makro:", mk,
+          "| hafıza:", len(hafiza), "kurulum")
+    if sp: print(pz, "süpürme:", {k: (v["n"], v["fazla"], v["t"], v["ilk"], v["ikinci"]) for k, v in sp["istatistik"].items()}, sp["al_gecerli"], sp["sat_gecerli"])
+
+
+def hafiza_kur(kayit, UZ, uf="orta", en_az_n=40):
+    """Yansıma hafızası (TradingAgents'taki karar → sonuç → ders günlüğünün kural tabanlı karşılığı): eşit ağırlıklı komitenin
+    görüşleri, kurulum imzasına (rejim, görüş, görüşü sürükleyen uzman) göre gruplanır; sonraki ≈1 aydaki fazla getiriyle isabet."""
+    G = {}
+    for k in kayit:
+        P = pd.DataFrame({u: pd.Series(k["puan"][u], dtype=float) for u in UZ})
+        kom = P.mean(axis=1, skipna=True); ex = pd.Series(k["ileri"][uf], dtype=float)
+        for i in range(len(P)):
+            s = kom.iloc[i]
+            if pd.isna(s) or pd.isna(ex.iloc[i]): continue
+            gor = "OLUMLU" if s >= 0.45 else "OLUMSUZ" if s <= -0.45 else None
+            if not gor: continue
+            satir = P.iloc[i].dropna()
+            if satir.empty: continue
+            surukle = satir.idxmax() if gor == "OLUMLU" else satir.idxmin()
+            imza = f"{k['rejim'] or '-'}|{gor}|{surukle}"
+            g = G.setdefault(imza, [0, 0, 0.0]); g[0] += 1
+            g[1] += int((ex.iloc[i] > 0) if gor == "OLUMLU" else (ex.iloc[i] < 0)); g[2] += float(ex.iloc[i])
+    return {im: {"n": n, "isabet": round(h / n, 3), "fazla": round(t / n, 4)} for im, (n, h, t) in G.items() if n >= en_az_n}
 
 
 if __name__ == "__main__":

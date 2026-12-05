@@ -1,4 +1,4 @@
-name: 10 uzmanlı araştırma ekibi
+name: Uzman ekibi (12 uzman)
 
 # 10 uzman + 5 kişilik kurul + 3 komite + 1 baş yönetici (uzman_ekibi.py); her gün uzman puanları arşivlenir ve
 # sonraki getirilerle karşılaştırılarak komite ağırlıkları güncellenir (sürekli öğrenme). Yatırım tavsiyesi değildir.
@@ -21,7 +21,7 @@ env:
 jobs:
   calis:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
@@ -30,7 +30,15 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - run: pip install requests pandas numpy cryptography
+      - run: pip install -r requirements.txt
+      - name: Makro (FRED finansal koşullar)
+        continue-on-error: true
+        run: python -u makro.py cikti
+      - name: Alfa faktörleri ve süpürme kurulumları
+        continue-on-error: true
+        timeout-minutes: 25
+        run: |
+          if [ "${{ github.event.schedule }}" = "40 16 * * 1-5" ]; then python -u alfa.py cikti bist; else python -u alfa.py cikti; fi
       - name: Ekip
         run: |
           if [ "${{ github.event.schedule }}" = "40 16 * * 1-5" ]; then python -u uzman_ekibi.py cikti bist; else python -u uzman_ekibi.py cikti; fi
