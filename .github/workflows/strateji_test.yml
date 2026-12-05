@@ -1,0 +1,31 @@
+name: Dış strateji değerlendirmesi (TradingView göstergeleri)
+
+# strateji_test.py: Pine göstergesini birebir Python'a çevirip 4 piyasada, günlük + 4 saatlik, aynı sınama hattından geçirir
+on:
+  workflow_dispatch:
+    inputs:
+      ad:
+        description: "Strateji adı (strateji_test.py içindeki)"
+        default: "ema_jma"
+
+permissions:
+  contents: write
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt ta
+      - run: python -u strateji_test.py cikti ${{ inputs.ad }}
+      - run: python yayinla.py cikti "Strateji değerlendirmesi ${{ inputs.ad }} $(date -u +%FT%H%M)"
