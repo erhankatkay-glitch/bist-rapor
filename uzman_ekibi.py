@@ -266,12 +266,15 @@ def u_supurme(r, s=None, **_):
     """Likidite süpürmesi + geri alma: geçmiş dip/tepe (geriye dönük ölçülen) ve FiboAyna bölgeleri (PDA, stop, Boğa Çizgisi)."""
     if not s: return None
     p, g = float(s.get("p") or 0), []
+    eg = s.get("_egitim") or {}
+    if eg and not (eg.get("al_gecerli") if p > 0 else eg.get("sat_gecerli")):
+        p = 0.0           # geçmiş dip/tepe süpürmesi bu piyasada geriye dönük işe yaramadı → yalnız bilgi
     ol = s.get("olay")
     if p and ol: g.append(f"{ol['tarih']}: önceki {'dip' if ol['yon'] > 0 else 'tepe'} ({_ts(ol['seviye'])}) süpürüldü, kapanış "
                           + ("üstünde" if ol["yon"] > 0 else "altında") + " — " + ("dönüş yukarı" if ol["yon"] > 0 else "dönüş aşağı"))
     b = s.get("bolge")
     if b:
-        p += 0.8 * b["yon"] * b["guc"]
+        p += 0.5 * b["yon"] * b["guc"]       # FiboAyna bölgesi geriye dönük test edilemiyor: ılımlı katkı, karne ölçecek
         g.insert(0, f"{b['seviye_ad']} ({_ts(b['seviye'])}) {'altına iğne atıp üstünde' if b['yon'] > 0 else 'üstüne iğne atıp altında'} kapandı (geri alma)")
     iz = s.get("izleniyor")
     if iz:
@@ -538,6 +541,10 @@ def calistir(cikti, pzl=PZ):
         H = hedge_guncelle(H, G["anlik"], fiyat_simdi, dt.date.fromisoformat(bugun))
         HF = hafiza_birlestir(EG.get("hafiza"), H.get("hafiza"))
         W = agirliklar(IC, EG, rejim, H)
+        _spe = EG.get("supurme") or {}
+        def _sp(fk_):
+            v_ = (AL_.get("supurme") or {}).get(fk_)
+            return dict(v_, _egitim=_spe) if v_ else None
         out = {}; snap = {"tarih": bugun, "rejim": rejim, "kodlar": [], "fiyat": [], "puan": {k: [] for k in UK}, "gorus": [], "orta": []}
         for _, r in D.iterrows():
             kod = str(r["Kod"]); r = r.to_dict()
@@ -550,7 +557,7 @@ def calistir(cikti, pzl=PZ):
             U = {}
             for k in UK:
                 try: U[k] = FN[k](r, fv=fv, t=t, bo=bo, rj=RJ, k=K.get(kod) or K.get(fk), ct=cot_kayit(kod) if pz in ("emtia", "kripto") else None,
-                                  a=(AL_.get("varliklar") or {}).get(fk), s=(AL_.get("supurme") or {}).get(fk), mk=MK_)
+                                  a=(AL_.get("varliklar") or {}).get(fk), s=_sp(fk), mk=MK_)
                 except Exception: U[k] = None
             kr = karar(kod, U, W, r, fv, RJ, HF, rejim)
             out[fk] = {"uzman": {k: (None if v is None else {"p": round(v[0], 2), "g": v[1][:3]}) for k, v in U.items()}, **kr}

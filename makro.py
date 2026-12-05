@@ -110,7 +110,7 @@ def dogrula(sk, endeks_kapanis, ufuklar=(20, 60)):
         df = pd.DataFrame({"s": x, "r": ileri}).dropna().iloc[::n]
         if len(df) < 20: continue
         y = len(df) // 2
-        k = lambda d: round(float(d["s"].corr(d["r"], method="spearman")), 3) if len(d) >= 8 and d["s"].nunique() > 2 else None
+        k = lambda d: round(float(d["s"].rank().corr(d["r"].rank())), 3) if len(d) >= 8 and d["s"].nunique() > 2 else None   # Spearman (scipy gerektirmez)
         tum, a, b = k(df), k(df.iloc[:y]), k(df.iloc[y:])
         out[str(n)] = {"tum": tum, "ilk": a, "ikinci": b, "n": len(df)}
     ok = bool(out) and all((v["ilk"] or 0) > 0 and (v["ikinci"] or 0) > 0 for v in out.values())
