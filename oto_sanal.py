@@ -91,6 +91,14 @@ def kaynak_islemler(kaynak, pz):
                                 "R_son": Rr if kapali else None, "sebep": x.get("sebep"), "ad": x.get("kurulum")}
             except Exception:
                 continue
+    elif kaynak.startswith("ejma"):   # EMA 8-13-21 + JMA 55 canlı kaydı (ema_jma_canli.py): yalnız AL, kapanmış mumda
+        tf = kaynak[4:]
+        K = _al(f"ejma/kayit_{pz}_{tf}.json") or {}
+        for x in K.get("acik", []) + K.get("kapali", []):
+            kap = x.get("durum") == "kapandı"
+            out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": 1, "giris": float(x["giris"]), "risk_yuzde": float(x["risk_yuzde"]), "puan": x.get("puan", 70),
+                            "acilis": x.get("acilis"), "acik": not kap, "R_simdi": x.get("R", 0.0), "R_son": x.get("R") if kap else None,
+                            "sebep": x.get("sebep"), "ad": x.get("ad")}
     else:
         K = _al(f"fibo/kayit_{pz}.json") or {}
         for x in K.get("acik", []) + K.get("kapali", []):
@@ -454,7 +462,7 @@ def telegram_olaylar():
     para = {"TL": "₺", "USD": "$", "USDT": "$"}
     sat = []
     for kaynak, ad, H, ol in OLAYLAR:
-        kay = "FiboAyna" if kaynak == "fibo" else "Fırsatlar"; pr = para.get(H["para"], "")
+        kay = {"fibo": "FiboAyna", "firsat": "Fırsatlar", "ejmaG": "EMA–JMA günlük", "ejma4S": "EMA–JMA 4 saatlik"}.get(kaynak, kaynak); pr = para.get(H["para"], "")
         for p in ol["acilan"]:
             kod = str(p["kod"]).replace(".US", "").replace("@OKX", "").replace("/", "")
             yon = ("KISA" if p["yon"] < 0 else "UZUN") if H["vadeli"] else "AL"
@@ -490,6 +498,18 @@ def calistir(cikti):
             if ol and (ol["acilan"] or ol["kapanan"]): OLAYLAR.append((kaynak, ad, H, ol))
             json.dump(S, open(os.path.join(cikti, "oto", f"{kaynak}_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
             print(kaynak, ad, S["ozet"])
+    for kaynak in ("ejmaG", "ejma4S"):   # EMA–JMA: BIST ve kripto spot hesapları (yalnız AL)
+        for ad in ("bist", "kripto_spot"):
+            H = HESAP[ad]; pz = H["piyasa"]
+            try:
+                onceki = _defter(f"oto/{kaynak}_{ad}.json")
+                S = guncelle(onceki, kaynak, ad, H, kaynak_islemler(kaynak, pz), simdi)
+                ol = S.pop("_olay", None)
+                if ol and (ol["acilan"] or ol["kapanan"]): OLAYLAR.append((kaynak, ad, H, ol))
+                json.dump(S, open(os.path.join(cikti, "oto", f"{kaynak}_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+                print(kaynak, ad, S["ozet"])
+            except Exception as ex:
+                print("EMA-JMA hesabı hata:", kaynak, ad, ex, file=sys.stderr)
     try:
         telegram_olaylar()
     except Exception as ex:

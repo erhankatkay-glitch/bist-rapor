@@ -608,7 +608,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v121";
+const SAYFA_SURUM = "v122";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1154,7 +1154,7 @@ function ozkEgri(e) {
   const v = e.map(x => x[1]), a = Math.min(...v), b = Math.max(...v), W = 300, H = 44, P = v.map((y, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(H - 4 - (b > a ? (y - a) / (b - a) : .5) * (H - 8)).toFixed(1)}`).join(" ");
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:44px;margin-top:6px"><polyline points="${P}" fill="none" stroke="${v[v.length - 1] >= v[0] ? "#22C55E" : "#EF4444"}" stroke-width="2"/></svg>`;
 }
-const OTO_KAYNAK = [["firsat", "Fırsatlar"], ["fibo", "FiboAyna"], ["bolge", "Bölge (PDA/GZ)"], ["mtf1s", "Günlük + 1 saat"], ["mtf4s", "Günlük + 4 saat"], ["model", "Model portföy"], ["fibomodel", "FiboAyna model"]];
+const OTO_KAYNAK = [["firsat", "Fırsatlar"], ["fibo", "FiboAyna"], ["bolge", "Bölge (PDA/GZ)"], ["mtf1s", "Günlük + 1 saat"], ["mtf4s", "Günlük + 4 saat"], ["ejmaG", "EMA–JMA günlük"], ["ejma4S", "EMA–JMA 4 saat"], ["model", "Model portföy"], ["fibomodel", "FiboAyna model"]];
 const MOTO_AD = {karma: "Karma", bist: "BIST", abd: "ABD", kripto: "Kripto", emtia: "Emtia"};
 async function pfOtoModel(fibo) {
   const u = LS.get("kk_moto_ufuk", "haftalik"), P = Object.keys(MOTO_AD).filter(z => !fibo || z !== "karma"), tarih = x => new Date(x).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
@@ -1339,14 +1339,15 @@ function canliPozBasla() { canliPoz(); if (!CP_ZAMAN) CP_ZAMAN = setInterval(can
 async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar sekmesindeki aile), pzSec: yalnız o piyasanın hesapları
   const kaynak = sabit || LS.get("kk_oto_kaynak", "firsat");
   if (kaynak === "model" || kaynak === "fibomodel") return pfOtoModel(kaynak === "fibomodel");
-  const mtf = kaynak.startsWith("mtf");
-  const H = mtf ? ["kripto_vadeli"] : Object.keys(OTO_AD).filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))), D = await Promise.all(H.map(h => al(`oto/${kaynak}_${h}.json`)));
+  const mtf = kaynak.startsWith("mtf"), ejma = kaynak.startsWith("ejma");
+  const H = mtf ? ["kripto_vadeli"] : ejma ? ["bist", "kripto_spot"].filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))) : Object.keys(OTO_AD).filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))), D = await Promise.all(H.map(h => al(`oto/${kaynak}_${h}.json`)));
   const MT = mtf ? await al("mtf/test.json") : null, mt = MT && MT.mtf && MT.mtf[kaynak === "mtf1s" ? "1h" : "4h"];
   const mts = x => !x ? "–" : `${x.n} işlem, ort. ${tr(x.ort_R, 2)}R, isabet %${tr(x.isabet * 100, 0)}, ortanca stop %${tr(x.ort_stop * 100, 1)}${x.ort_marjin_getiri != null ? `, kaldıraçlı (ort. ${tr(x.ort_kaldirac, 0)}x) marjin getirisi ${yz(x.ort_marjin_getiri, 1)}` : ""}`;
   await karneListe();
   let h = `${sabit ? "" : `<div class="cip">${OTO_KAYNAK.map(([k, a]) => `<button data-ok="${k}" class="${k === kaynak ? "s" : ""}">${a}</button>`).join("")}</div>`}
     ${mtf ? `<div class="not" style="font-size:11px;margin:-2px 2px 8px">Kaldıraçlı kısa vade: yön ve bölge GÜNLÜK grafikten (testi geçen PDA / Golden Zone / Boğa kurulumu, 3 gün geçerli), giriş ${kaynak === "mtf1s" ? "1 saatlik" : "4 saatlik"} mumda son 6 mumun tepesi (satışta dibi) kırılınca. Stop son 6 mumun dibi − ¼ ATR, hedef-1 1,5R'de yarısı ve stop girişe, hedef-2 3R. Kaldıraç stop mesafesine göre 5x/10x/20x. Her saat çalışır; gerçek para ve emir yok.</div>
     <div class="kart" style="font-size:12px"><b>Geçmiş test</b> ${MT ? (mt && mt.gecer ? "✅" : "⚠️") : ""}<div class="not" style="font-size:11.5px;margin-top:3px">${MT ? `Piyasa emri (maliyet %0,14): ${mts(mt && mt.piyasa)}<br>Limit emir (maliyet %0,04): ${mts(mt && mt.limit)}<br>Kıyas, günlük grafikte doğrudan giriş: ${mts(MT.gunluk_giris && MT.gunluk_giris.piyasa)}` : "Test sonucu henüz yok."}</div></div>` : ""}${kaynak === "bolge" ? `<div class="not" style="font-size:11px;margin:-2px 2px 8px">Bölge hesapları: FiboAyna PDA-1 / PDA-2 / Golden Zone'a inen ya da iğne atan mumlara kendiliğinden girer (Piyasa › Bölge radarı). Stop iğnenin / bölgenin altında, hedef-1 1,5R'de yarısı kapanır ve stop girişe çekilir, hedef-2 3R; 1000 senaryolu Monte Carlo beklenen sonucu artı olmalı; yalnız o piyasada geçmiş testi geçen bölge tetiklerine girilir (eğitimde ve 2024 sonrasında artı, rastgele girişten iyi). Kripto vadeli ayrıca testi geçen SAT tetiklerinde (Boğa aşağı kırıldı / geçemedi) açığa satar; kaldıraç stop mesafesine göre 5x/10x/20x. Gerçek para ve emir yok.</div>` : ""}<div class="not" style="font-size:11px;margin:-2px 2px 8px;${kaynak === "bolge" || mtf ? "display:none" : ""}">${kaynak === "firsat" ? "Fırsatlar" : "FiboAyna"} sinyallerine kendiliğinden giren sanal hesaplar: her işleme sabit tutar (BIST 20.000 TL, diğerleri 200 $), aynı anda en çok 5 işlem; yalnız 65 ve üstü puanlı sinyallere girilir, puanı en yüksek önce. Spot hesaplar yalnız AL; açığa satış yalnız kripto vadelide (aynı yönde en çok 3 işlem). Kaldıraç (5x/10x/20x, izole) her işlemde stop mesafesine göre seçilir: tasfiye fiyatı stopun en az 1,5 katı uzakta kalmalı, yoksa işleme girilmez. Risk freni: hesap tepeden %15 düşünce yalnız 75+ puan, %25 düşünce toparlanana dek yeni işlem yok.
+    ${ejma ? `<div class="not" style="font-size:11px;margin:-2px 2px 8px">Osman Bayram'ın EMA 8-13-21 + JMA 55 göstergesi (${kaynak === "ejmaG" ? "günlük" : "4 saatlik"}), yalnız AL: 8 > 13 > 21 dizilimi ve EMA 8 JMA 55 üstüne çıkınca kapanmış mumda alınır, EMA'lardan biri JMA 55'i aşağı kesince satılır. Geçmiş testte BIST ve kriptoda rastgele girişi yendi; ABD, emtia ve açığa satış geçmedi. Gösterge stop kullanmaz, hesapta yalnız %25 felaket stopu var.</div>` : ""}
     Giriş, stop ve çıkışlar sinyal sisteminin kendisiyle aynı; hesaplar yalnız para yönetimini gösterir. Gerçek para ve emir yok. Senin elle tuttuğun sanal defterden ayrıdır.</div>`;
   H.forEach((ad, i) => { const S = D[i]; if (!S) { h += `<div class="kart"><b>${OTO_AD[ad]}</b><div class="not">Henüz başlamadı.</div></div>`; return; }
     const o = S.ozet || {}, pr = OTO_PARA[S.para] || "";
