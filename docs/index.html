@@ -268,7 +268,7 @@ async function baglantiTesti() {   // telefonda hangi fiyat kaynağına ulaşıl
 let WS = null, YEDEK = null, OKX_YOKLA = null;
 // Yedek fiyat kaynakları: Binance'e ulaşılamayan ağlar için (bazı operatörler / ülkeler borsa alan adlarını engelliyor).
 // Sırayla denenir, çalışan hatırlanır. Dönüş: {BAZ: {p: USDT fiyatı, c: 24 saatlik değişim, t: TL fiyatı (varsa)}}
-let YEDEK_KAYNAK = "CoinGecko";   // Türkiye'den borsa API'leri engelli; ilk denenen CoinGecko const YEDEK_IZ = [], HATALAR = [];
+let YEDEK_KAYNAK = "CoinGecko"; const YEDEK_IZ = [], HATALAR = [];   // Türkiye'den borsa API'leri engelli; ilk denenen CoinGecko
 addEventListener("error", e => HATALAR.push(String(e.message || e).slice(0, 160)));
 addEventListener("unhandledrejection", e => HATALAR.push("söz: " + String((e.reason && e.reason.message) || e.reason).slice(0, 160)));
 const CG_ID = {BTC: "bitcoin", ETH: "ethereum", SOL: "solana", XRP: "ripple", BNB: "binancecoin", DOGE: "dogecoin", ADA: "cardano", AVAX: "avalanche-2", TRX: "tron", SUI: "sui"};
@@ -304,15 +304,18 @@ async function cgFiyat(idler) {
 }
 const OLU = {};   // ağda engelli kaynaklar (ör. Türkiye'de OKX/Binance/Coinbase): 10 dk denenmez, ekran beklemez
 const olu = ad => OLU[ad] && Date.now() < OLU[ad], oldur = ad => { OLU[ad] = Date.now() + 600000; };
-async function cgIdler(B) {   // sembol → CoinGecko kimliği (piyasa değeri en yüksek 500 coin; telefonda 1 gün saklanır)
-  let M = LS.get("kk_cg_id", null);
-  if (!M || !M.t || Date.now() - M.t > 864e5) {
-    const eski = M; M = {t: Date.now(), m: {...CG_ID, ...((eski && eski.m) || {})}}; let ok = 0;
-    if (Date.now() >= CG_BEKLE) for (const sf of [1, 2]) { try { const L = await zfetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${sf}`).then(r => r.json());
-      if (Array.isArray(L)) { ok++; L.forEach(x => { const s_ = String(x.symbol).toUpperCase(); if (!M.m[s_]) M.m[s_] = x.id; }); } } catch (e) { CG_BEKLE = Date.now() + 60000; break; } }
-    if (ok === 2) LS.set("kk_cg_id", M); else M.t = 0;   // eksik liste 1 gün saklanmaz, sonra yeniden denenir
+let CG_HARITA = null, CG_LISTE_DENEME = 0;
+async function cgIdler(B) {   // sembol → CoinGecko kimliği. Büyük liste (ilk 500 coin) arka planda yüklenir; fiyatı hiç bekletmez
+  if (!CG_HARITA) { const M = LS.get("kk_cg_id", null); CG_HARITA = {...CG_ID, ...((M && M.m) || {})}; if (M && M.t && Date.now() - M.t < 864e5) CG_LISTE_DENEME = Infinity; }
+  if (Date.now() - CG_LISTE_DENEME > 600000) { CG_LISTE_DENEME = Date.now();   // en çok 10 dk'da bir dener, başarılıysa 1 gün saklar
+    (async () => { const m = {}; let ok = 0;
+      for (const sf of [1, 2]) { try { const c = new AbortController(), z = setTimeout(() => c.abort(), 15000);
+        const L = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=${sf}`, {signal: c.signal}).then(r => r.json()); clearTimeout(z);
+        if (Array.isArray(L)) { ok++; L.forEach(x => { const s_ = String(x.symbol).toUpperCase(); if (!m[s_]) m[s_] = x.id; }); } } catch (e) { break; } }
+      if (ok === 2) { CG_HARITA = {...m, ...CG_ID}; LS.set("kk_cg_id", {t: Date.now(), m: CG_HARITA}); CG_LISTE_DENEME = Infinity; }
+    })();
   }
-  return Object.fromEntries(B.map(b => [b, M.m[b]]));
+  return Object.fromEntries(B.map(b => [b, CG_HARITA[b]]));
 }
 async function yedekFiyatlar(B) {
   const sira = YEDEK_KAYNAK ? [YEDEKLER.find(x => x[0] === YEDEK_KAYNAK), ...YEDEKLER.filter(x => x[0] !== YEDEK_KAYNAK)] : YEDEKLER;
@@ -541,7 +544,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v108";
+const SAYFA_SURUM = "v109";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
