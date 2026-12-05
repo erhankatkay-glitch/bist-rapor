@@ -952,16 +952,18 @@ function brokerPoz(p, vk, pr, lot) {   // aracı kurum portföy satırı görün
   const g = p.giris ?? p.giris_tl, y = p.yon < 0 ? -1 : 1;
   const son = p.son_tl ?? p.fiyat ?? (p.R_simdi != null && p.risk_yuzde ? g * (1 + y * p.R_simdi * p.risk_yuzde) : g * (1 + (p.tutar ? (p.kar_simdi || 0) / p.tutar : 0)));
   let adet = p.tutar / g; if (lot) adet = Math.floor(adet);
-  const deger = p.deger ?? adet * son, kz = p.kar_simdi ?? (deger - p.tutar), kzp = p.tutar ? kz / p.tutar : null;
+  const maliyet = adet * g, oran = p.tutar ? maliyet / p.tutar : 1;          // lot yuvarlaması: kalan küçük tutar nakitte
+  const deger = adet * son, kz = p.kar_simdi != null ? p.kar_simdi * oran : deger - maliyet, kzp = maliyet ? kz / maliyet : null;
+  const para = x => (x < 0 ? "-" : "") + pr + tr(Math.abs(x), 2), yzd = x => x == null ? "–" : (x >= 0 ? "+" : "-") + "%" + tr(Math.abs(x) * 100, 2);
   const stop = p.stop ?? (p.risk_yuzde ? g * (1 - y * p.risk_yuzde) : null), hd = p.hedef ? (Array.isArray(p.hedef) ? p.hedef : [p.hedef]) : null;
   const h = (a, b, c = "") => `<div style="min-width:0"><div class="not" style="font-size:10.5px">${a}</div><div style="font-size:12.5px;font-weight:600" class="${c}">${b}</div></div>`;
   const kod = String(p.kod).replace(".US", "").split("/")[0];
   return `<a class="dok" href="#v/${encodeURIComponent(vk)}" style="display:block;padding:9px 0;border-bottom:1px solid var(--c)">
     <div class="satir"><div class="a"><b>${esc(kod)} ${y < 0 ? '<span class="etk sat">Açığa satış</span>' : ""}</b><span style="font-size:11px">${esc(String(p.ad || "").split("·")[0].slice(0, 40))}</span></div>
-      <div class="f"><b>${pr}${tr(deger, 2)}</b><span class="${rk(kz)}" style="font-size:12px">${kz >= 0 ? "+" : ""}${pr}${tr(kz, 2)} (${kzp == null ? "–" : (kzp >= 0 ? "+" : "") + "%" + tr(kzp * 100, 2)})</span></div></div>
+      <div class="f"><b>${pr}${tr(deger, 2)}</b><span class="${rk(kz)}" style="font-size:12px">${kz >= 0 ? "+" : ""}${para(kz)} (${yzd(kzp)})</span></div></div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:6px">
       ${h(lot ? "Adet (lot)" : "Adet", lot ? tr(adet, 0) : tr(adet, adet >= 100 ? 2 : 4))}${h("Ort. maliyet", fy(g))}${h("Son fiyat", fy(son))}
-      ${h("Maliyet tutarı", pr + tr(p.tutar, 2))}${h("Piyasa değeri", pr + tr(deger, 2))}${h("K/Z %", kzp == null ? "–" : (kzp >= 0 ? "+" : "") + "%" + tr(kzp * 100, 2), rk(kz))}
+      ${h("Maliyet tutarı", para(maliyet))}${h("Piyasa değeri", para(deger))}${h("K/Z %", yzd(kzp), rk(kz))}
       ${stop || hd || p.agirlik != null ? h("Zarar kes", stop ? fy(stop) : "–") + h("Kâr al", hd ? hd.map(fy).join(" / ") : "–") + h(p.agirlik != null ? "Ağırlık" : "R", p.agirlik != null ? "%" + tr(p.agirlik * 100, 1) : (p.R_simdi == null ? "–" : (p.R_simdi >= 0 ? "+" : "") + tr(p.R_simdi, 2) + "R")) : ""}
     </div>
     <div class="not" style="font-size:10.5px;margin-top:5px">alış ${esc(acilisSure(p.acilis).replace("açılış ", ""))} · komisyon dahil${p.puan != null ? " · puan " + tr(p.puan, 0) : ""}</div></a>`;
