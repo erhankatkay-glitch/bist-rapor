@@ -110,7 +110,7 @@ h1,h2{text-wrap:balance}
 .tv-lejant{position:absolute;top:40px;left:6px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:2px}.tv-lejant button{background:rgba(255,255,255,.82);color:#131722;border:0;border-radius:3px;font:11px -apple-system,Segoe UI,Roboto,sans-serif;padding:2px 6px;cursor:pointer}.tv-lejant button.kapali{color:#9598A1;text-decoration:line-through}
 .ho-tablo{position:absolute;top:40px;right:70px;z-index:3;display:flex;gap:4px;pointer-events:none}@media (max-width:600px){.ho-tablo{transform:scale(.62);transform-origin:top right;opacity:.92}}.ho-tablo table{border-collapse:collapse;font:9px -apple-system,Segoe UI,Roboto,sans-serif;background:#F5EEDC;color:#333}
 .ho-tablo th{color:#fff;padding:3px 5px;font-weight:600}.ho-tablo td{padding:2px 5px;border-top:1px solid #E5DCC5;text-align:right}
-#tv-sar.tam{position:fixed;inset:0;z-index:9999;background:#0B0B0C;padding:calc(env(safe-area-inset-top) + 4px) 6px calc(env(safe-area-inset-bottom) + 4px);overflow:hidden}#tv-sar.tam #tv-kutu{border-radius:0}.cip>button{flex:none}
+#tv-sar.tam{position:fixed;inset:0;z-index:9999;background:#0B0B0C;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}#tv-sar.tam #tv-alt{display:none}.tam-x{position:fixed;top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 64px);z-index:10001;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(11,11,12,.6);color:#fff;font-size:14px;line-height:28px;padding:0;text-align:center;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}#tv-sar.tam #tv-kutu{border-radius:0}.cip>button{flex:none}
 html.gomulu header,html.gomulu nav,html.gomulu .bant,html.gomulu #yenile,html.gomulu .hero,html.gomulu .geri{display:none!important}
 html.gomulu body{padding:6px 8px 12px}
 </style>
@@ -607,7 +607,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v127";
+const SAYFA_SURUM = "v128";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -803,7 +803,7 @@ async function grafikCiz() {
   kutu.innerHTML = ""; const altEski = document.getElementById("tv-alt"); if (altEski) altEski.innerHTML = "";
   const gunluk = G.tf === "G", tam = document.getElementById("tv-sar") && document.getElementById("tv-sar").classList.contains("tam");
   const osil = ["wt", "srsi", "rsi", "macd"].filter(k => kat[k]);
-  const bos_ = tam ? Math.max(200, innerHeight - (document.getElementById("tv-arac") || {offsetHeight: 120}).offsetHeight - 14) : 0;
+  const bos_ = tam ? Math.max(200, (document.getElementById("tv-sar") || {clientHeight: innerHeight}).clientHeight - (G.replay ? (document.getElementById("tv-arac") || {offsetHeight: 120}).offsetHeight : 0) - (parseFloat(getComputedStyle(document.getElementById("tv-sar")).paddingTop) || 0) - (parseFloat(getComputedStyle(document.getElementById("tv-sar")).paddingBottom) || 0)) : 0;
   const altH = tam ? Math.max(56, Math.min(110, bos_ * 0.4 / Math.max(1, osil.length))) : 105;
   const ustH = tam ? bos_ - osil.length * altH : 330;
   const H = ustH + osil.length * altH;
@@ -907,6 +907,8 @@ function grafikTam() {   // tam ekran (iPhone Safari'de öğe tam ekranı yok: s
   try { if (ac && sar.requestFullscreen && !/iPhone/.test(navigator.userAgent)) sar.requestFullscreen().catch(() => {}); else if (!ac && document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
   grafikCiz();
 }
+addEventListener("keydown", e => { const sar = document.getElementById("tv-sar"); if (e.key === "Escape" && sar && sar.classList.contains("tam")) grafikTam(); });
+document.addEventListener("fullscreenchange", () => { const sar = document.getElementById("tv-sar"); if (!document.fullscreenElement && sar && sar.classList.contains("tam")) grafikTam(); });
 addEventListener("resize", () => { const sar = document.getElementById("tv-sar"); if (sar && sar.classList.contains("tam") && GD) { clearTimeout(GD.rz); GD.rz = setTimeout(grafikCiz, 250); } });
 function grafikAraclar() {   // zaman dilimi, tür, katmanlar, aralık, tarihe git, replay
   const G = GD, arac = document.getElementById("tv-arac"); if (!G || !arac) return;
@@ -915,6 +917,10 @@ function grafikAraclar() {   // zaman dilimi, tür, katmanlar, aralık, tarihe g
   const kd = [["sma", "SMA"], ...(G.fv ? [["fibo", "FiboAyna"], ["bulut", "VIDYA 5-8-14"], ["fm", "Formasyon"], ["ho", "HO tablosu"]] : []), ["wt", "WaveTrend"], ["srsi", "Stok. RSI"], ["rsi", "RSI"], ["macd", "MACD"]];
   const tam = document.getElementById("tv-sar") && document.getElementById("tv-sar").classList.contains("tam");
   const r = G.replay;
+  if (tam && !r) {   // tam ekran: yalnız grafik + küçük çıkış düğmesi (✕ eski haline döndürür)
+    arac.innerHTML = `<button id="g-tam" class="tam-x" aria-label="Tam ekrandan çık" title="Tam ekrandan çık">✕</button>`;
+    arac.querySelector("#g-tam").onclick = grafikTam; return;
+  }
   arac.innerHTML = `<div class="cip" style="margin:6px 0 2px">${tfs.map(t => `<button data-gtf="${t}" class="${t === G.tf ? "s" : ""}" title="${TF_ADI[t]}">${t}</button>`).join("")}
       <select id="g-tip" aria-label="Grafik türü" style="background:var(--k);color:var(--y);border:1px solid var(--c);border-radius:999px;padding:6px 10px;flex:none">${Object.entries(TIP_ADI).map(([k, a]) => `<option value="${k}"${k === G.tip ? " selected" : ""}>${a}</option>`).join("")}</select>
       <button id="g-tema" aria-label="Grafik teması">${LS.get("kk_grafik_tema", "acik") === "acik" ? "☾ Koyu" : "☀ Açık"}</button>
