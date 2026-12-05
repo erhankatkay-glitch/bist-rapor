@@ -33,6 +33,8 @@ jobs:
                      DURUM_KLON=onceki python -u ema_jma_canli.py cikti "$(echo ${{ inputs.ad }} | cut -d_ -f2)" ;;
             btc_kalkan) python -u btc_kalkan_test.py cikti ;;
             majors) python -u majors_test.py cikti ;;
+            canli_major) git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
+                         DURUM_KLON=onceki python -u majors_canli.py cikti ;;
             *) python -u strateji_test.py cikti ${{ inputs.ad }} ;;
           esac
       - run: python yayinla.py cikti "Strateji değerlendirmesi ${{ inputs.ad }} $(date -u +%FT%H%M)"

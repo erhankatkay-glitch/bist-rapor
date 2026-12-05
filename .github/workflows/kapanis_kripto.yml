@@ -79,7 +79,9 @@ jobs:
         timeout-minutes: 25
         env:
           DURUM_KLON: onceki
-        run: python -u ema_jma_canli.py cikti kripto G 4S
+        run: |
+          python -u ema_jma_canli.py cikti kripto G 4S
+          python -u majors_canli.py cikti
       - name: Bülten dalına yayınla
         if: always()
         run: python yayinla.py cikti "$(date -u +%FT%H%M) ${{ github.workflow }}"

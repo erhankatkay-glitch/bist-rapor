@@ -94,12 +94,12 @@ def kaynak_islemler(kaynak, pz):
                                 "hedefler": [float(h) for h in (x.get("hedef") or [])]}
             except Exception:
                 continue
-    elif kaynak.startswith("ejma"):   # EMA 8-13-21 + JMA 55 canlı kaydı (ema_jma_canli.py): yalnız AL, kapanmış mumda
-        tf = kaynak[4:]
-        K = _al(f"ejma/kayit_{pz}_{tf}.json") or {}
+    elif kaynak.startswith("ejma") or kaynak.startswith("major"):   # EMA 8-13-21 + JMA 55 canlı kaydı (ema_jma_canli.py / majors_canli.py)
+        tf = kaynak[4:] if kaynak.startswith("ejma") else kaynak[5:]
+        K = _al(f"ejma/kayit_{pz}_{tf}.json" if kaynak.startswith("ejma") else f"ejma/kayit_major_{tf}.json") or {}
         for x in K.get("acik", []) + K.get("kapali", []):
             kap = x.get("durum") == "kapandı"
-            out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": 1, "giris": float(x["giris"]), "risk_yuzde": float(x["risk_yuzde"]), "puan": x.get("puan", 70),
+            out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": int(x.get("yon", 1)), "giris": float(x["giris"]), "risk_yuzde": float(x["risk_yuzde"]), "puan": x.get("puan", 70),
                             "acilis": x.get("acilis"), "acik": not kap, "R_simdi": x.get("R", 0.0), "R_son": x.get("R") if kap else None,
                             "sebep": x.get("sebep"), "ad": x.get("ad")}
     else:
@@ -298,7 +298,11 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
                 alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "fiyat stopa dayanmış: geç giriş yapılmadı"}); continue
             x = {**x, "giris": fiyat, "risk_yuzde": r1, "R_simdi": 0.0}
         L = None
-        if H["vadeli"]:
+        if H["vadeli"] and kaynak.startswith("major"):
+            L = 2 if x["risk_yuzde"] <= 0.3 else None   # büyük coinler: günlük stop geniş (≈%12) → sabit 2x
+            if L is None:
+                alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "stop çok uzak"}); continue
+        elif H["vadeli"]:
             L = kaldirac_sec(x["risk_yuzde"])
             if L is None:
                 alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": f"stop çok uzak (%{x['risk_yuzde'] * 100:.1f}): 5x bile güvenli değil"}); continue
@@ -596,8 +600,8 @@ def calistir(cikti):
             if ol and (ol["acilan"] or ol["kapanan"]): OLAYLAR.append((kaynak, ad, H, ol))
             json.dump(S, open(os.path.join(cikti, "oto", f"{kaynak}_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
             print(kaynak, ad, S["ozet"])
-    for kaynak in ("ejmaG", "ejma4S"):   # EMA–JMA: BIST ve kripto spot hesapları (yalnız AL)
-        for ad in ("bist", "kripto_spot"):
+    for kaynak, hesaplar in (("ejmaG", ("bist", "kripto_spot")), ("ejma4S", ("bist", "kripto_spot")), ("majorG", ("kripto_vadeli",))):
+        for ad in hesaplar:
             H = HESAP[ad]; pz = H["piyasa"]
             try:
                 onceki = _defter(f"oto/{kaynak}_{ad}.json")
