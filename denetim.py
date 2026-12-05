@@ -1,27 +1,31 @@
-# Görsel denetim: Piyasa › Uzman ekibi › Eğitim ve ekiplerin karnesi (iPhone boyutu)
+# Görsel denetim: iPhone Safari (WebKit) ile ana ekran kripto fiyatları ve oto hesap canlı akışı
 import subprocess, sys, os, asyncio, time
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "playwright"], check=True)
-subprocess.run([sys.executable, "-m", "playwright", "install", "--with-deps", "chromium"], check=True)
+subprocess.run([sys.executable, "-m", "playwright", "install", "--with-deps", "webkit", "chromium"], check=True)
 from playwright.async_api import async_playwright
 PWA = "https://erhankatkay-glitch.github.io/bist-rapor/index.html"
 os.makedirs("denetim", exist_ok=True)
 async def main():
     async with async_playwright() as p:
-        br = await p.chromium.launch()
-        pg = await (await br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)).new_page(); pg.on("pageerror", lambda e: print("HATA", e)); pg.on("console", lambda m: print("KONSOL", m.type, m.text[:200]) if m.type in ("error", "warning") else None)
-        for dene in range(4):
-            await pg.goto(PWA + "?v=" + str(time.time()) + "#portfoy/oto", timeout=90000)
-            await pg.evaluate("localStorage.setItem('kk_oto_kaynak', JSON.stringify('fibo'))")
-            await pg.reload(); await pg.wait_for_timeout(9000)
-            await pg.locator("button:has-text('Oto hesap')").first.click(); await pg.wait_for_timeout(5000)
+        for ad, tur in (("webkit", p.webkit), ("chromium", p.chromium)):
+            br = await tur.launch()
+            ctx = await br.new_context(**p.devices["iPhone 13"]) if ad == "webkit" else await br.new_context(viewport={"width": 390, "height": 844})
+            pg = await ctx.new_page()
+            pg.on("pageerror", lambda e, ad=ad: print(ad, "HATA", e))
+            pg.on("console", lambda m, ad=ad: print(ad, "KONSOL", m.type, m.text[:200]) if m.type == "error" else None)
+            await pg.goto(PWA + "?v=" + str(time.time()), timeout=90000); await pg.wait_for_timeout(15000)
+            await pg.screenshot(path=f"denetim/ana_{ad}.png")
+            t = await pg.locator("body").inner_text()
+            i = t.find("BTC"); print(ad, "ANA", t[max(0, i - 200):i + 300].replace("\n", " | "))
+            await pg.goto(PWA + "?v=" + str(time.time()) + "#portfoy/oto", timeout=90000); await pg.wait_for_timeout(8000)
+            await pg.locator("button:has-text('Oto hesap')").first.click(); await pg.wait_for_timeout(4000)
             d = pg.locator("details:has-text('Kripto vadeli')")
-            if await d.count() and "cp-net" in (await d.first.inner_html()): break
-            print("bekleniyor", dene, (await pg.locator("main, body").first.inner_text())[:300].replace("\n", " | "))
-            await pg.screenshot(path="denetim/sayfa.png"); await pg.wait_for_timeout(20000)
-        await d.first.locator("summary").click(); await pg.wait_for_timeout(1000)
-        a1 = (await d.first.inner_text())[300:800].replace("\n", " | "); await pg.wait_for_timeout(12000)
-        await d.first.scroll_into_view_if_needed(); print("ONCE", a1)
-        await d.first.screenshot(path="denetim/canli_kart.png"); print("VADELI", (await d.first.inner_text())[300:1100].replace("\n", " | "))
-        await br.close()
+            if await d.count():
+                await d.first.locator("summary").click(); await pg.wait_for_timeout(2000)
+                a = (await d.first.inner_text())[300:600].replace("\n", " | "); await pg.wait_for_timeout(10000)
+                b = (await d.first.inner_text())[300:600].replace("\n", " | ")
+                print(ad, "OTO1", a); print(ad, "OTO2", b)
+                await d.first.screenshot(path=f"denetim/oto_{ad}.png")
+            await br.close()
 asyncio.run(main())
 print("bitti")
