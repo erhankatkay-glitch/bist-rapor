@@ -146,7 +146,19 @@ _CANLI = {}
 
 def anlik_fiyat(kod, pz, vadeli):
     """Sunucunun canlı fiyat dosyaları (kripto 5 dk, diğerleri 15 dk): stop kaynağın bir sonraki taramasını beklemeden yakalansın."""
-    if pz not in _CANLI: _CANLI[pz] = _al(f"canli/{pz}.json") or {}
+    if pz not in _CANLI:
+        _CANLI[pz] = _al(f"canli/{pz}.json") or {}
+        if pz == "kripto":   # işin içinden doğrudan OKX: vadeli işaret + spot (dosya 5 dk'dan eski olabilir)
+            try:
+                C = _CANLI[pz]; C.setdefault("isaret", {}); C.setdefault("fiyat", {})
+                for x in requests.get("https://www.okx.com/api/v5/public/mark-price?instType=SWAP", timeout=15).json().get("data", []):
+                    b, q = x["instId"].split("-")[:2]
+                    if q == "USDT": C["isaret"][b] = float(x["markPx"])
+                for x in requests.get("https://www.okx.com/api/v5/market/tickers?instType=SPOT", timeout=15).json().get("data", []):
+                    b, q = x["instId"].split("-")
+                    if q == "USDT": C["fiyat"][b] = [float(x["last"])]
+            except Exception as ex:
+                print("OKX canlı fiyat alınamadı:", str(ex)[:80])
     C = _CANLI[pz]
     if pz == "kripto":
         b = str(kod).split("/")[0]
