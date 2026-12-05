@@ -141,7 +141,7 @@ class Bot:
                                 "sil": (t + dt.timedelta(hours=omur)).isoformat(), "bag": list(bag or [])})
 
     # ---------------------------------------------------------------- gönderim
-    def mesaj(self, metin, anahtar, omur_saat, bag=None, yerine=True, notlu=True, dugme=None):
+    def mesaj(self, metin, anahtar, omur_saat, bag=None, yerine=True, notlu=True, dugme=None, sesli=False):
         """HTML metin; gerekirse birden çok parçaya bölünür. yerine=True: aynı anahtarlı eski mesajlar silinir.
         notlu=True: sona uyarı notu eklenir."""
         if sabaha_katilir(anahtar): print(f"[sabah özetine katılır, ayrı gönderilmez] {anahtar}"); return []
@@ -151,7 +151,7 @@ class Bot:
         ids = []
         parcalar = _parcala(metin)
         for i_, parca in enumerate(parcalar):
-            veri = {"chat_id": self.chat, "text": parca, "parse_mode": "HTML", "disable_notification": True, "disable_web_page_preview": True}
+            veri = {"chat_id": self.chat, "text": parca, "parse_mode": "HTML", "disable_notification": not sesli, "disable_web_page_preview": True}
             if i_ == len(parcalar) - 1: veri["reply_markup"] = json.dumps(dugme or uygulama_dugme(anahtar), ensure_ascii=False)
             j = self._api("sendMessage", veri)
             if not j.get("ok") and "reply_markup" in veri:   # düğme reddedildiyse düğmesiz dene

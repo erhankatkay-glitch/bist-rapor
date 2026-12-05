@@ -172,6 +172,7 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
         "kaynak": kaynak, "hesap": ad, "para": H["para"], "baslangic": H["baslangic"], "nakit": H["baslangic"],
         "acik": [], "kapali": [], "egri": [], "alinan": [], "baslama": simdi[:10]}
     # 1) açık pozisyonları güncelle / kapat
+    eski_ac = {p["id"] for p in S["acik"]}; n_kap0 = len(S["kapali"])
     kalan = []
     for p in S["acik"]:
         x = I.get(p["id"])
@@ -242,6 +243,7 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
         p["stop"] = round(x["giris"] * (1 - x["yon"] * x["risk_yuzde"]), 10)
         if H["vadeli"]: _fon(p, x["R_simdi"])
         S["nakit"] -= H["tutar"]; S["acik"].append(p); alinan.add(x["id"])
+    S["_olay"] = {"acilan": [p for p in S["acik"] if p["id"] not in eski_ac], "kapanan": S["kapali"][n_kap0:]}
     S["alinan"] = sorted(alinan)[-3000:]
     S["atlanan"] = (S.get("atlanan") or [])[-100:]
     S["kapali"] = S["kapali"][-500:]
@@ -435,6 +437,42 @@ def _defter(yol):
     return __import__("sifre").acik(r.json())
 
 
+OLAYLAR = []
+HESAP_AD = {"bist": "BIST", "abd": "ABD", "emtia": "Emtia", "kripto_spot": "Kripto spot", "kripto_vadeli": "Kripto vadeli"}
+
+
+def _sayi(x):
+    if x is None: return "–"
+    a = abs(x); s_ = f"{x:,.2f}" if a >= 1 else f"{x:.6f}".rstrip("0")
+    return s_.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def telegram_olaylar():
+    """Bu turda açılan / kapanan oto hesap işlemleri → tek Telegram mesajı (bildirim sesli). FiboAyna strateji adı gösterilmez."""
+    if not OLAYLAR: return
+    import tg
+    para = {"TL": "₺", "USD": "$", "USDT": "$"}
+    sat = []
+    for kaynak, ad, H, ol in OLAYLAR:
+        kay = "FiboAyna" if kaynak == "fibo" else "Fırsatlar"; pr = para.get(H["para"], "")
+        for p in ol["acilan"]:
+            kod = str(p["kod"]).replace(".US", "").replace("@OKX", "").replace("/", "")
+            yon = ("KISA" if p["yon"] < 0 else "UZUN") if H["vadeli"] else "AL"
+            ka = f" {p['kaldirac']}x" if p.get("kaldirac") else ""
+            sat.append(f"🟢 <b>AÇILDI</b> · {kay} · {HESAP_AD.get(ad, ad)}\n<b>{kod}</b> {yon}{ka} · giriş {_sayi(p['giris'])} · stop {_sayi(p.get('stop'))} · marjin {pr}{_sayi(p['tutar'])}"
+                       + (f"\n<i>{p['ad']}</i>" if p.get("ad") and kaynak != "fibo" else ""))
+        for p in ol["kapanan"]:
+            kod = str(p["kod"]).replace(".US", "").replace("@OKX", "").replace("/", "")
+            k = p.get("kar") or 0
+            sat.append(f"{'✅' if k >= 0 else '🔴'} <b>KAPANDI</b> · {kay} · {HESAP_AD.get(ad, ad)}\n<b>{kod}</b> {'+' if k >= 0 else '−'}{pr}{_sayi(abs(k))} "
+                       f"({'+' if k >= 0 else '−'}%{abs((p.get('getiri') or 0) * 100):.1f}".replace(".", ",") + f") · {(p.get('R') or 0):+.2f}R".replace(".", ",") + f" · {p.get('sebep') or ''}")
+    metin = "🤖 <b>Oto hesap işlemleri</b>\n\n" + "\n\n".join(sat)
+    b = tg.Bot("oto")
+    b.mesaj(metin, f"oto_islem_{dt.datetime.now(dt.timezone.utc):%Y%m%d%H%M}", 24 * 7, yerine=False, sesli=True,
+            dugme={"inline_keyboard": [[{"text": "📲 Oto hesaplar", "url": tg.UYG + "#portfoy/oto"}]]})
+    b.kaydet()
+
+
 def calistir(cikti):
     simdi = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     os.makedirs(os.path.join(cikti, "oto"), exist_ok=True)
@@ -448,8 +486,14 @@ def calistir(cikti):
             except Exception as ex:
                 print("önceki defter okunamadı, hesap bu tur atlandı:", kaynak, ad, ex, file=sys.stderr); continue
             S = guncelle(onceki, kaynak, ad, H, onbellek[pz], simdi)
+            ol = S.pop("_olay", None)
+            if ol and (ol["acilan"] or ol["kapanan"]): OLAYLAR.append((kaynak, ad, H, ol))
             json.dump(S, open(os.path.join(cikti, "oto", f"{kaynak}_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
             print(kaynak, ad, S["ozet"])
+    try:
+        telegram_olaylar()
+    except Exception as ex:
+        print("oto Telegram bildirimi gönderilemedi:", ex, file=sys.stderr)
     for pz in MODEL_PZ:
         for uf in MODEL_UFUK:
             try:
