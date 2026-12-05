@@ -15,8 +15,12 @@ async def main():
             pg.on("console", lambda m, ad=ad: print(ad, "KONSOL", m.type, m.text[:200]) if m.type == "error" else None)
             await pg.goto(PWA + "?v=" + str(time.time()), timeout=90000); await pg.wait_for_timeout(15000)
             await pg.screenshot(path=f"denetim/ana_{ad}.png")
+            try:
+                await pg.locator("button:has-text('Kripto')").first.click(); await pg.wait_for_timeout(4000)
+            except Exception as x: print(ad, "kripto çipi yok", x)
             t = await pg.locator("body").inner_text()
-            i = t.find("BTC"); print(ad, "ANA", t[max(0, i - 200):i + 300].replace("\n", " | "))
+            i = t.find("ANA GÖSTERGELER"); print(ad, "ANA", t[i:i + 400].replace("\n", " | "))
+            await pg.wait_for_timeout(8000); t = await pg.locator("body").inner_text(); i = t.find("ANA GÖSTERGELER"); print(ad, "ANA2", t[i:i + 400].replace("\n", " | "))
             await pg.goto(PWA + "?v=" + str(time.time()) + "#portfoy/oto", timeout=90000); await pg.wait_for_timeout(8000)
             await pg.locator("button:has-text('Oto hesap')").first.click(); await pg.wait_for_timeout(4000)
             d = pg.locator("details:has-text('Kripto vadeli')")
