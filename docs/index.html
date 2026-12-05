@@ -212,10 +212,11 @@ function spark(seri, d) {
   const pt = v.map((x, i) => `${(i / (v.length - 1) * 100).toFixed(1)},${(20 - (x - mn) / r * 18).toFixed(1)}`).join(" ");
   return `<svg class="sp" viewBox="0 0 100 22" preserveAspectRatio="none"><polyline points="${pt}" fill="none" stroke="${d >= 0 ? "#22C55E" : "#EF4444"}" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
 }
+let KUTU_SON = 0;   // ana ekran kripto kutusuna son fiyat yazılma anı
 function kutuYaz(sem, flas) {
   const el = document.getElementById("c-" + sem), x = CANLI[sem]; if (!el || !x) return;
   const b = el.querySelector("b"), eski = b.dataset.p ? +b.dataset.p : null;
-  b.textContent = fy(x.p); b.dataset.p = x.p;
+  b.textContent = fy(x.p); b.dataset.p = x.p; KUTU_SON = Date.now();
   const sp = el.querySelector("span"); sp.className = rk(x.c); sp.textContent = yz(x.c);
   if (x.seri && x.seri.length > 4) el.querySelector(".sp").outerHTML = spark(x.seri, x.c);
   if (flas && eski != null && x.p !== eski) { el.classList.remove("fy", "fa"); void el.offsetWidth; el.classList.add(x.p > eski ? "fy" : "fa"); }
@@ -352,13 +353,16 @@ async function okxYedek() {   // Binance'e ulaşılamıyorsa ana ekran kripto ku
     SEM.forEach(s => { const b = s.replace(/(USDT|TRY)$/, ""), x = F[b]; if (!x) return;
       const p = s.endsWith("TRY") ? (x.t || (kur ? x.p * kur : null)) : x.p; if (!p) return;
       const k = CANLI[s] || (CANLI[s] = {seri: []}); k.p = p; k.c = x.c; kutuYaz(s, true); });
-    if (!OKX_YOKLA) OKX_YOKLA = setInterval(() => { if (document.visibilityState === "visible" && (!WS || WS.readyState !== 1)) okxYedek(); }, 15000);
+    if (!OKX_YOKLA) OKX_YOKLA = setInterval(() => { if (document.visibilityState === "visible" && (!WS || WS.readyState !== 1 || Date.now() - KUTU_SON > 20000)) okxYedek(); }, 15000);
   } catch (e) { YEDEK_IZ.push("kutular: " + String(e.message || e).slice(0, 100)); }
 }
 setInterval(() => {   // bekçi: ana ekran kripto kutuları 8 sn sonra hâlâ boşsa yedek kaynakları yeniden dene
-  if (document.visibilityState === "visible" && !Object.keys(CANLI).length && (!WS || WS.readyState !== 1)) okxYedek();
-}, 8000);
+  if (document.visibilityState !== "visible") return;
+  const bos = SEM.some(s => { const e = document.getElementById("c-" + s); return e && !e.querySelector("b").dataset.p; });
+  if (bos || Date.now() - KUTU_SON > 30000) { if (bos) SEM.forEach(s => kutuYaz(s, false)); okxYedek(); }
+}, 5000);
 async function canliBasla() {
+  if (olu("Binance") || LS.get("kk_binance_yok", 0) > Date.now()) { okxYedek(); }   // bu ağda Binance kapalıysa beklemeden yedek
   try {   // ilk değerler + 24 saatlik mini grafik
     const [t, ...k] = await Promise.all([
       zfetch("https://data-api.binance.vision/api/v3/ticker/24hr?symbols=" + encodeURIComponent(JSON.stringify(SEM))).then(r => r.json()),
@@ -366,7 +370,7 @@ async function canliBasla() {
     if (!Array.isArray(t)) throw new Error("Binance yanıtı yok");
     t.forEach(x => { CANLI[x.symbol] = {p: +x.lastPrice, c: +x.priceChangePercent / 100, seri: (k[SEM.indexOf(x.symbol)] || []).map(r => +r[4])}; });
     SEM.forEach(x => kutuYaz(x, false));
-  } catch (e) { oldur("Binance"); await okxYedek(); }
+  } catch (e) { oldur("Binance"); LS.set("kk_binance_yok", Date.now() + 6 * 3600e3); await okxYedek(); }
   if (WS && WS.readyState <= 1) return;
   setTimeout(() => { if (!WS || WS.readyState !== 1) okxYedek(); }, 6000);   // akış 6 sn içinde açılmazsa OKX'e geç
   try {
@@ -378,7 +382,8 @@ async function canliBasla() {
       if (x.seri.length) x.seri[x.seri.length - 1] = p;
       kutuYaz(d.s, true);
     };
-    WS.onopen = () => { if (YEDEK) { clearInterval(YEDEK); YEDEK = null; } if (OKX_YOKLA) { clearInterval(OKX_YOKLA); OKX_YOKLA = null; } };
+    WS.onopen = () => {};   // yedek yoklama ancak akıştan gerçek veri gelince durur (bazı ağlarda bağlantı açılıp veri akmıyor)
+    const ilkVeri = WS.onmessage; WS.onmessage = m => { if (YEDEK) { clearInterval(YEDEK); YEDEK = null; } if (OKX_YOKLA) { clearInterval(OKX_YOKLA); OKX_YOKLA = null; } WS.onmessage = ilkVeri; ilkVeri(m); };
     WS.onerror = () => { okxYedek(); };   // bağlantı geri geldi: yedek yoklama durur
     // bağlantı koptu: yalnız ana sayfa açıkken ve ekran görünürken 15 sn'de bir yeniden dene (başka sayfada ağ / pil harcamasın)
     WS.onclose = () => { WS = null; if (!YEDEK) YEDEK = setInterval(() => { if (document.visibilityState === "visible" && ["", "#", "#ozet"].includes(location.hash)) canliBasla(); }, 15000); };
@@ -544,7 +549,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v109";
+const SAYFA_SURUM = "v110";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
