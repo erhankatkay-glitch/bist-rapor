@@ -23,7 +23,8 @@ def calistir(cikti):
     import firsat_fabrika as FF
     yol = "ejma/kayit_major_G.json"
     K = EC._onceki(yol) or {"acik": [], "kapali": []}
-    acik = {x["kod"]: x for x in K.get("acik", [])}
+    acik = {x["kod"]: x for x in K.get("acik", []) if str(x.get("id", "")).startswith("major-")}
+    K["kapali"] = [x for x in K.get("kapali", []) if str(x.get("id", "")).startswith("major-")]
     simdi = dt.datetime.now(dt.timezone.utc); sz = simdi.isoformat(timespec="minutes"); yeni = kap = 0
     for b in COINLER:
         try:

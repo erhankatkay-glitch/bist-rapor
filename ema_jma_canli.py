@@ -89,6 +89,7 @@ def guncelle(cikti, pz, tf):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if a[1] not in ("bist", "kripto"): sys.exit(f"bilinmeyen piyasa: {a[1]}")
     for tf in (a[2:] or ["G", "4S"]):
         try:
             guncelle(a[0], a[1], tf)
