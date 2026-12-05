@@ -272,13 +272,13 @@ let WS = null, YEDEK = null, OKX_YOKLA = null;
 let YEDEK_KAYNAK = "CoinGecko"; const YEDEK_IZ = [], HATALAR = [];   // Türkiye'den borsa API'leri engelli; ilk denenen CoinGecko
 addEventListener("error", e => HATALAR.push(String(e.message || e).slice(0, 160)));
 addEventListener("unhandledrejection", e => HATALAR.push("söz: " + String((e.reason && e.reason.message) || e.reason).slice(0, 160)));
-const CG_ID = {BTC: "bitcoin", ETH: "ethereum", SOL: "solana", XRP: "ripple", BNB: "binancecoin", DOGE: "dogecoin", ADA: "cardano", AVAX: "avalanche-2", TRX: "tron", SUI: "sui"};
+const CG_ID = {BTC: "bitcoin", ETH: "ethereum", SOL: "solana", XRP: "ripple", BNB: "binancecoin", DOGE: "dogecoin", ADA: "cardano", AVAX: "avalanche-2", TRX: "tron", SUI: "sui", OKB: "okb", WBTC: "wrapped-bitcoin", LINK: "chainlink", TON: "the-open-network", LTC: "litecoin", DOT: "polkadot", BCH: "bitcoin-cash", NEAR: "near", APT: "aptos", PEPE: "pepe", SHIB: "shiba-inu", UNI: "uniswap", HBAR: "hedera-hashgraph", XLM: "stellar", AAVE: "aave", ARB: "arbitrum", OP: "optimism", INJ: "injective-protocol", TAO: "bittensor", ENA: "ethena", WLD: "worldcoin-wld", FET: "fetch-ai", RENDER: "render-token", ONDO: "ondo-finance", HYPE: "hyperliquid"};
 const YEDEKLER = [
-  ["OKX", async B => { const j = await zfetch("https://www.okx.com/api/v5/market/tickers?instType=SPOT").then(r => r.json()); const o = {};
-    (j.data || []).forEach(x => { const [b, q] = x.instId.split("-"); if (q === "USDT" && B.includes(b)) { const op = +x.sodUtc0 || +x.open24h; o[b] = {p: +x.last, c: op ? x.last / op - 1 : 0}; } }); return o; }],
   ["CoinGecko", async B => { const ids = await cgIdler(B); const L = B.filter(b => ids[b]); if (!L.length) return {};
     const j = await cgFiyat(L.map(b => ids[b])); const o = {};
     L.forEach(b => { const v = j[ids[b]]; if (v && v.usd) o[b] = {p: v.usd, c: (v.usd_24h_change || 0) / 100, t: v.try}; }); return o; }],
+  ["OKX", async B => { const j = await zfetch("https://www.okx.com/api/v5/market/tickers?instType=SPOT").then(r => r.json()); const o = {};
+    (j.data || []).forEach(x => { const [b, q] = x.instId.split("-"); if (q === "USDT" && B.includes(b)) { const op = +x.sodUtc0 || +x.open24h; o[b] = {p: +x.last, c: op ? x.last / op - 1 : 0}; } }); return o; }],
   ["Coinbase", async B => { const o = {};   // büyük coinler (USD paritesi ≈ USDT)
     await Promise.all(B.slice(0, 12).map(async b => { try { const [t, st] = await Promise.all([zfetch(`https://api.exchange.coinbase.com/products/${b}-USD/ticker`).then(r => r.json()), zfetch(`https://api.exchange.coinbase.com/products/${b}-USD/stats`).then(r => r.json())]);
       if (t.price) o[b] = {p: +t.price, c: st.open ? t.price / st.open - 1 : 0}; } catch (e) {} })); return o; }],
@@ -293,7 +293,8 @@ const CG_ON = {}, CG_IST = {}; let CG_SON = 0, CG_BEKLE = 0, CG_SURUYOR = null;
 async function cgFiyat(idler) {
   const simdi = Date.now(); idler.forEach(i => CG_IST[i] = simdi);
   const taze = idler.every(i => CG_ON[i] && simdi - CG_ON[i]._t < 15000);
-  if (taze || simdi < CG_BEKLE || simdi - CG_SON < 15000) return CG_ON;
+  const yeni = idler.some(i => !CG_ON[i]);
+  if (taze || simdi < CG_BEKLE || simdi - CG_SON < (yeni ? 3000 : 15000)) return CG_ON;
   if (CG_SURUYOR) { await CG_SURUYOR; return CG_ON; }
   CG_SON = simdi;
   const hepsi = Object.keys(CG_IST).filter(i => simdi - CG_IST[i] < 300000).slice(0, 120);   // son 5 dakikada istenen her şey tek istekte
@@ -318,14 +319,17 @@ async function cgIdler(B) {   // sembol → CoinGecko kimliği. Büyük liste (i
   }
   return Object.fromEntries(B.map(b => [b, CG_HARITA[b]]));
 }
-async function yedekFiyatlar(B) {
-  const sira = YEDEK_KAYNAK ? [YEDEKLER.find(x => x[0] === YEDEK_KAYNAK), ...YEDEKLER.filter(x => x[0] !== YEDEK_KAYNAK)] : YEDEKLER;
+async function yedekFiyatlar(B) {   // CoinGecko her zaman önce (canlıya en yakın); eksik kalan semboller sıradaki kaynaktan tamamlanır
+  const sira = [...YEDEKLER.filter(x => x[0] !== "Sunucu (5 dk)"), YEDEKLER.find(x => x[0] === "Sunucu (5 dk)")], o = {};
   for (const [ad, fn] of sira) {
+    const kalan = B.filter(b => !o[b]); if (!kalan.length) break;
     if (olu(ad)) continue;
-    try { const o = await fn(B); YEDEK_IZ.push(`${ad}: ${Object.keys(o).length} fiyat`); if (Object.keys(o).length) { YEDEK_KAYNAK = ad; return o; } if (ad === "Coinbase") oldur(ad); }
+    try { const r = await fn(kalan); const n = Object.keys(r).length; YEDEK_IZ.push(`${ad}: ${n} fiyat`);
+      Object.entries(r).forEach(([b, v]) => { o[b] = {...v, k: ad}; }); if (n) YEDEK_KAYNAK = ad; if (!n && ad === "Coinbase") oldur(ad); }
     catch (e) { YEDEK_IZ.push(`${ad}: ${String(e.name || "")} ${String(e.message || e).slice(0, 80)}`); if (ad === "OKX" || ad === "Coinbase") oldur(ad); }
   }
-  return {};
+  if (YEDEK_IZ.length > 60) YEDEK_IZ.splice(0, 30);
+  return o;
 }
 async function kriptoTicker(sem) {   // tek parite son fiyat + 24 saatlik değişim: Binance, olmazsa yedek kaynaklar. sem: BTCUSDT / BTCTRY
   if (!olu("Binance")) try { const t = await zfetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${sem}`).then(r => r.json()); if (t.lastPrice) return {p: +t.lastPrice, c: +t.priceChangePercent / 100}; } catch (e) { oldur("Binance"); }
@@ -549,7 +553,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v110";
+const SAYFA_SURUM = "v111";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1159,6 +1163,7 @@ function markAkis() {   // Binance vadeli herkese açık işaret fiyatı akış�
     CP_WS.onclose = () => { CP_WS = null; };
   } catch (e) { CP_WS_HATA++; }
 }
+const YMARK = {};   // yedek kaynaktan okunan son fiyat (Binance işaret fiyatıyla karışmasın)
 async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K/Z'si her 5 saniyede (Binance; yalnız OKX'te olanlar OKX)
   const E = [...document.querySelectorAll("[data-cp]")];
   if (!E.length) { clearInterval(CP_ZAMAN); CP_ZAMAN = null; if (CP_WS) { CP_WS.close(); CP_WS = null; } return; }
@@ -1182,8 +1187,8 @@ async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K
       if (!olu("OKX")) try { const j = await zfetch(`https://www.okx.com/api/v5/public/mark-price?instType=SWAP&instId=${b}-USDT-SWAP`).then(r => r.json()); if (j.data && j.data[0]) { fiyat[b] = +j.data[0].markPx; kay[b] = "OKX vadeli işaret"; MARK[b + "USDT"] = [fiyat[b], simdi]; return; } } catch (x) { oldur("OKX"); }
     }));
     const kalan = eksik.filter(b => !(b in fiyat));
-    if (kalan.length) { const F = await yedekFiyatlar(kalan); kalan.forEach(b => { if (F[b]) { fiyat[b] = F[b].p; kay[b] = YEDEK_KAYNAK + " spot"; MARK[b + "USDT"] = [fiyat[b], simdi]; } }); }
-  } else eksik.forEach(b => { const m = MARK[b + "USDT"]; if (m) { fiyat[b] = m[0]; kay[b] = kay[b] || "son okunan"; } });
+    if (kalan.length) { const F = await yedekFiyatlar(kalan); kalan.forEach(b => { if (F[b]) { fiyat[b] = F[b].p; kay[b] = F[b].k + " spot"; YMARK[b] = [fiyat[b], simdi, kay[b]]; } }); }
+  } else eksik.forEach(b => { const m = YMARK[b] || MARK[b + "USDT"]; if (m) { fiyat[b] = m[0]; kay[b] = m[2] || "son okunan"; } });
   const HZ = {};   // BIST / ABD / emtia: 15 dakikada bir güncellenen canli/<pz>.json (BIST verisi 15 dk gecikmeli)
   for (const pz of new Set(V.filter(([, d]) => d.pz).map(([, d]) => d.pz))) {
     const c = await Promise.race([al(`canli/${pz}.json`), new Promise(r => setTimeout(() => r(null), 4000))]);
