@@ -9,13 +9,14 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch()
         pg = await (await br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)).new_page(); pg.on("pageerror", lambda e: print("HATA", e))
-        for dene in range(10):
+        for dene in range(4):
             await pg.goto(PWA + "?v=" + str(time.time()) + "#portfoy/oto", timeout=90000)
             await pg.evaluate("localStorage.setItem('kk_oto_kaynak', JSON.stringify('firsat'))")
             await pg.reload(); await pg.wait_for_timeout(9000)
             d = pg.locator("details:has-text('Kripto vadeli')")
             if await d.count() and "Tasfiye" in (await d.first.inner_html()): break
-            print("bekleniyor", dene); await pg.wait_for_timeout(30000)
+            print("bekleniyor", dene, (await pg.locator("main, body").first.inner_text())[:300].replace("\n", " | "))
+            await pg.screenshot(path="denetim/sayfa.png"); await pg.wait_for_timeout(20000)
         await d.first.locator("summary").click(); await pg.wait_for_timeout(700); await d.first.scroll_into_view_if_needed()
         await d.first.screenshot(path="denetim/vadeli_kart.png"); print("VADELI", (await d.first.inner_text())[:900].replace("\n", " | "))
         await br.close()
