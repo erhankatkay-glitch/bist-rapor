@@ -947,8 +947,8 @@ function tarihSaat(z) {   // ISO → "05.12 14:30" (TSİ)
   if (!z) return "–"; const d = new Date(z); if (isNaN(d)) return String(z).slice(0, 10);
   return d.toLocaleString("tr-TR", {timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
 }
-function sureYaz(saat) { if (saat == null || isNaN(saat)) return ""; const g = Math.floor(saat / 24), s = Math.floor(saat % 24); return g ? `${g}g ${s}s` : `${s}s ${Math.round((saat % 1) * 60)}dk`; }
-function acilisSure(z) { if (!z) return ""; const h = (Date.now() - new Date(z)) / 3.6e6; return `açılış ${tarihSaat(z)} · ${sureYaz(h)}dır açık`; }
+function sureYaz(saat) { if (saat == null || isNaN(saat)) return ""; const g = Math.floor(saat / 24), s = Math.floor(saat % 24); return g ? `${g} gün ${s} sa` : `${s} sa ${Math.round((saat % 1) * 60)} dk`; }
+function acilisSure(z) { if (!z) return ""; const h = (Date.now() - new Date(z)) / 3.6e6; return `açılış ${tarihSaat(z)} · süre ${sureYaz(h)}`; }
 function binancePoz(p, vk, pr) {   // Binance vadeli pozisyon kartı görünümü (sanal)
   const L = p.kaldirac, y = p.yon < 0 ? -1 : 1, g = p.giris;
   const mark = p.fiyat ?? (g * (1 + y * (p.R_simdi || 0) * (p.risk_yuzde || 0)));
