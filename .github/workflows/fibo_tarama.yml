@@ -123,8 +123,12 @@ jobs:
         timeout-minutes: 25
         env:
           BOLGE_YEREL: cikti
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DURUM_CIKTI: radar_cikti
         run: |
           python -u bolge_radar.py radar_cikti ${{ matrix.piyasa }}
+          python oto_bildirim.py radar_cikti || true
           python yayinla.py radar_cikti "Bölge radarı ${{ matrix.piyasa }} $(date -u +%FT%H%M)"
   ana:   # ana göstergeler (BIST 100/30 TL-$, emtia $-TL, ABD endeksleri, kripto TL) için FiboAyna çizimi → fibo/ana.json
     needs: hazirla

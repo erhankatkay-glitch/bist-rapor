@@ -608,7 +608,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v123";
+const SAYFA_SURUM = "v124";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1186,9 +1186,10 @@ function brokerPoz(p, vk, pr, lot, kom, pz) {   // aracı kurum portföy satır�
   const son = p.son_tl ?? p.fiyat ?? (p.R_simdi != null && p.risk_yuzde ? g * (1 + y * p.R_simdi * p.risk_yuzde) : g * (1 + (p.tutar ? (p.kar_simdi || 0) / p.tutar : 0)));
   let adet = p.tutar / g; if (lot) adet = Math.floor(adet);
   const maliyet = adet * g, oran = p.tutar ? maliyet / p.tutar : 1;          // lot yuvarlaması: kalan küçük tutar nakitte
-  const deger = adet * son, kz = p.kar_simdi != null ? p.kar_simdi * oran : deger - maliyet, kzp = maliyet ? kz / maliyet : null;
+  const kad = p.kalan != null && p.kalan < 1, kl = kad ? p.kalan : 1;   // kademeli kâr alındıysa elde kalan pay
+  const deger = adet * kl * son, kz = p.kar_simdi != null ? p.kar_simdi * oran : deger - maliyet, kzp = maliyet ? kz / maliyet : null;
   const para = x => (x < 0 ? "-" : "") + pr + tr(Math.abs(x), 2), yzd = x => x == null ? "–" : (x >= 0 ? "+" : "-") + "%" + tr(Math.abs(x) * 100, 2);
-  const stop = p.stop ?? (p.risk_yuzde ? g * (1 - y * p.risk_yuzde) : null), hd = p.hedef ? (Array.isArray(p.hedef) ? p.hedef : [p.hedef]) : null;
+  const stop = p.stop_guncel ?? p.stop ?? (p.risk_yuzde ? g * (1 - y * p.risk_yuzde) : null), hd = p.hedefler && p.hedefler.length ? p.hedefler : p.hedef ? (Array.isArray(p.hedef) ? p.hedef : [p.hedef]) : null;
   const h = (a, b, c = "") => `<div style="min-width:0"><div class="not" style="font-size:10.5px">${a}</div><div style="font-size:12.5px;font-weight:600" class="${c}">${b}</div></div>`;
   const kod = String(p.kod).replace(".US", "").split("/")[0];
   const kr = String(p.kod).includes("/");
@@ -1197,10 +1198,11 @@ function brokerPoz(p, vk, pr, lot, kom, pz) {   // aracı kurum portföy satır�
     <div class="satir"><div class="a"><b>${esc(kod)} ${y < 0 ? '<span class="etk sat">Açığa satış</span>' : ""}</b><span style="font-size:11px">${esc(String(p.ad || "").split("·")[0].slice(0, 40))}</span></div>
       <div class="f"><b class="cp-deger">${pr}${tr(deger, 2)}</b><span class="cp-kar ${rk(kz)}" style="font-size:12px">${kz >= 0 ? "+" : ""}${para(kz)} (${yzd(kzp)})</span></div></div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:6px">
-      ${h(lot ? "Adet (lot)" : "Adet", lot ? tr(adet, 0) : tr(adet, adet >= 100 ? 2 : 4))}${h("Ort. maliyet", fy(g))}${h('Son fiyat <span class="cp-canli"></span>', `<span class="cp-mark">${fy(son)}</span>`)}
+      ${h(lot ? "Adet (lot)" : "Adet", lot ? tr(Math.round(adet * kl), 0) : tr(adet * kl, adet >= 100 ? 2 : 4))}${h("Ort. maliyet", fy(g))}${h('Son fiyat <span class="cp-canli"></span>', `<span class="cp-mark">${fy(son)}</span>`)}
       ${h("Maliyet tutarı", para(maliyet))}${h("Piyasa değeri", `<span class="cp-pdeg">${para(deger)}</span>`)}${h("K/Z %", `<span class="cp-kzp ${rk(kz)}">${yzd(kzp)}</span>`)}
-      ${stop || hd || p.agirlik != null ? h("Zarar kes", stop ? fy(stop) : "–") + h("Kâr al", hd ? hd.map(fy).join(" / ") : "–") + h(p.agirlik != null ? "Ağırlık" : "R", p.agirlik != null ? "%" + tr(p.agirlik * 100, 1) : (p.R_simdi == null ? "–" : (p.R_simdi >= 0 ? "+" : "") + tr(p.R_simdi, 2) + "R")) : ""}
+      ${stop || hd || p.agirlik != null ? h("Zarar kes", stop ? fy(stop) : "–") + h("Kâr al", hd ? hd.map((x, i) => i < (p.asama || 0) ? `<s class="not">${fy(x)}</s>` : fy(x)).join(" / ") : "–") + h(p.agirlik != null ? "Ağırlık" : "R", p.agirlik != null ? "%" + tr(p.agirlik * 100, 1) : (p.R_simdi == null ? "–" : (p.R_simdi >= 0 ? "+" : "") + tr(p.R_simdi, 2) + "R")) : ""}
     </div>
+    ${kad ? `<div style="font-size:11.5px;margin-top:5px;color:#22C55E">✅ ${["", "H1", "H1 + H2", "H1 + H2 + H3"][p.asama || 0]} görüldü: %${Math.round((1 - p.kalan) * 100)}'i kâr alınarak satıldı (+${tr(p.R_gercek || 0, 2)}R kesinleşti) · kalan %${Math.round(p.kalan * 100)} başabaş stopla son hedefe</div>` : ""}
     <div class="not" style="font-size:10.5px;margin-top:5px">alış ${esc(acilisSure(p.acilis).replace("açılış ", ""))} · komisyon dahil${p.puan != null ? " · puan " + tr(p.puan, 0) : ""}</div></a>`;
 }
 function cpVeri(p, kom, pz) {   // canlı fiyatla yeniden hesap için pozisyon bilgisi
@@ -1228,6 +1230,7 @@ function binancePoz(p, vk, pr, kom) {   // Binance vadeli pozisyon kartı görü
       ${h("Giriş fiyatı", fy(g))}${h("İşaret fiyatı", `<span class="cp-mark">${fy(mark)}</span><span class="cp-canli" style="display:block;font-size:10px;font-weight:600;line-height:1.3"></span>`)}${h("Tasfiye fiyatı", fy(liq), "alt")}
       ${h("Stop (SL)", stopG ? fy(stopG) + (kad && p.asama ? ' <span class="not" style="font-size:10px">başabaş</span>' : "") : "–")}${h("Hedef (TP)", hd ? hd.map((x, i) => i < (p.asama || 0) ? `<s class="not">${fy(x)}</s>` : fy(x)).join(" / ") : "yapı / 3R")}${h("R", `<span class="cp-r">${p.R_simdi == null ? "–" : (p.R_simdi >= 0 ? "+" : "") + tr(p.R_simdi, 2) + "R"}</span>`)}
     </div>
+    ${p.h1 ? `<div style="font-size:11.5px;margin-top:5px;color:#22C55E">✅ 1. hedef görüldü: %50 kapandı (+$${tr(p.kar_alinan || 0, 2)} kesinleşti) · stop girişe çekildi, kalan 2. hedefe</div>` : ""}
     ${kad ? `<div style="font-size:11.5px;margin-top:5px;color:var(--ust, #22C55E)">✅ ${["", "H1", "H1 + H2", "H1 + H2 + H3"][p.asama || 0]} görüldü: pozisyonun %${Math.round((1 - p.kalan) * 100)}'i kâr alınarak kapandı (+${tr((p.R_gercek || 0), 2)}R kesinleşti) · kalan %${Math.round(p.kalan * 100)} ${p.asama ? "başabaş stopla" : ""} son hedefe bırakıldı</div>` : ""}
     <div class="not" style="font-size:10.5px;margin-top:5px">${esc(acilisSure(p.acilis))}${p.fon_sayi ? ` · ${p.fon_sayi} fonlama uzlaşması (${esc(p.fon_kaynak || "")})` : ""}${p.puan != null ? " · puan " + tr(p.puan, 0) : ""}${p.ad ? " · " + esc(String(p.ad).split("|")[0]) : ""}</div></a>`;
 }
@@ -1330,7 +1333,7 @@ async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K
     const pr_ = d.pz === "bist" ? "₺" : "$";
     if (q(".cp-roe")) { yaz(".cp-kar", (upnl >= 0 ? "+" : "-") + tr(Math.abs(upnl), 2), rk(upnl)); yaz(".cp-roe", "ROE " + (uroe >= 0 ? "+" : "-") + "%" + tr(Math.abs(uroe) * 100, 2), rk(uroe));
       yaz(".cp-net", `net ${kar >= 0 ? "+" : "-"}$${tr(Math.abs(kar), 2)} (komisyon ${d.f ? "ve fonlama " : ""}dahil${d.kl != null ? `, %${Math.round((1 - d.kl) * 100)}'i kâr alınarak kapandı` : d.ka ? ", yarısı kâr alındı" : ""})`); }
-    else { const adet = d.lot ? Math.floor(d.t / d.g) : d.t / d.g, mal = adet * d.g, kz = d.lot ? kar * mal / d.t : kar, deg = adet * f;
+    else { const adet = d.lot ? Math.floor(d.t / d.g) : d.t / d.g, mal = adet * d.g, kz = d.lot ? kar * mal / d.t : kar, deg = adet * f * (d.kl != null ? d.kl : 1);
       yaz(".cp-deger", pr_ + tr(deg, 2)); yaz(".cp-kar", (kz >= 0 ? "+" : "-") + pr_ + tr(Math.abs(kz), 2) + " (" + (kz >= 0 ? "+" : "-") + "%" + tr(Math.abs(kz / mal) * 100, 2) + ")", rk(kz));
       yaz(".cp-pdeg", pr_ + tr(deg, 2)); yaz(".cp-kzp", (kz >= 0 ? "+" : "-") + "%" + tr(Math.abs(kz / mal) * 100, 2), rk(kz)); }
     yaz(".cp-buy", tr(d.t * d.L / d.g * f * (d.kl != null ? d.kl : 1), 2));

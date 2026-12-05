@@ -74,6 +74,7 @@ jobs:
       DURUM_KLON: onceki
       DURUM_CIKTI: cikti
       PTG_YEREL: cikti
+      OTO_BILDIRIM: "0"   # işlem bildirimleri oto_sanal iş akışında (çift gönderilmesin)
       GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4

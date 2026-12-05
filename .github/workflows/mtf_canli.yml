@@ -30,4 +30,11 @@ jobs:
           cache: pip
       - run: pip install requests pandas numpy cryptography
       - run: python -u mtf.py canli cikti
+      - name: İşlem bildirimleri (Telegram, anında)
+        continue-on-error: true
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DURUM_CIKTI: cikti
+        run: python oto_bildirim.py cikti
       - run: python yayinla.py cikti "MTF $(date -u +%FT%H%M)"

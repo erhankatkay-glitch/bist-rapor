@@ -452,6 +452,38 @@ def _defter(yol):
     return __import__("sifre").acik(r.json())
 
 
+def canli_bolge(S, ad, simdi):
+    """Bölge / MTF hesabı (h1 = 1. hedefte %50 + stop girişe; 2. hedefte kalan kapanır) canlı fiyatla: değişiklik olduysa True."""
+    import bolge_radar as BR
+    pz = "kripto" if "kripto" in ad else ad.split("_")[1]; vadeli = ad.endswith("vadeli"); degisti = False; kalan = []
+    for p in S["acik"]:
+        f = anlik_fiyat(p["kod"], pz, vadeli); y = p["yon"]
+        if not f: kalan.append(p); continue
+        kapat = None
+        if (f - p["stop"]) * y <= 0: kapat = (p["stop"], ("stop" if not p.get("h1") else "giriş (stop girişe çekilmişti)") + " · canlı fiyat")
+        else:
+            if not p.get("h1") and (f - p["hedef"][0]) * y >= 0:
+                p["h1"] = True; p["kar_alinan"] = round(BR._kar(p, p["hedef"][0], 0.5), 2); p["stop"] = p["giris"]; degisti = True
+            if p.get("h1") and len(p["hedef"]) > 1 and (f - p["hedef"][1]) * y >= 0: kapat = (p["hedef"][1], "hedef-2 · canlı fiyat")
+        if kapat:
+            fiy, seb = kapat; oran = 0.5 if p.get("h1") else 1.0
+            kar = (p.get("kar_alinan") or 0) + BR._kar(p, fiy, oran)
+            if vadeli: kar -= BR._fonlama(p, fiy)
+            S["nakit"] += p["tutar"] + kar
+            r0 = abs(p["giris"] - p["stop0"]); R_ = (fiy - p["giris"]) * y / r0
+            if p.get("h1"): R_ = 0.5 * abs(p["hedef"][0] - p["giris"]) / r0 + 0.5 * R_
+            S["kapali"].append({**{k: v for k, v in p.items() if k not in ("kar_simdi", "R_simdi")}, "cikis": fiy, "kar": round(kar, 2),
+                                "R": round(R_, 2), "getiri": round(kar / p["tutar"], 4), "sebep": seb, "kapanis": simdi})
+            degisti = True
+        else:
+            kalan.append(p)
+    S["acik"] = kalan
+    if degisti:
+        try: S["ozet"] = BR._ozet(S)
+        except Exception: pass
+    return degisti
+
+
 OLAYLAR = []
 HESAP_AD = {"bist": "BIST", "abd": "ABD", "emtia": "Emtia", "kripto_spot": "Kripto spot", "kripto_vadeli": "Kripto vadeli"}
 
@@ -517,10 +549,19 @@ def calistir(cikti):
                 print(kaynak, ad, S["ozet"])
             except Exception as ex:
                 print("EMA-JMA hesabı hata:", kaynak, ad, ex, file=sys.stderr)
-    try:
-        telegram_olaylar()
-    except Exception as ex:
-        print("oto Telegram bildirimi gönderilemedi:", ex, file=sys.stderr)
+    for ad in ("bolge_bist", "bolge_abd", "bolge_emtia", "bolge_kripto_spot", "bolge_kripto_vadeli", "mtf1s_kripto_vadeli", "mtf4s_kripto_vadeli"):
+        try:   # Bölge ve MTF hesapları kendi taramalarında açılır; stop / 1. hedef / 2. hedef burada 5 dk'da bir canlı fiyatla
+            S = _defter(f"oto/{ad}.json")
+            if S and S.get("acik") and canli_bolge(S, ad, simdi):
+                json.dump(S, open(os.path.join(cikti, "oto", f"{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+                print("canlı denetim", ad, S.get("ozet"))
+        except Exception as ex:
+            print("canlı denetim hata:", ad, ex, file=sys.stderr)
+    if os.environ.get("OTO_BILDIRIM", "1") != "0":
+        try:
+            import oto_bildirim; oto_bildirim.gonder(cikti, KLON or None)
+        except Exception as ex:
+            print("oto Telegram bildirimi gönderilemedi:", ex, file=sys.stderr)
     for pz in MODEL_PZ:
         for uf in MODEL_UFUK:
             try:

@@ -207,6 +207,9 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
         L = None
         if not neden and vadeli:
             import oto_sanal as OS
+            if str(kod).split("/")[0].upper() in OS.VADELISIZ: neden = "vadeli sözleşmesi yok"
+        if not neden and vadeli:
+            import oto_sanal as OS
             rp = abs(ku["giris"] - ku["stop"]) / ku["giris"]; L = OS.kaldirac_sec(rp)
             if not L: neden = f"stop çok uzak (%{rp * 100:.1f}): 5x bile güvenli değil"
         if neden:
