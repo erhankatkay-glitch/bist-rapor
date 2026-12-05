@@ -113,6 +113,12 @@ def _fon(p, R):
     return p.get("fonlama", 0.0)
 
 
+# Elle kapatılan pozisyonlar (kullanıcı isteği): bir sonraki çalışmada o anki fiyattan kapanır.
+ELLE_KAPAT = {"firsat_kripto_vadeli": {"WBTC/USDT"}}
+# Vadeli sözleşmesi olmayan sarılı coinler: vadeli hesaba alınmaz (gerçekte açılamayacak işlem)
+VADELISIZ = {"WBTC", "WETH", "WBETH", "WSOL", "WBNB", "STETH", "WSTETH", "CBBTC", "BTCB", "FDUSD", "USDC", "TUSD"}
+
+
 def guncelle(onceki, kaynak, ad, H, I, simdi):
     S = onceki if isinstance(onceki, dict) and onceki.get("hesap") == ad else {
         "kaynak": kaynak, "hesap": ad, "para": H["para"], "baslangic": H["baslangic"], "nakit": H["baslangic"],
@@ -121,6 +127,13 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
     kalan = []
     for p in S["acik"]:
         x = I.get(p["id"])
+        if p["kod"] in ELLE_KAPAT.get(f"{kaynak}_{ad}", ()):
+            R = (x or {}).get("R_simdi", p.get("R_simdi"))
+            pnl = _pnl(p, R, H)
+            if H["vadeli"]: pnl -= _fon(p, R)
+            S["nakit"] += p["tutar"] + pnl
+            S["kapali"].append({**p, "R": R, "kar": round(pnl, 2), "getiri": round(pnl / p["tutar"], 4), "sebep": "elle kapatıldı", "kapanis": simdi})
+            continue
         if x is None: kalan.append(p); continue          # kaynak geçici olarak okunamadı
         if not x["acik"]:
             pnl = _pnl(p, x["R_son"], H)
@@ -145,6 +158,8 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
     for x in aday:
         if len(S["acik"]) >= H["maks"] or S["nakit"] < H["tutar"]: break
         if any(p["kod"] == x["kod"] for p in S["acik"]): continue
+        if H["vadeli"] and str(x["kod"]).split("/")[0].upper() in VADELISIZ:
+            alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "vadeli sözleşmesi yok"}); continue
         if H["vadeli"] and sum(1 for p in S["acik"] if p["yon"] == x["yon"]) >= AYNI_YON_MAKS: continue
         L = None
         if H["vadeli"]:
