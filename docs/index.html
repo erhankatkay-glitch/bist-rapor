@@ -138,6 +138,7 @@ if (new URLSearchParams(location.search).get("gomulu")) document.documentElement
 <section class="sayfa" id="s-varlik"></section>
 <button class="yenile" id="yenile">↻ Yenile</button>
 <div class="uyari">Veriler Yahoo Finance, Binance, OKX, Deribit, ABD Hazinesi ve TCMB kaynaklıdır; BIST ~15 dk gecikmelidir.<br>Gösterge bazlı otomatik analizdir, yatırım tavsiyesi değildir.</div>
+<div style="text-align:center;margin:8px 0 90px"><button id="tani-btn" style="background:none;border:1px solid var(--c);color:var(--s);border-radius:10px;padding:6px 12px;font-size:12px">🔧 Bağlantı testi · <span id="tani-surum"></span></button></div>
 
 <nav>
   <button data-s="ozet" class="s"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Özet</button>
@@ -217,6 +218,34 @@ function kutuYaz(sem, flas) {
   const sp = el.querySelector("span"); sp.className = rk(x.c); sp.textContent = yz(x.c);
   if (x.seri && x.seri.length > 4) el.querySelector(".sp").outerHTML = spark(x.seri, x.c);
   if (flas && eski != null && x.p !== eski) { el.classList.remove("fy", "fa"); void el.offsetWidth; el.classList.add(x.p > eski ? "fy" : "fa"); }
+}
+async function baglantiTesti() {   // telefonda hangi fiyat kaynağına ulaşılabiliyor? (ekran görüntüsüyle teşhis için)
+  const kut = document.createElement("div");
+  kut.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);color:#fff;padding:20px 16px;overflow:auto;font-size:13.5px;line-height:1.5";
+  kut.innerHTML = `<b style="font-size:16px">🔧 Bağlantı testi</b><div id="tani-ic" style="margin-top:10px">Test ediliyor…</div><button style="margin-top:16px;padding:8px 16px;border-radius:10px" onclick="this.parentNode.remove()">Kapat</button>`;
+  document.body.appendChild(kut);
+  const ic = kut.querySelector("#tani-ic"), satir = [];
+  const yaz = () => ic.innerHTML = satir.join("<br>");
+  let swS = "yok"; try { const k = await caches.keys(); swS = k.join(", ") || "önbellek yok"; } catch (e) { swS = "okunamadı"; }
+  satir.push(`Sayfa sürümü: <b>${SAYFA_SURUM}</b> · önbellek: ${esc(swS)} · servis çalışanı: ${navigator.serviceWorker && navigator.serviceWorker.controller ? "etkin" : "yok"}`);
+  satir.push(`Tarayıcı: ${esc(navigator.userAgent.slice(0, 120))}`); yaz();
+  const dene = async (ad, u) => { const t0 = Date.now(); try { const r = await zfetch(u, {cache: "no-store"}); const j = await r.json().catch(() => null);
+      satir.push(`${r.ok ? "✅" : "❌"} ${ad}: HTTP ${r.status} · ${Date.now() - t0} ms${j && j.price ? " · " + j.price : j && j.data && j.data[0] ? " · " + (j.data[0].last || j.data[0].markPx) : ""}`); }
+    catch (e) { satir.push(`❌ ${ad}: ${esc(e.name + " " + (e.message || ""))} · ${Date.now() - t0} ms`); } yaz(); };
+  await dene("Binance spot (data-api.binance.vision)", "https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT");
+  await dene("Binance (api.binance.com)", "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT");
+  await dene("OKX spot", "https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT");
+  await dene("OKX vadeli işaret", "https://www.okx.com/api/v5/public/mark-price?instType=SWAP&instId=BTC-USDT-SWAP");
+  await dene("Bülten verisi (GitHub)", VERI + "canli/bist.json");
+  const wsDene = (ad, u) => new Promise(res => { const t0 = Date.now(); let ok = false;
+    try { const w = new WebSocket(u); const z = setTimeout(() => { try { w.close(); } catch (e) {} if (!ok) { satir.push(`❌ ${ad}: 6 sn içinde veri gelmedi`); yaz(); } res(); }, 6000);
+      w.onmessage = () => { if (ok) return; ok = true; clearTimeout(z); satir.push(`✅ ${ad}: veri geldi · ${Date.now() - t0} ms`); yaz(); w.close(); res(); };
+      w.onerror = () => { if (ok) return; ok = true; clearTimeout(z); satir.push(`❌ ${ad}: bağlantı hatası`); yaz(); res(); };
+    } catch (e) { satir.push(`❌ ${ad}: ${esc(e.message)}`); yaz(); res(); } });
+  await wsDene("Binance spot canlı akış", "wss://data-stream.binance.vision/stream?streams=btcusdt@miniTicker");
+  await wsDene("Binance vadeli işaret akışı", "wss://fstream.binance.com/ws/btcusdt@markPrice@1s");
+  satir.push(`<br>Ana ekran kripto: ${Object.keys(CANLI).length} sembol · BTC ${CANLI.BTCUSDT && CANLI.BTCUSDT.p ? fy(CANLI.BTCUSDT.p) : "yok"} · akış ${WS ? ["bağlanıyor", "açık", "kapanıyor", "kapalı"][WS.readyState] : "yok"} · OKX yedeği ${OKX_YOKLA ? "çalışıyor" : "kapalı"}`);
+  satir.push(`<br><span style="color:#aaa">Bu ekranın görüntüsünü gönderirsen hangi kaynağın engellendiği görülür.</span>`); yaz();
 }
 let WS = null, YEDEK = null, OKX_YOKLA = null;
 async function okxYedek() {   // Binance'e ulaşılamıyorsa (ağ / operatör engeli) OKX herkese açık fiyatları, 5 sn'de bir
@@ -407,6 +436,9 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
+const SAYFA_SURUM = "v99";
+{ const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
 const canliAl = v => { const c = CANLI_F[v.kod]; if (!c || c.p == null) return null;
   return !v.tarih || c.gun > v.tarih || (c.gun === v.tarih && c.z && c.z > (LZ[v.pz] || "")) ? c : null; };
