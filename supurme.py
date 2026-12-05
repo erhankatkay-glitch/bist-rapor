@@ -118,7 +118,7 @@ def bolge_durum(son, fv):
         elif l <= u and h >= a: ol = "temas"
         else: continue
         out.append({"bolge": ad_, "tetik": f"A_{kod}_{ol}", "olay": {"alt": "alt sınırı süpürüp geri aldı", "igne": "bölgeye iğne atıp üstünde kapandı",
-                    "temas": "bölgeye indi"}[ol], "ust": round(u, 8), "alt": round(a, 8)})
+                    "temas": "bölgeye indi"}[ol], "ust": float(f"{u:.6g}"), "alt": float(f"{a:.6g}")})
     sira = {"alt": 0, "igne": 1, "temas": 2}
     return sorted(out, key=lambda x: sira[x["tetik"].split("_")[-1]])
 

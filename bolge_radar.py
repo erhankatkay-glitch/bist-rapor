@@ -175,7 +175,7 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
         if id_ in S["alinan"] or any(p["kod"] == kod for p in S["acik"]): continue
         tst = BR.get(e["tetik"]) or {}
         neden = None
-        if not ku: neden = "kurulum kurulamadı (geçmiş veri yok ya da stop %25'ten uzak)"
+        if not ku or not ku.get("giris") or ku["giris"] <= ku["stop"]: neden = "kurulum kurulamadı (geçmiş veri yok ya da stop %25'ten uzak)"
         elif ku["mc"]["beklenen_r"] <= 0: neden = f"Monte Carlo beklenen sonuç {ku['mc']['beklenen_r']:+.2f}R"
         elif (tst.get("sinama") or {}).get("n", 0) >= 30 and (tst.get("sinama") or {}).get("ort_R", 0) < 0:
             neden = f"geçmiş testte {tst.get('ad', e['tetik'])} 2024 sonrası zararda ({tst['sinama']['ort_R']:+.2f}R)"

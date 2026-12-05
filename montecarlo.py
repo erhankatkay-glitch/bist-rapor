@@ -64,7 +64,8 @@ def kurulum(d, yon, dip_tepe, atr_yuzde=None, bolge=None):
     mc = olasilik(d, yon, c, stop, [h1, h2])
     if not mc: return None
     iyi = mc["hedef"][0] >= 0.45 and mc["beklenen_r"] > 0.1
-    return {"yon": yon, "giris": round(c, 6), "stop": round(stop, 6), "hedef": [round(h1, 6), round(h2, 6)], "mc": mc,
+    r_ = lambda x: float(f"{x:.6g}")          # anlamlı basamak: çok küçük fiyatlı coinlerde 0'a yuvarlanmasın
+    return {"yon": yon, "giris": r_(c), "stop": r_(stop), "hedef": [r_(h1), r_(h2)], "mc": mc,
             "karar": ("AL" if yon > 0 else "SAT") if iyi else "BEKLE",
             "neden": (f"1000 senaryoda {mc['ufuk']} günde: önce hedef-1 %{mc['hedef'][0] * 100:.0f}, önce stop %{mc['stop'] * 100:.0f}, "
                       f"ikisi de yok %{mc['sure_doldu'] * 100:.0f}; beklenen {mc['beklenen_r']:+.2f}R").replace(".", ",")}

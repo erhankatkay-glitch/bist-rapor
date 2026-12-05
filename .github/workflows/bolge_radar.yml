@@ -1,0 +1,37 @@
+name: Bölge radarı (elle)
+
+# Normalde FiboAyna taramasının sonunda çalışır (fibo_tarama.yml). Bu iş akışı radarı ve bölge oto hesaplarını
+# bültendeki son FiboAyna çıktısıyla yeniden üretir (Telegram göndermez).
+on:
+  workflow_dispatch:
+    inputs:
+      piyasalar:
+        description: 'Piyasalar (boşlukla)'
+        required: false
+        default: 'bist abd kripto emtia'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bolge-radar
+  cancel-in-progress: false
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -u bolge_radar.py radar_cikti ${{ inputs.piyasalar || 'bist abd kripto emtia' }}
+      - run: python yayinla.py radar_cikti "Bölge radarı $(date -u +%FT%H%M)"
