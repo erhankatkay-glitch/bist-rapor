@@ -1,0 +1,21 @@
+{
+ "zaman": "2026-12-05T04:19+00:00",
+ "pz": "kripto",
+ "sonuc": {
+  "JST/USDT": {
+   "tarih": "2026-12-05",
+   "karar": "KÜÇÜLT",
+   "metin": "Veri şüphecisi: Güven %63 seviyesindeyken adil değere uzaklık −%60,6 gibi devasa bir temel uçurum barındırmaktadır.\nRisk yöneticisi: Günlük oynaklık %5,8 gibi yüksek bir orandayken fiyatın en yakın destek (0,13) altında kapanma riski portföyü tehdit etmektedir.\nRejim analisti: Makro koşullar baskılayıcı olup dolar endeksi aleyhte seyretmektedir.\nGeçmiş test denetçisi: Karne notu AL (69/100) olsa da MACD aşağı kesti ve karakter değişimi (CHoCH) yönün dönüyor olabileceğini göstermektedir.\nKARAR: KÜÇÜLT: Temel olarak adil değere uzaklık −%60,6 iken teknik göstergelerde karakter değişimi (CHoCH) ve MACD kesişimi gibi uyarılar mevcuttur.",
+   "model": "gemini-3.5-flash-lite"
+  }
+ },
+ "gecmis": [
+  {
+   "tarih": "2026-12-05",
+   "kod": "JST/USDT",
+   "karar": "KÜÇÜLT",
+   "orta": 0.715
+  }
+ ],
+ "not": "Dil modeli itirazı; puanlara karışmaz, canlı ölçülür. Yatırım tavsiyesi değildir."
+}

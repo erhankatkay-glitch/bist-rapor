@@ -1,0 +1,16 @@
+[
+ {
+  "kod": "BTC",
+  "yon": 1,
+  "baslik": "BTC'de kısa süreli yukarı iğne bekleniyor",
+  "metin": "Şu an 44.562 · olası iğne bölgeleri 45.000 / 45.428 · Algoritmik değerlendirmedir, yatırım tavsiyesi değildir.",
+  "neden": "son 3 saatte %3.8 yükseliş, en yakın seviye 0.3 ATR uzakta",
+  "seviyeler": [
+   45000.0,
+   45427.81
+  ],
+  "fiyat": 44561.91,
+  "zaman": "2026-12-05T17:41:45+00:00",
+  "bitis": "2026-12-05T21:41:45+00:00"
+ }
+]

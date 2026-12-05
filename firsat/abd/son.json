@@ -1,0 +1,397 @@
+{
+"4S": {
+"zaman": "2026-12-04T21:48:26.602874+00:00",
+"mum": "2026-12-04T13:30:00",
+"taranan": 1883,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "IBN.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit",
+"puan": 82.1
+},
+{
+"kod": "CON.US",
+"yon": 1,
+"kurulum": "Yükselen kanal – yukarı kırılım + Hacimli kırılım",
+"puan": 80.9
+},
+{
+"kod": "RDN.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Alçalan kama – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım + Trend içi geri çekilme",
+"puan": 78.0
+},
+{
+"kod": "ED.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit",
+"puan": 76.4
+},
+{
+"kod": "BRK.A.US",
+"yon": 1,
+"kurulum": "Yükselen kanal – yukarı kırılım",
+"puan": 75.3
+},
+{
+"kod": "RVTY.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Trend içi geri çekilme",
+"puan": 69.6
+},
+{
+"kod": "CCK.US",
+"yon": 1,
+"kurulum": "Yükselen kama – yukarı kırılım",
+"puan": 69.4
+},
+{
+"kod": "PBH.US",
+"yon": 1,
+"kurulum": "Yükselen üçgen – yukarı kırılım",
+"puan": 68.9
+},
+{
+"kod": "PPL.US",
+"yon": 1,
+"kurulum": "Düşen kanal – yukarı kırılım",
+"puan": 68.0
+},
+{
+"kod": "AMH.US",
+"yon": 1,
+"kurulum": "Yükselen kama – yukarı kırılım",
+"puan": 67.3
+},
+{
+"kod": "MAC.US",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım",
+"puan": 66.7
+},
+{
+"kod": "SPNT.US",
+"yon": 1,
+"kurulum": "Simetrik üçgen – yukarı kırılım + Trend içi geri çekilme",
+"puan": 65.6
+},
+{
+"kod": "TTC.US",
+"yon": 1,
+"kurulum": "Ters omuz-baş-omuz (TOBO) – teyit + Simetrik üçgen – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım",
+"puan": 62.2
+},
+{
+"kod": "STN.US",
+"yon": 1,
+"kurulum": "Yükselen kama – yukarı kırılım",
+"puan": 61.7
+},
+{
+"kod": "MCD.US",
+"yon": 1,
+"kurulum": "Yükselen üçgen – yukarı kırılım",
+"puan": 60.0
+},
+{
+"kod": "ZIM.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit",
+"puan": 59.9
+},
+{
+"kod": "DHR.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Simetrik üçgen – yukarı kırılım + Trend içi geri çekilme",
+"puan": 59.4
+},
+{
+"kod": "ALC.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit",
+"puan": 58.9
+},
+{
+"kod": "PFE.US",
+"yon": 1,
+"kurulum": "Ters omuz-baş-omuz (TOBO) – teyit + Düşen trend çizgisi kırıldı – kırılım",
+"puan": 58.0
+},
+{
+"kod": "AYI.US",
+"yon": 1,
+"kurulum": "Alçalan kama – yukarı kırılım",
+"puan": 58.0
+}
+],
+"grafik": {}
+},
+"G": {
+"zaman": "2026-12-04T21:57:32.009303+00:00",
+"mum": null,
+"taranan": 1886,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+},
+"H": {
+"zaman": "2026-12-04T21:58:31.628790+00:00",
+"mum": "2026-12-04T00:00:00",
+"taranan": 1870,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "LTH.US",
+"yon": 1,
+"kurulum": "Ters omuz-baş-omuz (TOBO) – teyit + Yükselen kanal – yukarı kırılım",
+"puan": 76.5
+},
+{
+"kod": "SNOW.US",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım + Trend içi geri çekilme",
+"puan": 73.0
+},
+{
+"kod": "CME.US",
+"yon": 1,
+"kurulum": "Simetrik üçgen – yukarı kırılım",
+"puan": 72.0
+},
+{
+"kod": "TRGP.US",
+"yon": 1,
+"kurulum": "Trend içi geri çekilme",
+"puan": 71.5
+},
+{
+"kod": "ETON.US",
+"yon": 1,
+"kurulum": "Hacimli kırılım",
+"puan": 71.4
+},
+{
+"kod": "R.US",
+"yon": 1,
+"kurulum": "Ters omuz-baş-omuz (TOBO) – teyit + Yükselen kanal – yukarı kırılım",
+"puan": 71.1
+},
+{
+"kod": "CP.US",
+"yon": 1,
+"kurulum": "Ters omuz-baş-omuz (TOBO) – teyit + Düşen trend çizgisi kırıldı – kırılım + Trend içi geri çekilme",
+"puan": 70.3
+},
+{
+"kod": "LYV.US",
+"yon": 1,
+"kurulum": "Ters omuz-baş-omuz (TOBO) – teyit + Yatay bant – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım + Sıkışma kırılımı",
+"puan": 69.6
+},
+{
+"kod": "PACS.US",
+"yon": 1,
+"kurulum": "Trend içi geri çekilme",
+"puan": 69.5
+},
+{
+"kod": "JAZZ.US",
+"yon": 1,
+"kurulum": "Ters omuz-baş-omuz (TOBO) – teyit + Düşen kanal – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım",
+"puan": 69.0
+},
+{
+"kod": "TM.US",
+"yon": 1,
+"kurulum": "Yükselen üçgen – yukarı kırılım",
+"puan": 68.0
+},
+{
+"kod": "IMVT.US",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım",
+"puan": 66.7
+},
+{
+"kod": "RTX.US",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım + Trend içi geri çekilme",
+"puan": 66.3
+},
+{
+"kod": "ATEN.US",
+"yon": 1,
+"kurulum": "Simetrik üçgen – yukarı kırılım",
+"puan": 64.7
+},
+{
+"kod": "CXW.US",
+"yon": 1,
+"kurulum": "Ters omuz-baş-omuz (TOBO) – teyit + Trend içi geri çekilme",
+"puan": 64.6
+},
+{
+"kod": "CALY.US",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım + Trend içi geri çekilme",
+"puan": 64.5
+},
+{
+"kod": "WT.US",
+"yon": 1,
+"kurulum": "Düşen kanal – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım",
+"puan": 64.4
+},
+{
+"kod": "ALSN.US",
+"yon": 1,
+"kurulum": "Ters omuz-baş-omuz (TOBO) – teyit + Düşen kanal – yukarı kırılım",
+"puan": 64.3
+},
+{
+"kod": "LLYVK.US",
+"yon": 1,
+"kurulum": "Hacimli kırılım + Sıkışma kırılımı",
+"puan": 63.4
+},
+{
+"kod": "GEO.US",
+"yon": 1,
+"kurulum": "Ters omuz-baş-omuz (TOBO) – teyit + Hacimli kırılım + Sıkışma kırılımı",
+"puan": 63.3
+}
+],
+"grafik": {}
+},
+"A": {
+"zaman": "2026-11-30T21:40:26.983703+00:00",
+"mum": "2026-11-30T00:00:00",
+"taranan": 1804,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "BIP.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Hacimli kırılım",
+"puan": 87.1
+},
+{
+"kod": "FWONK.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Simetrik üçgen – yukarı kırılım + Trend içi geri çekilme",
+"puan": 85.1
+},
+{
+"kod": "IBN.US",
+"yon": 1,
+"kurulum": "Yükselen üçgen – yukarı kırılım + Hacimli kırılım + Sıkışma kırılımı",
+"puan": 84.9
+},
+{
+"kod": "FWONA.US",
+"yon": 1,
+"kurulum": "Ters omuz-baş-omuz (TOBO) – teyit + Düşen trend çizgisi kırıldı – kırılım + Hacimli kırılım + Sıkışma kırılımı",
+"puan": 82.8
+},
+{
+"kod": "CL.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Yükselen üçgen – yukarı kırılım",
+"puan": 81.7
+},
+{
+"kod": "SGRY.US",
+"yon": 1,
+"kurulum": "Hacimli kırılım + SuperTrend al dönüşü",
+"puan": 81.4
+},
+{
+"kod": "COST.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit",
+"puan": 79.3
+},
+{
+"kod": "WTW.US",
+"yon": 1,
+"kurulum": "Ters omuz-baş-omuz (TOBO) – teyit + Trend içi geri çekilme",
+"puan": 78.1
+},
+{
+"kod": "DD.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Düşen trend çizgisi kırıldı – kırılım",
+"puan": 77.6
+},
+{
+"kod": "OGE.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Hacimli kırılım",
+"puan": 76.9
+},
+{
+"kod": "MAR.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit",
+"puan": 76.5
+},
+{
+"kod": "ED.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit",
+"puan": 75.2
+},
+{
+"kod": "BRK.A.US",
+"yon": 1,
+"kurulum": "Yükselen kanal – yukarı kırılım",
+"puan": 73.9
+},
+{
+"kod": "DRI.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Yükselen kanal – yukarı kırılım",
+"puan": 72.2
+},
+{
+"kod": "PG.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Düşen trend çizgisi kırıldı – kırılım",
+"puan": 72.0
+},
+{
+"kod": "AWI.US",
+"yon": 1,
+"kurulum": "Alçalan kama – yukarı kırılım + Trend içi geri çekilme",
+"puan": 70.6
+},
+{
+"kod": "ECL.US",
+"yon": 1,
+"kurulum": "Simetrik üçgen – yukarı kırılım",
+"puan": 70.5
+},
+{
+"kod": "CCEP.US",
+"yon": 1,
+"kurulum": "Yükselen kama – yukarı kırılım",
+"puan": 69.8
+},
+{
+"kod": "GHC.US",
+"yon": 1,
+"kurulum": "İkili dip – teyit",
+"puan": 69.3
+},
+{
+"kod": "IPAR.US",
+"yon": 1,
+"kurulum": "Simetrik üçgen – yukarı kırılım + Trend içi geri çekilme",
+"puan": 69.1
+}
+],
+"grafik": {}
+}
+}

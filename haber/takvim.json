@@ -1,0 +1,33 @@
+{
+"liste": [
+{
+"zaman": "2026-11-30T04:05:00+03:00",
+"baslik": "BOJ Gov Ueda Speaks",
+"ulke": "JPY",
+"beklenti": "",
+"onceki": ""
+},
+{
+"zaman": "2026-12-04T16:30:00+03:00",
+"baslik": "Average Hourly Earnings m/m",
+"ulke": "USD",
+"beklenti": "0.3%",
+"onceki": "0.4%"
+},
+{
+"zaman": "2026-12-04T16:30:00+03:00",
+"baslik": "Non-Farm Employment Change",
+"ulke": "USD",
+"beklenti": "92K",
+"onceki": "165K"
+},
+{
+"zaman": "2026-12-04T16:30:00+03:00",
+"baslik": "Unemployment Rate",
+"ulke": "USD",
+"beklenti": "4.1%",
+"onceki": "4.1%"
+}
+],
+"gonderildi": "2026-12-05"
+}

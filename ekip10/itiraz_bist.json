@@ -1,0 +1,33 @@
+{
+ "zaman": "2026-12-05T04:19+00:00",
+ "pz": "bist",
+ "sonuc": {
+  "METRO": {
+   "tarih": "2026-12-05",
+   "karar": "KÜÇÜLT",
+   "metin": "Veri şüphecisi: Akıllı para (SMC) uzmanı puanı -0.3 ile varlığın premium (pahalı) bölgede olduğunu açıkça gösteriyor.\n\nRisk yöneticisi: Günlük oynaklık %4,5 seviyesindeyken önerilen piyasa maruziyeti %10 olan bir ralli denemesi rejiminde bu pozisyonu taşımak aşırı risklidir.\n\nRejim analizi: Makro koşullar baskılayıcı olup dolar endeksi aleyhtedir ve piyasa rejimi henüz sadece ralli denemesidir.\n\nGeçmiş test denetçisi: Karne notu AL (74/100) ve güven %77 olsa da temel fırsat skorunun 78 ve adil değere uzaklığın −%43,2 olması bu seviyeden pozisyon büyütmeyi rasyonel kılmamaktadır.\n\nKARAR: KÜÇÜLT Çünkü makro koşulların baskılayıcı olması ve akıllı paranın varlığı premium (pahalı) bölgede değerlendirmesi mevcut olumlu görüşü sınırlamaktadır.",
+   "model": "gemini-3.5-flash-lite"
+  },
+  "DOCO": {
+   "tarih": "2026-12-05",
+   "karar": "KÜÇÜLT",
+   "metin": "Veri şüphecisi: Akıllı para puanı -0.3 iken varlığın premium bölgede olması ve para akışı göstergesinin çıkış göstermesi bu olumlu tabloyu zedeler.\nRisk yöneticisi: Komitenin uzun komite skoru 0.99 seviyesindeyken günlük oynaklık %2,8 ve stop mesafesi kısa olan bu pozisyonda risk yönetimi zorlaşır.\nRejim analisti: Piyasa rejimi ralli denemesi ve önerilen piyasa maruziyeti %10 iken makro koşulların baskılayıcı olması rejim uyumsuzluğu yaratır.\nGeçmiş test denetçisi: Karne skoru GÜÇLÜ AL olsa da adil değere uzaklık -%42,8 ve tez bozucu seviye olan Boğa Çizgisi 12.084,60 riski taşımaktadır.\nKARAR: KÜÇÜLT; makro rejim maruziyet önerisi %10 ile sınırlıyken akıllı para çıkışta ve fiyat tez bozucu seviyeye yakın seyretmektedir.",
+   "model": "gemini-3.5-flash-lite"
+  }
+ },
+ "gecmis": [
+  {
+   "tarih": "2026-12-05",
+   "kod": "METRO",
+   "karar": "KÜÇÜLT",
+   "orta": 0.978
+  },
+  {
+   "tarih": "2026-12-05",
+   "kod": "DOCO",
+   "karar": "KÜÇÜLT",
+   "orta": 0.99
+  }
+ ],
+ "not": "Dil modeli itirazı; puanlara karışmaz, canlı ölçülür. Yatırım tavsiyesi değildir."
+}

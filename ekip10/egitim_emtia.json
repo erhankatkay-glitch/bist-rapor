@@ -1,0 +1,544 @@
+{
+ "zaman": "2026-12-05T03:59+00:00",
+ "pz": "emtia",
+ "uzmanlar": [
+  "trend",
+  "momentum",
+  "weinstein",
+  "akis",
+  "risk",
+  "supurme",
+  "alfa"
+ ],
+ "alfa": {
+  "model": {
+   "ozellik": [
+    "MAXR21",
+    "VSUMD5"
+   ],
+   "isaret": [
+    -1,
+    -1
+   ],
+   "ic": [
+    -0.0951,
+    -0.1044
+   ],
+   "t": [
+    -3.1,
+    -3.01
+   ]
+  },
+  "capraz": {
+   "ilk_yari_modeli": null,
+   "ikinci_yari_modeli": {
+    "ozellik": [
+     "MAXR21"
+    ],
+    "isaret": [
+     -1
+    ],
+    "ic": [
+     -0.1482
+    ],
+    "t": [
+     -3.62
+    ]
+   }
+  },
+  "acik": false,
+  "dis_ic": {
+   "kisa": {
+    "ic": 0.0609,
+    "n": 50,
+    "t": 1.44,
+    "isabet": 0.56
+   },
+   "orta": {
+    "ic": 0.0508,
+    "n": 50,
+    "t": 1.07,
+    "isabet": 0.62
+   },
+   "uzun": {
+    "ic": 0.0242,
+    "n": 50,
+    "t": 0.74,
+    "isabet": 0.44
+   }
+  }
+ },
+ "makro": {
+  "ufuk": {
+   "20": {
+    "tum": 0.009,
+    "ilk": -0.042,
+    "ikinci": 0.055,
+    "n": 125
+   },
+   "60": {
+    "tum": 0.357,
+    "ilk": 0.093,
+    "ikinci": 0.658,
+    "n": 41
+   }
+  },
+  "dogrulandi": false
+ },
+ "hafiza": {
+  "-|OLUMLU|momentum": {
+   "n": 143,
+   "isabet": 0.42,
+   "fazla": 0.0065
+  },
+  "-|OLUMLU|weinstein": {
+   "n": 265,
+   "isabet": 0.536,
+   "fazla": 0.0034
+  },
+  "-|OLUMSUZ|momentum": {
+   "n": 96,
+   "isabet": 0.5,
+   "fazla": 0.0025
+  },
+  "-|OLUMSUZ|weinstein": {
+   "n": 279,
+   "isabet": 0.523,
+   "fazla": 0.0007
+  },
+  "-|OLUMLU|alfa": {
+   "n": 46,
+   "isabet": 0.565,
+   "fazla": 0.0243
+  }
+ },
+ "supurme": {
+  "istatistik": {
+   "al_5": {
+    "n": 938,
+    "fazla": -0.0011,
+    "t": -0.63,
+    "isabet": 0.467,
+    "ilk": -0.0008,
+    "ikinci": -0.0014,
+    "guclu": {
+     "n": 192,
+     "fazla": -0.0042
+    }
+   },
+   "al_10": {
+    "n": 929,
+    "fazla": -0.0028,
+    "t": -1.17,
+    "isabet": 0.467,
+    "ilk": 0.0001,
+    "ikinci": -0.0055,
+    "guclu": {
+     "n": 190,
+     "fazla": -0.0029
+    }
+   },
+   "al_20": {
+    "n": 912,
+    "fazla": 0.0,
+    "t": 0.01,
+    "isabet": 0.475,
+    "ilk": 0.0049,
+    "ikinci": -0.0046,
+    "guclu": {
+     "n": 188,
+     "fazla": 0.0046
+    }
+   },
+   "sat_5": {
+    "n": 1207,
+    "fazla": -0.0031,
+    "t": -2.09,
+    "isabet": 0.49,
+    "ilk": -0.002,
+    "ikinci": -0.0042,
+    "guclu": {
+     "n": 297,
+     "fazla": -0.0026
+    }
+   },
+   "sat_10": {
+    "n": 1203,
+    "fazla": -0.0065,
+    "t": -3.2,
+    "isabet": 0.483,
+    "ilk": -0.0044,
+    "ikinci": -0.0088,
+    "guclu": {
+     "n": 296,
+     "fazla": -0.0023
+    }
+   },
+   "sat_20": {
+    "n": 1204,
+    "fazla": -0.0101,
+    "t": -3.59,
+    "isabet": 0.509,
+    "ilk": -0.0104,
+    "ikinci": -0.0097,
+    "guclu": {
+     "n": 296,
+     "fazla": -0.0014
+    }
+   }
+  },
+  "al_gecerli": false,
+  "sat_gecerli": false
+ },
+ "goruntu": 100,
+ "donem": [
+  "2022-12-16",
+  "2026-11-24"
+ ],
+ "ic": {
+  "tum": {
+   "kisa": {
+    "trend": {
+     "ic": 0.0346,
+     "n": 99,
+     "t": 1.08,
+     "isabet": 0.53
+    },
+    "momentum": {
+     "ic": 0.0239,
+     "n": 99,
+     "t": 0.67,
+     "isabet": 0.6
+    },
+    "weinstein": {
+     "ic": 0.0292,
+     "n": 99,
+     "t": 0.89,
+     "isabet": 0.54
+    },
+    "akis": {
+     "ic": 0.0923,
+     "n": 52,
+     "t": 1.56,
+     "isabet": 0.6
+    },
+    "risk": {
+     "ic": -0.0593,
+     "n": 32,
+     "t": -0.76,
+     "isabet": 0.47
+    },
+    "supurme": {
+     "ic": -0.0131,
+     "n": 80,
+     "t": -0.39,
+     "isabet": 0.45
+    },
+    "alfa": {
+     "ic": 0.0609,
+     "n": 50,
+     "t": 1.44,
+     "isabet": 0.56
+    }
+   },
+   "orta": {
+    "trend": {
+     "ic": 0.0161,
+     "n": 98,
+     "t": 0.51,
+     "isabet": 0.48
+    },
+    "momentum": {
+     "ic": 0.0015,
+     "n": 98,
+     "t": 0.04,
+     "isabet": 0.56
+    },
+    "weinstein": {
+     "ic": 0.0296,
+     "n": 98,
+     "t": 0.92,
+     "isabet": 0.54
+    },
+    "akis": {
+     "ic": 0.0682,
+     "n": 51,
+     "t": 1.15,
+     "isabet": 0.51
+    },
+    "risk": {
+     "ic": -0.0861,
+     "n": 32,
+     "t": -1.22,
+     "isabet": 0.44
+    },
+    "supurme": {
+     "ic": -0.0042,
+     "n": 79,
+     "t": -0.12,
+     "isabet": 0.52
+    },
+    "alfa": {
+     "ic": 0.0508,
+     "n": 50,
+     "t": 1.07,
+     "isabet": 0.62
+    }
+   },
+   "uzun": {
+    "trend": {
+     "ic": 0.0623,
+     "n": 94,
+     "t": 1.99,
+     "isabet": 0.57
+    },
+    "momentum": {
+     "ic": 0.0322,
+     "n": 94,
+     "t": 0.82,
+     "isabet": 0.56
+    },
+    "weinstein": {
+     "ic": 0.0796,
+     "n": 94,
+     "t": 2.34,
+     "isabet": 0.6
+    },
+    "akis": {
+     "ic": 0.0793,
+     "n": 50,
+     "t": 1.57,
+     "isabet": 0.56
+    },
+    "risk": {
+     "ic": -0.1748,
+     "n": 32,
+     "t": -2.1,
+     "isabet": 0.41
+    },
+    "supurme": {
+     "ic": 0.0123,
+     "n": 76,
+     "t": 0.35,
+     "isabet": 0.53
+    },
+    "alfa": {
+     "ic": 0.0242,
+     "n": 50,
+     "t": 0.74,
+     "isabet": 0.44
+    }
+   }
+  },
+  "rejim": {
+   "yukselis": {
+    "kisa": {
+     "trend": {
+      "ic": null,
+      "n": 0
+     },
+     "momentum": {
+      "ic": null,
+      "n": 0
+     },
+     "weinstein": {
+      "ic": null,
+      "n": 0
+     },
+     "akis": {
+      "ic": null,
+      "n": 0
+     },
+     "risk": {
+      "ic": null,
+      "n": 0
+     },
+     "supurme": {
+      "ic": null,
+      "n": 0
+     },
+     "alfa": {
+      "ic": null,
+      "n": 0
+     }
+    },
+    "orta": {
+     "trend": {
+      "ic": null,
+      "n": 0
+     },
+     "momentum": {
+      "ic": null,
+      "n": 0
+     },
+     "weinstein": {
+      "ic": null,
+      "n": 0
+     },
+     "akis": {
+      "ic": null,
+      "n": 0
+     },
+     "risk": {
+      "ic": null,
+      "n": 0
+     },
+     "supurme": {
+      "ic": null,
+      "n": 0
+     },
+     "alfa": {
+      "ic": null,
+      "n": 0
+     }
+    },
+    "uzun": {
+     "trend": {
+      "ic": null,
+      "n": 0
+     },
+     "momentum": {
+      "ic": null,
+      "n": 0
+     },
+     "weinstein": {
+      "ic": null,
+      "n": 0
+     },
+     "akis": {
+      "ic": null,
+      "n": 0
+     },
+     "risk": {
+      "ic": null,
+      "n": 0
+     },
+     "supurme": {
+      "ic": null,
+      "n": 0
+     },
+     "alfa": {
+      "ic": null,
+      "n": 0
+     }
+    }
+   },
+   "dusus": {
+    "kisa": {
+     "trend": {
+      "ic": null,
+      "n": 0
+     },
+     "momentum": {
+      "ic": null,
+      "n": 0
+     },
+     "weinstein": {
+      "ic": null,
+      "n": 0
+     },
+     "akis": {
+      "ic": null,
+      "n": 0
+     },
+     "risk": {
+      "ic": null,
+      "n": 0
+     },
+     "supurme": {
+      "ic": null,
+      "n": 0
+     },
+     "alfa": {
+      "ic": null,
+      "n": 0
+     }
+    },
+    "orta": {
+     "trend": {
+      "ic": null,
+      "n": 0
+     },
+     "momentum": {
+      "ic": null,
+      "n": 0
+     },
+     "weinstein": {
+      "ic": null,
+      "n": 0
+     },
+     "akis": {
+      "ic": null,
+      "n": 0
+     },
+     "risk": {
+      "ic": null,
+      "n": 0
+     },
+     "supurme": {
+      "ic": null,
+      "n": 0
+     },
+     "alfa": {
+      "ic": null,
+      "n": 0
+     }
+    },
+    "uzun": {
+     "trend": {
+      "ic": null,
+      "n": 0
+     },
+     "momentum": {
+      "ic": null,
+      "n": 0
+     },
+     "weinstein": {
+      "ic": null,
+      "n": 0
+     },
+     "akis": {
+      "ic": null,
+      "n": 0
+     },
+     "risk": {
+      "ic": null,
+      "n": 0
+     },
+     "supurme": {
+      "ic": null,
+      "n": 0
+     },
+     "alfa": {
+      "ic": null,
+      "n": 0
+     }
+    }
+   }
+  }
+ },
+ "dogrulama": {
+  "kisa": {
+   "esit": 0.0168,
+   "onsel": 0.0205,
+   "ogrenilmis": 0.0175,
+   "n": 49,
+   "karar": "önsel"
+  },
+  "orta": {
+   "esit": 0.0027,
+   "onsel": 0.0004,
+   "ogrenilmis": -0.004,
+   "n": 48,
+   "karar": "eşit"
+  },
+  "uzun": {
+   "esit": 0.0215,
+   "onsel": 0.0483,
+   "ogrenilmis": 0.0156,
+   "n": 44,
+   "karar": "önsel"
+  }
+ },
+ "not": "Geçmiş eğitim yalnız fiyat ve hacimden kurulabilen 5 uzmanı kapsar; diğerleri canlı öğrenir. Evren bugünkü likit varlıklar (hayatta kalma yanlılığı)."
+}

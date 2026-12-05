@@ -1,0 +1,224 @@
+{
+ "donem": "haftalik",
+ "tarih": "2026-12-05",
+ "varliklar": [
+  {
+   "grup": "Türkiye",
+   "kod": "XU100",
+   "ad": "BIST 100",
+   "fiyat": 10922.5,
+   "degisim": -0.0049649266648447155,
+   "puan": 19.5,
+   "etiket": "GÜÇLÜ SAT",
+   "ust_etiket": "NÖTR",
+   "rsi": 35.1,
+   "yapi": "DÜŞEN (AT + AD)",
+   "yukari": [
+    11166.026803,
+    11573.0
+   ],
+   "asagi": [
+    10714.847259,
+    10084.820683
+   ],
+   "senaryo": "Görünüm zayıf (güçlü sat). 10.715 altında haftalık kapanış düşüşü 10.085 doğru sürdürebilir. Toparlanma için 11.166 üzerinde kapanış gerekir. Aylık görünüm nötr.",
+   "tarih": "2026-12-04"
+  },
+  {
+   "grup": "Türkiye",
+   "kod": "XU030",
+   "ad": "BIST 30",
+   "fiyat": 13719.599609375,
+   "degisim": -0.003211336690428057,
+   "puan": 25.5,
+   "etiket": "SAT",
+   "ust_etiket": "NÖTR",
+   "rsi": 39.7,
+   "yapi": "DÜŞEN (AT + AD)",
+   "yukari": [
+    14153.799805,
+    15027.525146
+   ],
+   "asagi": [
+    13281.900391,
+    12823.400391
+   ],
+   "senaryo": "Görünüm zayıf (sat). 13.282 altında haftalık kapanış düşüşü 12.823 doğru sürdürebilir. Toparlanma için 14.154 üzerinde kapanış gerekir. Aylık görünüm nötr.",
+   "tarih": "2026-12-04"
+  },
+  {
+   "grup": "Türkiye",
+   "kod": "USDTRY",
+   "ad": "Dolar/TL",
+   "fiyat": 50.98379898071289,
+   "degisim": 0.004136576910105161,
+   "puan": 73.4,
+   "etiket": "AL",
+   "ust_etiket": "GÜÇLÜ AL",
+   "rsi": 99.3,
+   "yapi": "DÜŞEN (AT + AD)",
+   "yukari": [],
+   "asagi": [
+    47.13332,
+    41.712502
+   ],
+   "senaryo": "Görünüm olumlu (al). Fiyat zirve bölgesinde; üzerinde bilinen bir direnç yok. 47,13 altına inmesi görünümü zayıflatır. Aylık görünüm güçlü al.",
+   "tarih": "2026-12-04"
+  },
+  {
+   "grup": "ABD",
+   "kod": "SP500",
+   "ad": "S&P 500",
+   "fiyat": 7297.06982421875,
+   "degisim": -5.761023896544426e-05,
+   "puan": 35.3,
+   "etiket": "SAT",
+   "ust_etiket": "NÖTR",
+   "rsi": 46.3,
+   "yapi": "DÜŞEN (AT + AD)",
+   "yukari": [
+    7588.169922,
+    7837.565063
+   ],
+   "asagi": [
+    6997.879883,
+    6867.140039
+   ],
+   "senaryo": "Görünüm zayıf (sat). 6.998 altında haftalık kapanış düşüşü 6.867 doğru sürdürebilir. Toparlanma için 7.588 üzerinde kapanış gerekir. Aylık görünüm nötr.",
+   "tarih": "2026-12-04"
+  },
+  {
+   "grup": "ABD",
+   "kod": "NASDAQ",
+   "ad": "Nasdaq",
+   "fiyat": 24186.779296875,
+   "degisim": 0.002373828586377691,
+   "puan": 23.2,
+   "etiket": "GÜÇLÜ SAT",
+   "ust_etiket": "NÖTR",
+   "rsi": 43.7,
+   "yapi": "DÜŞEN (AT + AD)",
+   "yukari": [
+    24980.380859,
+    25649.849609
+   ],
+   "asagi": [
+    22513.009766,
+    21898.289062
+   ],
+   "senaryo": "Görünüm zayıf (güçlü sat). 22.513 altında haftalık kapanış düşüşü 21.898 doğru sürdürebilir. Toparlanma için 24.980 üzerinde kapanış gerekir. Aylık görünüm nötr.",
+   "tarih": "2026-12-04"
+  },
+  {
+   "grup": "ABD",
+   "kod": "VIX",
+   "ad": "VIX korku endeksi",
+   "fiyat": 21.670000076293945,
+   "degisim": -0.08987817881766336,
+   "puan": 79.7,
+   "etiket": "GÜÇLÜ AL",
+   "ust_etiket": "GÜÇLÜ AL",
+   "rsi": 52.1,
+   "yapi": "YÜKSELEN (YT + YD)",
+   "yukari": [
+    29.065385,
+    37.387692,
+    40.51000213623047
+   ],
+   "asagi": [
+    14.167692
+   ],
+   "senaryo": "Yükseliş eğiliminde (güçlü al); piyasalarda tedirginlik artıyor. 29,07 üzerinde haftalık kapanış yükselişi 37,39 seviyesine taşır. 14,17 altına inmesi görünümü zayıflatır. Aylık görünüm güçlü al.",
+   "tarih": "2026-12-04"
+  },
+  {
+   "grup": "Emtia ve kripto",
+   "kod": "ALTIN",
+   "ad": "Ons altın",
+   "fiyat": 3753.3,
+   "degisim": 0.03948234622380964,
+   "puan": 27.4,
+   "etiket": "SAT",
+   "ust_etiket": "SAT",
+   "rsi": 39.9,
+   "yapi": "DÜŞEN (AT + AD)",
+   "yukari": [
+    3920.033869,
+    4067.488648
+   ],
+   "asagi": [
+    3422.55467,
+    3186.306879
+   ],
+   "senaryo": "Görünüm zayıf (sat). 3.423 altında haftalık kapanış düşüşü 3.186 doğru sürdürebilir. Toparlanma için 3.920 üzerinde kapanış gerekir. Aylık görünüm sat.",
+   "tarih": "2026-12-04"
+  },
+  {
+   "grup": "Emtia ve kripto",
+   "kod": "GUMUS",
+   "ad": "Ons gümüş",
+   "fiyat": 45.68299865722656,
+   "degisim": 0.058285237589000394,
+   "puan": 26.5,
+   "etiket": "SAT",
+   "ust_etiket": "SAT",
+   "rsi": 35.9,
+   "yapi": "DÜŞEN (AT + AD)",
+   "yukari": [
+    54.185,
+    61.09
+   ],
+   "asagi": [
+    39.837999,
+    36.345001
+   ],
+   "senaryo": "Görünüm zayıf (sat). 39,84 altında haftalık kapanış düşüşü 36,35 doğru sürdürebilir. Toparlanma için 54,19 üzerinde kapanış gerekir. Aylık görünüm sat.",
+   "tarih": "2026-12-04"
+  },
+  {
+   "grup": "Emtia ve kripto",
+   "kod": "BRENT",
+   "ad": "Brent petrol",
+   "fiyat": 91.62999725341797,
+   "degisim": -0.03992042215555647,
+   "puan": 50.1,
+   "etiket": "NÖTR",
+   "ust_etiket": "AL",
+   "rsi": 46.4,
+   "yapi": "YÜKSELEN (YT + YD)",
+   "yukari": [
+    96.402,
+    102.010002
+   ],
+   "asagi": [
+    85.99111,
+    78.082353
+   ],
+   "senaryo": "Yön kararsız (nötr). 85,99 – 96,40 bandının kırıldığı yön belirleyici olur. Aylık görünüm al.",
+   "tarih": "2026-12-04"
+  },
+  {
+   "grup": "Emtia ve kripto",
+   "kod": "BTC",
+   "ad": "Bitcoin",
+   "fiyat": 45500.0,
+   "degisim": -0.24183118929858882,
+   "puan": 8.5,
+   "etiket": "GÜÇLÜ SAT",
+   "ust_etiket": "GÜÇLÜ SAT",
+   "rsi": 25.9,
+   "yapi": "DÜŞEN (AT + AD)",
+   "yukari": [
+    50038.181,
+    58744.35125
+   ],
+   "asagi": [
+    41535.73,
+    32510.9125,
+    13037.16661656971
+   ],
+   "senaryo": "Görünüm zayıf (güçlü sat). 41.536 altında haftalık kapanış düşüşü 32.511 doğru sürdürebilir. Toparlanma için 50.038 üzerinde kapanış gerekir. Aylık görünüm güçlü sat.",
+   "tarih": "2026-12-06"
+  }
+ ]
+}

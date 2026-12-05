@@ -1,0 +1,3 @@
+Gönderildi: [511]
+Örnek kart: [512]
+token uzunluk 46 iki nokta True bosluk False | chat 10 rakam True bosluk False

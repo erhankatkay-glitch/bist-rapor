@@ -1,0 +1,66 @@
+{
+"4S": {
+"zaman": "2026-12-05T20:03:02.539361+00:00",
+"mum": null,
+"taranan": 142,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+},
+"G": {
+"zaman": "2026-12-05T00:04:18.315223+00:00",
+"mum": "2026-12-04T00:00:00",
+"taranan": 132,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "STETH/USDT@OKX",
+"yon": -1,
+"kurulum": "Hacimli aşağı kırılım",
+"puan": 57.5
+},
+{
+"kod": "WBETH/USDT",
+"yon": -1,
+"kurulum": "Hacimli aşağı kırılım",
+"puan": 53.1
+},
+{
+"kod": "TRX/USDT",
+"yon": -1,
+"kurulum": "Alçalan kama – aşağı kırılım + Yüzde stop aşağı kesişim",
+"puan": 52.9
+},
+{
+"kod": "ETH/USDT",
+"yon": -1,
+"kurulum": "Hacimli aşağı kırılım",
+"puan": 48.0
+}
+],
+"grafik": {}
+},
+"H": {
+"zaman": "2026-11-30T00:19:55.796267+00:00",
+"mum": null,
+"taranan": 77,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+},
+"A": {
+"zaman": "2026-12-01T00:26:27.755437+00:00",
+"mum": "2026-11-30T00:00:00",
+"taranan": 47,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "TRX/USDT",
+"yon": -1,
+"kurulum": "İkili tepe – teyit + Yükselen kama – aşağı kırılım",
+"puan": 51.5
+}
+],
+"grafik": {}
+}
+}
