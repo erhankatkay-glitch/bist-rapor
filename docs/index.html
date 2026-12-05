@@ -397,10 +397,20 @@ function spotAkis() {
     w.onmessage = m => { try { const j = JSON.parse(m.data), x = Array.isArray(j) ? j[1] : null; const L = x && (x.items || [x]);
       (L || []).forEach(o => { if (!o || !SEM.includes(o.PS) || !(+o.LA)) return; ok = true; SA_KAYNAK = "BtcTurk"; SA_SON = Date.now();
         const k = CANLI[o.PS] || (CANLI[o.PS] = {seri: []}); k.p = +o.LA; if (o.DP != null) k.c = +o.DP / 100; if (k.seri.length) k.seri[k.seri.length - 1] = k.p; kutuYaz(o.PS, true); }); } catch (e) {} };
+    w.onerror = () => { if (!ok) { try { w.close(); } catch (e) {} SA_WS = hyper(); } };
+    w.onclose = () => { if (SA_WS === w) SA_WS = null; };
+    setTimeout(() => { if (!ok && SA_WS === w) { try { w.close(); } catch (e) {} SA_WS = hyper(); } }, 7000);
+    return w; };
+  const hyper = () => { try { const w = new WebSocket("wss://api.hyperliquid.xyz/ws"); let ok = false;   // vadeli orta fiyat (spota çok yakın); TL kurla
+    w.onopen = () => w.send(JSON.stringify({method: "subscribe", subscription: {type: "allMids"}}));
+    w.onmessage = async m => { try { const j = JSON.parse(m.data); if (j.channel !== "allMids" || !j.data || !j.data.mids) return; const M = j.data.mids, kur = await kurAl();
+      ["BTC", "ETH", "SOL", "XRP"].forEach(b => { const p = +M[b]; if (!p) return; ok = true; SA_KAYNAK = "Hyperliquid"; SA_SON = Date.now(); HLM[b] = [p, Date.now()];
+        [[b + "USDT", p], [b + "TRY", kur ? p * kur : null]].forEach(([s, v]) => { if (!v || !SEM.includes(s)) return; const k = CANLI[s] || (CANLI[s] = {seri: []}); const eski = k.p;
+          if (eski && k.c != null) k.c = (1 + k.c) * v / eski - 1; k.p = v; if (k.seri.length) k.seri[k.seri.length - 1] = v; kutuYaz(s, true); }); }); } catch (e) {} };
     w.onerror = () => { if (!ok) { try { w.close(); } catch (e) {} SA_WS = kraken(); } };
     w.onclose = () => { if (SA_WS === w) SA_WS = null; };
     setTimeout(() => { if (!ok && SA_WS === w) { try { w.close(); } catch (e) {} SA_WS = kraken(); } }, 7000);
-    return w; };
+    return w; } catch (e) { return kraken(); } };
   const kraken = () => { try { const w = new WebSocket("wss://ws.kraken.com/v2"), Q = {"BTC/USD": "BTC", "ETH/USD": "ETH", "SOL/USD": "SOL", "XRP/USD": "XRP"};
     w.onopen = () => w.send(JSON.stringify({method: "subscribe", params: {channel: "ticker", symbol: Object.keys(Q)}}));
     w.onmessage = async m => { try { const j = JSON.parse(m.data); if (j.channel !== "ticker") return; const kur = await kurAl();
@@ -598,7 +608,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v114";
+const SAYFA_SURUM = "v115";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1227,7 +1237,7 @@ function hlAkis(coinler) {
 const CG_V = {};   // CoinGecko vadeli borsa son fiyatları: {borsa: {t, f: {BAZ: {p, t, ad}}}}
 async function cgVadeli(borsa) {
   const o = CG_V[borsa] || (CG_V[borsa] = {t: 0, f: {}});
-  if (Date.now() - o.t < 30000 || Date.now() < CG_BEKLE) return o.f;
+  if (Date.now() - o.t < 60000 || Date.now() < CG_BEKLE) return o.f;
   o.t = Date.now();
   try { const c = new AbortController(), z = setTimeout(() => c.abort(), 8000);
     const j = await fetch(`https://api.coingecko.com/api/v3/derivatives/exchanges/${borsa}?include_tickers=unexpired`, {signal: c.signal}).then(r => r.json()); clearTimeout(z);
@@ -1262,8 +1272,9 @@ async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K
     catch (x) { if (x !== 0) oldur("Binance"); const F = await yedekFiyatlar(sp.map(s_ => s_.replace(/USDT$/, ""))); Object.entries(F).forEach(([b, v]) => SPOT[b + "USDT"] = v.p); }
   }
   kr.forEach(([, d]) => { const b = d.k.split("/")[0], m = MARK[b + "USDT"]; if (!d.k.includes("@") && m && simdi - m[1] < 5000) { fiyat[b] = m[0]; kay[b] = "Binance vadeli işaret"; } });
-  { const hl = [...new Set(kr.filter(([, d]) => !d.k.includes("@")).map(([, d]) => d.k.split("/")[0]).filter(b => !(b in fiyat)))]; if (hl.length) hlAkis(hl);
-    hl.forEach(b => { const m = HLM[b]; if (m && simdi - m[1] < 15000) { fiyat[b] = m[0]; kay[b] = "● canlı · Hyperliquid"; } }); }
+  { const VEKIL = {WBTC: "BTC", WETH: "ETH", WBETH: "ETH", WSOL: "SOL"};   // sarılı coinlerin vadelisi yok: asıl coinin vadeli fiyatı
+    const hl = [...new Set(kr.filter(([, d]) => !d.k.includes("@")).map(([, d]) => d.k.split("/")[0]).filter(b => !(b in fiyat)))]; if (hl.length) hlAkis([...new Set(hl.map(b => VEKIL[b] || b))]);
+    hl.forEach(b => { const v = VEKIL[b] || b, m = HLM[v]; if (m && simdi - m[1] < 15000) { fiyat[b] = m[0]; kay[b] = v !== b ? `● canlı · ${v} vadeli (${b} ≈ ${v})` : "● canlı · Hyperliquid"; } }); }
   const eksik = [...new Set(kr.map(([, d]) => d.k.split("/")[0]).filter(b => !(b in fiyat)))];
   if (eksik.length && simdi - CP_REST > 4000) {   // akış yoksa 5 sn'de bir: önce Binance vadeli REST, sonra OKX vadeli işaret, en son spot
     CP_REST = simdi;
@@ -1272,7 +1283,8 @@ async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K
     }));
     // Binance işaret akışı yoksa vadeli pozisyon yine VADELİ fiyatla: CoinGecko'nun Binance/OKX vadeli son fiyatı (≈1 dk) ya da sunucunun OKX işaret fiyatı (5 dk); hangisi tazeyse
     const okxte = new Set(kr.filter(([, d]) => d.k.includes("@OKX")).map(([, d]) => d.k.split("/")[0]));
-    const [VB, VO, SV] = await Promise.all([cgVadeli("binance_futures"), okxte.size ? cgVadeli("okex_swap") : {}, sunucuIsaret()]);
+    const ek = eksik.filter(b => !(b in fiyat));
+    const [VB, VO, SV] = await Promise.all([ek.some(b => !okxte.has(b)) ? cgVadeli("binance_futures") : {}, ek.some(b => okxte.has(b)) ? cgVadeli("okex_swap") : {}, sunucuIsaret()]);
     eksik.filter(b => !(b in fiyat)).forEach(b => {
       const cg = (okxte.has(b) ? VO : VB)[b] || VB[b] || VO[b], sv = SV.f[b];
       const aday = [cg && [cg.p, cg.t, cg.ad], sv && [sv, SV.t, "OKX vadeli · sunucu"]].filter(Boolean).sort((x, y) => y[1] - x[1])[0];
