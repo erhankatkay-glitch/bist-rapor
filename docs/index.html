@@ -230,7 +230,7 @@ async function baglantiTesti() {   // telefonda hangi fiyat kaynağına ulaşıl
   let swS = "yok"; try { const k = await caches.keys(); swS = k.join(", ") || "önbellek yok"; } catch (e) { swS = "okunamadı"; }
   satir.push(`Sayfa sürümü: <b>${SAYFA_SURUM}</b> · önbellek: ${esc(swS)} · servis çalışanı: ${navigator.serviceWorker && navigator.serviceWorker.controller ? "etkin" : "yok"}`);
   satir.push(`Tarayıcı: ${esc(navigator.userAgent.slice(0, 120))}`); yaz();
-  const dene = async (ad, u) => { const t0 = Date.now(); try { const r = await zfetch(u, {cache: "no-store"}); const j = await r.json().catch(() => null);
+  const dene = async (ad, u) => { const t0 = Date.now(); try { const r = await zfetch(u + (u.includes("?") ? "&" : "?") + "_=" + Date.now()); const j = await r.json().catch(() => null);
       satir.push(`${r.ok ? "✅" : "❌"} ${ad}: HTTP ${r.status} · ${Date.now() - t0} ms${j && j.price ? " · " + j.price : j && j.data && j.data[0] ? " · " + (j.data[0].last || j.data[0].markPx) : ""}`); }
     catch (e) { satir.push(`❌ ${ad}: ${esc(e.name + " " + (e.message || ""))} · ${Date.now() - t0} ms`); } yaz(); };
   await dene("Binance spot (data-api.binance.vision)", "https://data-api.binance.vision/api/v3/ticker/price?symbol=BTCUSDT");
@@ -245,18 +245,20 @@ async function baglantiTesti() {   // telefonda hangi fiyat kaynağına ulaşıl
   await dene("GitHub API", "https://api.github.com/zen");
   await dene("jsDelivr", "https://cdn.jsdelivr.net/npm/lightweight-charts/package.json");
   await dene("Döviz (frankfurter)", "https://api.frankfurter.app/latest?from=USD&to=TRY");
-  const ncors = async (ad, u) => { const t0 = Date.now(); try { await fetch(u, {mode: "no-cors", cache: "no-store"}); satir.push(`✅ ${ad} (ham erişim): ulaşıldı · ${Date.now() - t0} ms`); }
+  const ncors = async (ad, u) => { const t0 = Date.now(); try { await fetch(u + "?_=" + Date.now(), {mode: "no-cors"}); satir.push(`✅ ${ad} (ham erişim): ulaşıldı · ${Date.now() - t0} ms`); }
     catch (e) { satir.push(`❌ ${ad} (ham erişim): ${esc(e.name + " " + (e.message || ""))} · ${Date.now() - t0} ms`); } yaz(); };
   await ncors("CoinGecko", "https://api.coingecko.com/api/v3/ping");
   await ncors("Binance", "https://data-api.binance.vision/api/v3/ping");
   await ncors("OKX", "https://www.okx.com/api/v5/public/time");
   const wsDene = (ad, u) => new Promise(res => { const t0 = Date.now(); let ok = false;
     try { const w = new WebSocket(u); const z = setTimeout(() => { try { w.close(); } catch (e) {} if (!ok) { satir.push(`❌ ${ad}: 6 sn içinde veri gelmedi`); yaz(); } res(); }, 6000);
+      w.onopen = () => { if (ok) return; ok = true; clearTimeout(z); satir.push(`✅ ${ad}: bağlandı · ${Date.now() - t0} ms`); yaz(); w.close(); res(); };
       w.onmessage = () => { if (ok) return; ok = true; clearTimeout(z); satir.push(`✅ ${ad}: veri geldi · ${Date.now() - t0} ms`); yaz(); w.close(); res(); };
       w.onerror = () => { if (ok) return; ok = true; clearTimeout(z); satir.push(`❌ ${ad}: bağlantı hatası`); yaz(); res(); };
     } catch (e) { satir.push(`❌ ${ad}: ${esc(e.message)}`); yaz(); res(); } });
   await wsDene("Binance spot canlı akış", "wss://data-stream.binance.vision/stream?streams=btcusdt@miniTicker");
   await wsDene("Binance vadeli işaret akışı", "wss://fstream.binance.com/ws/btcusdt@markPrice@1s");
+  await wsDene("OKX canlı akış", "wss://ws.okx.com:8443/ws/v5/public");
   satir.push(`<br>Ana ekran kripto: ${Object.keys(CANLI).length} sembol · BTC ${CANLI.BTCUSDT && CANLI.BTCUSDT.p ? fy(CANLI.BTCUSDT.p) : "yok"} · akış ${WS ? ["bağlanıyor", "açık", "kapanıyor", "kapalı"][WS.readyState] : "yok"} · yedek kaynak ${OKX_YOKLA ? "çalışıyor (" + (YEDEK_KAYNAK || "–") + ")" : "kapalı"}`);
   YEDEK_IZ.length = 0; await okxYedek();
   satir.push(`Yedek deneme: ${esc(YEDEK_IZ.slice(-8).join(" · ") || "–")} → kutular: ${Object.keys(CANLI).length} sembol`);
@@ -520,7 +522,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v105";
+const SAYFA_SURUM = "v106";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
