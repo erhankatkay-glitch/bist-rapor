@@ -608,7 +608,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v124";
+const SAYFA_SURUM = "v125";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1349,6 +1349,11 @@ async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar s
   const mtf = kaynak.startsWith("mtf"), ejma = kaynak.startsWith("ejma");
   const H = mtf ? ["kripto_vadeli"] : ejma ? ["bist", "kripto_spot"].filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))) : Object.keys(OTO_AD).filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))), D = await Promise.all(H.map(h => al(`oto/${kaynak}_${h}.json`)));
   const MT = mtf ? await al("mtf/test.json") : null, mt = MT && MT.mtf && MT.mtf[kaynak === "mtf1s" ? "1h" : "4h"];
+  const YK = ((await al("yonetim/kararlar.json")) || {}).hesaplar || {};
+  const ykRozet = ad => { const y = YK[`${kaynak}_${ad}`]; if (!y || y.durum === "aktif") return "";
+    const r = {"kapalı": ["⛔", "#EF4444"], "askıda": ["⏸️", "#F59E0B"], "temkinli": ["⚠️", "#E8B84A"]}[y.durum] || ["", ""];
+    return ` <span class="etk" style="background:transparent;border:1px solid ${r[1]};color:${r[1]}">${r[0]} ${esc(y.durum)}</span>`; };
+  const ykNot = ad => { const y = YK[`${kaynak}_${ad}`]; return y && y.durum !== "aktif" ? `<div class="uyari" style="margin-top:6px">🧭 Strateji yöneticisi: <b>${esc(y.durum)}</b> (${esc(y.aciklama || "")})${y.neden ? " · " + esc(y.neden) : ""}</div>` : ""; };
   const mts = x => !x ? "–" : `${x.n} işlem, ort. ${tr(x.ort_R, 2)}R, isabet %${tr(x.isabet * 100, 0)}, ortanca stop %${tr(x.ort_stop * 100, 1)}${x.ort_marjin_getiri != null ? `, kaldıraçlı (ort. ${tr(x.ort_kaldirac, 0)}x) marjin getirisi ${yz(x.ort_marjin_getiri, 1)}` : ""}`;
   await karneListe();
   let h = `${sabit ? "" : `<div class="cip">${OTO_KAYNAK.map(([k, a]) => `<button data-ok="${k}" class="${k === kaynak ? "s" : ""}">${a}</button>`).join("")}</div>`}
@@ -1358,7 +1363,7 @@ async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar s
     Giriş, stop ve çıkışlar sinyal sisteminin kendisiyle aynı; hesaplar yalnız para yönetimini gösterir. Gerçek para ve emir yok. Senin elle tuttuğun sanal defterden ayrıdır.</div>`;
   H.forEach((ad, i) => { const S = D[i]; if (!S) { h += `<div class="kart"><b>${OTO_AD[ad]}</b><div class="not">Henüz başlamadı.</div></div>`; return; }
     const o = S.ozet || {}, pr = OTO_PARA[S.para] || "";
-    h += `<details class="kart"${i === 0 ? " open" : ""}><summary><b>${OTO_AD[ad]}</b> · <span class="${rk(o.getiri)}">${yz(o.getiri, 1)}</span></summary>
+    h += `<details class="kart"${i === 0 ? " open" : ""}><summary><b>${OTO_AD[ad]}</b> · <span class="${rk(o.getiri)}">${yz(o.getiri, 1)}</span>${ykRozet(ad)}</summary>${ykNot(ad)}
       <div class="izgara" style="margin-top:8px">${[["Özkaynak", pr + tr(o.ozkaynak, 0)], ["Kapanan", `${o.kapanan} · %${o.kazanma == null ? "–" : tr(o.kazanma * 100, 0)}`], ["En büyük düşüş", yz(o.en_buyuk_dusus, 1)], ["Kâr faktörü", o.kar_faktoru == null ? "–" : tr(o.kar_faktoru, 2)], ["Ort. sonuç", o.ort_R == null ? "–" : tr(o.ort_R, 2) + "R"], ["En uzun kayıp", o.en_uzun_kayip == null ? "–" : o.en_uzun_kayip + " işlem"]]
         .map(([a, b]) => `<div class="mini"><small>${a}</small><b>${b}</b></div>`).join("")}</div>${S.fren ? `<div class="uyari" style="margin-top:6px">${esc(S.fren)}</div>` : ""}${ozkEgri(S.egri)}
       <div class="not" style="font-size:10.5px">${S.baslama ? "Başlangıç " + S.baslama.split("-").reverse().join(".") : ""}${S.kurallar && S.kurallar.kaldirac ? " · Kaldıraç: " + esc(S.kurallar.kaldirac) : ""}</div>

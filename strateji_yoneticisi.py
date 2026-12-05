@@ -1,0 +1,129 @@
+# -*- coding: utf-8 -*-
+"""STRATEJİ YÖNETİCİSİ — oto hesapların hangisinin çalışmaya devam edeceğine karar veren uzman.
+İki ekiple ortak çalışır:
+  • Araştırma ekibinin gerçeklik denetçisi (gerceklik.py): geçmiş testte BEKLENEN ↔ canlıda GERÇEKLEŞEN; "sapıyor" işareti
+  • Uzman ekibi (uzman_ekibi.py): piyasa genelindeki görüş dağılımı (OLUMLU / NÖTR / OLUMSUZ) ve makro skor
+ve her hesabın kendi canlı sonuçlarını (kapanan işlemlerin R'leri, özkaynak, tepeden düşüş) birleştirir.
+
+Kararlar (önceden yazılmış kurallar; sonuçlara bakıp sonradan değiştirilmez):
+  KAPALI   özkaynak başlangıcın %60'ının altında  ya da  ≥20 kapanan işlemde ort. R < 0 ve t ≤ −2,5
+           → açık pozisyonlar canlı fiyattan kapanır, yeni işlem açılmaz (yalnız elle geri açılır)
+  ASKIDA   tepeden düşüş ≥ %25  ya da  ≥15 işlemde ort. R < 0 ve t ≤ −2
+           → açık pozisyonlar kendi kurallarıyla sürer, yeni işlem açılmaz; 30 gün sonra kurallar yeniden bakılır
+  ENGEL    gerçeklik denetçisi bir Fırsat kurulumu için "sapıyor" derse o kurulumun yeni sinyalleri hesaplara alınmaz (hesap çalışır)
+  TEMKİNLİ uzman ekibinde piyasa görüşü belirgin olumsuz (OLUMSUZ − OLUMLU ≥ %50) ve hesap yalnız alış yapıyor (spot)
+           → yalnız 75+ puanlı sinyaller
+  AKTİF    diğerleri
+Elle kararlar (kullanıcı): ELLE sözlüğü — kurallardan önce gelir.
+Çıktı: yonetim/kararlar.json {hesap: {durum, neden, tarih, olcum}} · karar değişince Telegram."""
+import datetime as dt
+import glob
+import json
+import math
+import os
+import sys
+
+ELLE = {"mtf1s_kripto_vadeli": ("kapalı", "Kullanıcı kararı (05.12.2026): testte zayıftı (−0,07R), canlıda 1.000 → 397 USDT")}
+KAYNAKLAR = ("firsat", "fibo", "ejmaG", "ejma4S", "bolge", "mtf1s", "mtf4s")
+ACIKLAMA = {"kapalı": "hesap kapatıldı", "askıda": "yeni işlem açılmıyor", "temkinli": "yalnız 75+ puanlı sinyaller", "aktif": "çalışıyor"}
+
+
+_D = {}
+
+
+def durum(ad):
+    """Başka işlerden (mtf.py, bolge_radar.py) okumak için: hesabın yönetici kararı ("aktif" varsayılan)."""
+    if "k" not in _D:
+        try:
+            import requests
+            r = requests.get("https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/yonetim/kararlar.json", timeout=20)
+            _D["k"] = (r.json().get("hesaplar") or {}) if r.status_code == 200 else {}
+        except Exception:
+            _D["k"] = {}
+    return ((_D["k"].get(ad) or {}).get("durum")) or "aktif"
+
+
+def _istat(K):
+    R = [x.get("R") for x in K if x.get("R") is not None]
+    if len(R) < 2: return len(R), (R[0] if R else None), None
+    m = sum(R) / len(R); s = math.sqrt(sum((r - m) ** 2 for r in R) / (len(R) - 1))
+    return len(R), m, (m / (s / math.sqrt(len(R))) if s > 0 else None)
+
+
+def kararlar(oku, simdi, onceki=None):
+    """oku(yol) → dict | None. onceki: bir önceki kararlar (askı süresi için)."""
+    onceki = onceki or {}
+    G = oku("gerceklik/rapor.json") or {}
+    sapan = {(x.get("pz"), x.get("kurulum")) for x in G.get("firsat", []) if x.get("karar") == "sapıyor"}
+    E = {}
+    for pz in ("bist", "abd", "kripto", "emtia"):
+        e = oku(f"ekip10/{pz}.json") or {}; sy = e.get("sayim") or {}; n = sum(sy.values()) or 0
+        E[pz] = {"olumsuz_fark": ((sy.get("OLUMSUZ", 0) - sy.get("OLUMLU", 0)) / n) if n else None, "makro": (e.get("makro_fred") or {}).get("skor")}
+    out = {}
+    for kay in KAYNAKLAR:
+        for hesap in ("bist", "abd", "emtia", "kripto_spot", "kripto_vadeli"):
+            ad = f"{kay}_{hesap}"; S = oku(f"oto/{ad}.json")
+            if not S: continue
+            pz = "kripto" if hesap.startswith("kripto") else hesap
+            oz = (S.get("ozet") or {}); bas = S.get("baslangic") or 1.0; ozk = oz.get("ozkaynak") or bas
+            eg = [v for _, v in (S.get("egri") or [])] or [ozk]; tepe = max(eg + [bas]); dd = ozk / tepe - 1
+            n, ortR, t = _istat(S.get("kapali") or [])
+            olcum = {"ozkaynak_orani": round(ozk / bas, 3), "tepeden_dusus": round(dd, 3), "islem": n,
+                     "ort_R": None if ortR is None else round(ortR, 3), "t": None if t is None else round(t, 2),
+                     "ekip_olumsuz_fark": None if E[pz]["olumsuz_fark"] is None else round(E[pz]["olumsuz_fark"], 2)}
+            onc = onceki.get(ad) or {}
+            if ad in ELLE:
+                d, ne = ELLE[ad]
+            elif onc.get("durum") == "kapalı":
+                d, ne = "kapalı", onc.get("neden")                                    # kapalı hesap kendiliğinden açılmaz
+            elif ozk / bas < 0.6:
+                d, ne = "kapalı", f"özkaynak başlangıcın %{ozk / bas * 100:.0f}'ına indi (sınır %60)"
+            elif n >= 20 and ortR < 0 and t is not None and t <= -2.5:
+                d, ne = "kapalı", f"{n} kapanan işlemde ort. {ortR:+.2f}R (t {t:.1f}): anlamlı biçimde kaybediyor"
+            elif dd <= -0.25:
+                d, ne = "askıda", f"tepeden %{-dd * 100:.0f} düştü (sınır %25)"
+            elif n >= 15 and ortR < 0 and t is not None and t <= -2:
+                d, ne = "askıda", f"{n} işlemde ort. {ortR:+.2f}R (t {t:.1f})"
+            elif onc.get("durum") == "askıda" and onc.get("tarih", "") > (simdi - dt.timedelta(days=30)).isoformat():
+                d, ne = "askıda", onc.get("neden")                                    # askı 30 gün sürer
+            elif not hesap.endswith("vadeli") and (E[pz]["olumsuz_fark"] or 0) >= 0.5:
+                d, ne = "temkinli", f"uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %{E[pz]['olumsuz_fark'] * 100:.0f} aşıyor)"
+            else:
+                d, ne = "aktif", None
+            tarih = onc.get("tarih") if onc.get("durum") == d else simdi.isoformat(timespec="minutes")
+            engel = sorted(k for p_, k in sapan if p_ == pz) if kay == "firsat" else []   # gerçeklik denetçisinin "sapıyor" dediği kurulumlar alınmaz
+            out[ad] = {"durum": d, "neden": ne, "tarih": tarih, "olcum": olcum, "aciklama": ACIKLAMA[d], "engelli_kurulum": engel}
+    return out
+
+
+def telegram(eski, yeni):
+    deg = [(ad, (eski.get(ad) or {}).get("durum"), v) for ad, v in yeni.items() if (eski.get(ad) or {}).get("durum") != v["durum"] and eski]
+    if not deg: return
+    import tg, oto_bildirim as OB
+    ik = {"kapalı": "⛔", "askıda": "⏸️", "temkinli": "⚠️", "aktif": "▶️"}
+    sat = []
+    for ad, o, v in deg:
+        kay = ad.split("_")[0]; hes = ad[len(kay) + 1:]
+        sat.append(f"{ik[v['durum']]} <b>{OB.KAYNAK.get(kay, kay)} · {OB.HESAP.get(hes, hes)}</b>: {o or '–'} → <b>{v['durum'].upper()}</b> ({v['aciklama']})"
+                   + (f"\n<i>{v['neden']}</i>" if v.get("neden") else ""))
+    b = tg.Bot("oto")
+    b.mesaj("🧭 <b>Strateji yöneticisi kararı</b>\n\n" + "\n\n".join(sat), f"yonetici_{dt.datetime.now(dt.timezone.utc):%Y%m%d%H%M}", 24 * 14,
+            yerine=False, sesli=True, dugme={"inline_keyboard": [[{"text": "📲 Oto hesaplar", "url": tg.UYG + "#portfoy/oto"}]]})
+    b.kaydet()
+
+
+def calistir(cikti, oku, simdi=None):
+    simdi = simdi or dt.datetime.now(dt.timezone.utc)
+    eski = (oku("yonetim/kararlar.json") or {}).get("hesaplar") or {}
+    yeni = kararlar(oku, simdi, eski)
+    os.makedirs(os.path.join(cikti, "yonetim"), exist_ok=True)
+    json.dump({"zaman": simdi.isoformat(timespec="minutes"), "hesaplar": yeni,
+               "kurallar": __doc__.split("Kararlar")[1].split("Çıktı:")[0].strip()},
+              open(os.path.join(cikti, "yonetim", "kararlar.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    try:
+        if os.environ.get("OTO_BILDIRIM", "1") != "0": telegram(eski, yeni)
+    except Exception as x:
+        print("yönetici Telegram:", x, file=sys.stderr)
+    for ad, v in yeni.items():
+        if v["durum"] != "aktif": print("yönetici:", ad, v["durum"], v["neden"])
+    return yeni

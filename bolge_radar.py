@@ -215,6 +215,7 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
         if neden:
             S["atlanan"] = (S["atlanan"] + [{"id": id_, "kod": kod, "neden": neden}])[-60:]; S["alinan"].append(id_); continue
         aday.append((ku["mc"]["beklenen_r"], kod, id_, e, ku, L))
+    if __import__("strateji_yoneticisi").durum(f"bolge_{ad}" if not str(ad).startswith("bolge_") else ad) in ("kapalı", "askıda"): aday = []   # yönetici izin vermiyor
     for _, kod, id_, e, ku, L in sorted(aday, reverse=True):
         if len(S["acik"]) >= MAKS or S["nakit"] < tutar: break
         S["nakit"] -= tutar; S["alinan"].append(id_)

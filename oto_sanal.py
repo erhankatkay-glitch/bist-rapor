@@ -212,6 +212,9 @@ def anlik_fiyat(kod, pz, vadeli):
     v = (C.get("fiyat") or {}).get(kod); return float(v[0]) if v else None
 
 
+YON = {}   # strateji yöneticisinin kararları (strateji_yoneticisi.py): {hesap: {durum, neden, engelli_kurulum}}
+
+
 def guncelle(onceki, kaynak, ad, H, I, simdi):
     S = onceki if isinstance(onceki, dict) and onceki.get("hesap") == ad else {
         "kaynak": kaynak, "hesap": ad, "para": H["para"], "baslangic": H["baslangic"], "nakit": H["baslangic"],
@@ -219,8 +222,14 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
     # 1) açık pozisyonları güncelle / kapat
     eski_ac = {p["id"] for p in S["acik"]}; n_kap0 = len(S["kapali"])
     kalan = []
+    yk = YON.get(f"{kaynak}_{ad}") or {}; S["yonetici"] = {k: yk.get(k) for k in ("durum", "neden", "tarih")} if yk else None
     for p in S["acik"]:
         x = I.get(p["id"])
+        if yk.get("durum") == "kapalı":   # strateji yöneticisi hesabı kapattı: canlı fiyattan (yoksa son ölçümden) kapat
+            f = anlik_fiyat(p["kod"], H["piyasa"], H["vadeli"])
+            kl, rg = p.get("kalan", 1.0), p.get("R_gercek", 0.0)
+            Rk = rg + kl * (f / p["giris"] - 1) * p["yon"] / p["risk_yuzde"] if f else (x or {}).get("R_simdi", p.get("R_simdi"))
+            x = {**(x or {}), "acik": False, "R_son": Rk, "R_simdi": Rk, "sebep": "strateji yöneticisi: hesap kapatıldı"}
         if p["kod"] in ELLE_IPTAL.get(f"{kaynak}_{ad}", ()) and str(p.get("acilis", "")) < "2026-12-05T15":
             S["nakit"] += p["tutar"]; S.setdefault("atlanan", []).append({"id": p["id"], "kod": p["kod"], "neden": "iptal: sinyalin eski giriş fiyatından alınmıştı (hatalı kâr)"})
             continue
@@ -261,6 +270,9 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
     aday = [x for x in I.values() if x["acik"] and x["id"] not in alinan and x["acilis"] and str(x["acilis"])[:10] >= S["baslama"]
             and x["puan"] is not None and float(x["puan"]) >= MIN_PUAN]
     if not H["vadeli"]: aday = [x for x in aday if x["yon"] == 1]     # spot hesaplarda açığa satış yok (yalnız kripto vadeli)
+    if yk.get("durum") in ("kapalı", "askıda"): aday = []
+    elif yk.get("durum") == "temkinli": aday = [x for x in aday if float(x["puan"]) >= 75]
+    if yk.get("engelli_kurulum"): aday = [x for x in aday if x.get("ad") not in yk["engelli_kurulum"]]
     # düşüş freni: hesabın tepeden düşüşü
     ozk0 = S["nakit"] + sum(p["tutar"] + (p.get("kar_simdi") or 0) for p in S["acik"])
     tepe0 = max([H["baslangic"]] + [v for _, v in S["egri"]]); dd0 = ozk0 / tepe0 - 1
@@ -500,7 +512,8 @@ def canli_bolge(S, ad, simdi):
         if not f: kalan.append(p); continue
         kapat = None
         kn = kalkan_vurdu(p, pz)
-        if kn: kapat = (f, kn)
+        if (YON.get(ad) or {}).get("durum") == "kapalı": kapat = (f, "strateji yöneticisi: hesap kapatıldı")
+        elif kn: kapat = (f, kn)
         elif (f - p["stop"]) * y <= 0: kapat = (p["stop"], ("stop" if not p.get("h1") else "giriş (stop girişe çekilmişti)") + " · canlı fiyat")
         else:
             if not p.get("h1") and (f - p["hedef"][0]) * y >= 0:
@@ -564,6 +577,11 @@ def telegram_olaylar():
 def calistir(cikti):
     simdi = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     os.makedirs(os.path.join(cikti, "oto"), exist_ok=True)
+    try:
+        import strateji_yoneticisi as SY
+        YON.update(SY.calistir(cikti, _al))
+    except Exception as ex:
+        print("strateji yöneticisi çalışmadı:", ex, file=sys.stderr)
     for kaynak in ("firsat", "fibo"):
         onbellek = {}
         for ad, H in HESAP.items():

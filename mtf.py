@@ -232,6 +232,8 @@ def canli(cikti):
             if not L:
                 S["atlanan"] = (S["atlanan"] + [{"id": key, "kod": k["kod"], "neden": f"stop çok uzak (%{sy * 100:.1f})"}])[-60:]; continue
             R0 = abs(g - st)
+            if __import__("strateji_yoneticisi").durum(ad + "_kripto_vadeli") in ("kapalı", "askıda"):   # strateji yöneticisi yeni işleme izin vermiyor
+                S["atlanan"] = (S["atlanan"] + [{"id": key, "kod": k["kod"], "neden": "strateji yöneticisi: hesap " + __import__("strateji_yoneticisi").durum(ad + "_kripto_vadeli")}])[-60:]; continue
             S["nakit"] -= 200.0
             S["acik"].append({"id": key, "kod": k["kod"], "ad": k["ad"], "tetik": k["tetik"], "yon": k["yon"], "giris": g, "stop": st, "stop0": st,
                               "hedef": [g + k["yon"] * 1.5 * R0, g + k["yon"] * 3 * R0], "risk_yuzde": round(sy, 5), "tutar": 200.0, "kom": 0.0007,
