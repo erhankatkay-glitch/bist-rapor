@@ -8,10 +8,10 @@ os.makedirs("denetim", exist_ok=True)
 async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch()
-        pg = await (await br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)).new_page(); pg.on("pageerror", lambda e: print("HATA", e))
+        pg = await (await br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)).new_page(); pg.on("pageerror", lambda e: print("HATA", e)); pg.on("console", lambda m: print("KONSOL", m.type, m.text[:200]) if m.type in ("error", "warning") else None)
         for dene in range(4):
             await pg.goto(PWA + "?v=" + str(time.time()) + "#portfoy/oto", timeout=90000)
-            await pg.evaluate("localStorage.setItem('kk_oto_kaynak', JSON.stringify('firsat'))")
+            await pg.evaluate("localStorage.setItem('kk_oto_kaynak', JSON.stringify('fibo'))")
             await pg.reload(); await pg.wait_for_timeout(9000)
             await pg.locator("button:has-text('Oto hesap')").first.click(); await pg.wait_for_timeout(5000)
             d = pg.locator("details:has-text('Kripto vadeli')")
