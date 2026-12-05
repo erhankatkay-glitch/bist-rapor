@@ -1,0 +1,73 @@
+name: FiboAyna gün içi kripto araştırması (15 dk / 30 dk / 1 saat / 4 saat)
+
+# Kısa vadeli ve kaldıraçlı işlemler için: FiboAyna bölge (PDA-1 / PDA-2 / Golden Zone), Boğa Çizgisi ve fabrikanın bütün
+# tetikleri gün içi mumlarda; maliyet (vadeli komisyon + kayma) R'den düşülür, kaldıraç kuralıyla marjin getirisi ölçülür.
+# Dönem 8 eşit dilime bölünür: ilk 5/8 eğitim, son 3/8 görülmemiş sınama. Kurallar şifreli; açık rapor bulten/fibo/bolge_kripto<tf>.json.
+on:
+  schedule:
+    - cron: "0 21 3 * *"      # her ayın 4'ü 00:00 TSİ
+  workflow_dispatch:
+    inputs:
+      tf:
+        description: 'Zaman dilimleri (JSON)'
+        required: false
+        default: '["15m","30m","1h","4h"]'
+      adet:
+        description: 'Parite sayısı (hacme göre)'
+        required: false
+        default: '40'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fibo-gunici
+  cancel-in-progress: false
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+
+jobs:
+  arastir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        tf: ${{ fromJSON(inputs.tf || '["15m","30m","1h","4h"]') }}
+    env:
+      FIBO_ANAHTAR: ${{ secrets.FIBO_ANAHTAR }}
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt cryptography numba
+      - name: Panel (gün içi mumlar)
+        run: python -u -X faulthandler fibo_yukle.py fibo_arastirma fibo_panel kripto${{ matrix.tf }} ${{ inputs.adet || '40' }} v3
+      - name: Fabrika
+        run: |
+          python -u -X faulthandler fibo_yukle.py fibo_fabrika fibo_panel kripto${{ matrix.tf }} m3 > fabrika_log.txt 2>&1 || true
+          grep -c . fabrika_log.txt; grep -E "^bölge raporu|^bitti" fabrika_log.txt | cut -c1-30
+          cp fabrika_log.txt m3/ 2>/dev/null || (mkdir -p m3 && cp fabrika_log.txt m3/)
+      - name: Açık rapor (yalnız sonuçlar)
+        run: |
+          mkdir -p acik/fibo
+          python - <<'PY'
+          import json, datetime as dt
+          pz = "kripto${{ matrix.tf }}"
+          try:
+              b = json.load(open(f"m3/bolge_{pz}.json")); b["zaman"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"); b["pz"] = pz
+              b["not"] = "Gün içi (${{ matrix.tf }}) kripto; maliyet düşülmüş R; dönem 8 dilim, son 3/8 görülmemiş sınama."
+              json.dump(b, open(f"acik/fibo/bolge_{pz}.json", "w"), ensure_ascii=False); print("rapor", len(b.get("ozet", {})))
+          except Exception as x: print("rapor yok", type(x).__name__)
+          PY
+          python yayinla.py acik "FiboAyna gün içi ${{ matrix.tf }} $(date -u +%FT%H%M)"
+      - name: Şifreli model ve günlük → fibo-sonuc
+        env:
+          YAYIN_DAL: fibo-sonuc
+        run: |
+          mkdir -p sifreli && python fibo_yukle.py sifrele m3 sifreli/fibo-m3-kripto${{ matrix.tf }}.enc
+          python yayinla.py sifreli "FiboAyna gün içi fabrika ${{ matrix.tf }} $(date -u +%FT%H%M)"
