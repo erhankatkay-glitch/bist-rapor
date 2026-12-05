@@ -119,8 +119,14 @@ def bolge_durum(son, fv):
         else: continue
         out.append({"bolge": ad_, "tetik": f"A_{kod}_{ol}", "olay": {"alt": "alt sınırı süpürüp geri aldı", "igne": "bölgeye iğne atıp üstünde kapandı",
                     "temas": "bölgeye indi"}[ol], "ust": float(f"{u:.6g}"), "alt": float(f"{a:.6g}")})
-    sira = {"alt": 0, "igne": 1, "temas": 2}
-    return sorted(out, key=lambda x: sira[x["tetik"].split("_")[-1]])
+    bg, pc = fv.get("boga"), son.get("PrevClose")
+    if isinstance(bg, (int, float)) and bg > 0:      # Boğa Çizgisi: geçti / geçemedi
+        if pc is not None and pc <= bg < c:
+            out.append({"bolge": "Boğa Çizgisi", "tetik": "A_boga_kirilim", "olay": "Boğa Çizgisi'ni yukarı kırdı", "ust": float(f"{bg:.6g}"), "alt": float(f"{bg:.6g}")})
+        elif h >= bg > c and (pc is None or pc < bg):
+            out.append({"bolge": "Boğa Çizgisi", "tetik": "S_boga_red", "olay": "Boğa Çizgisi'ni denedi, geçemedi", "ust": float(f"{bg:.6g}"), "alt": float(f"{bg:.6g}"), "sat": True})
+    sira = {"alt": 0, "igne": 1, "kirilim": 2, "temas": 3, "red": 4}
+    return sorted(out, key=lambda x: sira.get(x["tetik"].split("_")[-1], 5))
 
 
 def _bolge_ok(z):

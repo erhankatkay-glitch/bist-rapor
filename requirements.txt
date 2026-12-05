@@ -10,3 +10,4 @@ lxml
 openpyxl
 pypdf
 cryptography>=42
+scikit-learn>=1.4

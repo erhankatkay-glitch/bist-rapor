@@ -78,8 +78,8 @@ def radar(pz):
     bolgede = {}
     for kod, fv in V.items():
         m = fv.get("mum")
-        if not (isinstance(m, list) and len(m) == 4): continue
-        son = dict(zip(("Open", "High", "Low", "Close"), m))
+        if not (isinstance(m, list) and len(m) >= 4): continue
+        son = dict(zip(("Open", "High", "Low", "Close", "PrevClose"), m))
         ol = SP.bolge_durum(son, fv)
         if not ol: continue
         t_ = fv.get("t") or ""; ilk = once.get(kod)
@@ -91,8 +91,8 @@ def radar(pz):
         hit[kod] = {"tarih": t_, "fiyat": m[3], "olaylar": ol, "tip": fv.get("tip"), "basamak": fv.get("bas")}
     G = _gecmis(pz, list(hit)) if hit else {}
     for kod, h in hit.items():
-        d = G.get(kod); e = h["olaylar"][0]
-        if d is not None and len(d) > 150:
+        d = G.get(kod); al_ = [x for x in h["olaylar"] if not x.get("sat")]; e = al_[0] if al_ else None
+        if e and d is not None and len(d) > 150:
             try:
                 dip = min(float(h["fiyat"]), e["alt"], float(d["Low"].iloc[-1]) if str(d.index[-1].date()) == h["tarih"] else 1e18)
                 h["kurulum"] = MC.kurulum(d, 1, dip)
@@ -143,9 +143,9 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
     kalan = []
     for p in S["acik"]:
         fv = FV.get(p["kod"]) or {}; m = fv.get("mum"); t = fv.get("t")
-        if not (isinstance(m, list) and len(m) == 4) or t is None or t <= p.get("son_mum", ""):
+        if not (isinstance(m, list) and len(m) >= 4) or t is None or t <= p.get("son_mum", ""):
             kalan.append(p); continue
-        o_, h_, l_, c_ = m; p["son_mum"] = t; p["mum_sayisi"] = p.get("mum_sayisi", 0) + 1
+        o_, h_, l_, c_ = m[:4]; p["son_mum"] = t; p["mum_sayisi"] = p.get("mum_sayisi", 0) + 1
         kapat = None
         if l_ <= p["stop"]:
             kapat = (min(o_, p["stop"]) if o_ < p["stop"] else p["stop"], "stop" if not p.get("h1") else "giriş (stop girişe çekilmişti)")
@@ -170,7 +170,9 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
     # 2) yeni girişler (bugün kapanan mumdaki bölge olayları)
     aday = []
     for kod, h in hit.items():
-        ku = h.get("kurulum"); e = h["olaylar"][0]; id_ = f"{kod}|{e['tetik']}|{h['tarih']}"
+        al_ = [x for x in h["olaylar"] if not x.get("sat")]
+        if not al_: continue                                # Boğa'yı geçemedi gibi SAT olayları: hesaplar şimdilik yalnız AL
+        ku = h.get("kurulum"); e = al_[0]; id_ = f"{kod}|{e['tetik']}|{h['tarih']}"
         if e.get("devam"): continue                         # bölgede beklemeye devam: yeni olay değil
         if id_ in S["alinan"] or any(p["kod"] == kod for p in S["acik"]): continue
         tst = BR.get(e["tetik"]) or {}
