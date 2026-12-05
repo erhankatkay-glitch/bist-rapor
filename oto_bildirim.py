@@ -15,7 +15,7 @@ import requests
 
 HAM = "https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/"
 KAYNAK = {"firsat": "Fırsatlar", "fibo": "FiboAyna", "ejmaG": "EMA–JMA günlük", "ejma4S": "EMA–JMA 4 saatlik", "bolge": "Bölge (PDA/GZ)",
-          "mtf1s": "Günlük + 1 saat", "mtf4s": "Günlük + 4 saat", "majorG": "Büyük coinler"}
+          "mtf1s": "Günlük + 1 saat", "mtf4s": "Günlük + 4 saat", "majorG": "Büyük coinler", "ict": "ICT"}
 HESAP = {"bist": "BIST", "abd": "ABD", "emtia": "Emtia", "kripto_spot": "Kripto spot", "kripto_vadeli": "Kripto vadeli"}
 PARA = {"TL": "₺", "USD": "$", "USDT": "$"}
 
@@ -45,7 +45,11 @@ def _sayi(x):
 def _kod(k): return str(k).replace(".US", "").replace("@OKX", "").replace("/", "")
 
 
+PZ = {"bist": "bist", "abd": "abd", "emtia": "emtia", "kripto_spot": "kripto", "kripto_vadeli": "kripto"}
+
+
 def olaylar(yeni_dir, onceki_dir=None):
+    """→ olay listesi: {tip: acildi|kar|kapandi, metin (yedek düz metin), kart satırı alanları}"""
     sat = []
     for f in sorted(glob.glob(os.path.join(yeni_dir, "oto", "*.json"))):
         ad = os.path.basename(f)[:-5]; kay = ad.split("_")[0]
@@ -54,6 +58,7 @@ def olaylar(yeni_dir, onceki_dir=None):
         Y = _oku(f); O = _onceki(f"oto/{ad}.json", onceki_dir)
         if not Y or O is None: continue
         pr = PARA.get(Y.get("para"), ""); vadeli = hesap.endswith("vadeli"); bas = f"{KAYNAK[kay]} · {HESAP.get(hesap, hesap)}"
+        pz = PZ.get(hesap, "kripto")
         oa = {p["id"]: p for p in O.get("acik", [])}; ok_ = {p["id"] for p in O.get("kapali", [])}
         for p in Y.get("acik", []):
             q = oa.get(p["id"])
@@ -61,32 +66,71 @@ def olaylar(yeni_dir, onceki_dir=None):
                 yon = ("KISA" if p.get("yon", 1) < 0 else "UZUN") if vadeli else "AL"
                 ka = f" {p['kaldirac']}x" if p.get("kaldirac") else ""
                 g = p.get("giris") if p.get("giris") is not None else p.get("giris_tl")
-                sat.append(f"🟢 <b>AÇILDI</b> · {bas}\n<b>{_kod(p['kod'])}</b> {yon}{ka} · giriş {_sayi(g)} · stop {_sayi(p.get('stop'))} · {pr}{_sayi(p.get('tutar'))}"
-                           + (f"\n<i>{p['ad']}</i>" if p.get("ad") and kay != "fibo" else ""))
+                ad_ = p.get("ad") if p.get("ad") and kay != "fibo" else ""
+                sat.append({"tip": "acildi", "kod": p["kod"], "pz": pz,
+                            "metin": f"🟢 <b>AÇILDI</b> · {bas}\n<b>{_kod(p['kod'])}</b> {yon}{ka} · giriş {_sayi(g)} · stop {_sayi(p.get('stop'))} · {pr}{_sayi(p.get('tutar'))}"
+                                     + (f"\n<i>{ad_}</i>" if ad_ else ""),
+                            "sol": f"{_kod(p['kod'])}  {yon}{ka}", "sag": f"{pr}{_sayi(p.get('tutar'))}", "nokta": "yesil" if p.get("yon", 1) > 0 else "kirmizi",
+                            "alt": f"{bas} · giriş {_sayi(g)} · stop {_sayi(p.get('stop'))}" + (f"\n{ad_}" if ad_ else "")})
             elif q is not None:
                 kademe = (p.get("asama") or 0) > (q.get("asama") or 0) or (p.get("h1") and not q.get("h1"))
                 if kademe:
                     if p.get("h1"): ne = f"1. hedef görüldü: %50 kapandı, {pr}{_sayi(p.get('kar_alinan'))} kesinleşti"
                     else: ne = f"H{p.get('asama')} görüldü: pozisyonun %{round((1 - (p.get('kalan') or 1)) * 100)}'i kapandı (+{(p.get('R_gercek') or 0):.2f}R kesinleşti)".replace(".", ",")
-                    sat.append(f"💰 <b>KÂR ALINDI</b> · {bas}\n<b>{_kod(p['kod'])}</b> · {ne} · stop girişe çekildi")
+                    sat.append({"tip": "kar", "kod": p["kod"], "pz": pz,
+                                "metin": f"💰 <b>KÂR ALINDI</b> · {bas}\n<b>{_kod(p['kod'])}</b> · {ne} · stop girişe çekildi",
+                                "sol": _kod(p["kod"]), "sag": f"+{(p.get('R_gercek') or 0):.2f}R".replace(".", ","), "sag_renk": "altin", "nokta": "altin",
+                                "alt": f"{bas} · {ne} · stop girişe çekildi"})
         for p in Y.get("kapali", []):
             if p["id"] in ok_ or p["id"] not in oa: continue   # yalnız bu turda kapananlar
-            k = p.get("kar") or 0
-            sat.append(f"{'✅' if k >= 0 else '🔴'} <b>KAPANDI</b> · {bas}\n<b>{_kod(p['kod'])}</b> {'+' if k >= 0 else '−'}{pr}{_sayi(abs(k))} "
-                       + f"({'+' if k >= 0 else '−'}%{abs((p.get('getiri') or 0) * 100):.1f}) · {(p.get('R') or 0):+.2f}R".replace(".", ",") + f" · {p.get('sebep') or ''}")
+            k = p.get("kar") or 0; ar = "+" if k >= 0 else "−"
+            yz_ = f"{ar}%{abs((p.get('getiri') or 0) * 100):.1f}".replace(".", ","); R_ = f"{(p.get('R') or 0):+.2f}R".replace(".", ",")
+            sat.append({"tip": "kapandi", "kod": p["kod"], "pz": pz,
+                        "metin": f"{'✅' if k >= 0 else '🔴'} <b>KAPANDI</b> · {bas}\n<b>{_kod(p['kod'])}</b> {ar}{pr}{_sayi(abs(k))} ({yz_}) · {R_} · {p.get('sebep') or ''}",
+                        "sol": _kod(p["kod"]), "sag": f"{ar}{pr}{_sayi(abs(k))}  ({yz_})", "sag_renk": "yesil" if k >= 0 else "kirmizi",
+                        "nokta": "yesil" if k >= 0 else "kirmizi", "alt": f"{bas} · {R_} · {p.get('sebep') or ''}"})
     return sat
 
 
+GRUP = (("acildi", "AÇILAN İŞLEMLER", "yesil"), ("kar", "KÂR ALINDI", "altin"), ("kapandi", "KAPANAN İŞLEMLER", "altin"))
+
+
+def kart(olay, yol, zaman):
+    """Uygulamanın bildirim tasarımıyla (kart.bildirim_karti: siyah zemin, altın vurgu, logolar) PNG."""
+    import kart as K
+    bol = []
+    for tip, ad, renk in GRUP:
+        g = [o for o in olay if o["tip"] == tip]
+        if not g: continue
+        bol.append({"baslik": f"{ad}  ·  {len(g)}", "renk": K.C[renk], "satirlar": [
+            {"sol": o["sol"], "sag": o.get("sag"), "sag_renk": K.C.get(o.get("sag_renk")) if o.get("sag_renk") else None,
+             "nokta": K.C[o["nokta"]], "logo": (o["kod"], o["pz"]), "alt": o.get("alt")} for o in g]})
+    n_ = {t: sum(1 for o in olay if o["tip"] == t) for t, _, _ in GRUP}
+    alt = " · ".join(x for x in (f"{n_['acildi']} açıldı" if n_["acildi"] else "", f"{n_['kar']} kâr alındı" if n_["kar"] else "",
+                                 f"{n_['kapandi']} kapandı" if n_["kapandi"] else "") if x)
+    K.bildirim_karti(f"OTO HESAPLAR  ·  {zaman:%d.%m %H:%M}", "Oto hesap işlemleri", alt, bol, yol, vurgu=K.C["altin"],
+                     not_="Sanal hesaplar: gerçek para ve emir yok.")
+    return alt
+
+
 def gonder(yeni_dir, onceki_dir=None):
-    sat = olaylar(yeni_dir, onceki_dir)
-    if not sat: print("oto bildirim: olay yok"); return
+    olay = olaylar(yeni_dir, onceki_dir)
+    if not olay: print("oto bildirim: olay yok"); return
     import tg, datetime as dt
-    b = tg.Bot("oto")
-    for i in range(0, len(sat), 12):   # çok olay varsa 12'şerli mesajlar
-        b.mesaj("🤖 <b>Oto hesap işlemleri</b>\n\n" + "\n\n".join(sat[i:i + 12]), f"oto_islem_{dt.datetime.now(dt.timezone.utc):%Y%m%d%H%M}_{i}", 24 * 7,
-                yerine=False, sesli=True, dugme={"inline_keyboard": [[{"text": "📲 Oto hesaplar", "url": tg.UYG + "#portfoy/oto"}]]})
+    b = tg.Bot("oto"); z = dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=3)
+    dugme = {"inline_keyboard": [[{"text": "📲 Oto hesaplar", "url": tg.UYG + "#portfoy/oto"}]]}
+    for i in range(0, len(olay), 10):   # çok olay varsa 10'arlı kartlar
+        parca = olay[i:i + 10]; anahtar = f"oto_islem_{z:%Y%m%d%H%M}_{i}"; gitti = False
+        try:
+            os.makedirs("oto_kart", exist_ok=True); yol = os.path.join("oto_kart", f"oto_{i}.png")
+            alt = kart(parca, yol, z)
+            gitti = bool(b.foto(yol, f"🤖 <b>Oto hesap işlemleri</b> · {alt}", anahtar, 24 * 7, dugme=dugme, sesli=True))
+        except Exception as ex:
+            print("oto kartı çizilemedi:", ex, file=sys.stderr)
+        if not gitti:
+            b.mesaj("🤖 <b>Oto hesap işlemleri</b>\n\n" + "\n\n".join(o["metin"] for o in parca), anahtar, 24 * 7, yerine=False, sesli=True, dugme=dugme)
     b.kaydet()
-    print("oto bildirim:", len(sat), "olay")
+    print("oto bildirim:", len(olay), "olay")
 
 
 if __name__ == "__main__":

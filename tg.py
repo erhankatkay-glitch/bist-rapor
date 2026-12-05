@@ -163,12 +163,12 @@ class Bot:
         self._sonrasi(ids, anahtar, omur_saat, bag, yerine)
         return ids
 
-    def album(self, dosyalar, anahtar, omur_saat, bag=None, yerine=False, dugme=None):
+    def album(self, dosyalar, anahtar, omur_saat, bag=None, yerine=False, dugme=None, sesli=False):
         if sabaha_katilir(anahtar): print(f"[sabah özetine katılır, ayrı gönderilmez] {anahtar}"); return []
         dosyalar = [(y, guvenli_aciklama(b)) for y, b in dosyalar]
-        return self._album(dosyalar, anahtar, omur_saat, bag, yerine, dugme)
+        return self._album(dosyalar, anahtar, omur_saat, bag, yerine, dugme, sesli)
 
-    def _album(self, dosyalar, anahtar, omur_saat, bag=None, yerine=False, dugme=None):
+    def _album(self, dosyalar, anahtar, omur_saat, bag=None, yerine=False, dugme=None, sesli=False):
         """dosyalar: [(yol, başlık)] — en fazla 10 görsel tek albümde."""
         if not self.aktif or not dosyalar: return []
         ids = []
@@ -180,20 +180,20 @@ class Bot:
                     medya.append({"type": "photo", "media": f"attach://f{i}", "caption": bas[:1000], "parse_mode": "HTML"})
                 if len(medya) == 1:
                     rm = json.dumps(dugme or uygulama_dugme(anahtar), ensure_ascii=False)
-                    j = self._api("sendPhoto", {"chat_id": self.chat, "caption": medya[0]["caption"], "parse_mode": "HTML", "disable_notification": True,
+                    j = self._api("sendPhoto", {"chat_id": self.chat, "caption": medya[0]["caption"], "parse_mode": "HTML", "disable_notification": not sesli,
                                                 "reply_markup": rm}, files={"photo": files["f0"]}, timeout=120)
                     if not j.get("ok") and "parse" not in str(j.get("description", "")).lower():
                         files["f0"].seek(0)   # düğme reddedildiyse düğmesiz gönder (kart her durumda gitsin)
-                        j = self._api("sendPhoto", {"chat_id": self.chat, "caption": medya[0]["caption"], "parse_mode": "HTML", "disable_notification": True},
+                        j = self._api("sendPhoto", {"chat_id": self.chat, "caption": medya[0]["caption"], "parse_mode": "HTML", "disable_notification": not sesli},
                                       files={"photo": files["f0"]}, timeout=120)
                     if not j.get("ok") and "parse" in str(j.get("description", "")).lower():   # HTML hatası: düz metinle tekrar
                         files["f0"].seek(0)
                         j = self._api("sendPhoto", {"chat_id": self.chat, "caption": re.sub("<[^>]+>", "", medya[0]["caption"]),
-                                                    "disable_notification": True, "reply_markup": rm}, files={"photo": files["f0"]}, timeout=120)
+                                                    "disable_notification": not sesli, "reply_markup": rm}, files={"photo": files["f0"]}, timeout=120)
                     if j.get("ok"): ids.append(j["result"]["message_id"])
                 else:
                     j = self._api("sendMediaGroup", {"chat_id": self.chat, "media": json.dumps(medya, ensure_ascii=False),
-                                                     "disable_notification": True}, files=files, timeout=180)
+                                                     "disable_notification": not sesli}, files=files, timeout=180)
                     if j.get("ok"): ids += [m["message_id"] for m in j["result"]]
                 if not j.get("ok"): print("Telegram albümü gönderilemedi:", j.get("description"), file=sys.stderr)
             finally:
@@ -201,9 +201,9 @@ class Bot:
         self._sonrasi(ids, anahtar, omur_saat, bag, yerine)
         return ids
 
-    def foto(self, yol, baslik, anahtar, omur_saat, bag=None, dugme=None):
+    def foto(self, yol, baslik, anahtar, omur_saat, bag=None, dugme=None, sesli=False):
         """Tek görsel + HTML açıklama (her kart ayrı mesaj: açıklaması sohbette görünür) + 'uygulamada aç' düğmesi."""
-        return self.album([(yol, baslik)], anahtar, omur_saat, bag=bag, yerine=False, dugme=dugme)
+        return self.album([(yol, baslik)], anahtar, omur_saat, bag=bag, yerine=False, dugme=dugme, sesli=sesli)
 
     def belge(self, yol, ad, baslik, anahtar, omur_saat, yerine=False):
         if not self.aktif: return []
