@@ -31,6 +31,7 @@ jobs:
           case "${{ inputs.ad }}" in
             canli_*) git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
                      DURUM_KLON=onceki python -u ema_jma_canli.py cikti "$(echo ${{ inputs.ad }} | cut -d_ -f2)" ;;
+            btc_kalkan) python -u btc_kalkan_test.py cikti ;;
             *) python -u strateji_test.py cikti ${{ inputs.ad }} ;;
           esac
       - run: python yayinla.py cikti "Strateji değerlendirmesi ${{ inputs.ad }} $(date -u +%FT%H%M)"
