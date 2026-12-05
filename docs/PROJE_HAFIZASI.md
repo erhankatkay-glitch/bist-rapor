@@ -483,3 +483,12 @@ Araştırma aracı: `arastirma_firsat.py`. Mevcut kurulumların tüm geçmiş ol
   - Hisse sayfasında "Klasik değerleme kıyası" (`kiyasHtml`): Graham sayısı, sihirli formül sırası, temettü verimi (piyasa ve sektör ortancasıyla).
   - portfoy_tg aile "havuz" eklendi (`havuz_gonder`): yeni aylık listeler (sabah) ve hesap durumları ile kapanan listeler (kapanış). Workflow satırlarına "havuz" eklendi.
   - WBTC elle kapatıldı (`ELLE_KAPAT`). Vadelisi olmayan sarılı coinler (`VADELISIZ`) vadeli hesaba alınmaz.
+- v124+ (5 Aralık akşam):
+  - oto_bildirim.py: tüm oto hesap olayları (açıldı, kademeli kâr, kapandı) Telegram'a sesli gider. Çağrıldığı yerler: oto_sanal (5 dk), mtf_canli, bölge radarı. portfoy_tg'de OTO_BILDIRIM=0.
+  - Kademeli kâr: Fırsatlar H1 %50, H2 %30, H3 %20; H1'den sonra stop girişe. Bölge ve MTF: 1. hedefte %50 + başabaş. Kartlarda ve bildirimlerde görünür.
+  - canli_bolge: bölge ve MTF hesaplarında 5 dk canlı stop ve hedef denetimi.
+  - BTC kalkanı (btc_kalkan_test.py ile sınandı):
+    - BTC kapanmış 1 saatlik mumda %2,5 ya da 4 saatte %4 ters hareket ederse, tetikten önce açılmış BTC dışı kripto pozisyonları canlı fiyattan kapanır.
+    - %1,5–2 ve 4 saatte %3 gibi hassas eşikler zarar verdi.
+  - Hata düzeltmesi: anlik_fiyat önbelleği `_ANLIK` olarak ayrıldı. Model portföyün `_CANLI` önbelleğiyle çakışıp model ve havuz hesaplarına eski fiyat yazdırıyordu (5 Aralık öğleden beri).
+  - EMA–JMA canlı: ema_jma_canli.py (kapanis_bist / kapanis_kripto içinde). Oto hesaplar ejmaG / ejma4S (bist, kripto_spot).

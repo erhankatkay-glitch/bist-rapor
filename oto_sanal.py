@@ -152,16 +152,50 @@ def _kaynak_R(p, x_R):
 VADELISIZ = {"WBTC", "WETH", "WBETH", "WSOL", "WBNB", "STETH", "WSTETH", "CBBTC", "BTCB", "FDUSD", "USDC", "TUSD"}
 
 
-_CANLI = {}
+_ANLIK = {}   # canlı stop / kalkan denetimi fiyatları (model portföyün _CANLI önbelleğinden ayrı: biçimleri farklı)
+# BTC KALKANI (btc_kalkan_test.py ile sınandı: 1 saatte %2,5 ya da 4 saatte %4 TERS BTC hareketinde altcoin pozisyonunu kapatmak
+# işlem başı getiriyi artırdı; daha hassas eşikler zarar verdi). Kapanmış 1 saatlik mumlarla; tetik mumundan önce açılmış pozisyonlar kapanır.
+KALKAN_1S, KALKAN_4S = 0.025, 0.04
+_KALKAN = {}
+
+
+def btc_kalkan():
+    """→ {"yon": +1 (BTC sert yükseldi: kısalar kapanır) / −1 (sert düştü: uzunlar kapanır) / 0, "t": tetik mumunun kapanışı (ISO), "neden"}"""
+    if "v" in _KALKAN: return _KALKAN["v"]
+    v = {"yon": 0}
+    try:
+        d = requests.get("https://www.okx.com/api/v5/market/candles?instId=BTC-USDT&bar=1H&limit=8", timeout=15).json().get("data", [])
+        d = sorted(([int(x[0]), float(x[4]), x[8]] for x in d), key=lambda z: z[0])
+        d = [x for x in d if x[2] == "1"]            # yalnız kapanmış mumlar
+        if len(d) >= 5:
+            c = [x[1] for x in d]; r1, r4 = c[-1] / c[-2] - 1, c[-1] / c[-5] - 1
+            t = dt.datetime.fromtimestamp(d[-1][0] / 1000 + 3600, dt.timezone.utc).isoformat(timespec="minutes")
+            for r, e, ad in ((r1, KALKAN_1S, "1 saatte"), (r4, KALKAN_4S, "4 saatte")):
+                if abs(r) >= e:
+                    v = {"yon": 1 if r > 0 else -1, "t": t, "neden": f"BTC kalkanı: BTC {ad} {'+' if r > 0 else '−'}%{abs(r) * 100:.1f}".replace(".", ",")}; break
+            v["r1"], v["r4"] = round(r1, 4), round(r4, 4)
+    except Exception as ex:
+        print("BTC kalkanı verisi alınamadı:", str(ex)[:80])
+    _KALKAN["v"] = v
+    if v["yon"]: print(v["neden"], "· tetik", v["t"])
+    return v
+
+
+def kalkan_vurdu(p, pz):
+    """Pozisyon kalkanla kapanmalı mı: kripto, BTC dışı, tetikten önce açılmış, BTC hareketine TERS yönde."""
+    if pz != "kripto" or str(p["kod"]).split("/")[0].upper() == "BTC": return None
+    k = btc_kalkan()
+    if not k["yon"] or p.get("yon", 1) != -k["yon"]: return None
+    return k["neden"] if str(p.get("acilis") or "") < k["t"] else None
 
 
 def anlik_fiyat(kod, pz, vadeli):
     """Sunucunun canlı fiyat dosyaları (kripto 5 dk, diğerleri 15 dk): stop kaynağın bir sonraki taramasını beklemeden yakalansın."""
-    if pz not in _CANLI:
-        _CANLI[pz] = _al(f"canli/{pz}.json") or {}
+    if pz not in _ANLIK:
+        _ANLIK[pz] = _al(f"canli/{pz}.json") or {}
         if pz == "kripto":   # işin içinden doğrudan OKX: vadeli işaret + spot (dosya 5 dk'dan eski olabilir)
             try:
-                C = _CANLI[pz]; C.setdefault("isaret", {}); C.setdefault("fiyat", {})
+                C = _ANLIK[pz]; C.setdefault("isaret", {}); C.setdefault("fiyat", {})
                 for x in requests.get("https://www.okx.com/api/v5/public/mark-price?instType=SWAP", timeout=15).json().get("data", []):
                     b, q = x["instId"].split("-")[:2]
                     if q == "USDT": C["isaret"][b] = float(x["markPx"])
@@ -170,7 +204,7 @@ def anlik_fiyat(kod, pz, vadeli):
                     if q == "USDT": C["fiyat"][b] = [float(x["last"])]
             except Exception as ex:
                 print("OKX canlı fiyat alınamadı:", str(ex)[:80])
-    C = _CANLI[pz]
+    C = _ANLIK[pz]
     if pz == "kripto":
         b = str(kod).split("/")[0]
         if vadeli and b in (C.get("isaret") or {}): return float(C["isaret"][b])
@@ -199,6 +233,11 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
             S["nakit"] += p["tutar"] + pnl
             S["kapali"].append({**p, "R": R, "kar": round(pnl, 2), "getiri": round(pnl / p["tutar"], 4), "sebep": "elle kapatıldı", "kapanis": simdi})
             continue
+        if x is not None and x["acik"]:
+            kn = kalkan_vurdu(p, H["piyasa"]); f = anlik_fiyat(p["kod"], H["piyasa"], H["vadeli"]) if kn else None
+            if kn and f:
+                kl, rg = p.get("kalan", 1.0), p.get("R_gercek", 0.0)
+                x = {**x, "acik": False, "R_son": rg + kl * (f / p["giris"] - 1) * p["yon"] / p["risk_yuzde"], "sebep": f"{kn} (çıkış {f:g})"}
         if x is not None and x["acik"]:   # kaynak hâlâ açık diyor ama canlı fiyat stopu geçtiyse hemen kapat (stoptan)
             f = anlik_fiyat(p["kod"], H["piyasa"], H["vadeli"])
             st = p.get("stop_guncel") or p.get("stop") or p["giris"] * (1 - p["yon"] * p["risk_yuzde"])
@@ -460,7 +499,9 @@ def canli_bolge(S, ad, simdi):
         f = anlik_fiyat(p["kod"], pz, vadeli); y = p["yon"]
         if not f: kalan.append(p); continue
         kapat = None
-        if (f - p["stop"]) * y <= 0: kapat = (p["stop"], ("stop" if not p.get("h1") else "giriş (stop girişe çekilmişti)") + " · canlı fiyat")
+        kn = kalkan_vurdu(p, pz)
+        if kn: kapat = (f, kn)
+        elif (f - p["stop"]) * y <= 0: kapat = (p["stop"], ("stop" if not p.get("h1") else "giriş (stop girişe çekilmişti)") + " · canlı fiyat")
         else:
             if not p.get("h1") and (f - p["hedef"][0]) * y >= 0:
                 p["h1"] = True; p["kar_alinan"] = round(BR._kar(p, p["hedef"][0], 0.5), 2); p["stop"] = p["giris"]; degisti = True
