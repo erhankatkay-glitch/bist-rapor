@@ -608,7 +608,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v119";
+const SAYFA_SURUM = "v120";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -664,11 +664,29 @@ function birlestir(B, tf) {   // günlükten haftalık / aylık
 }
 function heikin(B) { const o = []; B.forEach((b, i) => { const c = (b.open + b.high + b.low + b.close) / 4, op = i ? (o[i - 1].open + o[i - 1].close) / 2 : (b.open + b.close) / 2;
   o.push({time: b.time, open: op, close: c, high: Math.max(b.high, op, c), low: Math.min(b.low, op, c)}); }); return o; }
+const MUM_ON = {};   // açılan grafiklerin mumları 60 sn saklanır (tekrar açınca anında)
+async function hlMum(baz, tf, kur) {   // Hyperliquid vadeli mumları (Binance kapalı ağlarda; saniyeler içinde gelir)
+  const iv = {"1S": "1h", "4S": "4h", G: "1d", H: "1w", A: "1M"}[tf], ms = {"1h": 36e5, "4h": 144e5, "1d": 864e5, "1w": 6048e5, "1M": 2592e6}[iv];
+  const c = new AbortController(), z = setTimeout(() => c.abort(), 6000);
+  try { const d = await fetch("https://api.hyperliquid.xyz/info", {method: "POST", headers: {"Content-Type": "application/json"}, signal: c.signal,
+      body: JSON.stringify({type: "candleSnapshot", req: {coin: baz, interval: iv, startTime: Date.now() - 1000 * ms, endTime: Date.now()}})}).then(r => r.json());
+    if (!Array.isArray(d) || d.length < 20) return null; const k = kur || 1;
+    return d.map(x => ({time: tf === "1S" || tf === "4S" ? Math.floor(x.t / 1000) + 10800 : new Date(x.t).toISOString().slice(0, 10), open: x.o * k, high: x.h * k, low: x.l * k, close: x.c * k}))
+      .filter((x, i, a) => !i || a[i - 1].time !== x.time);
+  } catch (e) { return null; } finally { clearTimeout(z); }
+}
 async function binanceMum(kod, tf) {
-  const s = String(kod).split("@")[0].replace("/", ""), iv = {"1S": "1h", "4S": "4h", G: "1d", H: "1w", A: "1M"}[tf];
-  try { const r = await zfetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${iv}&limit=1000`); if (!r.ok) throw 0;
-    const d = await r.json(); return d.map(x => ({time: tf === "1S" || tf === "4S" ? Math.floor(x[0] / 1000) + 10800 : new Date(x[0]).toISOString().slice(0, 10),
-      open: +x[1], high: +x[2], low: +x[3], close: +x[4]})); } catch (e) { return await kriptoMumYedek(s, tf); }
+  const s = String(kod).split("@")[0].replace("/", ""), iv = {"1S": "1h", "4S": "4h", G: "1d", H: "1w", A: "1M"}[tf], on = MUM_ON[s + tf];
+  if (on && Date.now() - on.t < 60000) return on.d;
+  let d = null;
+  if (!olu("Binance")) try { const r = await zfetch(`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=${iv}&limit=1000`); if (!r.ok) throw 0;
+    d = (await r.json()).map(x => ({time: tf === "1S" || tf === "4S" ? Math.floor(x[0] / 1000) + 10800 : new Date(x[0]).toISOString().slice(0, 10),
+      open: +x[1], high: +x[2], low: +x[3], close: +x[4]})); } catch (e) { oldur("Binance"); d = null; }
+  if (!d) { const b = s.replace(/(USDT|TRY)$/, ""), tl = s.endsWith("TRY");
+    if (tl && (tf === "G" || tf === "H" || tf === "A")) return null;   // TL günlük ve üstü: sunucu verisi (grafikVeri) birebir TL
+    d = await hlMum(b, tf, tl ? await kurAl() : 1) || await kriptoMumYedek(s, tf); }
+  if (d && d.length) MUM_ON[s + tf] = {t: Date.now(), d};
+  return d;
 }
 async function grafikVeri(G, tf) {
   if (G.k.pz === "kripto") { const b = await binanceMum(G.k.kod, tf); if (b && b.length) return b; }
