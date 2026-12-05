@@ -10,17 +10,14 @@ async def main():
         br = await p.chromium.launch()
         pg = await (await br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)).new_page(); pg.on("pageerror", lambda e: print("HATA", e))
         for dene in range(10):
-            await pg.goto(PWA + "?v=" + str(time.time()) + "#piyasa/radar", timeout=90000)
-            await pg.evaluate("localStorage.setItem('kk_rd_pz', JSON.stringify('abd'))")
+            await pg.goto(PWA + "?v=" + str(time.time()) + "#portfoy/oto", timeout=90000)
+            await pg.evaluate("localStorage.setItem('kk_oto_kaynak', JSON.stringify('firsat'))")
             await pg.reload(); await pg.wait_for_timeout(9000)
-            if await pg.locator("h2:has-text('Bölge radarı')").count(): break
+            d = pg.locator("details:has-text('Kripto vadeli')")
+            if await d.count() and "Tasfiye" in (await d.first.inner_html()): break
             print("bekleniyor", dene); await pg.wait_for_timeout(30000)
-        await pg.screenshot(path="denetim/radar_abd.png")
-        print("RADAR", (await pg.locator("#py-ic").inner_text())[:700].replace("\n", " | "))
-        d = pg.locator("details:has-text('geçmiş testi')")
-        if await d.count():
-            await d.first.locator("summary").click(); await pg.wait_for_timeout(500); await d.first.scroll_into_view_if_needed()
-            await d.first.screenshot(path="denetim/radar_test.png"); print("TEST", (await d.first.inner_text())[:600].replace("\n", " | "))
+        await d.first.locator("summary").click(); await pg.wait_for_timeout(700); await d.first.scroll_into_view_if_needed()
+        await d.first.screenshot(path="denetim/vadeli_kart.png"); print("VADELI", (await d.first.inner_text())[:900].replace("\n", " | "))
         await br.close()
 asyncio.run(main())
 print("bitti")
