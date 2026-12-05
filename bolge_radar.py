@@ -74,12 +74,21 @@ def radar(pz):
     V = F.get("varliklar") or {}
     BR = ((al(f"fibo/bolge_{pz}.json") or {}).get("ozet")) or {}
     hit = {}
+    once = (al(f"radar/{pz}.json") or {}).get("bolgede") or {}          # varlık → bölgede görüldüğü son gün (ilk temas ayrımı)
+    bolgede = {}
     for kod, fv in V.items():
         m = fv.get("mum")
         if not (isinstance(m, list) and len(m) == 4): continue
         son = dict(zip(("Open", "High", "Low", "Close"), m))
         ol = SP.bolge_durum(son, fv)
-        if ol: hit[kod] = {"tarih": fv.get("t"), "fiyat": m[3], "olaylar": ol, "tip": fv.get("tip"), "basamak": fv.get("bas")}
+        if not ol: continue
+        t_ = fv.get("t") or ""; ilk = once.get(kod)
+        taze = not ilk or ilk >= t_ or (dt.date.fromisoformat(t_[:10]) - dt.date.fromisoformat(ilk[:10])).days > 14
+        if ilk and ilk >= t_: taze = once.get("_taze_" + kod, True)              # aynı günün yeniden çalışması
+        bolgede[kod] = t_ if not (ilk and ilk >= t_) else ilk; bolgede["_taze_" + kod] = taze
+        for e in ol:
+            if e["tetik"].endswith("temas") and not taze: e["olay"] = "bölgede (devam ediyor)"; e["devam"] = True
+        hit[kod] = {"tarih": t_, "fiyat": m[3], "olaylar": ol, "tip": fv.get("tip"), "basamak": fv.get("bas")}
     G = _gecmis(pz, list(hit)) if hit else {}
     for kod, h in hit.items():
         d = G.get(kod); e = h["olaylar"][0]
@@ -90,7 +99,9 @@ def radar(pz):
             except Exception as x:
                 print("kurulum", kod, str(x)[:60])
         h["test"] = {x["tetik"]: _test(BR.get(x["tetik"])) for x in h["olaylar"]}
-    return hit, BR, len(V), V
+    for kod, t_ in once.items():          # bölgeden çıkmış olanların son temas tarihi 14 gün saklanır
+        if kod not in bolgede and not kod.startswith("_taze_") and t_ and (dt.date.today() - dt.date.fromisoformat(t_[:10])).days <= 14: bolgede[kod] = t_
+    return hit, BR, len(V), V, bolgede
 
 
 def _test(b):
@@ -160,6 +171,7 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
     aday = []
     for kod, h in hit.items():
         ku = h.get("kurulum"); e = h["olaylar"][0]; id_ = f"{kod}|{e['tetik']}|{h['tarih']}"
+        if e.get("devam"): continue                         # bölgede beklemeye devam: yeni olay değil
         if id_ in S["alinan"] or any(p["kod"] == kod for p in S["acik"]): continue
         tst = BR.get(e["tetik"]) or {}
         neden = None
@@ -195,8 +207,8 @@ def calistir(cikti, pzl=PZ):
     simdi = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     os.makedirs(os.path.join(cikti, "radar"), exist_ok=True); os.makedirs(os.path.join(cikti, "oto"), exist_ok=True)
     for pz in pzl:
-        hit, BR, n, FV = radar(pz)
-        json.dump({"zaman": simdi, "pz": pz, "taranan": n, "radar": hit, "bolge_testi": BR,
+        hit, BR, n, FV, bolgede = radar(pz)
+        json.dump({"zaman": simdi, "pz": pz, "taranan": n, "radar": hit, "bolge_testi": BR, "bolgede": bolgede,
                    "not": "FiboAyna bölgelerine inen / iğne atan varlıklar. Yatırım tavsiyesi değildir."},
                   open(os.path.join(cikti, "radar", f"{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"),
                   default=lambda x: x.item() if hasattr(x, "item") else str(x))

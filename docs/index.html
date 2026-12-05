@@ -2235,16 +2235,17 @@ function egitimHtml(E, K) {   // eğitim dersleri + iki ekibin karnesi (görüş
 async function radarBolum(el) {   // Piyasa › Bölge radarı: FiboAyna PDA-1 / PDA-2 / Golden Zone'a inen ya da iğne atan varlıklar
   const pz = LS.get("kk_rd_pz", "kripto"), D = await al(`radar/${pz}.json`);
   const ts = x => x == null ? "–" : tr(x, Math.abs(x) >= 1 ? 2 : 6), R = (D && D.radar) || {}, BT = (D && D.bolge_testi) || {};
-  const sira = {alt: 0, igne: 1, temas: 2}, L = Object.entries(R).sort((a, b) => sira[a[1].olaylar[0].tetik.split("_").pop()] - sira[b[1].olaylar[0].tetik.split("_").pop()] || (((b[1].kurulum || {}).mc || {}).beklenen_r ?? -9) - (((a[1].kurulum || {}).mc || {}).beklenen_r ?? -9));
+  const sira = {alt: 0, igne: 1, temas: 2}, sr = x => (x.olaylar[0].devam ? 5 : 0) + sira[x.olaylar[0].tetik.split("_").pop()], L = Object.entries(R).sort((a, b) => sr(a[1]) - sr(b[1]) || (((b[1].kurulum || {}).mc || {}).beklenen_r ?? -9) - (((a[1].kurulum || {}).mc || {}).beklenen_r ?? -9));
   const tst = t => { const b = BT[t]; if (!b || !b.tum) return `<span class="not">geçmiş test: fabrikanın ilk aylık çalışmasında</span>`;
     return `<span class="not">geçmiş test (${esc(b.cikis)}): ${b.tum.n} işlem, ort. ${tr(b.tum.ort_R, 2)}R, isabet %${tr(b.tum.isabet * 100, 0)}${b.sinama ? ` · 2024 sonrası ${tr(b.sinama.ort_R, 2)}R` : ""}${b.kaldirac ? ` · kaldıraçlı ort. marjin ${yz(b.kaldirac.ort_marjin_getiri, 1)}` : ""} ${b.gecer ? "✅" : "⚠️"}</span>`; };
   let h = `<h2>🎯 Bölge radarı</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Bugün kapanan mumda FiboAyna PDA-1, PDA-2 ya da Golden Zone'a İNEN, bölgeye İĞNE atıp üstünde kapanan ya da ALT sınırı süpürüp geri alan bütün varlıklar. Her biri için giriş, stop, iki hedef ve 1000 senaryolu Monte Carlo; yanında aynı tetiğin 2019'dan beri geçmiş testi. Bölge hesapları (Portföy › Oto › Bölge) bunlara kendiliğinden girer.</div>
     <div class="cip">${[["bist", "BIST"], ["abd", "ABD"], ["kripto", "Kripto"], ["emtia", "Emtia"]].map(([k, a]) => `<button data-rd="${k}" class="${k === pz ? "s" : ""}">${a}</button>`).join("")}</div>`;
   if (!D) h += `<div class="bos">Radar ilk FiboAyna taramasından sonra oluşacak.</div>`;
   else {
-    h += `<div class="not" style="font-size:11px;margin:4px 2px">${D.taranan} varlık tarandı · ${L.length} bölgede</div>`;
+    const yeni = L.filter(([, x]) => !x.olaylar[0].devam).length;
+    h += `<div class="not" style="font-size:11px;margin:4px 2px">${D.taranan} varlık tarandı · ${L.length} bölgede · ${yeni} yeni olay (iğne, alt süpürme ya da ilk temas)</div>`;
     h += L.map(([kod, x]) => { const e = x.olaylar[0], k = x.kurulum, ad = String(kod).replace(".US", "").split("/")[0];
-      return `<a class="kart dok" href="#g/${encodeURIComponent(kod)}" style="padding:9px 12px;display:block"><div class="satir"><div class="a"><b>${logo(kod, pz, "")}${esc(ad)} <span class="etk ${e.tetik.endsWith("temas") ? "n" : "al"}">${esc(e.bolge)}</span></b><span>${esc(e.olay)} (${ts(e.alt)} – ${ts(e.ust)})</span></div>
+      return `<a class="kart dok" href="#g/${encodeURIComponent(kod)}" style="padding:9px 12px;display:block"><div class="satir"><div class="a"><b>${logo(kod, pz, "")}${esc(ad)} <span class="etk ${e.tetik.endsWith("temas") || e.devam ? "n" : "al"}">${esc(e.bolge)}</span></b><span>${esc(e.olay)} (${ts(e.alt)} – ${ts(e.ust)})</span></div>
         <div class="f"><b>${k ? (k.karar === "BEKLE" ? "BEKLE" : `<span class="${rk(1)}">AL</span>`) : "–"}</b><span class="not">${ts(x.fiyat)}</span></div></div>
         ${k ? `<div class="not" style="font-size:11.5px;margin-top:3px">giriş ${ts(k.giris)} · stop ${ts(k.stop)} · hedef ${ts(k.hedef[0])} / ${ts(k.hedef[1])} · ${esc(k.neden)}</div>` : ""}
         <div style="font-size:11px;margin-top:2px">${tst(e.tetik)}</div></a>`; }).join("") || `<div class="bos">Bugün bölgeye inen varlık yok.</div>`;
