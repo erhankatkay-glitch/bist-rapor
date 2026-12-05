@@ -31,12 +31,13 @@ PZ = ("bist", "abd", "kripto", "emtia")
 UZMAN = [("trend", "Trend uzmanı"), ("momentum", "Momentum uzmanı"), ("weinstein", "Weinstein evre uzmanı"), ("fibo", "FiboAyna uzmanı"),
          ("smc", "Akıllı para (SMC) uzmanı"), ("akis", "Hacim ve para akışı uzmanı"), ("temel", "Temel analist"), ("risk", "Risk ve oynaklık uzmanı"),
          ("makro", "Makro / rejim uzmanı"), ("gecmis", "Geçmiş test uzmanı"),
-         ("alfa", "Alfa uzmanı (Qlib + akademik faktörler)"), ("supurme", "Süpürme uzmanı (stop avı ve geri alma)")]
+         ("alfa", "Alfa uzmanı (Qlib + akademik faktörler)"), ("supurme", "Süpürme uzmanı (stop avı ve geri alma)"),
+         ("ict", "ICT uzmanı (eğitim serisi kuralları: PO3, Silver Bullet, swing, FVG/OB)")]
 UK = [k for k, _ in UZMAN]
 # komitelerin başlangıç (önsel) ağırlıkları — öğrenme kanıtı biriktikçe güncellenir
-ONSEL = {"kisa": {"trend": 1, "momentum": 1.5, "weinstein": 0.5, "fibo": 1.2, "smc": 1.2, "akis": 1.2, "temel": 0.3, "risk": 0.6, "makro": 0.8, "gecmis": 1, "alfa": 0.8, "supurme": 1.0},
-         "orta": {"trend": 1.2, "momentum": 1, "weinstein": 1.2, "fibo": 1, "smc": 0.8, "akis": 1, "temel": 0.8, "risk": 0.6, "makro": 1, "gecmis": 1, "alfa": 0.8, "supurme": 0.6},
-         "uzun": {"trend": 1, "momentum": 0.6, "weinstein": 1.5, "fibo": 0.8, "smc": 0.4, "akis": 0.6, "temel": 1.6, "risk": 0.6, "makro": 1, "gecmis": 0.6, "alfa": 0.6, "supurme": 0.3}}
+ONSEL = {"kisa": {"trend": 1, "momentum": 1.5, "weinstein": 0.5, "fibo": 1.2, "smc": 1.2, "akis": 1.2, "temel": 0.3, "risk": 0.6, "makro": 0.8, "gecmis": 1, "alfa": 0.8, "supurme": 1.0, "ict": 0.8},
+         "orta": {"trend": 1.2, "momentum": 1, "weinstein": 1.2, "fibo": 1, "smc": 0.8, "akis": 1, "temel": 0.8, "risk": 0.6, "makro": 1, "gecmis": 1, "alfa": 0.8, "supurme": 0.6, "ict": 0.4},
+         "uzun": {"trend": 1, "momentum": 0.6, "weinstein": 1.5, "fibo": 0.8, "smc": 0.4, "akis": 0.6, "temel": 1.6, "risk": 0.6, "makro": 1, "gecmis": 0.6, "alfa": 0.6, "supurme": 0.3, "ict": 0.2}}
 UFUK_GUN = {"kisa": 10, "orta": 20, "uzun": 60}
 PENCERE = {"kisa": 10, "orta": 10, "uzun": 28}   # ölçüm penceresi (takvim günü): uzun ufukta anlık görüntüler seyreltildiği için geniş
 
@@ -287,8 +288,21 @@ def u_supurme(r, s=None, **_):
     return _k(p), g
 
 
+def u_ict(r, ic=None, **_):
+    """ICT uzmanı (docs/ICT_TEKNIK.md): ict_canli.py'nin bu varlıktaki açık işlemi ya da bekleyen limit emri. Kuralı o piyasada
+    geçmiş sınamayı GEÇTİYSE tam oy (±1), geçmediyse yalnız bilgi (±0,25); bekleyen emir oyun %60'ı."""
+    if not ic: return None
+    p, g = 0.0, []
+    for x in ic:
+        bek = x.get("durum") == "bekliyor"
+        p += (1.0 if x.get("oto") else 0.25) * (0.6 if bek else 1.0) * (1 if x.get("yon", 1) > 0 else -1)
+        g.append(f"{x.get('ad')}: {'limit emir bekliyor' if bek else 'açık işlem'} — giriş {_ts(x['giris'])}, stop {_ts(x.get('stop_guncel') or x['stop'])}"
+                 + ("" if x.get("oto") else " (bu kural bu piyasada testi geçmedi; yalnız bilgi)"))
+    return _k(p), g[:3]
+
+
 FN = {"trend": u_trend, "momentum": u_momentum, "weinstein": u_weinstein, "fibo": u_fibo, "smc": u_smc, "akis": u_akis, "temel": u_temel,
-      "risk": u_risk, "makro": u_makro, "gecmis": u_gecmis, "alfa": u_alfa, "supurme": u_supurme}
+      "risk": u_risk, "makro": u_makro, "gecmis": u_gecmis, "alfa": u_alfa, "supurme": u_supurme, "ict": u_ict}
 
 
 def bilanco_ozet(B):
@@ -545,6 +559,11 @@ def calistir(cikti, pzl=PZ):
         def _sp(fk_):
             v_ = (AL_.get("supurme") or {}).get(fk_)
             return dict(v_, _egitim=_spe) if v_ else None
+        ICT_ = {}                              # ICT tarayıcısı (ict_canli.py): açık işlem ve bekleyen limit emirler
+        for tf_ in ("G", "4S", "1S", "5D"):
+            k_ict = al(f"ict/kayit_{pz}_{tf_}.json") or {}
+            for x_ in [*(k_ict.get("acik") or []), *(k_ict.get("bekleyen") or [])]:
+                ICT_.setdefault(str(x_.get("kod")), []).append(x_)
         out = {}; snap = {"tarih": bugun, "rejim": rejim, "kodlar": [], "fiyat": [], "puan": {k: [] for k in UK}, "gorus": [], "orta": []}
         for _, r in D.iterrows():
             kod = str(r["Kod"]); r = r.to_dict()
@@ -557,7 +576,8 @@ def calistir(cikti, pzl=PZ):
             U = {}
             for k in UK:
                 try: U[k] = FN[k](r, fv=fv, t=t, bo=bo, rj=RJ, k=K.get(kod) or K.get(fk), ct=cot_kayit(kod) if pz in ("emtia", "kripto") else None,
-                                  a=(AL_.get("varliklar") or {}).get(fk), s=_sp(fk), mk=MK_)
+                                  a=(AL_.get("varliklar") or {}).get(fk), s=_sp(fk), mk=MK_,
+                                  ic=ICT_.get(kod) or ICT_.get(kod.replace(".US", "")))
                 except Exception: U[k] = None
             kr = karar(kod, U, W, r, fv, RJ, HF, rejim)
             out[fk] = {"uzman": {k: (None if v is None else {"p": round(v[0], 2), "g": v[1][:3]}) for k, v in U.items()}, **kr}

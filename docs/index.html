@@ -607,7 +607,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v128";
+const SAYFA_SURUM = "v130";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -627,7 +627,7 @@ document.addEventListener("click", ev => {
 }, true);
 function altRota(h) {   // #piyasa/temel/kripto gibi derin bağlantılar (Telegram düğmeleri): alt sekmeyi seç, bölümü aç
   const [b, alt, mod] = h.split("/");
-  if (b === "firsat" && alt) { const m = {fibo: ["fibo", "sin"], model: ["model", null], rapor: ["rapor", null], perf: ["firsat", "perf"], acik: ["firsat", "acik"]}[alt] || ["firsat", "acik"];
+  if (b === "firsat" && alt) { const m = {fibo: ["fibo", "sin"], ict: ["ict", null], model: ["model", null], rapor: ["rapor", null], perf: ["firsat", "perf"], acik: ["firsat", "acik"]}[alt] || ["firsat", "acik"];
     AILE = m[0]; if (m[1]) AILE_ALT = m[1]; yuklendi.firsat = false; return "firsat"; }
   if (b === "portfoy" && (alt === "model" || alt === "oto")) { AILE = alt === "model" ? "model" : "firsat"; if (alt === "oto") AILE_ALT = "oto"; yuklendi.firsat = false; return "firsat"; }
   if (b === "portfoy" && alt) { PF_SEKME = alt; LS.set("kk_pf_sekme", alt); yuklendi.portfoy = false; return "portfoy"; }
@@ -1159,7 +1159,7 @@ function ozkEgri(e) {
   const v = e.map(x => x[1]), a = Math.min(...v), b = Math.max(...v), W = 300, H = 44, P = v.map((y, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(H - 4 - (b > a ? (y - a) / (b - a) : .5) * (H - 8)).toFixed(1)}`).join(" ");
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:44px;margin-top:6px"><polyline points="${P}" fill="none" stroke="${v[v.length - 1] >= v[0] ? "#22C55E" : "#EF4444"}" stroke-width="2"/></svg>`;
 }
-const OTO_KAYNAK = [["firsat", "Fırsatlar"], ["fibo", "FiboAyna"], ["bolge", "Bölge (PDA/GZ)"], ["mtf1s", "Günlük + 1 saat"], ["mtf4s", "Günlük + 4 saat"], ["ejmaG", "EMA–JMA günlük"], ["ejma4S", "EMA–JMA 4 saat"], ["majorG", "Büyük coinler"], ["model", "Model portföy"], ["fibomodel", "FiboAyna model"]];
+const OTO_KAYNAK = [["firsat", "Fırsatlar"], ["fibo", "FiboAyna"], ["bolge", "Bölge (PDA/GZ)"], ["mtf1s", "Günlük + 1 saat"], ["mtf4s", "Günlük + 4 saat"], ["ejmaG", "EMA–JMA günlük"], ["ejma4S", "EMA–JMA 4 saat"], ["majorG", "Büyük coinler"], ["ict", "ICT"], ["model", "Model portföy"], ["fibomodel", "FiboAyna model"]];
 const MOTO_AD = {karma: "Karma", bist: "BIST", abd: "ABD", kripto: "Kripto", emtia: "Emtia"};
 async function pfOtoModel(fibo) {
   const u = LS.get("kk_moto_ufuk", "haftalik"), P = Object.keys(MOTO_AD).filter(z => !fibo || z !== "karma"), tarih = x => new Date(x).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
@@ -1363,7 +1363,8 @@ async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar s
   await karneListe();
   let h = `${sabit ? "" : `<div class="cip">${OTO_KAYNAK.map(([k, a]) => `<button data-ok="${k}" class="${k === kaynak ? "s" : ""}">${a}</button>`).join("")}</div>`}
     ${mtf ? `<div class="not" style="font-size:11px;margin:-2px 2px 8px">Kaldıraçlı kısa vade: yön ve bölge GÜNLÜK grafikten (testi geçen PDA / Golden Zone / Boğa kurulumu, 3 gün geçerli), giriş ${kaynak === "mtf1s" ? "1 saatlik" : "4 saatlik"} mumda son 6 mumun tepesi (satışta dibi) kırılınca. Stop son 6 mumun dibi − ¼ ATR, hedef-1 1,5R'de yarısı ve stop girişe, hedef-2 3R. Kaldıraç stop mesafesine göre 5x/10x/20x. Her saat çalışır; gerçek para ve emir yok.</div>
-    <div class="kart" style="font-size:12px"><b>Geçmiş test</b> ${MT ? (mt && mt.gecer ? "✅" : "⚠️") : ""}<div class="not" style="font-size:11.5px;margin-top:3px">${MT ? `Piyasa emri (maliyet %0,14): ${mts(mt && mt.piyasa)}<br>Limit emir (maliyet %0,04): ${mts(mt && mt.limit)}<br>Kıyas, günlük grafikte doğrudan giriş: ${mts(MT.gunluk_giris && MT.gunluk_giris.piyasa)}` : "Test sonucu henüz yok."}</div></div>` : ""}${kaynak === "bolge" ? `<div class="not" style="font-size:11px;margin:-2px 2px 8px">Bölge hesapları: FiboAyna PDA-1 / PDA-2 / Golden Zone'a inen ya da iğne atan mumlara kendiliğinden girer (Piyasa › Bölge radarı). Stop iğnenin / bölgenin altında, hedef-1 1,5R'de yarısı kapanır ve stop girişe çekilir, hedef-2 3R; 1000 senaryolu Monte Carlo beklenen sonucu artı olmalı; yalnız o piyasada geçmiş testi geçen bölge tetiklerine girilir (eğitimde ve 2024 sonrasında artı, rastgele girişten iyi). Kripto vadeli ayrıca testi geçen SAT tetiklerinde (Boğa aşağı kırıldı / geçemedi) açığa satar; kaldıraç stop mesafesine göre 5x/10x/20x. Gerçek para ve emir yok.</div>` : ""}<div class="not" style="font-size:11px;margin:-2px 2px 8px;${kaynak === "bolge" || mtf ? "display:none" : ""}">${kaynak === "firsat" ? "Fırsatlar" : "FiboAyna"} sinyallerine kendiliğinden giren sanal hesaplar: her işleme sabit tutar (BIST 20.000 TL, diğerleri 200 $), aynı anda en çok 5 işlem; yalnız 65 ve üstü puanlı sinyallere girilir, puanı en yüksek önce. Spot hesaplar yalnız AL; açığa satış yalnız kripto vadelide (aynı yönde en çok 3 işlem). Kaldıraç (5x/10x/20x, izole) her işlemde stop mesafesine göre seçilir: tasfiye fiyatı stopun en az 1,5 katı uzakta kalmalı, yoksa işleme girilmez. Risk freni: hesap tepeden %15 düşünce yalnız 75+ puan, %25 düşünce toparlanana dek yeni işlem yok.
+    <div class="kart" style="font-size:12px"><b>Geçmiş test</b> ${MT ? (mt && mt.gecer ? "✅" : "⚠️") : ""}<div class="not" style="font-size:11.5px;margin-top:3px">${MT ? `Piyasa emri (maliyet %0,14): ${mts(mt && mt.piyasa)}<br>Limit emir (maliyet %0,04): ${mts(mt && mt.limit)}<br>Kıyas, günlük grafikte doğrudan giriş: ${mts(MT.gunluk_giris && MT.gunluk_giris.piyasa)}` : "Test sonucu henüz yok."}</div></div>` : ""}${kaynak === "bolge" ? `<div class="not" style="font-size:11px;margin:-2px 2px 8px">Bölge hesapları: FiboAyna PDA-1 / PDA-2 / Golden Zone'a inen ya da iğne atan mumlara kendiliğinden girer (Piyasa › Bölge radarı). Stop iğnenin / bölgenin altında, hedef-1 1,5R'de yarısı kapanır ve stop girişe çekilir, hedef-2 3R; 1000 senaryolu Monte Carlo beklenen sonucu artı olmalı; yalnız o piyasada geçmiş testi geçen bölge tetiklerine girilir (eğitimde ve 2024 sonrasında artı, rastgele girişten iyi). Kripto vadeli ayrıca testi geçen SAT tetiklerinde (Boğa aşağı kırıldı / geçemedi) açığa satar; kaldıraç stop mesafesine göre 5x/10x/20x. Gerçek para ve emir yok.</div>` : ""}<div class="not" style="font-size:11px;margin:-2px 2px 8px;${kaynak === "bolge" || mtf ? "display:none" : ""}">${kaynak === "firsat" ? "Fırsatlar" : kaynak === "ict" ? "ICT" : ejma ? "EMA–JMA" : "FiboAyna"} sinyallerine kendiliğinden giren sanal hesaplar: her işleme sabit tutar (BIST 20.000 TL, diğerleri 200 $), aynı anda en çok 5 işlem; yalnız 65 ve üstü puanlı sinyallere girilir, puanı en yüksek önce. Spot hesaplar yalnız AL; açığa satış yalnız kripto vadelide (aynı yönde en çok 3 işlem). Kaldıraç (5x/10x/20x, izole) her işlemde stop mesafesine göre seçilir: tasfiye fiyatı stopun en az 1,5 katı uzakta kalmalı, yoksa işleme girilmez. Risk freni: hesap tepeden %15 düşünce yalnız 75+ puan, %25 düşünce toparlanana dek yeni işlem yok.
+    ${kaynak === "ict" ? `<div class="not" style="font-size:11px;margin:-2px 2px 8px">ICT eğitim serisinin (Bölüm 1–18 + Universal Model) mekanik kuralları. Hesaplar yalnız geçmiş sınamayı geçen kural × piyasa × zaman dilimi × yönün işlemlerine girer; ilk işlemler sistem kurulduktan SONRA gelen ilk fırsatlardır (geçmişe dönük işlem yok). Çıkış: 2R'de yarısı kapanır, stop girişe çekilir, kalanı 4R'de. Ayrıntı: Fırsatlar › 📐 ICT.</div>` : ""}
     ${ejma ? `<div class="not" style="font-size:11px;margin:-2px 2px 8px">Osman Bayram'ın EMA 8-13-21 + JMA 55 göstergesi (${kaynak === "ejmaG" ? "günlük" : "4 saatlik"}), yalnız AL: 8 > 13 > 21 dizilimi ve EMA 8 JMA 55 üstüne çıkınca kapanmış mumda alınır, EMA'lardan biri JMA 55'i aşağı kesince satılır. Geçmiş testte BIST ve kriptoda rastgele girişi yendi; ABD, emtia ve açığa satış geçmedi. Gösterge stop kullanmaz, hesapta yalnız %25 felaket stopu var.</div>` : ""}
     Giriş, stop ve çıkışlar sinyal sisteminin kendisiyle aynı; hesaplar yalnız para yönetimini gösterir. Gerçek para ve emir yok. Senin elle tuttuğun sanal defterden ayrıdır.</div>`;
   H.forEach((ad, i) => { const S = D[i]; if (!S) { h += `<div class="kart"><b>${OTO_AD[ad]}</b><div class="not">Henüz başlamadı.</div></div>`; return; }
@@ -2236,7 +2237,7 @@ var FR_SEKME = "acik";
 //  📊 Model portföy  : Normal / FiboAyna → piyasa → ufuk (liste + oto hesap + geçmiş)
 //  🗂 Raporlar       : her liste tarihli: hangi tarihte hangi varlıklar, giriş / son fiyat, kâr-zarar
 var AILE = LS.get("kk_aile", "firsat"), AILE_ALT = LS.get("kk_aile_alt", "acik");
-const AILELER = [["firsat", "🎯 Fırsatlar"], ["fibo", "🪞 FiboAyna"], ["model", "📊 Model portföyler"], ["rapor", "🗂 Raporlar"]];
+const AILELER = [["firsat", "🎯 Fırsatlar"], ["fibo", "🪞 FiboAyna"], ["ict", "📐 ICT"], ["model", "📊 Model portföyler"], ["rapor", "🗂 Raporlar"]];
 async function firsatlar() {
   const ust = document.getElementById("s-firsat"); IC_EL = null;
   ust.innerHTML = `<div class="cip" style="margin-top:4px">${AILELER.map(([k, a]) => `<button data-ai="${k}" class="${k === AILE ? "s" : ""}">${a}</button>`).join("")}</div><div id="fr-ic"></div>`;
@@ -2245,6 +2246,7 @@ async function firsatlar() {
   if (AILE === "fibo") { if (AILE_ALT === "model") LS.set("kk_fibo_alt", "sin"); return fiboBolum(el); }
   if (AILE === "model") { IC_EL = el; return pfModel(); }
   if (AILE === "rapor") return raporBolum(el);
+  if (AILE === "ict") return ictBolum(el);
   // 🎯 Fırsatlar
   const fpz = LS.get("kk_fr_pz", "Tümü"), alt = ["acik", "son", "perf", "oto", "gercek"].includes(AILE_ALT) ? AILE_ALT : "acik";
   el.innerHTML = `<div class="cip">${["Tümü", "BIST", "ABD", "Kripto", "Emtia"].map(k => `<button data-fp2="${k}" class="${k === fpz ? "s" : ""}">${k}</button>`).join("")}</div>
@@ -2258,6 +2260,59 @@ async function firsatlar() {
   if (alt === "perf") return firsatPerformans(el2);
   if (alt === "oto") { IC_EL = el2; return pfOto("firsat", PZK[fpz]); }
   return firsatAcik(el2);
+}
+// ---------------------------------------------------------------- 📐 ICT (ict_kural.py · ict_test.py · ict_canli.py · ICT_TEKNIK.md)
+const ICT_TF = {G: "Günlük", "4S": "4 saatlik", "1S": "1 saatlik", "5D": "5 dakikalık"};
+const ICT_MODEL = {SWING4: "3-4 günlük swing (Bölüm 5)", TURTLE: "Turtle Soup / likidite süpürme (Bölüm 3, Universal)", FVG_OB: "BOS + FVG / Order Block (Bölüm 6–8)",
+  PO3: "Power of 3 · London manipülasyonu, NY girişi (Bölüm 2, 4, 17)", SB: "Silver Bullet 08:30–11:00 NY (Bölüm 14, 17)"};
+function mdHtml(t) {   // küçük markdown → HTML (başlık, madde, kalın, kod, tablo)
+  const sat = String(t || "").split("\n"); let h = "", liste = false, tablo = false;
+  const ic_ = x => esc(x).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  for (const s0 of sat) { const s = s0.trimEnd();
+    if (/^\|/.test(s)) { if (/^\|[\s:|-]+\|$/.test(s)) continue; if (!tablo) { h += '<div style="overflow-x:auto"><table class="tablo" style="font-size:11.5px">'; tablo = true; }
+      h += "<tr>" + s.split("|").slice(1, -1).map(c => `<td>${ic_(c.trim())}</td>`).join("") + "</tr>"; continue; }
+    if (tablo) { h += "</table></div>"; tablo = false; }
+    if (/^\s*[-*] /.test(s)) { if (!liste) { h += "<ul style='margin:4px 0 8px 18px;padding:0'>"; liste = true; } h += `<li style="margin:2px 0">${ic_(s.replace(/^\s*[-*] /, ""))}</li>`; continue; }
+    if (liste) { h += "</ul>"; liste = false; }
+    const m = s.match(/^(#{1,4}) (.*)/);
+    if (m) h += `<h${Math.min(4, m[1].length + 1)} style="margin:14px 0 6px">${ic_(m[2])}</h${Math.min(4, m[1].length + 1)}>`;
+    else if (s) h += `<p style="margin:4px 0">${ic_(s)}</p>`; }
+  if (liste) h += "</ul>"; if (tablo) h += "</table></div>"; return h;
+}
+async function ictBolum(el) {
+  const pz = LS.get("kk_ict_pz", "kripto"), alt = LS.get("kk_ict_alt", "acik");
+  el.innerHTML = `<div class="cip">${[["bist", "BIST"], ["kripto", "Kripto"], ["abd", "ABD"], ["emtia", "Emtia"]].map(([k, a]) => `<button data-ip="${k}" class="${k === pz ? "s" : ""}">${a}</button>`).join("")}</div>
+    <div class="cip">${[["acik", "Fırsatlar"], ["test", "Test"], ["oto", "Oto hesap"], ["dok", "Döküman"]].map(([k, a]) => `<button data-ia="${k}" class="${k === alt ? "s" : ""}">${a}</button>`).join("")}</div><div id="ict-ic"><div class="bos">Yükleniyor…</div></div>`;
+  el.querySelectorAll("[data-ip]").forEach(b => b.onclick = () => { LS.set("kk_ict_pz", b.dataset.ip); ictBolum(el); });
+  el.querySelectorAll("[data-ia]").forEach(b => b.onclick = () => { LS.set("kk_ict_alt", b.dataset.ia); ictBolum(el); });
+  const ic2 = document.getElementById("ict-ic");
+  if (alt === "oto") { IC_EL = ic2; return pfOto("ict", pz); }
+  if (alt === "dok") { let t = null; try { const r = await fetch("ICT_TEKNIK.md?" + SAYFA_SURUM); if (r.ok) t = await r.text(); } catch (e) {}
+    ic2.innerHTML = t ? `<div class="kart" style="font-size:13px;line-height:1.5">${mdHtml(t)}</div>` : "<div class='bos'>Döküman yüklenemedi.</div>"; return; }
+  const T = (await al("degerlendirme/ict.json")) || {}, S = (T.sonuc || []).filter(x => x.pz === pz);
+  const gec = S.filter(x => x.karar === "geçti" || x.karar === "ileri test");
+  const ozet = `<div class="kart" style="font-size:12.5px"><b>Bu piyasada oto hesaba bağlı ICT kuralları</b><div class="not" style="margin-top:4px;font-size:12px">${gec.length
+      ? gec.map(x => `${x.karar === "geçti" ? "✅" : "⏳"} ${esc(ICT_MODEL[x.model] || x.model)} · ${ICT_TF[x.tf] || x.tf} · ${x.yon === "uzun" ? "AL" : "SAT"} (ort. ${tr(x.ort_R, 2)}R, t ${tr(x.t, 1)}, ${x.islem} işlem)${x.karar === "ileri test" ? ` · <b>ileri test</b>: ${esc((x.neden || [])[0] || "")}` : ""}`).join("<br>")
+        + (gec.some(x => x.karar === "ileri test") ? `<br><span style="font-size:11px">⏳ İleri test: tek bir şartta kaldı, "geçti" sayılmaz; canlıda ölçülüyor, strateji yöneticisi kötü giderse kapatır.</span>` : "")
+      : T.sonuc ? "Hiçbiri geçmedi: bu piyasada oto hesap işlem açmaz, kurulumlar yalnız bilgi olarak listelenir." : "Test sonucu henüz yok."}</div></div>`;
+  if (alt === "test") {
+    const sat = S.map(x => `<tr><td>${x.karar === "geçti" ? "✅" : x.karar === "ileri test" ? "⏳" : "❌"}</td><td>${esc(x.model)}</td><td>${esc(x.tf)}</td><td>${x.yon === "uzun" ? "AL" : "SAT"}</td><td>${x.islem}</td><td class="${rk(x.ort_R)}">${x.ort_R == null ? "–" : tr(x.ort_R, 2)}</td><td>${x.t == null ? "–" : tr(x.t, 1)}</td><td>${x.rastgele_esik95 == null ? "–" : tr(x.rastgele_esik95, 2)}</td></tr>
+      ${x.karar !== "geçti" && (x.neden || []).length ? `<tr><td></td><td colspan="7" class="not" style="font-size:10.5px">${esc(x.neden.join(" · "))}</td></tr>` : ""}`).join("");
+    ic2.innerHTML = ozet + `<div class="kart"><b>Geçmiş sınama · ${PZ_AD[pz]}</b><div class="not" style="font-size:11px;margin:4px 0 8px">Net R (maliyet dahil). Geçme şartı: en az 30 işlem, rastgele zamanlı aynı stop/çıkışlı girişlerin %95 sınırını geçmek, t ≥ 2,5, iki dönemde de artı, maliyet iki katında artı. ⏳ ileri test: yalnız bir şartta (2 kat maliyet ya da rastgele sınırı) kaldı, t ≥ 2 ve iki dönem artı — canlı izlenir.${T.zaman ? " Test: " + esc(new Date(T.zaman).toLocaleString("tr-TR")) : ""}</div>
+      <div style="overflow-x:auto"><table class="tablo" style="font-size:11.5px"><tr><th></th><th>Kural</th><th>TF</th><th>Yön</th><th>İşlem</th><th>Ort. R</th><th>t</th><th>Rastgele %95</th></tr>${sat || "<tr><td colspan=8>Sonuç yok</td></tr>"}</table></div></div>`;
+    return; }
+  const K = await Promise.all(["G", "4S", "1S", "5D"].map(tf => al(`ict/kayit_${pz}_${tf}.json`)));
+  const ac = K.flatMap(k => (k && k.acik) || []), bk = K.flatMap(k => (k && k.bekleyen) || []), kp = K.flatMap(k => (k && k.kapali) || []).sort((a, b) => String(b.kapanis).localeCompare(String(a.kapanis)));
+  const rozet = x => x.oto ? `<span class="etk al" style="background:var(--a);color:#0B0B0C">${x.ileri ? "ileri test · " : ""}oto hesapta</span>` : '<span class="etk" style="border:1px solid var(--c);background:transparent;color:var(--s2)">test geçmedi · bilgi</span>';
+  const kart = x => { const vk = fiboVKod(pz, x.kod), R = x.R;
+    return `<a class="kart dok" href="#v/${encodeURIComponent(vk)}" style="display:block"><div class="satir"><div class="a"><b><span class="etk ${x.yon > 0 ? "al" : "sat"}">${x.yon > 0 ? "AL" : "SAT"}</span>${esc(String(x.kod).replace("/USDT", ""))}</b>
+      <span>${esc(ICT_MODEL[x.model] || x.model)} · ${ICT_TF[x.tf] || x.tf}</span></div><div class="f">${x.durum === "bekliyor" ? '<span class="not">limit emir bekliyor</span>' : `<b class="${rk(R)}">${R >= 0 ? "+" : ""}${tr(R || 0, 2)}R</b>`}</div></div>
+      <div class="plan"><i>Giriş</i> ${fy(x.giris)} · <i>Stop</i> ${fy(x.stop_guncel || x.stop)} · <i>2R</i> ${fy((x.hedefler || [])[0] || x.giris * (1 + x.yon * 2 * x.risk_yuzde))} · <i>4R</i> ${fy((x.hedefler || [])[1] || x.giris * (1 + x.yon * 4 * x.risk_yuzde))}${x.asama ? " · yarısı alındı" : ""}</div>
+      <div style="margin-top:4px">${rozet(x)} <span class="not" style="font-size:10.5px">${esc(String(x.sinyal_mum || "").slice(0, 16))}</span></div></a>`; };
+  ic2.innerHTML = ozet + `<h2>Açık işlemler · ${ac.length}</h2>${ac.length ? ac.sort((a, b) => (b.oto - a.oto)).map(kart).join("") : "<div class='bos'>Şu an açık ICT işlemi yok. Kayıt sistemin kurulduğu andan sonraki kurulumlarla başlar.</div>"}
+    ${bk.length ? `<h2>Bekleyen limit emirler · ${bk.length}</h2>` + bk.map(kart).join("") : ""}
+    ${kp.length ? `<h2>Son kapananlar</h2><div class="kart">` + kp.slice(0, 15).map(x => `<div class="satir" style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--c)"><span>${esc(String(x.kod).replace("/USDT", ""))} ${x.yon > 0 ? "AL" : "SAT"} · ${esc(x.model)} ${esc(x.tf)}${x.oto ? " · oto" : ""}</span><b class="${rk(x.R)}">${x.R >= 0 ? "+" : ""}${tr(x.R, 2)}R</b></div><div class="not" style="font-size:10.5px">${esc(x.sebep || "")}</div>`).join("") + "</div>" : ""}
+    <div class="not" style="font-size:10.5px;margin:8px 4px">Tarama: gün içi kurallar 30 dakikada bir, günlük ve 4 saatlik mum kapanışlarından sonra. Yalnız kapanmış mumlar kullanılır.${K.some(Boolean) ? " Son tarama: " + esc(K.filter(Boolean).map(k => `${ICT_TF[k.tf]} ${new Date(k.zaman).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})}`).join(" · ")) : ""}</div>`;
 }
 async function firsatAcik(el) {
   const l = await Promise.all(["bist", "abd", "kripto", "emtia"].map(async p => ((await al(`firsat/${p}/acik.json`)) || []).map(x => ({...x, piyasa: p}))));

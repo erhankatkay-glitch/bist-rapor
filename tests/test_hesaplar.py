@@ -883,3 +883,42 @@ def test_oto_gec_giris_o_anki_fiyattan():
     S = OS.guncelle(S, "firsat", "kripto_vadeli", H, I, "2026-12-05T15:00+00:00")
     q = S["acik"][0]; fiyat = 0.37 * (1 - 3 * 0.02)
     assert abs(q["R_simdi"] - (-1) * (fiyat / p["giris"] - 1) / p["risk_yuzde"]) < 1e-9 and q["kar_simdi"] > 0
+
+
+def test_ict_braket_mekanik_cikis():
+    """Bölüm 18: 2R'de yarı + başabaş, 4R'de kalan; aynı mumda stop önce sayılır."""
+    import numpy as np
+    import ict_kural as IK
+    o = np.array([100, 100, 104.5, 104, 99.0]); h = np.array([100, 101, 105, 104, 100]); l = np.array([100, 99.5, 101, 99.9, 98]); c = o.copy()
+    r, j, seb, yr = IK.braket(o, h, l, c, 1, 100.0, 98.0, 4)       # risk 2 → 2R=104 (mum 2), sonra başabaş 100 (mum 3)
+    assert yr and abs(r - 1.0) < 1e-9 and j == 3 and "başabaş" in seb
+    r, j, seb, _ = IK.braket(o, np.array([100, 109, 105, 104, 100.0]), l, c, 1, 100.0, 98.0, 4)
+    assert r == 3.0 and j == 1                                        # aynı mumda 4R
+    r, j, seb, _ = IK.braket(o, h, np.array([100, 97, 101, 99.9, 98.0]), c, 1, 100.0, 98.0, 4)
+    assert r == -1.0 and seb == "stop"
+
+
+def test_ict_canli_test_ile_ayni_islemler():
+    """ict_canli mum mum çalışınca geriye dönük testle aynı işlemleri bulur (geçmişe dönük işlem yazmaz)."""
+    import io, contextlib, json, os, tempfile
+    import numpy as np, pandas as pd
+    import ict_canli as C, ict_kural as IK
+    rng = np.random.default_rng(5); n = 420
+    ix = pd.date_range("2025-01-01", periods=n, freq="D")
+    c = 100 * np.exp(np.cumsum(rng.normal(0, 0.02, n))); o = np.r_[c[0], c[:-1]]
+    D = pd.DataFrame({"Open": o, "High": np.maximum(o, c) * (1 + abs(rng.normal(0, .01, n))), "Low": np.minimum(o, c) * (1 - abs(rng.normal(0, .01, n))), "Close": c}, index=ix)
+    k = tempfile.mkdtemp(); eski = (C._onceki, C.veri)
+    try:
+        C._onceki = lambda y: json.load(open(os.path.join(k, y))) if os.path.exists(os.path.join(k, y)) else None
+        for son in range(300, n + 1):
+            C.veri = lambda pz, tf, son=son: ({"X": D.iloc[:son]}, "UTC")
+            with contextlib.redirect_stdout(io.StringIO()): C.guncelle(k, "abd", "G", set())
+        K = json.load(open(os.path.join(k, "ict/kayit_abd_G.json")))
+    finally:
+        C._onceki, C.veri = eski
+    for m in ("SWING4", "TURTLE", "FVG_OB"):
+        for y in (1, -1):
+            dd = D if y > 0 else IK.ayna(D)
+            test = [round(x["r"], 3) for x in IK.uygula(dd, IK.MODELLER[m](dd)) if x["k"] >= 300 and not x["acik"]]
+            canli = [round(x["R"], 3) for x in K["kapali"] if x["model"] == m and x["yon"] == y]
+            assert canli == test[:len(canli)] and len(test) - len(canli) <= 1, (m, y, test, canli)

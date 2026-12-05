@@ -492,3 +492,14 @@ Araştırma aracı: `arastirma_firsat.py`. Mevcut kurulumların tüm geçmiş ol
     - %1,5–2 ve 4 saatte %3 gibi hassas eşikler zarar verdi.
   - Hata düzeltmesi: anlik_fiyat önbelleği `_ANLIK` olarak ayrıldı. Model portföyün `_CANLI` önbelleğiyle çakışıp model ve havuz hesaplarına eski fiyat yazdırıyordu (5 Aralık öğleden beri).
   - EMA–JMA canlı: ema_jma_canli.py (kapanis_bist / kapanis_kripto içinde). Oto hesaplar ejmaG / ejma4S (bist, kripto_spot).
+
+## ICT eğitim serisi (06.12.2026)
+- Kaynak: Ekin Yüzbaşıoğlu "İleri Seviye ICT Eğitimi" Bölüm 1–18 + Universal Model (NotebookLM çıkarımı). Teknik döküman: docs/ICT_TEKNIK.md (uygulamada Fırsatlar › 📐 ICT › Döküman).
+- Kurallar: `ict_kural.py`, kuralların mekanik hali (SWING4, TURTLE, FVG_OB, PO3, SB). Ortak çıkış 2R'de yarı + başabaş, 4R. Stop en az 0,5 ATR.
+- Sınama: `ict_test.py` → degerlendirme/ict.json. Kısmi yeniden çalıştırma `ICT_SADECE="kripto:1S,..."`. Dispatch: strateji_test.yml ad=ict | ict_kripto_gunici.
+- Sonuç: hiçbir kural bütün şartları geçmedi. İleri test (tek şartta kalan; işlem başı artı, t ≥ 2, iki dönem artı) iki kural: BIST günlük SWING4 AL ve kripto günlük SWING4 SAT. PO3 ve SB her piyasada zararda.
+- Canlı tarama: `ict_canli.py` (ict_canli.yml) → ict/kayit_<pz>_<tf>.json. Testle birebir aynı işlemleri üretir (tests: test_ict_canli_test_ile_ayni_islemler). Geçmişe dönük işlem yazmaz.
+- Oto: oto_sanal "ict" kaynağı, hesaplar ict_<hesap>. Yalnız oto=True (geçti/ileri test) işlemler. Strateji yöneticisi KAYNAKLAR'da var.
+- Uzman ekibi: "ict" uzmanı (oy: geçen ±1, bilgi ±0,25). Telegram: oto_bildirim KAYNAK "ICT".
+- Telegram oto bildirimleri artık kart PNG'si (kart.bildirim_karti). Alt bant: yalnız altın renkte yasal not.
+- Grafik tam ekran: yalnız grafik + küçük ✕ (v128).

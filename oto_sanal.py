@@ -102,6 +102,18 @@ def kaynak_islemler(kaynak, pz):
             out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": int(x.get("yon", 1)), "giris": float(x["giris"]), "risk_yuzde": float(x["risk_yuzde"]), "puan": x.get("puan", 70),
                             "acilis": x.get("acilis"), "acik": not kap, "R_simdi": x.get("R", 0.0), "R_son": x.get("R") if kap else None,
                             "sebep": x.get("sebep"), "ad": x.get("ad")}
+    elif kaynak == "ict":   # ICT eğitim serisi kuralları (ict_canli.py): yalnız sınamayı geçen kural × piyasa × zaman dilimi × yön
+        for tf in ("G", "4S", "1S", "5D"):
+            K = _al(f"ict/kayit_{pz}_{tf}.json") or {}
+            for x in K.get("acik", []) + K.get("kapali", []):
+                if not x.get("oto"): continue
+                kap = x.get("durum") == "kapandı"
+                out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": int(x.get("yon", 1)), "giris": float(x["giris"]), "risk_yuzde": float(x["risk_yuzde"]),
+                                "puan": x.get("puan", 70), "acilis": x.get("acilis"), "acik": not kap, "R_simdi": x.get("R", 0.0),
+                                "R_son": x.get("R") if kap else None, "sebep": x.get("sebep"), "ad": x.get("ad"),
+                                # 2R'de yarısı kapanır, stop girişe çekilir (Bölüm 18 mekanik çıkış)
+                                "kalan": float(x.get("kalan", 1.0)), "R_gercek": float(x.get("R_gercek", 0.0)), "asama": int(x.get("asama", 0)),
+                                "stop_guncel": float(x.get("stop_guncel") or x["stop"]), "hedefler": [float(h) for h in (x.get("hedefler") or [])]}
     else:
         K = _al(f"fibo/kayit_{pz}.json") or {}
         for x in K.get("acik", []) + K.get("kapali", []):
@@ -600,18 +612,21 @@ def calistir(cikti):
             if ol and (ol["acilan"] or ol["kapanan"]): OLAYLAR.append((kaynak, ad, H, ol))
             json.dump(S, open(os.path.join(cikti, "oto", f"{kaynak}_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
             print(kaynak, ad, S["ozet"])
-    for kaynak, hesaplar in (("ejmaG", ("bist", "kripto_spot")), ("ejma4S", ("bist", "kripto_spot")), ("majorG", ("kripto_vadeli",))):
+    for kaynak, hesaplar in (("ejmaG", ("bist", "kripto_spot")), ("ejma4S", ("bist", "kripto_spot")), ("majorG", ("kripto_vadeli",)),
+                             ("ict", ("bist", "abd", "emtia", "kripto_spot", "kripto_vadeli"))):
+        onb = {}
         for ad in hesaplar:
             H = HESAP[ad]; pz = H["piyasa"]
             try:
                 onceki = _defter(f"oto/{kaynak}_{ad}.json")
-                S = guncelle(onceki, kaynak, ad, H, kaynak_islemler(kaynak, pz), simdi)
+                if pz not in onb: onb[pz] = kaynak_islemler(kaynak, pz)
+                S = guncelle(onceki, kaynak, ad, H, onb[pz], simdi)
                 ol = S.pop("_olay", None)
                 if ol and (ol["acilan"] or ol["kapanan"]): OLAYLAR.append((kaynak, ad, H, ol))
                 json.dump(S, open(os.path.join(cikti, "oto", f"{kaynak}_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
                 print(kaynak, ad, S["ozet"])
             except Exception as ex:
-                print("EMA-JMA hesabı hata:", kaynak, ad, ex, file=sys.stderr)
+                print("strateji hesabı hata:", kaynak, ad, ex, file=sys.stderr)
     for ad in ("bolge_bist", "bolge_abd", "bolge_emtia", "bolge_kripto_spot", "bolge_kripto_vadeli", "mtf1s_kripto_vadeli", "mtf4s_kripto_vadeli"):
         try:   # Bölge ve MTF hesapları kendi taramalarında açılır; stop / 1. hedef / 2. hedef burada 5 dk'da bir canlı fiyatla
             S = _defter(f"oto/{ad}.json")

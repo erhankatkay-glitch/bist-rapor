@@ -1,0 +1,59 @@
+name: ICT canlı tarayıcı (sanal)
+
+# ict_kural.py kuralları kapanmış mumlarda; sınamayı geçen kural × piyasa × zaman dilimi oto hesaba (oto_sanal "ict") girer.
+# Gün içi (1 saatlik Power of 3, 5 dakikalık Silver Bullet): 30 dakikada bir. Diğerleri mum kapanışlarından sonra.
+on:
+  schedule:
+    - cron: "11,41 * * * *"     # gün içi: kripto/ABD/emtia/BIST 1S, kripto/ABD/emtia 5D
+    - cron: "23 */4 * * *"      # kripto 4 saatlik
+    - cron: "5 0 * * *"         # kripto günlük (UTC gün kapanışı)
+    - cron: "35 15 * * 1-5"     # BIST günlük (18:35 TSİ)
+    - cron: "25 22 * * 1-5"     # ABD + emtia günlük (NY kapanışı sonrası)
+  workflow_dispatch:
+    inputs:
+      grup:
+        description: "pz:tf listesi (ör. kripto:1S abd:G)"
+        default: "kripto:1S kripto:5D abd:1S emtia:1S abd:5D emtia:5D bist:1S"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: ict-canli-${{ github.event.schedule || 'elle' }}
+  cancel-in-progress: false
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+
+jobs:
+  calis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Tarama
+        run: |
+          case "${{ github.event.schedule }}" in
+            "11,41 * * * *") G="kripto:1S kripto:5D abd:1S emtia:1S abd:5D emtia:5D bist:1S" ;;
+            "23 */4 * * *") G="kripto:4S" ;;
+            "5 0 * * *") G="kripto:G" ;;
+            "35 15 * * 1-5") G="bist:G" ;;
+            "25 22 * * 1-5") G="abd:G emtia:G" ;;
+            *) G="${{ inputs.grup }}" ;;
+          esac
+          git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
+          DURUM_KLON=onceki python -u ict_canli.py cikti $G
+      - run: python yayinla.py cikti "ICT $(date -u +%FT%H%M)"
+      - name: Oto hesaplar hemen işlesin
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run oto_sanal.yml --ref main -R ${{ github.repository }}
