@@ -215,7 +215,7 @@ def calistir(cikti, pzl=PZ):
                   open(os.path.join(cikti, "radar", f"{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"),
                   default=lambda x: x.item() if hasattr(x, "item") else str(x))
         for ad, para, bas, tutar, kom, vadeli in HESAP[pz]:
-            S = U.al(f"oto/bolge_{ad}.json")
+            S = None if os.environ.get("BOLGE_SIFIRLA") == "1" else U.al(f"oto/bolge_{ad}.json")      # elle sıfırlama (kurallar değişince)
             S = hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi)
             json.dump(S, open(os.path.join(cikti, "oto", f"bolge_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"),
                       default=lambda x: x.item() if hasattr(x, "item") else str(x))
