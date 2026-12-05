@@ -18,7 +18,7 @@ import time
 import llm_katman as LLM
 import uzman_ekibi as U
 
-ADET = 4
+ADET = 3
 TALIMAT = (
     "Sen bir yatırım fonunun İTİRAZ MASASISIN. Görevin aşağıdaki olumlu fikri ÇÜRÜTMEYE çalışmak. Dört rol sırayla en güçlü "
     "itirazını tek cümleyle yazar: 1) Veri şüphecisi 2) Risk yöneticisi 3) Rejim analisti 4) Geçmiş test denetçisi. "
@@ -58,7 +58,7 @@ def calistir(cikti, pzl=U.PZ):
             m = re.search(r"KARAR:\s*(DEVAM|KÜÇÜLT|VAZGEÇ)", r["metin"])
             sonuc[kod] = {"tarih": bugun, "karar": m.group(1) if m else None, "metin": r["metin"], "model": r["model"]}
             gecmis.append({"tarih": bugun, "kod": kod, "karar": sonuc[kod]["karar"], "orta": x["komite"]["orta"]})
-            time.sleep(float(os.environ.get("YZ_ARALIK", "4")))
+            time.sleep(float(os.environ.get("YZ_ARALIK", "13")))
         json.dump({"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "pz": pz, "sonuc": sonuc, "gecmis": gecmis[-600:],
                    "not": "Dil modeli itirazı; puanlara karışmaz, canlı ölçülür. Yatırım tavsiyesi değildir."},
                   open(os.path.join(cikti, "ekip10", f"itiraz_{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
