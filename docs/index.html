@@ -194,6 +194,7 @@ document.addEventListener("click", e => { if (e.target && e.target.id === "fs-ka
 function cevrim(v) { document.getElementById("cevrim").classList.toggle("ac", !!v || !navigator.onLine); }
 
 // ---------------------------------------------------------------- canlı akış
+const zfetch = (u, o = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 3500); return fetch(u, {...o, signal: c.signal}).finally(() => clearTimeout(t)); };   // 3,5 sn zaman aşımlı
 const SEM = ["BTCUSDT", "BTCTRY", "ETHUSDT", "ETHTRY", "SOLUSDT", "SOLTRY", "XRPUSDT", "XRPTRY"];   // canlı (Binance) ana kripto kutuları
 // Ana göstergeler: her piyasanın ana enstrümanları (kutuya dokununca doğrudan grafik açılır: #g/<id>)
 const ANA_GRUP = {bist: ["XU100", "XU030", "XU100USD", "XU030USD"], kripto: SEM,
@@ -250,22 +251,30 @@ async function baglantiTesti() {   // telefonda hangi fiyat kaynağına ulaşıl
 let WS = null, YEDEK = null, OKX_YOKLA = null;
 async function okxYedek() {   // Binance'e ulaşılamıyorsa (ağ / operatör engeli) OKX herkese açık fiyatları, 5 sn'de bir
   try {
-    const j = await fetch("https://www.okx.com/api/v5/market/tickers?instType=SPOT").then(r => r.json());
+    const j = await zfetch("https://www.okx.com/api/v5/market/tickers?instType=SPOT").then(r => r.json());
     const M = Object.fromEntries((j.data || []).map(x => [x.instId.replace("-", ""), x]));
-    SEM.forEach(s => { const x = M[s]; if (!x) return; const p = +x.last, o = +x.sodUtc0 || +x.open24h;
-      const c = CANLI[s] || (CANLI[s] = {seri: []}); c.p = p; c.c = o ? p / o - 1 : 0; kutuYaz(s, true); });
+    let kur = M.USDTTRY ? +M.USDTTRY.last : null;
+    if (!kur) { const d = await al("dunya/ozet.json"); const u = d && d.doviz && d.doviz.find(x => x.ad === "USD/TRY"); kur = u ? u.son : null; }
+    SEM.forEach(s => { let x = M[s], p, c;
+      if (x) { p = +x.last; const o = +x.sodUtc0 || +x.open24h; c = o ? p / o - 1 : 0; }
+      else if (s.endsWith("TRY") && kur && M[s.replace(/TRY$/, "USDT")]) {   // TL paritesi OKX'te yoksa: USDT fiyatı × dolar kuru
+        const u = M[s.replace(/TRY$/, "USDT")], o = +u.sodUtc0 || +u.open24h; p = +u.last * kur; c = o ? +u.last / o - 1 : 0; }
+      else return;
+      const k = CANLI[s] || (CANLI[s] = {seri: []}); k.p = p; k.c = c; kutuYaz(s, true); });
     if (!OKX_YOKLA) OKX_YOKLA = setInterval(() => { if (document.visibilityState === "visible" && (!WS || WS.readyState !== 1)) okxYedek(); }, 5000);
   } catch (e) {}
 }
 async function canliBasla() {
   try {   // ilk değerler + 24 saatlik mini grafik
     const [t, ...k] = await Promise.all([
-      fetch("https://data-api.binance.vision/api/v3/ticker/24hr?symbols=" + encodeURIComponent(JSON.stringify(SEM))).then(r => r.json()),
-      ...SEM.map(x => fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${x}&interval=1h&limit=24`).then(r => r.json()).catch(() => []))]);
+      zfetch("https://data-api.binance.vision/api/v3/ticker/24hr?symbols=" + encodeURIComponent(JSON.stringify(SEM))).then(r => r.json()),
+      ...SEM.map(x => zfetch(`https://data-api.binance.vision/api/v3/klines?symbol=${x}&interval=1h&limit=24`).then(r => r.json()).catch(() => []))]);
+    if (!Array.isArray(t)) throw new Error("Binance yanıtı yok");
     t.forEach(x => { CANLI[x.symbol] = {p: +x.lastPrice, c: +x.priceChangePercent / 100, seri: (k[SEM.indexOf(x.symbol)] || []).map(r => +r[4])}; });
     SEM.forEach(x => kutuYaz(x, false));
   } catch (e) { await okxYedek(); }
   if (WS && WS.readyState <= 1) return;
+  setTimeout(() => { if (!WS || WS.readyState !== 1) okxYedek(); }, 6000);   // akış 6 sn içinde açılmazsa OKX'e geç
   try {
     WS = new WebSocket("wss://data-stream.binance.vision/stream?streams=" + SEM.map(x => x.toLowerCase() + "@miniTicker").join("/"));
     WS.onmessage = m => {
@@ -436,7 +445,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v99";
+const SAYFA_SURUM = "v100";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -855,7 +864,7 @@ let PF_SEKME = LS.get("kk_pf_sekme", "varlik"), KUR = null;
 
 async function kurAl() {   // USD/TRY
   if (KUR) return KUR;
-  try { const t = await fetch("https://data-api.binance.vision/api/v3/ticker/price?symbol=USDTTRY").then(r => r.json()); KUR = +t.price; } catch (e) {}
+  try { const t = await zfetch("https://data-api.binance.vision/api/v3/ticker/price?symbol=USDTTRY").then(r => r.json()); KUR = +t.price; } catch (e) {}
   if (!KUR) { const d = await al("dunya/ozet.json"); const u = d && d.doviz.find(x => x.ad === "USD/TRY"); KUR = u ? u.son : 40; }
   return KUR;
 }
@@ -1034,7 +1043,6 @@ function binancePoz(p, vk, pr, kom) {   // Binance vadeli pozisyon kartı görü
     <div class="not" style="font-size:10.5px;margin-top:5px">${esc(acilisSure(p.acilis))}${p.fon_sayi ? ` · ${p.fon_sayi} fonlama uzlaşması (${esc(p.fon_kaynak || "")})` : ""}${p.puan != null ? " · puan " + tr(p.puan, 0) : ""}${p.ad ? " · " + esc(String(p.ad).split("|")[0]) : ""}</div></a>`;
 }
 
-const zfetch = (u, o = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 3500); return fetch(u, {...o, signal: c.signal}).finally(() => clearTimeout(t)); };   // 3,5 sn zaman aşımlı
 let CP_ZAMAN = null, CP_WS = null, CP_WS_HATA = 0, CP_REST = 0, CP_MESGUL = false, CP_SPOT = 0;
 const SPOT = {};
 const MARK = {};   // Binance USDT-M işaret fiyatları {BTCUSDT: [fiyat, zaman]} — saniyede bir akış
