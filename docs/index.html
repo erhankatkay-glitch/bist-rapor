@@ -260,6 +260,9 @@ async function baglantiTesti() {   // telefonda hangi fiyat kaynağına ulaşıl
   await wsDene("Binance spot canlı akış", "wss://data-stream.binance.vision/stream?streams=btcusdt@miniTicker");
   await wsDene("Binance vadeli işaret akışı", "wss://fstream.binance.com/ws/btcusdt@markPrice@1s");
   await wsDene("OKX canlı akış", "wss://ws.okx.com:8443/ws/v5/public");
+  await wsDene("BtcTurk canlı akış (ana ekran)", "wss://ws-feed-pro.btcturk.com/");
+  await wsDene("Kraken canlı akış", "wss://ws.kraken.com/v2");
+  await wsDene("Hyperliquid vadeli akış", "wss://api.hyperliquid.xyz/ws");
   satir.push(`<br>Ana ekran kripto: ${Object.keys(CANLI).length} sembol · BTC ${CANLI.BTCUSDT && CANLI.BTCUSDT.p ? fy(CANLI.BTCUSDT.p) : "yok"} · akış ${WS ? ["bağlanıyor", "açık", "kapanıyor", "kapalı"][WS.readyState] : "yok"} · yedek kaynak ${OKX_YOKLA ? "çalışıyor (" + (YEDEK_KAYNAK || "–") + ")" : "kapalı"}`);
   YEDEK_IZ.length = 0; await okxYedek();
   satir.push(`Yedek deneme: ${esc(YEDEK_IZ.slice(-8).join(" · ") || "–")} → kutular: ${Object.keys(CANLI).length} sembol`);
@@ -360,6 +363,11 @@ async function cgSpark(B) {   // CoinGecko 7 günlük saatlik seriden son 24 saa
   return CG_SPARK.s;
 }
 async function okxYedek() {   // Binance'e ulaşılamıyorsa ana ekran kripto kutuları yedek kaynaklardan, 5 sn'de bir
+  spotAkis();
+  if (SA_KAYNAK && Date.now() - SA_SON < 20000 && SEM.every(s => CANLI[s] && CANLI[s].p)) {   // canlı akış çalışıyor: CoinGecko'yla üzerine yazma (fiyat zıplamasın), yalnız mini grafik
+    const SP = await cgSpark([...new Set(SEM.map(s => s.replace(/(USDT|TRY)$/, "")))]);
+    SEM.forEach(s => { const k = CANLI[s], sr = SP[s.replace(/(USDT|TRY)$/, "")]; if (sr && sr.length > 4 && k.seri.length < 5) { const o = k.p / sr[sr.length - 1]; k.seri = sr.map(v => v * o); kutuYaz(s, false); } });
+    return; }
   try {
     const B = [...new Set(SEM.map(s => s.replace(/(USDT|TRY)$/, "")))], F = await yedekFiyatlar(B);
     let kur = null;
@@ -379,6 +387,29 @@ setInterval(() => {   // bekçi: ana ekran kripto kutuları 8 sn sonra hâlâ bo
   const bos = SEM.some(s => { const e = document.getElementById("c-" + s); return e && !e.querySelector("b").dataset.p; });
   if (bos || Date.now() - KUTU_SON > 30000) { if (bos) SEM.forEach(s => kutuYaz(s, false)); okxYedek(); }
 }, 5000);
+// Binance akışı veri vermezse ana ekran kutuları için Türkiye'de lisanslı BtcTurk'ün canlı akışı (USDT ve TL pariteleri aynen var);
+// o da olmazsa Kraken (USD; TL kurla). Fiyat her işlemde gelir → kutular yine canlı yanıp söner.
+let SA_WS = null, SA_KAYNAK = null, SA_DENEME = 0, SA_SON = 0;
+function spotAkis() {
+  if (SA_WS && SA_WS.readyState <= 1) return; if (Date.now() - SA_DENEME < 20000) return; SA_DENEME = Date.now();
+  const btcturk = () => { const w = new WebSocket("wss://ws-feed-pro.btcturk.com/"); let ok = false;
+    w.onopen = () => SEM.forEach(s => w.send(JSON.stringify([151, {type: 151, channel: "ticker", event: s, join: true}])));
+    w.onmessage = m => { try { const j = JSON.parse(m.data), x = Array.isArray(j) ? j[1] : null; const L = x && (x.items || [x]);
+      (L || []).forEach(o => { if (!o || !SEM.includes(o.PS) || !(+o.LA)) return; ok = true; SA_KAYNAK = "BtcTurk"; SA_SON = Date.now();
+        const k = CANLI[o.PS] || (CANLI[o.PS] = {seri: []}); k.p = +o.LA; if (o.DP != null) k.c = +o.DP / 100; if (k.seri.length) k.seri[k.seri.length - 1] = k.p; kutuYaz(o.PS, true); }); } catch (e) {} };
+    w.onerror = () => { if (!ok) { try { w.close(); } catch (e) {} SA_WS = kraken(); } };
+    w.onclose = () => { if (SA_WS === w) SA_WS = null; };
+    setTimeout(() => { if (!ok && SA_WS === w) { try { w.close(); } catch (e) {} SA_WS = kraken(); } }, 7000);
+    return w; };
+  const kraken = () => { try { const w = new WebSocket("wss://ws.kraken.com/v2"), Q = {"BTC/USD": "BTC", "ETH/USD": "ETH", "SOL/USD": "SOL", "XRP/USD": "XRP"};
+    w.onopen = () => w.send(JSON.stringify({method: "subscribe", params: {channel: "ticker", symbol: Object.keys(Q)}}));
+    w.onmessage = async m => { try { const j = JSON.parse(m.data); if (j.channel !== "ticker") return; const kur = await kurAl();
+      (j.data || []).forEach(o => { const b = Q[o.symbol]; if (!b || !o.last) return; SA_KAYNAK = "Kraken"; SA_SON = Date.now();
+        [[b + "USDT", o.last], [b + "TRY", kur ? o.last * kur : null]].forEach(([s, p]) => { if (!p || !SEM.includes(s)) return;
+          const k = CANLI[s] || (CANLI[s] = {seri: []}); k.p = p; if (o.change_pct != null) k.c = o.change_pct / 100; if (k.seri.length) k.seri[k.seri.length - 1] = p; kutuYaz(s, true); }); }); } catch (e) {} };
+    w.onclose = () => { if (SA_WS === w) SA_WS = null; }; return w; } catch (e) { return null; } };
+  try { SA_WS = btcturk(); } catch (e) { SA_WS = kraken(); }
+}
 async function canliBasla() {
   if (olu("Binance") || LS.get("kk_binance_yok", 0) > Date.now()) { okxYedek(); }   // bu ağda Binance kapalıysa beklemeden yedek
   try {   // ilk değerler + 24 saatlik mini grafik
@@ -567,7 +598,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v113";
+const SAYFA_SURUM = "v114";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1155,11 +1186,14 @@ function binancePoz(p, vk, pr, kom) {   // Binance vadeli pozisyon kartı görü
   const hd = p.hedef ? (Array.isArray(p.hedef) ? p.hedef : [p.hedef]) : null, baz = String(p.kod).split("/")[0];
   const h = (a, b, c = "") => `<div style="min-width:0"><div class="not" style="font-size:10.5px">${a}</div><div style="font-size:12.5px;font-weight:600" class="${c}">${b}</div></div>`;
   return `<a class="dok" data-cp="${cpVeri(p, kom)}" href="#v/${encodeURIComponent(vk)}" style="display:block;padding:9px 0;border-bottom:1px solid var(--c)">
-    <div class="satir"><div class="a"><b>${esc(baz)}USDT <span class="not" style="font-size:11px;font-weight:400">Sürekli</span> ${y < 0 ? '<span class="etk sat">Kısa</span>' : '<span class="etk al">Uzun</span>'} <span class="etk n">İzole ${L}x</span></b></div>
-      <div class="f"><span class="not" style="font-size:10.5px">K/Z (USDT)</span><b class="cp-kar ${rk(p.kar_simdi)}">${p.kar_simdi >= 0 ? "+" : ""}${pr}${tr(p.kar_simdi, 2)}</b><span class="cp-roe ${rk(roe)}" style="font-size:12px">ROE ${roe == null ? "–" : (roe >= 0 ? "+" : "") + "%" + tr(roe * 100, 2)}</span><span class="cp-net not" style="font-size:10.5px"></span></div></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+      <div style="min-width:0"><b style="font-size:15px">${esc(baz)}USDT</b> <small class="not" style="font-size:11px">Sürekli</small>
+        <div style="margin-top:5px">${y < 0 ? '<span class="etk sat">Kısa</span>' : '<span class="etk al">Uzun</span>'}<span class="etk n">İzole ${L}x</span></div></div>
+      <div style="text-align:right;flex-shrink:0"><div class="not" style="font-size:10.5px">K/Z (USDT)</div><b class="cp-kar ${rk(p.kar_simdi)}" style="display:block;font-size:18px;font-variant-numeric:tabular-nums">${p.kar_simdi >= 0 ? "+" : ""}${pr}${tr(p.kar_simdi, 2)}</b></div></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:3px"><b class="cp-roe ${rk(roe)}" style="font-size:12.5px;white-space:nowrap">ROE ${roe == null ? "–" : (roe >= 0 ? "+" : "") + "%" + tr(roe * 100, 2)}</b><span class="cp-net not" style="font-size:10.5px;text-align:right"></span></div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:6px">
       ${h("Büyüklük (USDT)", `<span class="cp-buy">${tr(buy, 2)}</span>`)}${h("Marjin (USDT)", tr(p.tutar, 2))}${h("Fonlama", p.fonlama ? (p.fonlama > 0 ? "−" : "+") + tr(Math.abs(p.fonlama), 2) : "0,00", rk(-(p.fonlama || 0)))}
-      ${h("Giriş fiyatı", fy(g))}${h('İşaret fiyatı <span class="cp-canli"></span>', `<span class="cp-mark">${fy(mark)}</span>`)}${h("Tasfiye fiyatı", fy(liq), "alt")}
+      ${h("Giriş fiyatı", fy(g))}${h("İşaret fiyatı", `<span class="cp-mark">${fy(mark)}</span><span class="cp-canli" style="display:block;font-size:10px;font-weight:600;line-height:1.3"></span>`)}${h("Tasfiye fiyatı", fy(liq), "alt")}
       ${h("Stop (SL)", stop ? fy(stop) : "–")}${h("Hedef (TP)", hd ? hd.map(fy).join(" / ") : "yapı / 3R")}${h("R", `<span class="cp-r">${p.R_simdi == null ? "–" : (p.R_simdi >= 0 ? "+" : "") + tr(p.R_simdi, 2) + "R"}</span>`)}
     </div>
     <div class="not" style="font-size:10.5px;margin-top:5px">${esc(acilisSure(p.acilis))}${p.fon_sayi ? ` · ${p.fon_sayi} fonlama uzlaşması (${esc(p.fon_kaynak || "")})` : ""}${p.puan != null ? " · puan " + tr(p.puan, 0) : ""}${p.ad ? " · " + esc(String(p.ad).split("|")[0]) : ""}</div></a>`;
@@ -1178,6 +1212,18 @@ function markAkis() {   // Binance vadeli herkese açık işaret fiyatı akış�
   } catch (e) { CP_WS_HATA++; }
 }
 const YMARK = {};
+// Hyperliquid (merkeziyetsiz vadeli borsa) işaret fiyatı akışı: Binance/OKX'in kapalı olduğu ağlarda saniyelik VADELİ fiyat
+const HLM = {}; let HL_WS = null, HL_HATA = 0; const HL_ABONE = new Set();
+function hlAkis(coinler) {
+  if (HL_HATA > 4) return;
+  const abone = () => coinler.forEach(c => { if (!HL_ABONE.has(c) && HL_WS && HL_WS.readyState === 1) { HL_ABONE.add(c); HL_WS.send(JSON.stringify({method: "subscribe", subscription: {type: "activeAssetCtx", coin: c}})); } });
+  if (HL_WS) { abone(); return; }
+  try { HL_WS = new WebSocket("wss://api.hyperliquid.xyz/ws"); HL_ABONE.clear();
+    HL_WS.onopen = () => { HL_HATA = 0; abone(); };
+    HL_WS.onmessage = m => { try { const j = JSON.parse(m.data); if (j.channel === "activeAssetCtx" && j.data && j.data.ctx && j.data.ctx.markPx) HLM[j.data.coin] = [+j.data.ctx.markPx, Date.now()]; } catch (e) {} };
+    HL_WS.onerror = () => { HL_HATA++; }; HL_WS.onclose = () => { HL_WS = null; };
+  } catch (e) { HL_HATA++; }
+}
 const CG_V = {};   // CoinGecko vadeli borsa son fiyatları: {borsa: {t, f: {BAZ: {p, t, ad}}}}
 async function cgVadeli(borsa) {
   const o = CG_V[borsa] || (CG_V[borsa] = {t: 0, f: {}});
@@ -1185,7 +1231,7 @@ async function cgVadeli(borsa) {
   o.t = Date.now();
   try { const c = new AbortController(), z = setTimeout(() => c.abort(), 8000);
     const j = await fetch(`https://api.coingecko.com/api/v3/derivatives/exchanges/${borsa}?include_tickers=unexpired`, {signal: c.signal}).then(r => r.json()); clearTimeout(z);
-    const ad = borsa === "okex_swap" ? "OKX vadeli son fiyat" : "Binance vadeli son fiyat", f = {};
+    const ad = borsa === "okex_swap" ? "OKX vadeli" : "Binance vadeli", f = {};
     (j.tickers || []).forEach(x => { if (String(x.contract_type || "").startsWith("perp") && /USDT/.test(x.target || x.symbol || "")) {
       const b = String(x.base || "").toUpperCase(), ts = x.last_traded_at ? x.last_traded_at * 1000 : Date.now(); if (b && x.last && !f[b]) f[b] = {p: +x.last, t: Math.min(ts, Date.now()), ad}; } });
     if (Object.keys(f).length) o.f = f;
@@ -1216,6 +1262,8 @@ async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K
     catch (x) { if (x !== 0) oldur("Binance"); const F = await yedekFiyatlar(sp.map(s_ => s_.replace(/USDT$/, ""))); Object.entries(F).forEach(([b, v]) => SPOT[b + "USDT"] = v.p); }
   }
   kr.forEach(([, d]) => { const b = d.k.split("/")[0], m = MARK[b + "USDT"]; if (!d.k.includes("@") && m && simdi - m[1] < 5000) { fiyat[b] = m[0]; kay[b] = "Binance vadeli işaret"; } });
+  { const hl = [...new Set(kr.filter(([, d]) => !d.k.includes("@")).map(([, d]) => d.k.split("/")[0]).filter(b => !(b in fiyat)))]; if (hl.length) hlAkis(hl);
+    hl.forEach(b => { const m = HLM[b]; if (m && simdi - m[1] < 15000) { fiyat[b] = m[0]; kay[b] = "● canlı · Hyperliquid"; } }); }
   const eksik = [...new Set(kr.map(([, d]) => d.k.split("/")[0]).filter(b => !(b in fiyat)))];
   if (eksik.length && simdi - CP_REST > 4000) {   // akış yoksa 5 sn'de bir: önce Binance vadeli REST, sonra OKX vadeli işaret, en son spot
     CP_REST = simdi;
@@ -1227,11 +1275,11 @@ async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K
     const [VB, VO, SV] = await Promise.all([cgVadeli("binance_futures"), okxte.size ? cgVadeli("okex_swap") : {}, sunucuIsaret()]);
     eksik.filter(b => !(b in fiyat)).forEach(b => {
       const cg = (okxte.has(b) ? VO : VB)[b] || VB[b] || VO[b], sv = SV.f[b];
-      const aday = [cg && [cg.p, cg.t, cg.ad], sv && [sv, SV.t, "OKX vadeli işaret · sunucu"]].filter(Boolean).sort((x, y) => y[1] - x[1])[0];
+      const aday = [cg && [cg.p, cg.t, cg.ad], sv && [sv, SV.t, "OKX vadeli · sunucu"]].filter(Boolean).sort((x, y) => y[1] - x[1])[0];
       if (aday) { fiyat[b] = aday[0]; const sn = Math.max(0, Math.round((simdi - aday[1]) / 1000)); kay[b] = `${aday[2]} · ${sn < 60 ? sn + " sn" : Math.round(sn / 60) + " dk"} önce`; YMARK[b] = [fiyat[b], simdi, kay[b]]; }
     });
     const kalan = eksik.filter(b => !(b in fiyat));
-    if (kalan.length) { const F = await yedekFiyatlar(kalan); kalan.forEach(b => { if (F[b]) { fiyat[b] = F[b].p; kay[b] = "⚠ spot (vadeli fiyat alınamadı)"; YMARK[b] = [fiyat[b], simdi, kay[b]]; } }); }
+    if (kalan.length) { const F = await yedekFiyatlar(kalan); kalan.forEach(b => { if (F[b]) { fiyat[b] = F[b].p; kay[b] = "⚠ spot (vadeli yok)"; YMARK[b] = [fiyat[b], simdi, kay[b]]; } }); }
   } else eksik.forEach(b => { const m = YMARK[b] || MARK[b + "USDT"]; if (m) { fiyat[b] = m[0]; kay[b] = m[2] || "son okunan"; } });
   const HZ = {};   // BIST / ABD / emtia: 15 dakikada bir güncellenen canli/<pz>.json (BIST verisi 15 dk gecikmeli)
   for (const pz of new Set(V.filter(([, d]) => d.pz).map(([, d]) => d.pz))) {
@@ -1244,7 +1292,7 @@ async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K
     const kar = d.ka + Math.max(-d.t * oran, d.t * oran * (d.L * r - 2 * d.kom * d.L)) - d.f, roe = kar / d.t;
     const adet = d.t * d.L / d.g * oran, upnl = adet * (f - d.g) * d.y, uroe = upnl / (d.t * oran);   // Binance: gerçekleşmemiş K/Z = adet × (işaret − giriş)
     const q = c => e.querySelector(c), yaz = (c, v, cls) => { const n = q(c); if (n) { n.textContent = v; if (cls != null) n.className = c.slice(1) + " " + cls; } };
-    yaz(".cp-mark", fy(f)); yaz(".cp-canli", !d.pz && kay[d.k.split("/")[0]] && kay[d.k.split("/")[0]] !== "Binance vadeli işaret" ? "· " + kay[d.k.split("/")[0]] : d.pz ? (hz.saat === "kapanış" ? "· " + String(hz.gun).split("-").reverse().slice(0, 2).join(".") + " kapanış" : "· " + hz.saat + (d.pz === "bist" ? " (15 dk gecikmeli)" : "")) : "● canlı", d.pz ? "not" : "ust");
+    yaz(".cp-mark", fy(f)); const ky = kay[d.k.split("/")[0]]; yaz(".cp-canli", !d.pz && ky && ky !== "Binance vadeli işaret" ? ky : d.pz ? (hz.saat === "kapanış" ? "· " + String(hz.gun).split("-").reverse().slice(0, 2).join(".") + " kapanış" : "· " + hz.saat + (d.pz === "bist" ? " (15 dk gecikmeli)" : "")) : "● canlı", d.pz ? "not" : ky && ky.startsWith("⚠") ? "alt" : "ust");
     const pr_ = d.pz === "bist" ? "₺" : "$";
     if (q(".cp-roe")) { yaz(".cp-kar", (upnl >= 0 ? "+" : "-") + tr(Math.abs(upnl), 2), rk(upnl)); yaz(".cp-roe", "ROE " + (uroe >= 0 ? "+" : "-") + "%" + tr(Math.abs(uroe) * 100, 2), rk(uroe));
       yaz(".cp-net", `net ${kar >= 0 ? "+" : "-"}$${tr(Math.abs(kar), 2)} (komisyon ${d.f ? "ve fonlama " : ""}dahil${d.ka ? ", yarısı kâr alındı" : ""})`); }

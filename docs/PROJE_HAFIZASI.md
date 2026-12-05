@@ -470,3 +470,9 @@ Araştırma aracı: `arastirma_firsat.py`. Mevcut kurulumların tüm geçmiş ol
   - YEDEK_KAYNAK varsayılanı CoinGecko.
   - `OLU`/`oldur`: engelli kaynak 10 dk denenmez.
 - Testte `no-store` kullanma.
+- v114 güncellemeleri:
+  - Ana ekran kutuları: Binance akışı veri vermezse BtcTurk WS kullanılır (`wss://ws-feed-pro.btcturk.com`, [151,{channel:"ticker",event:SEM}] → [402,{PS,LA,DP}]). O da yoksa Kraken v2 (USD; TL için kur). Akış çalışırken CoinGecko kutuların üzerine yazmaz.
+  - Vadeli pozisyonlar:
+    - Kaynak sırası: Binance işaret akışı → Hyperliquid `activeAssetCtx` markPx (WS, canlı) → CoinGecko vadeli son fiyat (30 sn) → sunucu OKX işaret fiyatı (5 dk) → "⚠ spot".
+    - Etiket fiyatın altında ayrı satırda gösterilir.
+    - Kart başlığı yeniden düzenlendi; ".satir .a span" ellipsis yüzünden çıkan "S.." görüntüsü giderildi.
