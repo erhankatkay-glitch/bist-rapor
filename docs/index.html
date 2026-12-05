@@ -241,6 +241,15 @@ async function baglantiTesti() {   // telefonda hangi fiyat kaynağına ulaşıl
   await dene("CoinGecko", "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd");
   await dene("Bülten verisi (GitHub)", VERI + "canli/bist.json");
   await dene("Sunucu kripto fiyatları (5 dk)", VERI + "canli/kripto.json");
+  satir.push("<br><b>Kıyas (kripto dışı siteler)</b>"); yaz();
+  await dene("GitHub API", "https://api.github.com/zen");
+  await dene("jsDelivr", "https://cdn.jsdelivr.net/npm/lightweight-charts/package.json");
+  await dene("Döviz (frankfurter)", "https://api.frankfurter.app/latest?from=USD&to=TRY");
+  const ncors = async (ad, u) => { const t0 = Date.now(); try { await fetch(u, {mode: "no-cors", cache: "no-store"}); satir.push(`✅ ${ad} (ham erişim): ulaşıldı · ${Date.now() - t0} ms`); }
+    catch (e) { satir.push(`❌ ${ad} (ham erişim): ${esc(e.name + " " + (e.message || ""))} · ${Date.now() - t0} ms`); } yaz(); };
+  await ncors("CoinGecko", "https://api.coingecko.com/api/v3/ping");
+  await ncors("Binance", "https://data-api.binance.vision/api/v3/ping");
+  await ncors("OKX", "https://www.okx.com/api/v5/public/time");
   const wsDene = (ad, u) => new Promise(res => { const t0 = Date.now(); let ok = false;
     try { const w = new WebSocket(u); const z = setTimeout(() => { try { w.close(); } catch (e) {} if (!ok) { satir.push(`❌ ${ad}: 6 sn içinde veri gelmedi`); yaz(); } res(); }, 6000);
       w.onmessage = () => { if (ok) return; ok = true; clearTimeout(z); satir.push(`✅ ${ad}: veri geldi · ${Date.now() - t0} ms`); yaz(); w.close(); res(); };
@@ -511,7 +520,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v104";
+const SAYFA_SURUM = "v105";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
