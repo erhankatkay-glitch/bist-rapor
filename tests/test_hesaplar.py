@@ -844,3 +844,16 @@ def test_bolge_hesap_sat():
     assert S["acik"][0]["yon"] == -1 and S["acik"][0]["kaldirac"] == 10
     S = BRD.hesap_guncelle(S, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {"X/USDT": {"t": "2026-12-02", "mum": [99, 100, 87, 88]}}, {}, {}, "t1")
     assert not S["acik"] and S["kapali"][0]["sebep"] == "hedef-2" and S["kapali"][0]["R"] == 2.25 and S["kapali"][0]["kar"] > 0
+
+
+def test_mtf_giris_ve_yonetim():
+    import numpy as np, pandas as pd
+    import mtf as M
+    i = pd.date_range("2026-01-01", periods=60, freq="h")
+    c = np.r_[np.linspace(100, 95, 30), np.linspace(95, 99, 10), np.linspace(99, 110, 20)]
+    d = pd.DataFrame({"Open": c, "High": c * 1.003, "Low": c * 0.997, "Close": c}, index=i)
+    gi = M.giris_bul(d, 1, 90.0, 30, 20)
+    assert gi and gi[0] >= 31 and gi[2] < gi[1]
+    y = M.yonet(d, gi[0], 1, gi[1], gi[2], 30)
+    assert y and y[0] > 0
+    assert M.giris_bul(d, 1, 97.0, 30, 20) is None          # günlük stop kapanışla kırıldı → kurulum iptal
