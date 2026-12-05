@@ -49,7 +49,7 @@ def binance(baz, aralik, bas):
         if k[0][0] <= t0 or len(k) < 1000: break
         time.sleep(0.05)
     df = pd.DataFrame([r[:6] for r in out], columns=["t", "Open", "High", "Low", "Close", "Volume"])
-    df.index = pd.to_datetime(df["t"], unit="ms", utc=True).tz_convert(NY).tz_localize(None)
+    df.index = pd.DatetimeIndex(pd.to_datetime(df["t"].to_numpy(dtype="int64"), unit="ms", utc=True)).tz_convert(NY).tz_localize(None)
     df = df[["Open", "High", "Low", "Close"]].astype(float)
     return df[~df.index.duplicated()][df.index >= pd.Timestamp(bas)]
 
@@ -137,10 +137,10 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
 # ------------------------------------------------------------------ gözlemler (strateji değil, ekiplere bilgi)
 def haftalik_profil(d):
     """Bölüm 16: haftanın tepe ve dibi hangi gün oluşuyor (Pazartesi–Cuma, % hafta)."""
-    d = d[d.index.dayofweek < 5]; w = d.index.to_period("W-FRI"); tepe = {i: 0 for i in range(5)}; dip = dict(tepe); n = 0
+    d = d[d.index.day_of_week < 5]; w = d.index.to_period("W-FRI"); tepe = {i: 0 for i in range(5)}; dip = dict(tepe); n = 0
     for _, g in d.groupby(w):
         if len(g) < 4: continue
-        tepe[int(g["High"].idxmax().dayofweek)] += 1; dip[int(g["Low"].idxmin().dayofweek)] += 1; n += 1
+        tepe[int(g["High"].idxmax().day_of_week)] += 1; dip[int(g["Low"].idxmin().day_of_week)] += 1; n += 1
     gn = ["Pzt", "Sal", "Çar", "Per", "Cum"]
     return {"hafta": n, "tepe": {gn[i]: round(v / n, 3) for i, v in tepe.items()}, "dip": {gn[i]: round(v / n, 3) for i, v in dip.items()}}
 

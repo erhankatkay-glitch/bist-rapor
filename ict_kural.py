@@ -55,7 +55,7 @@ def gunluk(d):
 
 # ------------------------------------------------------------------ çıkış (Bölüm 18 mekanik)
 def braket(o, h, l, c, gi, E, S, son, limit=False):
-    """→ (R brüt, çıkış mumu). Uzun uzayda. limit=True: giriş mumu içinde dolum; o mumda yalnız stop denetlenir."""
+    """→ (R brüt, çıkış mumu, sebep, 2R'de yarısı alındı mı). Uzun uzayda. limit=True: giriş mumu içinde dolum; o mumda yalnız stop denetlenir."""
     risk = E - S
     if not risk > 0: return None
     yarim = False
@@ -64,20 +64,56 @@ def braket(o, h, l, c, gi, E, S, son, limit=False):
         if l[j] <= st:
             px = st if (j == gi or o[j] >= st) else o[j]
             r = (px - E) / risk
-            return ((1.0 + 0.5 * r) if yarim else r), j
+            return ((1.0 + 0.5 * r) if yarim else r), j, ("başabaş stop (2R'de yarısı alındı)" if yarim else "stop"), yarim
         if limit and j == gi: continue
         if not yarim and h[j] >= E + 2 * risk:
             yarim = True
-            if h[j] >= E + 4 * risk: return 3.0, j
+            if h[j] >= E + 4 * risk: return 3.0, j, "4R hedef (tamamı)", True
             continue
-        if yarim and h[j] >= E + 4 * risk: return 3.0, j
+        if yarim and h[j] >= E + 4 * risk: return 3.0, j, "4R hedef (kalan yarı)", True
     r = (c[son] - E) / risk
-    return ((1.0 + 0.5 * r) if yarim else r), son
+    return ((1.0 + 0.5 * r) if yarim else r), son, "süre doldu", yarim
+
+
+def _konum(ix, t):
+    """t zamanına (dahil) kadar olan son mumun sırası; t verinin ötesindeyse None (işlem sürüyor)."""
+    t = pd.Timestamp(t)
+    return None if t > ix[-1] else int(np.searchsorted(ix.values, np.datetime64(t), side="right")) - 1
+
+
+def plan_son(ix, k, gi):
+    """Kurulumun süre sınırı: gün içinde saat (son_t), diğerlerinde girişten sonra `tut` mum. → (sıra, veri yetti mi)"""
+    n = len(ix)
+    if "son_t" in k:
+        j = _konum(ix, k["son_t"])
+        return (n - 1, False) if j is None else (j, True)
+    j = gi + k.get("tut", 9)
+    return (min(j, n - 1), j <= n - 1)
+
+
+def gecerlilik(ix, k):
+    """Limit emrin son geçerli mumu: saat (gec_t) ya da sinyalden sonra gec_n mum. → (sıra, veri yetti mi)"""
+    n = len(ix)
+    if "gec_t" in k:
+        j = _konum(ix, k["gec_t"])
+        return (n - 1, False) if j is None else (j, True)
+    j = k["k"] + k.get("gec_n", 10)
+    return (min(j, n - 1), j <= n - 1)
+
+
+MIN_ATR = 0.5   # Bölüm 18 "küçücük stop atmayın": stop mesafesi en az 0,5 × ATR(14) (sayı bizim varsayım)
+
+
+def atr(d, n=14):
+    pc = d["Close"].shift(1)
+    tr = pd.concat([d["High"] - d["Low"], (d["High"] - pc).abs(), (d["Low"] - pc).abs()], axis=1).max(axis=1)
+    return tr.ewm(alpha=1 / n, adjust=False).mean().to_numpy()
 
 
 def uygula(d, K):
-    """Kurulumları işleme çevirir (varlık başına aynı anda tek işlem). K: kurulum listesi (uzun uzayda)."""
-    o, h, l, c = diziler(d); n = len(o); out = []; mesgul = -1
+    """Kurulumları işleme çevirir (varlık başına aynı anda tek işlem). K: kurulum listesi (uzun uzayda).
+    Stop mesafesi 0,5 × ATR(14)'ten darsa kurulum alınmaz (maliyet R'yi yutar, video da dar stopu yasaklıyor)."""
+    o, h, l, c = diziler(d); n = len(o); ix = d.index; out = []; mesgul = -1; A = atr(d)
     for k in sorted(K, key=lambda z: z["k"]):
         if k["k"] <= mesgul: continue
         S = k["S"]
@@ -86,23 +122,22 @@ def uygula(d, K):
             if gi >= n: continue
             E = o[gi]
             if not E > S: continue
-            son = min(k.get("son", gi + k.get("tut", 9)), n - 1)
-            if son < gi: continue
-            res = braket(o, h, l, c, gi, E, S, son)
+            lim = False
         else:
-            E0 = k["E"]; hedef = E0 + 2 * (E0 - S); gi = None
-            for j in range(k["k"] + 1, min(k["gec"], n - 1) + 1):
+            E0 = k["E"]; hedef = E0 + 2 * (E0 - S); gi = None; gson, _ = gecerlilik(ix, k)
+            for j in range(k["k"] + 1, gson + 1):
                 if l[j] <= E0: gi = j; break
                 if h[j] >= hedef: break
             if gi is None: continue
-            E = min(o[gi], E0)
+            E = min(o[gi], E0); lim = True
             if not E > S: continue
-            son = min(k.get("son", gi + k.get("tut", 9)), n - 1)
-            if son < gi: continue
-            res = braket(o, h, l, c, gi, E, S, son, limit=True)
-        if res is None: continue
-        r, ci = res
-        out.append({"gi": gi, "ci": ci, "E": E, "S": S, "r": r, "risk": (E - S) / E, "m": son - gi, "t": d.index[gi], "k": k["k"]})
+        if not (E - S) >= MIN_ATR * A[k["k"]]: continue
+        son, yetti = plan_son(ix, k, gi)
+        if son < gi: continue
+        r, ci, seb, yr = braket(o, h, l, c, gi, E, S, son, limit=lim)
+        acik = seb == "süre doldu" and not yetti          # veri bitti, işlem sürüyor (canlı tarayıcı için)
+        out.append({"gi": gi, "ci": ci, "E": E, "S": S, "r": r, "risk": (E - S) / E, "m": max(1, son - gi), "t": ix[gi], "k": k["k"],
+                    "sebep": seb, "yarim": yr, "acik": acik, "ad": k.get("ad")})
         mesgul = ci
     return out
 
@@ -148,7 +183,7 @@ def fvg_ob(d, st=None):
         ob = next((j for j in range(k - 1, max(0, k - 7), -1) if c[j] < o[j]), None)
         S = l[ob] if ob is not None else l[k - 2]
         if not E > S: continue
-        K.append({"k": i, "tip": "limit", "E": E, "S": S, "gec": i + 10, "tut": 9, "ad": "FVG_OB"})
+        K.append({"k": i, "tip": "limit", "E": E, "S": S, "gec_n": 10, "tut": 9, "ad": "FVG_OB"})
     return K
 
 
@@ -164,7 +199,7 @@ def _gun_dilim(d):
 
 
 def po3(d, saat=SAAT_NY):
-    o, h, l, c = diziler(d); hr = d.index.hour.to_numpy()
+    o, h, l, c = diziler(d); ix = d.index; hr = ix.hour.to_numpy()
     D = gunluk(d); st = yapi(*[D[x].to_numpy(float) for x in ("High", "Low", "Close")])
     gun, bas, bit = _gun_dilim(d); K = []
     for di in range(1, len(gun)):
@@ -176,15 +211,13 @@ def po3(d, saat=SAAT_NY):
             if not len(w): continue
             t0 = a + w[0]
         TDO, PDH = o[t0], D["High"].iloc[di - 1]
-        sonlar = np.where(hr[a:b] <= saat["son"])[0]
-        if not len(sonlar): continue
-        son = a + sonlar[-1]
+        son_t = pd.Timestamp(gun[di]) + pd.Timedelta(hours=saat["son"])
         for j in range(t0 + 1, b):
             if hr[j] > max(saat["kz"]): break
             if hr[j] in saat["kz"]:
                 lo = l[t0:j + 1].min()
                 if lo < TDO and c[j] > h[j - 1] and c[j] < PDH:
-                    if j + 1 <= son: K.append({"k": j, "tip": "acilis", "S": lo, "son": son, "ad": "PO3"})
+                    if ix[j] < son_t: K.append({"k": j, "tip": "acilis", "S": lo, "son_t": son_t, "ad": "PO3"})
                     break
     return K
 
@@ -200,15 +233,13 @@ def sb(d, min_stop=0.0015):
         if not len(w): continue
         t0 = a + w[0]; TDO = o[t0]
         pen = np.where((dk[a:b] >= 8 * 60 + 30) & (dk[a:b] < 11 * 60))[0]
-        sonlar = np.where(dk[a:b] < 16 * 60)[0]
-        if len(pen) < 3 or not len(sonlar): continue
-        gec, son = a + pen[-1], a + sonlar[-1]
+        g0 = pd.Timestamp(gun[di]); gec_t, son_t = g0 + pd.Timedelta(minutes=10 * 60 + 55), g0 + pd.Timedelta(minutes=15 * 60 + 55)
         for k in a + pen:
             if k - 2 < a: continue
             if l[k] > h[k - 2] and l[k] < TDO:
                 E, S = l[k], l[k - 2]
                 if not E > S or (E - S) / E < min_stop: continue
-                K.append({"k": k, "tip": "limit", "E": E, "S": S, "gec": gec, "son": son, "ad": "SB"})
+                if ix[k] < gec_t: K.append({"k": k, "tip": "limit", "E": E, "S": S, "gec_t": gec_t, "son_t": son_t, "ad": "SB"})
                 break
     return K
 
