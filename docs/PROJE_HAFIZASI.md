@@ -442,3 +442,12 @@ Araştırma aracı: `arastirma_firsat.py`. Mevcut kurulumların tüm geçmiş ol
 - uzman_ekibi.dersler: t<2 ya da IC≤0 ise "anlamlı isabetli uzman yok" yazar.
 - PWA egitimHtml: karne ölçümü 0 iken "ölçüm birikiyor" (sw katkay-v77).
 - ekip_karne ölçümü ilk görüşlerden ≈1 ay sonra dolmaya başlar.
+
+### 05.12.2026 — Ekibe dış kaynaklı uzmanlar
+- alfa.py: Qlib Alpha158 (MIT) tarzı ~75 özellik + akademik 6 faktör (Vibe-Trading Alpha Zoo formüllerinden, kod bizim). uzman_egitim çapraz uydurma (60 gün ambargo), |t|≥2,5, en çok 8 özellik; örneklem dışı orta IC t≥2 ise açık. Açık: BIST, ABD, kripto; emtia kapalı.
+- supurme.py: dip/tepe süpürmesi + geri alma; olay çalışması 4 piyasada da işe yaramadı (BIST AL sonrası 10 gün −%0,4, t −3,1) → genel süpürme yalnız bilgi; FiboAyna bölgesi (PDA/stop/Boğa) süpürmesi ılımlı katkı (0,5), karne ölçecek.
+- montecarlo.py: kurulum giriş/stop/1,5R/3R + 1000 senaryo blok bootstrap; hedef-1 ≥%45 ve E[R]>0,1 değilse BEKLE.
+- makro.py: FRED (yanıt vermezse Yahoo vekilleri); hiçbir piyasada iki yarıda da doğrulanmadı → bilgi.
+- uzman_ekibi: Hedge (EWA, sabit pay %5) günlük ağırlık, 20 ölçüm + önceden kıyasta eşiti geçerse aktif; yansıma hafızası (rejim|görüş|sürükleyen uzman) zayıf kurulumda güven −0,15.
+- itiraz_masasi.py: Gemini/Groq ile DEVAM/KÜÇÜLT/VAZGEÇ, uydurma rakam korumalı, puana karışmaz; Gemini ücretsiz kota 429 veriyor.
+- Vibe-Trading kodunu yerelde çalıştırmak güvenlik engeline takıldı; yalnız formüller yeniden yazıldı. Freqtrade/flowsurface GPL: yalnız fikir.
