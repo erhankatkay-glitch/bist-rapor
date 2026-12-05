@@ -115,18 +115,28 @@ def test(cikti, panel_klasor="panel"):
             olay.append({"kod": r["kod"], "tarih": str(r["tarih"])[:10], "yon": yon, "kural": ad, "gun_stop_y": sp,
                          "gun_R": {c[3:]: float(r[c]) for c in P.columns if c.startswith(("RA_" if yon > 0 else "RS_")) and pd.notna(r[c])}})
     olay = sorted({(o["kod"], o["tarih"], o["yon"]): o for o in olay}.values(), key=lambda o: o["tarih"])
-    print("olay:", len(olay))
+    EN_COK = int(os.environ.get("MTF_EN_COK", "2500"))
+    if len(olay) > EN_COK:     # süre sınırı: zamana yayılmış eşit aralıklı örnek (seçim yanlılığı yok)
+        olay = [olay[int(i)] for i in np.linspace(0, len(olay) - 1, EN_COK)]
+    print("olay:", len(olay), flush=True)
+    from concurrent.futures import ThreadPoolExecutor
+    def indir(o):
+        baz = o["kod"].split("/")[0]; gun = pd.Timestamp(o["tarih"]); out = {}
+        for tf in TF:
+            try: out[tf] = _klines(baz, tf, (gun - pd.Timedelta(days=3)).value // 10**6)
+            except Exception: out[tf] = None
+        return out
+    with ThreadPoolExecutor(8) as ex: MUM = list(ex.map(indir, olay))
     sonuc = {tf: [] for tf in TF}; gunluk = []
     for n_, o in enumerate(olay):
-        baz = o["kod"].split("/")[0]; gun = pd.Timestamp(o["tarih"])
+        gun = pd.Timestamp(o["tarih"])
         # günlük giriş (kıyas): fabrikanın en iyi çıkışıyla, piyasa emri maliyetiyle
         en = (BR.get("ozet") or {}).get(next((t for t, fl, y, a in K if a == o["kural"]), ""), {}).get("cikis")
         if en in o["gun_R"] and o["gun_stop_y"] and o["gun_stop_y"] > 0:
             gunluk.append({"R": o["gun_R"][en] - MALIYET["piyasa"] / o["gun_stop_y"], "stop": o["gun_stop_y"], "yil": o["tarih"][:4]})
         for tf, c in TF.items():
             try:
-                d = _klines(baz, tf, (gun - pd.Timedelta(days=3)).value // 10**6)
-                time.sleep(0.08)
+                d = MUM[n_].get(tf)
                 if d is None or len(d) < 60: continue
                 kapanis_gun = d[d.index < gun + pd.Timedelta(days=1)]
                 if not len(kapanis_gun): continue
