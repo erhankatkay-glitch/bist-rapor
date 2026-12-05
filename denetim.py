@@ -9,10 +9,15 @@ async def main():
     async with async_playwright() as p:
         br = await p.webkit.launch(); ctx = await br.new_context(**p.devices["iPhone 13"], service_workers="block")
         await ctx.route("**/*binance*/**", lambda r: r.abort()); await ctx.route("**/*okx.com/**", lambda r: r.abort())
+        import re as _re
+        try:
+            async def wsk(ws): await ws.close()
+            await ctx.route_web_socket(_re.compile("binance|okx"), wsk); print("WS engeli etkin")
+        except Exception as x: print("WS engeli yok", x)
         pg = await ctx.new_page(); pg.on("pageerror", lambda e: print("HATA", e))
         for dene in range(8):
             await pg.goto(PWA + "?v=" + str(time.time()), timeout=90000, wait_until="domcontentloaded"); await pg.wait_for_timeout(6000)
-            if "v102" in (await pg.locator("#tani-surum").inner_text() if await pg.locator("#tani-surum").count() else ""): break
+            if "v103" in (await pg.locator("#tani-surum").inner_text() if await pg.locator("#tani-surum").count() else ""): break
             print("bekleniyor", dene); await pg.wait_for_timeout(30000)
         await pg.locator("button:has-text('Kripto')").first.click(); await pg.wait_for_timeout(14000)
         t = await pg.locator("body").inner_text(); i = t.find("ANA GÖSTERGELER"); print("ANA", t[i:i + 260].replace("\n", " | "))
