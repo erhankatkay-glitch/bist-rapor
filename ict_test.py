@@ -51,7 +51,8 @@ def binance(baz, aralik, bas):
     df = pd.DataFrame([r[:6] for r in out], columns=["t", "Open", "High", "Low", "Close", "Volume"])
     df.index = pd.DatetimeIndex(pd.to_datetime(df["t"].to_numpy(dtype="int64"), unit="ms", utc=True)).tz_convert(NY).tz_localize(None)
     df = df[["Open", "High", "Low", "Close"]].astype(float)
-    return df[~df.index.duplicated()][df.index >= pd.Timestamp(bas)]
+    df = df[~df.index.duplicated()]
+    return df[df.index >= pd.Timestamp(bas)]
 
 
 def yf_ici(sem, aralik, sure, tz):
@@ -129,9 +130,18 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
              "baslangic": str(min(x["t"] for x in T))[:10], "bitis": str(max(x["t"] for x in T))[:10],
              "varlik_R": {k: [len(v), round(float(np.mean(v)), 3)] for k, v in sorted(kv.items(), key=lambda z: -len(z[1]))[:12]},
              "karar": "geçti" if not neden else "kaldı", "neden": neden}
+    if ileri_mi(sonuc): sonuc["karar"] = "ileri test"
     if vadeli_mal is not None:
         sonuc["ort_R_vadeli_maliyet"] = round(float((r - vadeli_mal / risk).mean()), 3)
     return sonuc
+
+
+def ileri_mi(x):
+    """İLERİ TEST: yalnız tek şartta (2 kat maliyet ya da rastgele sınırı) kalmış; işlem başı artı, t ≥ 2, iki dönemde de artı (≥10'ar işlem)
+    → "geçti" sayılmaz, oto hesapta canlı izlenir (strateji yöneticisi kötü giderse kapatır)."""
+    n_ = x.get("neden") or []; d1, d2 = x.get("donem1") or {}, x.get("donem2") or {}
+    return (len(n_) == 1 and (n_[0].startswith("2 kat maliyette") or n_[0].startswith("rastgele")) and (x.get("ort_R") or 0) > 0
+            and (x.get("t") or 0) >= 2 and (d1.get("n") or 0) >= 10 and (d2.get("n") or 0) >= 10 and (d1.get("ort_R") or 0) > 0 and (d2.get("ort_R") or 0) > 0)
 
 
 # ------------------------------------------------------------------ gözlemler (strateji değil, ekiplere bilgi)
@@ -161,6 +171,17 @@ def mevsim_dxy():
 def calistir(cikti):
     import firsat_fabrika as FF
     rng = np.random.default_rng(17); S, G = [], {}
+    SADECE = {x.strip() for x in os.environ.get("ICT_SADECE", "").split(",") if x.strip()}
+    if SADECE:   # yalnız istenen piyasa:zaman dilimleri; diğer sonuçlar yayındaki dosyadan korunur
+        import requests
+        try: O = requests.get("https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/degerlendirme/ict.json", timeout=30).json()
+        except Exception: O = {}
+        for x in O.get("sonuc", []):
+            if f'{x["pz"]}:{x["tf"]}' in SADECE: continue
+            if x.get("karar") == "kaldı" and ileri_mi(x): x["karar"] = "ileri test"
+            S.append(x)
+        G.update(O.get("gozlem") or {})
+    ist = lambda pz, tf: not SADECE or f"{pz}:{tf}" in SADECE
     yaz = lambda: (os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True), json.dump(
         {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "kaynak": "İleri Seviye ICT Eğitimi (Ekin Yüzbaşıoğlu) Bölüm 1–18 + Universal Model",
          "kurallar": IK.__doc__, "sonuc": S, "gozlem": G}, open(os.path.join(cikti, "degerlendirme", "ict.json"), "w", encoding="utf-8"),
@@ -178,6 +199,7 @@ def calistir(cikti):
 
     # 1) günlük: 4 piyasa
     for pz in ("bist", "abd", "emtia", "kripto"):
+        if not ist(pz, "G"): continue
         try:
             V, onder = FF.veri(pz, "G")
             if onder in V:
@@ -188,36 +210,39 @@ def calistir(cikti):
         except Exception as x:
             log("günlük veri", pz, x)
     # 2) kripto 4 saatlik
-    V = {}
-    for b in KRIPTO_1S:
-        try: V[b] = binance(b, "4h", "2020-01-01")
-        except Exception as x: log("veri", b, x)
-    kos(V, ("SWING4", "TURTLE", "FVG_OB"), "kripto", "4S", "yil")
+    if ist("kripto", "4S"):
+        V = {}
+        for b in KRIPTO_1S:
+            try: V[b] = binance(b, "4h", "2020-01-01")
+            except Exception as x: log("veri", b, x)
+        kos(V, ("SWING4", "TURTLE", "FVG_OB"), "kripto", "4S", "yil")
     # 3) 1 saatlik Power of 3 (New York saati; BIST yerel uyarlama)
-    V = {}
-    for b in KRIPTO_1S:
-        try: V[b] = binance(b, "1h", "2022-01-01")
-        except Exception as x: log("veri", b, x)
-    if "BTC" in V:
-        try: G["haftalik_kripto_btc"] = {"varlik": "BTC", **haftalik_profil(IK.gunluk(V["BTC"]))}
-        except Exception: pass
-    kos(V, ("PO3",), "kripto", "1S", "yil")
-    kos(yf_ici(ABD_VAD, "1h", "730d", NY), ("PO3",), "abd", "1S", "yarı", vm=VADELI_MAL)
-    kos(yf_ici(EMTIA_VAD, "1h", "730d", NY), ("PO3",), "emtia", "1S", "yarı", vm=VADELI_MAL)
-    VB = yf_ici([k + ".IS" for k in BIST_1S], "1h", "730d", "Europe/Istanbul")
-    kos(VB, ("PO3",), "bist", "1S", "yarı", saat=IK.SAAT_BIST)
+    if ist("kripto", "1S"):
+        V = {}
+        for b in KRIPTO_1S:
+            try: V[b] = binance(b, "1h", "2022-01-01")
+            except Exception as x: log("veri", b, x)
+        if "BTC" in V:
+            try: G["haftalik_kripto_btc"] = {"varlik": "BTC", **haftalik_profil(IK.gunluk(V["BTC"]))}
+            except Exception: pass
+        kos(V, ("PO3",), "kripto", "1S", "yil")
+    if ist("abd", "1S"): kos(yf_ici(ABD_VAD, "1h", "730d", NY), ("PO3",), "abd", "1S", "yarı", vm=VADELI_MAL)
+    if ist("emtia", "1S"): kos(yf_ici(EMTIA_VAD, "1h", "730d", NY), ("PO3",), "emtia", "1S", "yarı", vm=VADELI_MAL)
+    if ist("bist", "1S"): kos(yf_ici([k + ".IS" for k in BIST_1S], "1h", "730d", "Europe/Istanbul"), ("PO3",), "bist", "1S", "yarı", saat=IK.SAAT_BIST)
     # 4) 5 dakikalık Silver Bullet (kripto 2024+; ABD/emtia vadelileri yalnız son 60 gün verisi var)
-    V = {}
-    for b in KRIPTO_5D:
-        try: V[b] = binance(b, "5m", "2024-01-01")
-        except Exception as x: log("veri", b, x)
-    kos(V, ("SB",), "kripto", "5D", "yil")
-    kos(yf_ici(ABD_VAD, "5m", "60d", NY), ("SB",), "abd", "5D", "yarı", vm=VADELI_MAL)
-    kos(yf_ici(EMTIA_VAD[:3], "5m", "60d", NY), ("SB",), "emtia", "5D", "yarı", vm=VADELI_MAL)
-    try: G["mevsim_dxy"] = mevsim_dxy()
-    except Exception as x: log("dxy", x)
+    if ist("kripto", "5D"):
+        V = {}
+        for b in KRIPTO_5D:
+            try: V[b] = binance(b, "5m", "2024-01-01")
+            except Exception as x: log("veri", b, x)
+        kos(V, ("SB",), "kripto", "5D", "yil")
+    if ist("abd", "5D"): kos(yf_ici(ABD_VAD, "5m", "60d", NY), ("SB",), "abd", "5D", "yarı", vm=VADELI_MAL)
+    if ist("emtia", "5D"): kos(yf_ici(EMTIA_VAD[:3], "5m", "60d", NY), ("SB",), "emtia", "5D", "yarı", vm=VADELI_MAL)
+    if not SADECE or "dxy" in SADECE:
+        try: G["mevsim_dxy"] = mevsim_dxy()
+        except Exception as x: log("dxy", x)
     yaz()
-    log("bitti:", sum(1 for s in S if s.get("karar") == "geçti"), "geçen /", len(S))
+    log("bitti:", sum(1 for s in S if s.get("karar") == "geçti"), "geçen,", sum(1 for s in S if s.get("karar") == "ileri test"), "ileri test /", len(S))
 
 
 if __name__ == "__main__":

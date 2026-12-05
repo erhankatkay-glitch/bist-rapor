@@ -36,6 +36,7 @@ jobs:
             btc_kalkan) python -u btc_kalkan_test.py cikti ;;
             majors) python -u majors_test.py cikti ;;
             ict) python -u ict_test.py cikti ;;
+            ict_kripto_gunici) ICT_SADECE="kripto:1S,kripto:5D" python -u ict_test.py cikti ;;
             *) python -u strateji_test.py cikti ${{ inputs.ad }} ;;
           esac
       - run: python yayinla.py cikti "Strateji değerlendirmesi ${{ inputs.ad }} $(date -u +%FT%H%M)"
