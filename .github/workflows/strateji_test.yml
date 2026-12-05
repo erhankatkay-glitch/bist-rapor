@@ -35,6 +35,7 @@ jobs:
                      DURUM_KLON=onceki python -u ema_jma_canli.py cikti "$(echo ${{ inputs.ad }} | cut -d_ -f2)" ;;
             btc_kalkan) python -u btc_kalkan_test.py cikti ;;
             majors) python -u majors_test.py cikti ;;
+            ict) python -u ict_test.py cikti ;;
             *) python -u strateji_test.py cikti ${{ inputs.ad }} ;;
           esac
       - run: python yayinla.py cikti "Strateji değerlendirmesi ${{ inputs.ad }} $(date -u +%FT%H%M)"

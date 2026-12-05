@@ -1,0 +1,224 @@
+# -*- coding: utf-8 -*-
+"""ICT eğitim serisinin (Bölüm 1–18 + Universal Model) mekanik kurallarının 4 piyasada sınanması.
+Kurallar: ict_kural.py. Sınama (hepsi şart, çok aday denendiği için t eşiği 2,5):
+  - En az 30 işlem
+  - Rastgele kıyas: her işlem aynı varlıkta, RASTGELE bir mumda, aynı stop mesafesi, aynı çıkış kuralı ve aynı en uzun süreyle
+    açılsa → stratejinin ortalama R'si rastgele ortalamanın tek yönlü %95 güven sınırını geçmeli (zamanlama gerçekten bir şey katıyor mu?)
+  - t ≥ 2,5 (işlem başı net R; aynı gün açılan işlemler bağımlı sayılır → güne göre kümelenmiş standart hata)
+  - İki dönemde de artı: günlük veride ≤2023 / 2024+; kısa gün içi veride ilk yarı / ikinci yarı
+  - Maliyet iki katında da artı
+Maliyet (gidiş-dönüş, komisyon + kayma): oto hesapların kendi maliyeti — BIST %0,4, ABD/emtia/kripto spot %0,2, kripto vadeli %0,1.
+Gün içi ABD/emtia vadelileri (ES, NQ, GC, CL…) için gerçekçi vadeli maliyeti %0,03 ayrıca yazılır; karar hesabın maliyetiyle.
+Çıktı: bulten/degerlendirme/ict.json. Kullanım: python ict_test.py <cikti>"""
+import datetime as dt
+import json
+import math
+import os
+import sys
+import time
+
+import numpy as np
+import pandas as pd
+
+import ict_kural as IK
+
+NY = "America/New_York"
+MAL = {"bist": 0.004, "abd": 0.002, "emtia": 0.002, "kripto": 0.001}
+VADELI_MAL = 0.0003
+KRIPTO_1S = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "AVAX", "LINK", "LTC", "TRX", "BCH"]
+KRIPTO_5D = ["BTC", "ETH", "SOL", "XRP", "BNB"]
+ABD_VAD = ["ES=F", "NQ=F", "YM=F", "RTY=F"]
+EMTIA_VAD = ["GC=F", "SI=F", "CL=F", "NG=F", "HG=F", "PL=F", "BZ=F"]
+BIST_1S = ["THYAO", "ASELS", "GARAN", "AKBNK", "ISCTR", "YKBNK", "KCHOL", "SAHOL", "BIMAS", "EREGL", "TUPRS", "SISE", "FROTO", "PGSUS",
+           "TCELL", "SASA", "HEKTS", "PETKM", "TOASO", "EKGYO", "ARCLK", "ENKAI", "VAKBN", "HALKB", "MGROS", "TTKOM", "ULKER", "KRDMD", "ASTOR", "XU100"]
+
+
+def log(*a): print(*a, flush=True)
+
+
+# ------------------------------------------------------------------ veri
+def binance(baz, aralik, bas):
+    import bist_kripto as KR
+    t0 = int(pd.Timestamp(bas).timestamp() * 1000); son = None; out = []
+    for _ in range(600):
+        prm = {"symbol": f"{baz}USDT", "interval": aralik, "limit": 1000}
+        if son: prm["endTime"] = son
+        k = KR._get(f"{KR.BINANCE}/klines", **prm)
+        if not k: break
+        out = k + out; son = k[0][0] - 1
+        if k[0][0] <= t0 or len(k) < 1000: break
+        time.sleep(0.05)
+    df = pd.DataFrame([r[:6] for r in out], columns=["t", "Open", "High", "Low", "Close", "Volume"])
+    df.index = pd.to_datetime(df["t"], unit="ms", utc=True).tz_convert(NY).tz_localize(None)
+    df = df[["Open", "High", "Low", "Close"]].astype(float)
+    return df[~df.index.duplicated()][df.index >= pd.Timestamp(bas)]
+
+
+def yf_ici(sem, aralik, sure, tz):
+    import yfinance as yf
+    out = {}
+    for _ in range(2):
+        eksik = [s for s in sem if s not in out]
+        if not eksik: break
+        v = yf.download(eksik, period=sure, interval=aralik, auto_adjust=True, progress=False, group_by="ticker", threads=True)
+        for s in eksik:
+            try:
+                d = (v[s] if isinstance(v.columns, pd.MultiIndex) else v).dropna(subset=["Close"]).copy()
+                ix = d.index if d.index.tz is not None else d.index.tz_localize("UTC")
+                d.index = ix.tz_convert(tz).tz_localize(None)
+                d = d[(d["High"] > 0) & (d["Low"] > 0)][["Open", "High", "Low", "Close"]].astype(float)
+                if len(d) > 300: out[s] = d
+            except Exception as x:
+                log("veri", s, str(x)[:80])
+        time.sleep(3)
+    return out
+
+
+# ------------------------------------------------------------------ sınama
+def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=None, saat=None):
+    rng = rng or np.random.default_rng(5); T, P = [], []
+    for kod, d0 in V.items():
+        d = d0 if yon == "uzun" else IK.ayna(d0)
+        fn = IK.MODELLER[model]
+        try:
+            K = fn(d, saat) if (model == "PO3" and saat) else fn(d)
+            L = IK.uygula(d, K)
+        except Exception as x:
+            log("model", model, kod, str(x)[:80]); continue
+        if not L: continue
+        for x in L: x["kod"] = kod; T.append(x)
+        P.append((d, L))
+    # rastgele kıyas: her işlem için aynı varlıkta rastgele mumda aynı stop %, aynı çıkış kuralı ve süre (işlem başı `kat` deneme)
+    kat = int(min(200, max(8, 300_000 // max(1, len(T))))); rast = []
+    for d, L in P:
+        o, h, l, c = IK.diziler(d); n = len(o)
+        for x in L:
+            for b in rng.integers(30, max(31, n - x["m"] - 1), size=kat):
+                E = o[b]; res = IK.braket(o, h, l, c, b, E, E * (1 - x["risk"]), min(b + x["m"], n - 1))
+                rast.append((res[0] if res else 0.0) - mal / x["risk"])
+    ozet = {"model": model, "ad": IK.AD[model], "pz": pz, "tf": tf, "yon": yon, "varlik": len(V), "islem": len(T), "maliyet": mal}
+    if len(T) < 30: return {**ozet, "karar": "az işlem", "neden": [f"yalnız {len(T)} işlem"]}
+    risk = np.array([x["risk"] for x in T]); r = np.array([x["r"] for x in T]); net = r - mal / risk; net2 = r - 2 * mal / risk
+    gun = pd.Series(net - net.mean()).groupby(pd.Index([str(x["t"])[:10] for x in T])).sum().to_numpy()
+    se = math.sqrt(float((gun ** 2).sum())) / len(net)          # aynı gün açılan işlemler birbirine bağlı: güne göre kümelenmiş hata
+    t = float(net.mean() / se) if se > 0 else 0.0
+    rast = np.array(rast); esik = float(rast.mean() + 1.645 * rast.std(ddof=1) / math.sqrt(len(net)))
+    rr = rast
+    zaman = np.array([x["t"] for x in T], dtype="datetime64[ns]")
+    if donem == "yil":
+        m1 = zaman < np.datetime64("2024-01-01"); ad1, ad2 = "≤2023", "2024+"
+    else:
+        orta = np.sort(zaman)[len(zaman) // 2]; m1 = zaman < orta; ad1, ad2 = "ilk yarı", "ikinci yarı"
+    e, s_ = net[m1], net[~m1]
+    neden = []
+    if net.mean() <= esik: neden.append(f"rastgele girişin %95'ini geçemedi ({net.mean():+.3f}R ≤ {esik:+.3f}R)")
+    if t < 2.5: neden.append(f"t {t:.2f} < 2,5")
+    if len(e) and e.mean() <= 0: neden.append(f"{ad1} eksi ({e.mean():+.3f}R)")
+    if len(s_) and s_.mean() <= 0: neden.append(f"{ad2} eksi ({s_.mean():+.3f}R)")
+    if net2.mean() <= 0: neden.append(f"2 kat maliyette eksi ({net2.mean():+.3f}R)")
+    if len(e) < 10 or len(s_) < 10: neden.append("dönemlerden birinde 10'dan az işlem")
+    kv = {}
+    for x, v in zip(T, net): kv.setdefault(x["kod"], []).append(v)
+    sonuc = {**ozet, "ort_R": round(float(net.mean()), 3), "t": round(t, 2), "kazanma": round(float((net > 0).mean()), 3),
+             "kar_faktoru": round(float(net[net > 0].sum() / -net[net < 0].sum()), 2) if (net < 0).any() else None,
+             "rastgele_ort": round(float(rr.mean()), 3), "rastgele_esik95": round(esik, 3),
+             "donem1": {"ad": ad1, "n": int(len(e)), "ort_R": round(float(e.mean()), 3) if len(e) else None},
+             "donem2": {"ad": ad2, "n": int(len(s_)), "ort_R": round(float(s_.mean()), 3) if len(s_) else None},
+             "ort_R_2x": round(float(net2.mean()), 3), "ortanca_stop": round(float(np.median(risk)), 4),
+             "ort_sure_mum": round(float(np.mean([x["ci"] - x["gi"] for x in T])), 1),
+             "baslangic": str(min(x["t"] for x in T))[:10], "bitis": str(max(x["t"] for x in T))[:10],
+             "varlik_R": {k: [len(v), round(float(np.mean(v)), 3)] for k, v in sorted(kv.items(), key=lambda z: -len(z[1]))[:12]},
+             "karar": "geçti" if not neden else "kaldı", "neden": neden}
+    if vadeli_mal is not None:
+        sonuc["ort_R_vadeli_maliyet"] = round(float((r - vadeli_mal / risk).mean()), 3)
+    return sonuc
+
+
+# ------------------------------------------------------------------ gözlemler (strateji değil, ekiplere bilgi)
+def haftalik_profil(d):
+    """Bölüm 16: haftanın tepe ve dibi hangi gün oluşuyor (Pazartesi–Cuma, % hafta)."""
+    d = d[d.index.dayofweek < 5]; w = d.index.to_period("W-FRI"); tepe = {i: 0 for i in range(5)}; dip = dict(tepe); n = 0
+    for _, g in d.groupby(w):
+        if len(g) < 4: continue
+        tepe[int(g["High"].idxmax().dayofweek)] += 1; dip[int(g["Low"].idxmin().dayofweek)] += 1; n += 1
+    gn = ["Pzt", "Sal", "Çar", "Per", "Cum"]
+    return {"hafta": n, "tepe": {gn[i]: round(v / n, 3) for i, v in tepe.items()}, "dip": {gn[i]: round(v / n, 3) for i, v in dip.items()}}
+
+
+def mevsim_dxy():
+    """Bölüm 15: DXY Ocak–Şubat yükseliş, Nisan–Mayıs düşüş eğilimi (aylık getiri ortalaması, 1990+)."""
+    import yfinance as yf
+    d = yf.download("DX-Y.NYB", period="max", interval="1mo", auto_adjust=True, progress=False)
+    c = (d["Close"].iloc[:, 0] if isinstance(d["Close"], pd.DataFrame) else d["Close"]).dropna()
+    r = c.pct_change().dropna(); r = r[r.index >= "1990-01-01"]; out = {}
+    for ay, ad in ((1, "Ocak"), (2, "Şubat"), (4, "Nisan"), (5, "Mayıs"), (12, "Aralık")):
+        x = r[r.index.month == ay]
+        out[ad] = {"n": int(len(x)), "ort": round(float(x.mean()), 4), "artı_oran": round(float((x > 0).mean()), 3),
+                   "t": round(float(x.mean() / (x.std(ddof=1) / math.sqrt(len(x)))), 2)}
+    return out
+
+
+def calistir(cikti):
+    import firsat_fabrika as FF
+    rng = np.random.default_rng(17); S, G = [], {}
+    yaz = lambda: (os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True), json.dump(
+        {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "kaynak": "İleri Seviye ICT Eğitimi (Ekin Yüzbaşıoğlu) Bölüm 1–18 + Universal Model",
+         "kurallar": IK.__doc__, "sonuc": S, "gozlem": G}, open(os.path.join(cikti, "degerlendirme", "ict.json"), "w", encoding="utf-8"),
+        ensure_ascii=False, indent=1, default=str))
+
+    def kos(V, modeller, pz, tf, donem, saat=None, vm=None):
+        for m in modeller:
+            for yon in ("uzun", "kisa"):
+                try:
+                    s = degerlendir(V, m, pz, tf, yon, MAL[pz], donem, rng, vm, saat)
+                except Exception as x:
+                    log("hata", m, pz, tf, yon, x); continue
+                S.append(s); log(pz, tf, m, yon, s.get("islem"), s.get("ort_R"), s.get("t"), s.get("karar"), "|", "; ".join(s.get("neden") or []))
+        yaz()
+
+    # 1) günlük: 4 piyasa
+    for pz in ("bist", "abd", "emtia", "kripto"):
+        try:
+            V, onder = FF.veri(pz, "G")
+            if onder in V:
+                try: G[f"haftalik_{pz}"] = {"varlik": onder, **haftalik_profil(V[onder])}
+                except Exception: pass
+            V = {k: v[["Open", "High", "Low", "Close"]].dropna() for k, v in V.items() if k != onder}
+            log(pz, "G varlık", len(V)); kos(V, ("SWING4", "TURTLE", "FVG_OB"), pz, "G", "yil")
+        except Exception as x:
+            log("günlük veri", pz, x)
+    # 2) kripto 4 saatlik
+    V = {}
+    for b in KRIPTO_1S:
+        try: V[b] = binance(b, "4h", "2020-01-01")
+        except Exception as x: log("veri", b, x)
+    kos(V, ("SWING4", "TURTLE", "FVG_OB"), "kripto", "4S", "yil")
+    # 3) 1 saatlik Power of 3 (New York saati; BIST yerel uyarlama)
+    V = {}
+    for b in KRIPTO_1S:
+        try: V[b] = binance(b, "1h", "2022-01-01")
+        except Exception as x: log("veri", b, x)
+    if "BTC" in V:
+        try: G["haftalik_kripto_btc"] = {"varlik": "BTC", **haftalik_profil(IK.gunluk(V["BTC"]))}
+        except Exception: pass
+    kos(V, ("PO3",), "kripto", "1S", "yil")
+    kos(yf_ici(ABD_VAD, "1h", "730d", NY), ("PO3",), "abd", "1S", "yarı", vm=VADELI_MAL)
+    kos(yf_ici(EMTIA_VAD, "1h", "730d", NY), ("PO3",), "emtia", "1S", "yarı", vm=VADELI_MAL)
+    VB = yf_ici([k + ".IS" for k in BIST_1S], "1h", "730d", "Europe/Istanbul")
+    kos(VB, ("PO3",), "bist", "1S", "yarı", saat=IK.SAAT_BIST)
+    # 4) 5 dakikalık Silver Bullet (kripto 2024+; ABD/emtia vadelileri yalnız son 60 gün verisi var)
+    V = {}
+    for b in KRIPTO_5D:
+        try: V[b] = binance(b, "5m", "2024-01-01")
+        except Exception as x: log("veri", b, x)
+    kos(V, ("SB",), "kripto", "5D", "yil")
+    kos(yf_ici(ABD_VAD, "5m", "60d", NY), ("SB",), "abd", "5D", "yarı", vm=VADELI_MAL)
+    kos(yf_ici(EMTIA_VAD[:3], "5m", "60d", NY), ("SB",), "emtia", "5D", "yarı", vm=VADELI_MAL)
+    try: G["mevsim_dxy"] = mevsim_dxy()
+    except Exception as x: log("dxy", x)
+    yaz()
+    log("bitti:", sum(1 for s in S if s.get("karar") == "geçti"), "geçen /", len(S))
+
+
+if __name__ == "__main__":
+    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti")
