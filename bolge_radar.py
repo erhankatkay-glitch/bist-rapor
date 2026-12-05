@@ -91,11 +91,16 @@ def radar(pz):
         hit[kod] = {"tarih": t_, "fiyat": m[3], "olaylar": ol, "tip": fv.get("tip"), "basamak": fv.get("bas")}
     G = _gecmis(pz, list(hit)) if hit else {}
     for kod, h in hit.items():
-        d = G.get(kod); al_ = [x for x in h["olaylar"] if not x.get("sat")]; e = al_[0] if al_ else None
-        if e and d is not None and len(d) > 150:
+        d = G.get(kod); al_ = [x for x in h["olaylar"] if not x.get("sat")]; e = al_[0] if al_ else h["olaylar"][0]
+        if d is not None and len(d) > 150:
             try:
-                dip = min(float(h["fiyat"]), e["alt"], float(d["Low"].iloc[-1]) if str(d.index[-1].date()) == h["tarih"] else 1e18)
-                h["kurulum"] = MC.kurulum(d, 1, dip)
+                ayni = str(d.index[-1].date()) == h["tarih"]
+                if not e.get("sat"):
+                    dip = min(float(h["fiyat"]), e["alt"], float(d["Low"].iloc[-1]) if ayni else 1e18)
+                    h["kurulum"] = MC.kurulum(d, 1, dip)
+                else:                                     # Boğa'yı aşağı kırdı / geçemedi: SAT kurulumu (stop mumun tepesi ya da Boğa üstü)
+                    tepe = max(float(h["fiyat"]), e["ust"], float(d["High"].iloc[-1]) if ayni else -1e18)
+                    h["kurulum"] = MC.kurulum(d, -1, tepe)
             except Exception as x:
                 print("kurulum", kod, str(x)[:60])
         h["test"] = {x["tetik"]: _test(BR.get(x["tetik"])) for x in h["olaylar"]}
@@ -147,37 +152,43 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
             kalan.append(p); continue
         o_, h_, l_, c_ = m[:4]; p["son_mum"] = t; p["mum_sayisi"] = p.get("mum_sayisi", 0) + 1
         kapat = None
-        if l_ <= p["stop"]:
-            kapat = (min(o_, p["stop"]) if o_ < p["stop"] else p["stop"], "stop" if not p.get("h1") else "giriş (stop girişe çekilmişti)")
+        y = p["yon"]
+        stop_vurdu = l_ <= p["stop"] if y > 0 else h_ >= p["stop"]
+        gec = (lambda a, b: a < b) if y > 0 else (lambda a, b: a > b)       # açılış stopun ötesindeyse açılıştan çık
+        if stop_vurdu:
+            kapat = (o_ if gec(o_, p["stop"]) else p["stop"], "stop" if not p.get("h1") else "giriş (stop girişe çekilmişti)")
         else:
-            if not p.get("h1") and h_ >= p["hedef"][0]:
+            ulas = lambda hd: h_ >= hd if y > 0 else l_ <= hd
+            if not p.get("h1") and ulas(p["hedef"][0]):
                 k1 = _kar(p, p["hedef"][0], 0.5); p["h1"] = True; p["kar_alinan"] = round(k1, 2); p["stop"] = p["giris"]
-            if p.get("h1") and h_ >= p["hedef"][1]: kapat = (p["hedef"][1], "hedef-2")
+            if p.get("h1") and ulas(p["hedef"][1]): kapat = (p["hedef"][1], "hedef-2")
             elif p["mum_sayisi"] >= SURE: kapat = (c_, "süre doldu")
         if kapat:
             fiy, seb = kapat; oran = 0.5 if p.get("h1") else 1.0
             kar = (p.get("kar_alinan") or 0) + _kar(p, fiy, oran)
             S["nakit"] += p["tutar"] + kar
-            R = (fiy - p["giris"]) / (p["giris"] - p["stop0"]) * p["yon"]
-            if p.get("h1"): R = 0.5 * (p["hedef"][0] - p["giris"]) / (p["giris"] - p["stop0"]) + 0.5 * R
+            r0 = abs(p["giris"] - p["stop0"])
+            R = (fiy - p["giris"]) * p["yon"] / r0
+            if p.get("h1"): R = 0.5 * abs(p["hedef"][0] - p["giris"]) / r0 + 0.5 * R
             S["kapali"].append({**{k: v for k, v in p.items() if k not in ("kar_simdi", "R_simdi")}, "cikis": fiy, "kar": round(kar, 2),
                                 "R": round(R, 2), "getiri": round(kar / p["tutar"], 4), "sebep": seb, "kapanis": simdi})
         else:
             p["kar_simdi"] = round((p.get("kar_alinan") or 0) + _kar(p, c_, 0.5 if p.get("h1") else 1.0), 2)
-            p["R_simdi"] = round((c_ - p["giris"]) / (p["giris"] - p["stop0"]) * p["yon"], 2)
+            p["R_simdi"] = round((c_ - p["giris"]) * p["yon"] / abs(p["giris"] - p["stop0"]), 2)
             kalan.append(p)
     S["acik"] = kalan
     # 2) yeni girişler (bugün kapanan mumdaki bölge olayları)
     aday = []
     for kod, h in hit.items():
         al_ = [x for x in h["olaylar"] if not x.get("sat")]
-        if not al_: continue                                # Boğa'yı geçemedi gibi SAT olayları: hesaplar şimdilik yalnız AL
-        ku = h.get("kurulum"); e = al_[0]; id_ = f"{kod}|{e['tetik']}|{h['tarih']}"
+        if not al_ and not vadeli: continue                 # SAT olayları (Boğa aşağı kırıldı / geçemedi) yalnız kripto vadelide
+        ku = h.get("kurulum"); e = al_[0] if al_ else h["olaylar"][0]; id_ = f"{kod}|{e['tetik']}|{h['tarih']}"
+        if ku and (ku["yon"] < 0) != bool(e.get("sat")): ku = None
         if e.get("devam"): continue                         # bölgede beklemeye devam: yeni olay değil
         if id_ in S["alinan"] or any(p["kod"] == kod for p in S["acik"]): continue
         tst = BR.get(e["tetik"]) or {}
         neden = None
-        if not ku or not ku.get("giris") or ku["giris"] <= ku["stop"]: neden = "kurulum kurulamadı (geçmiş veri yok ya da stop %25'ten uzak)"
+        if not ku or not ku.get("giris") or (ku["giris"] - ku["stop"]) * ku["yon"] <= 0: neden = "kurulum kurulamadı (geçmiş veri yok ya da stop %25'ten uzak)"
         elif ku["mc"]["beklenen_r"] <= 0: neden = f"Monte Carlo beklenen sonuç {ku['mc']['beklenen_r']:+.2f}R"
         elif (tst.get("tum") or {}).get("n", 0) >= 30 and not tst.get("gecer"):
             sn = (tst.get("sinama") or {}).get("ort_R")
@@ -186,7 +197,7 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
         L = None
         if not neden and vadeli:
             import oto_sanal as OS
-            rp = (ku["giris"] - ku["stop"]) / ku["giris"]; L = OS.kaldirac_sec(rp)
+            rp = abs(ku["giris"] - ku["stop"]) / ku["giris"]; L = OS.kaldirac_sec(rp)
             if not L: neden = f"stop çok uzak (%{rp * 100:.1f}): 5x bile güvenli değil"
         if neden:
             S["atlanan"] = (S["atlanan"] + [{"id": id_, "kod": kod, "neden": neden}])[-60:]; S["alinan"].append(id_); continue
@@ -194,8 +205,8 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
     for _, kod, id_, e, ku, L in sorted(aday, reverse=True):
         if len(S["acik"]) >= MAKS or S["nakit"] < tutar: break
         S["nakit"] -= tutar; S["alinan"].append(id_)
-        S["acik"].append({"id": id_, "kod": kod, "ad": e["bolge"] + " · " + e["olay"], "tetik": e["tetik"], "yon": 1, "giris": ku["giris"],
-                          "stop": ku["stop"], "stop0": ku["stop"], "hedef": ku["hedef"], "risk_yuzde": round((ku["giris"] - ku["stop"]) / ku["giris"], 5),
+        S["acik"].append({"id": id_, "kod": kod, "ad": e["bolge"] + " · " + e["olay"], "tetik": e["tetik"], "yon": ku["yon"], "giris": ku["giris"],
+                          "stop": ku["stop"], "stop0": ku["stop"], "hedef": ku["hedef"], "risk_yuzde": round(abs(ku["giris"] - ku["stop"]) / ku["giris"], 5),
                           "tutar": tutar, "kom": kom, "kaldirac": L, "acilis": simdi, "son_mum": hit[kod]["tarih"], "mum_sayisi": 0,
                           "mc": ku["mc"], "R_simdi": 0.0, "kar_simdi": 0.0})
     S["alinan"] = S["alinan"][-800:]

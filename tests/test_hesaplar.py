@@ -820,7 +820,7 @@ def test_bolge_durum_ve_hesap():
     assert e[0]["tetik"] == "A_pda1_igne"
     assert SP.bolge_durum({"Open": 60000, "High": 61000, "Low": 59000, "Close": 60500}, fv) == []
     assert SP.bolge_durum({"Open": 46000, "High": 46500, "Low": 43900, "Close": 45500}, dict(fv, tip="gz", p2=None))[0]["bolge"] == "Golden Zone"
-    ku = {"giris": 100.0, "stop": 96.0, "hedef": [106.0, 112.0], "mc": {"beklenen_r": 0.3}}
+    ku = {"yon": 1, "giris": 100.0, "stop": 96.0, "hedef": [106.0, 112.0], "mc": {"beklenen_r": 0.3}}
     hit = {"X/USDT": {"tarih": "2026-12-01", "fiyat": 100.0, "olaylar": [{"bolge": "PDA-1", "tetik": "A_pda1_igne", "olay": "iğne", "ust": 101, "alt": 97}], "kurulum": ku}}
     S = BRD.hesap_guncelle(None, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {}, hit, {}, "t0")
     assert len(S["acik"]) == 1 and S["acik"][0]["kaldirac"] == 10 and S["nakit"] == 800.0
@@ -830,3 +830,17 @@ def test_bolge_durum_ve_hesap():
     FV = {"X/USDT": {"t": "2026-12-03", "mum": [106, 113, 105, 112]}}
     S = BRD.hesap_guncelle(S, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, FV, {}, {}, "t2")
     assert not S["acik"] and S["kapali"][0]["sebep"] == "hedef-2" and S["kapali"][0]["R"] == 2.25 and S["ozet"]["ozkaynak"] > 1000
+
+
+def test_bolge_hesap_sat():
+    import supurme as SP, bolge_radar as BRD
+    e = SP.bolge_durum({"Open": 101, "High": 102, "Low": 97, "Close": 98, "PrevClose": 101}, {"tip": "yukselis", "boga": 100.0})
+    assert e and e[0]["tetik"] == "S_boga_kirilim" and e[0]["sat"]
+    ku = {"yon": -1, "giris": 100.0, "stop": 104.0, "hedef": [94.0, 88.0], "mc": {"beklenen_r": 0.2}}
+    hit = {"X/USDT": {"tarih": "2026-12-01", "fiyat": 100.0, "olaylar": [dict(e[0])], "kurulum": ku}}
+    S = BRD.hesap_guncelle(None, "kripto_spot", "USDT", 1000.0, 200.0, 0.001, False, {}, hit, {}, "t0")
+    assert not S["acik"]                                   # spotta açığa satış yok
+    S = BRD.hesap_guncelle(None, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {}, hit, {}, "t0")
+    assert S["acik"][0]["yon"] == -1 and S["acik"][0]["kaldirac"] == 10
+    S = BRD.hesap_guncelle(S, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {"X/USDT": {"t": "2026-12-02", "mum": [99, 100, 87, 88]}}, {}, {}, "t1")
+    assert not S["acik"] and S["kapali"][0]["sebep"] == "hedef-2" and S["kapali"][0]["R"] == 2.25 and S["kapali"][0]["kar"] > 0

@@ -123,6 +123,8 @@ def bolge_durum(son, fv):
     if isinstance(bg, (int, float)) and bg > 0:      # Boğa Çizgisi: geçti / geçemedi
         if pc is not None and pc <= bg < c:
             out.append({"bolge": "Boğa Çizgisi", "tetik": "A_boga_kirilim", "olay": "Boğa Çizgisi'ni yukarı kırdı", "ust": float(f"{bg:.6g}"), "alt": float(f"{bg:.6g}")})
+        elif pc is not None and pc >= bg > c:
+            out.append({"bolge": "Boğa Çizgisi", "tetik": "S_boga_kirilim", "olay": "Boğa Çizgisi'ni aşağı kırdı", "ust": float(f"{bg:.6g}"), "alt": float(f"{bg:.6g}"), "sat": True})
         elif h >= bg > c and (pc is None or pc < bg):
             out.append({"bolge": "Boğa Çizgisi", "tetik": "S_boga_red", "olay": "Boğa Çizgisi'ni denedi, geçemedi", "ust": float(f"{bg:.6g}"), "alt": float(f"{bg:.6g}"), "sat": True})
     sira = {"alt": 0, "igne": 1, "kirilim": 2, "temas": 3, "red": 4}
