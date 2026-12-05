@@ -13,6 +13,13 @@ Portföy düzeyi, aylık yenilenen stratejiler (her piyasa ayrı: BIST, ABD, kri
   TSMOM     zaman serisi momentumu: son 12 ayı artı olan her varlık eşit ağırlık, yoksa nakit (151 TS §10, Moskowitz-Ooi-Pedersen)
   IKILI     ikili momentum (Antonacci; Lean örneği): endeksin 12 ayı artıysa endeks, değilse nakit
   FABER     endeks 10 aylık ortalamanın üstündeyse endeks, değilse nakit (Faber 2007)
+  MINERVINI Minervini trend şablonu (fiyat 50/150/200 günlük ortalamaların üstünde ve sıralı, 200 günlük yükseliyor, 52 hafta dibinin
+            %30 üstünde, zirvesine %25'ten yakın) geçenlerden 12 aylık göreli gücü en yüksek %20; geçen yoksa nakit
+  MAGIC     Greenblatt sihirli formül (yalnız BIST / ABD): kâr getirisi (FAVÖK yerine faaliyet kârı / şirket değeri) ve sermaye getirisi
+            sıralamalarının toplamında en iyi %20; finans, GYO ve holdingler hariç
+  GRAHAM    Graham sayısı √(22,5 × hisse başı kâr × hisse başı özkaynak) altındaki hisselerden en iskontolu %20 (yalnız BIST / ABD)
+Bilanço tabanlı stratejiler (MAGIC, GRAHAM) çeyrek verisi açıklanma gecikmesiyle (BIST 75, ABD 45 gün) kullanılır; elimizdeki bilanço
+geçmişi kısa olduğundan 24 aydan az sınamada karar "ileri test": oto hesapla canlı izlenir, "geçti" sayılmaz.
 
 Sınama hattı (portföy stratejilerine uyarlanmış; doğru bilgi şartı):
   1. Kıyasa göre fazla getiri: aylık fazla getirinin t ≥ 2 (kesitsellerde kıyas: eşit ağırlıklı evren; zamanlamada: endeksi tut)
@@ -59,7 +66,52 @@ def agirlik_ust(skor, gecerli, pay=PAY, ters=False):
     return W
 
 
-def stratejiler(M, G, endeks):
+def minervini(C):
+    """Günlük kapanış → ay sonu Minervini trend şablonu (bool matris)."""
+    m50, m150, m200 = (C.rolling(n, min_periods=n).mean() for n in (50, 150, 200))
+    lo, hi = C.rolling(252, min_periods=200).min(), C.rolling(252, min_periods=200).max()
+    k = (C > m150) & (C > m200) & (m150 > m200) & (m200 > m200.shift(21)) & (m50 > m150) & (C > m50) & (C >= 1.3 * lo) & (C >= 0.75 * hi)
+    return k.resample("ME").last().fillna(False).astype(bool)
+
+
+TEMEL_GECIKME = {"bist": 75, "abd": 45}
+FINANS = ("Financial", "Bank", "Sigorta", "Holding", "GYO", "Real Estate", "Faktoring")
+
+
+def temel_matris(pz, M):
+    """Bilanço (çeyreklik) + bugünkü piyasa değeri → ay sonu kâr getirisi (EY), sermaye getirisi (ROC), Graham oranı (fiyat / Graham sayısı).
+    Piyasa değeri geçmişe fiyatla taşınır (hisse sayısı sabit varsayılır). Çeyrek, açıklanma gecikmesinden sonra kullanılabilir."""
+    import requests
+    ham = "https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/"
+    B = requests.get(ham + f"temel/bilanco_{pz}.json", timeout=60).json().get("sirketler") or {}
+    T = requests.get(ham + f"temel/{pz}.json", timeout=60).json().get("satirlar") or {}
+    gec = dt.timedelta(days=TEMEL_GECIKME[pz])
+    EY, ROC, GR = (pd.DataFrame(np.nan, index=M.index, columns=M.columns) for _ in range(3))
+    for k in M.columns:
+        a = k + ".US" if pz == "abd" and not k.endswith(".US") else k
+        b, t = B.get(a), T.get(a)
+        if not b or not t or not t.get("Piyasa değeri") or any(f in str(t.get("Sektör") or "") for f in FINANS): continue
+        son = M[k].dropna()
+        if son.empty: continue
+        pd0 = float(t["Piyasa değeri"]) / float(son.iloc[-1])
+        acik = [pd.Timestamp(d) + gec for d in b["d"]]
+        for ti in M.index:
+            j = max([i for i, x in enumerate(acik) if x <= ti], default=-1)
+            if j < 3 or pd.isna(M.at[ti, k]): continue
+            q = lambda f: b.get(f, [None] * len(b["d"]))
+            fa, ne = q("faal")[j - 3:j + 1], q("net")[j - 3:j + 1]
+            if any(x is None for x in fa + ne): continue
+            ebit, net = sum(fa), sum(ne); ozk, borc, nakit, varl = q("ozk")[j], q("borc")[j], q("nakit")[j] or 0.0, q("varlik")[j]
+            cap = pd0 * float(M.at[ti, k])
+            if ozk is None or borc is None or varl is None or cap <= 0: continue
+            ev = cap + borc - nakit; sermaye = varl - nakit
+            if ev > 0 and ebit > 0: EY.at[ti, k] = ebit / ev
+            if sermaye > 0 and ebit > 0: ROC.at[ti, k] = ebit / sermaye
+            if net > 0 and ozk > 0: GR.at[ti, k] = cap / math.sqrt(22.5 * net * ozk)
+    return EY, ROC, GR
+
+
+def stratejiler(M, G, endeks, C=None, temel=None):
     """→ {ad: (ağırlık matrisi (ay sonu kararı, sonraki ay tutulur), tür: 'kesit' | 'zaman')}"""
     R = M.pct_change(fill_method=None); gec = M.notna() & M.shift(12).notna()
     vol6 = G.rolling(126, min_periods=80).std().resample("ME").last().reindex(M.index)
@@ -83,6 +135,15 @@ def stratejiler(M, G, endeks):
     pos = ((M / M.shift(12) - 1) > 0) & gec
     if endeks in M: pos[endeks] = False
     out["TSMOM"] = (pos.astype(float).div(pos.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0), "kesit")
+    if C is not None:
+        mv = minervini(C).reindex(M.index).fillna(False).astype(bool)
+        if endeks in mv: mv[endeks] = False
+        out["MINERVINI"] = (agirlik_ust(M / M.shift(12) - 1, gec & mv), "kesit")
+    if temel is not None:
+        EY, ROC, GR = temel
+        sk = -(EY.rank(axis=1, ascending=False) + ROC.rank(axis=1, ascending=False))
+        out["MAGIC"] = (agirlik_ust(sk, M.notna() & EY.notna() & ROC.notna()), "temel")
+        out["GRAHAM"] = (agirlik_ust(GR, M.notna() & GR.notna() & (GR < 1), ters=True), "temel")
     return out
 
 
@@ -115,12 +176,19 @@ def plasebo(W, M, gec, maliyet, n=PLASEBO_N, tohum=7):
 
 
 def degerle(ad, W, tur, M, gec, endeks, maliyet, pl_ir):
+    temel = tur == "temel"; tur = "kesit" if temel else tur
     r, devir = getiri(W, M, maliyet); r2, _ = getiri(W, M, 2 * maliyet)
     k = kiyas(M, tur, endeks, gec).reindex(r.index)
     x = (r - k).dropna(); x2 = (r2 - k).dropna()
     bas = x.index[0] if len(x) else None
     x = x[(W.sum(axis=1).shift(1).reindex(x.index) > 0) | (tur == "zaman")]   # strateji henüz başlamadıysa (ısınma) sayılmaz
-    if len(x) < 24: return {"ad": ad, "karar": "az veri", "ay": int(len(x))}
+    if len(x) < 24:
+        if temel and len(x) >= 1:   # bilanço geçmişi kısa: sınanamaz, canlı izlenir
+            s_ = (1 + r.loc[x.index]).cumprod(); k_ = (1 + k.loc[x.index]).cumprod()
+            return {"ad": ad, "tur": "temel", "karar": "ileri test", "ay": int(len(x)), "bas": str(x.index[0].date()),
+                    "toplam": round(float(s_.iloc[-1] - 1), 4), "kiyas_toplam": round(float(k_.iloc[-1] - 1), 4), "fazla_aylik": round(float(x.mean()), 4),
+                    "neden": [f"bilanço geçmişi {len(x)} ay: 24 aydan kısa, istatistiksel sınama yapılamaz; oto hesapla canlı izleniyor"]}
+        return {"ad": ad, "karar": "az veri", "ay": int(len(x))}
     ir = float(x.mean() / x.std() * math.sqrt(12)) if x.std() > 0 else 0.0
     t = float(x.mean() / (x.std() / math.sqrt(len(x)))) if x.std() > 0 else 0.0
     ir2 = float(x2.mean() / x2.std() * math.sqrt(12)) if x2.std() > 0 else 0.0
@@ -135,7 +203,7 @@ def degerle(ad, W, tur, M, gec, endeks, maliyet, pl_ir):
             "devir": round(float(devir), 2), "kazanan_ay": round(float((x > 0).mean()), 2), "_x": x}
 
 
-def canli_liste(S, M, gecen, pz, cikti):
+def canli_liste(S, M, gecen, pz, cikti, ileri=()):
     """Sınamayı geçen stratejilerin BUGÜNKÜ portföyü (son satırdaki karar) → bulten/havuz/aktif_<pz>.json.
     Oto hesap (oto_sanal.havuz_hesap) bu listeyi aynen tutar; liste her ay yenilenir (yeni kuruluş tarihi → eski pozisyonlar satılır)."""
     import requests
@@ -162,7 +230,7 @@ def canli_liste(S, M, gecen, pz, cikti):
         poz = [{"kod": kod_(k), "agirlik": round(float(a), 5), "giris": round(float(M[k].iloc[-1]), 6), "giris_tl": (round(float(tl(k, M[k].iloc[-1])), 6) if tl(k, M[k].iloc[-1]) else None)}
                for k, a in w.sort_values(ascending=False).items() if pd.notna(M[k].iloc[-1])]
         out["stratejiler"][ad] = {"kurulus": str(M.index[-1].date()) if M.index[-1].date() < dt.date.today() else dt.date.today().isoformat(),
-                                  "pozisyonlar": poz, "adet": len(poz)}
+                                  "pozisyonlar": poz, "adet": len(poz), **({"ileri_test": True} if ad in ileri else {})}
     try:   # önceki ay geçip bu ay kalan strateji: hesabı nakde geçer (boş liste, yeni kuruluş tarihi)
         once = requests.get(f"https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/havuz/aktif_{pz}.json", timeout=30)
         for ad, v in ((once.json() if once.status_code == 200 else {}).get("stratejiler") or {}).items():
@@ -184,7 +252,16 @@ def calistir(cikti, pz):
     gec = M.notna() & M.shift(12).notna()
     if endeks in gec: gec[endeks] = False          # endeks kesitsel seçimde aday değil
     mal = MALIYET[pz]
-    S = stratejiler(M, G, endeks)
+    C = pd.DataFrame({k: d["Close"] for k, d in veri.items()}).sort_index()
+    C.index = pd.to_datetime(C.index).tz_localize(None) if getattr(pd.to_datetime(C.index), "tz", None) else pd.to_datetime(C.index)
+    C = C[~C.index.duplicated(keep="last")]
+    tm = None
+    if pz in TEMEL_GECIKME:
+        try:
+            tm = temel_matris(pz, M); print(pz, "bilanço kapsamı (son ay):", int(tm[0].iloc[-1].notna().sum()), "şirket")
+        except Exception as x:
+            print("bilanço verisi okunamadı:", x, file=sys.stderr)
+    S = stratejiler(M, G, endeks, C, tm)
     ornek_W = S["MOM12_1"][0]
     pl = plasebo(ornek_W, M, gec, mal)
     sonuc = [degerle(ad, W, tur, M, gec, endeks, mal, pl) for ad, (W, tur) in S.items()]
@@ -205,11 +282,12 @@ def calistir(cikti, pz):
     o = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "pz": pz, "varlik": int(M.shape[1]), "ay": int(M.shape[0]),
          "plasebo": {"n": int(len(pl)), "esik95": round(float(np.quantile(pl, Q)), 2) if len(pl) else None},
          "uyari": "Evren bugünkü likit varlıklardan seçildi (hayatta kalma yanlılığı): geçmiş getiriler bir miktar iyimser olabilir.",
-         "stratejiler": sorted(sonuc, key=lambda s: (s.get("karar") != "geçti", -(s.get("bilgi_orani") or -9)))}
+         "stratejiler": sorted(sonuc, key=lambda s: ({"geçti": 0, "ileri test": 1}.get(s.get("karar"), 2), -(s.get("bilgi_orani") or -9)))}
     os.makedirs(os.path.join(cikti, "havuz"), exist_ok=True)
     json.dump(o, open(os.path.join(cikti, "havuz", f"rapor_{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
     try:   # geçen stratejilerin bugünkü portföyü (oto hesap bu listeyi tutar)
-        canli_liste(S, M, [s["ad"] for s in o["stratejiler"] if s.get("karar") == "geçti"], pz, cikti)
+        canli_liste(S, M, [s["ad"] for s in o["stratejiler"] if s.get("karar") in ("geçti", "ileri test")], pz, cikti,
+                    ileri={s["ad"] for s in o["stratejiler"] if s.get("karar") == "ileri test"})
     except Exception as x:
         print("canlı liste yazılamadı:", x, file=sys.stderr)
     print(pz, M.shape, "plasebo eşiği", o["plasebo"])

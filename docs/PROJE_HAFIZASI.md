@@ -476,3 +476,10 @@ Araştırma aracı: `arastirma_firsat.py`. Mevcut kurulumların tüm geçmiş ol
     - Kaynak sırası: Binance işaret akışı → Hyperliquid `activeAssetCtx` markPx (WS, canlı) → CoinGecko vadeli son fiyat (30 sn) → sunucu OKX işaret fiyatı (5 dk) → "⚠ spot".
     - Etiket fiyatın altında ayrı satırda gösterilir.
     - Kart başlığı yeniden düzenlendi; ".satir .a span" ellipsis yüzünden çıkan "S.." görüntüsü giderildi.
+- v119:
+  - Strateji havuzuna MINERVINI (trend şablonu + 12 ay göreli güç; tam geçmiş testi), MAGIC (Greenblatt) ve GRAHAM eklendi.
+    - MAGIC ve GRAHAM bilanço tabanlı, yalnız BIST ve ABD. Açıklanma gecikmesi: BIST 75 gün, ABD 45 gün.
+    - Bilanço geçmişi kısa (8 çeyrek): 24 aydan azsa karar "ileri test" olur; aktif listede `ileri_test` bayrağıyla oto hesap açılır.
+  - Hisse sayfasında "Klasik değerleme kıyası" (`kiyasHtml`): Graham sayısı, sihirli formül sırası, temettü verimi (piyasa ve sektör ortancasıyla).
+  - portfoy_tg aile "havuz" eklendi (`havuz_gonder`): yeni aylık listeler (sabah) ve hesap durumları ile kapanan listeler (kapanış). Workflow satırlarına "havuz" eklendi.
+  - WBTC elle kapatıldı (`ELLE_KAPAT`). Vadelisi olmayan sarılı coinler (`VADELISIZ`) vadeli hesaba alınmaz.

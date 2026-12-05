@@ -104,16 +104,16 @@ jobs:
         run: |
           G=$(date -u +%u)   # UTC haftanın günü: 1 pazartesi … 7 pazar
           case "${{ needs.hazirla.outputs.tur }}" in
-            bist_acilis) python portfoy_tg.py cikti sabah model fibomodel --pz=bist "--etiket=BIST AÇILIŞ" ;;
-            abd_acilis) python portfoy_tg.py cikti sabah model fibomodel --pz=abd "--etiket=ABD AÇILIŞ" ;;
-            bist) python portfoy_tg.py cikti kapanis model fibomodel --pz=bist "--etiket=BIST KAPANIŞI" ;;
-            abd) python portfoy_tg.py cikti kapanis model fibomodel --pz=abd "--etiket=ABD KAPANIŞI" ;;
+            bist_acilis) python portfoy_tg.py cikti sabah model fibomodel havuz --pz=bist "--etiket=BIST AÇILIŞ" ;;
+            abd_acilis) python portfoy_tg.py cikti sabah model fibomodel havuz --pz=abd "--etiket=ABD AÇILIŞ" ;;
+            bist) python portfoy_tg.py cikti kapanis model fibomodel havuz --pz=bist "--etiket=BIST KAPANIŞI" ;;
+            abd) python portfoy_tg.py cikti kapanis model fibomodel havuz --pz=abd "--etiket=ABD KAPANIŞI" ;;
             emtia)
-              if [ "$G" -le 5 ]; then python portfoy_tg.py cikti kapanis model fibomodel --pz=emtia "--etiket=EMTİA KAPANIŞI"; fi
-              if [ "$G" -le 4 ] || [ "$G" -eq 7 ]; then python portfoy_tg.py cikti sabah model fibomodel --pz=emtia "--etiket=EMTİA YENİ SEANS"; fi ;;
+              if [ "$G" -le 5 ]; then python portfoy_tg.py cikti kapanis model fibomodel havuz --pz=emtia "--etiket=EMTİA KAPANIŞI"; fi
+              if [ "$G" -le 4 ] || [ "$G" -eq 7 ]; then python portfoy_tg.py cikti sabah model fibomodel havuz --pz=emtia "--etiket=EMTİA YENİ SEANS"; fi ;;
             kripto)
-              python portfoy_tg.py cikti kapanis model fibomodel --pz=kripto "--etiket=KRİPTO GÜNLÜK KAPANIŞ"
-              python portfoy_tg.py cikti sabah model fibomodel --pz=kripto "--etiket=KRİPTO YENİ GÜN" ;;
+              python portfoy_tg.py cikti kapanis model fibomodel havuz --pz=kripto "--etiket=KRİPTO GÜNLÜK KAPANIŞ"
+              python portfoy_tg.py cikti sabah model fibomodel havuz --pz=kripto "--etiket=KRİPTO YENİ GÜN" ;;
           esac
       - name: Yayınla
         run: rm -rf cikti/ptg/*.png cikti/oto cikti/arsiv; python yayinla.py cikti "Portföy bildirimi ${{ needs.hazirla.outputs.tur }} $(date -u +%FT%H%M)"

@@ -608,7 +608,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v118";
+const SAYFA_SURUM = "v119";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -977,7 +977,8 @@ async function varlik(kod) {
   if (k.pz === "kripto" || k.pz === "emtia") { const T = await temelAl(k.pz); h += varlikTemelHtml(T && T.satirlar && T.satirlar[k.kod], k.pz, para, T && new Date(T.zaman).toLocaleDateString("tr-TR")); }
   if (k.pz === "bist" || k.pz === "abd") { const T = await temelAl(k.pz); h += temelHtml(T && T.satirlar && T.satirlar[k.kod] && Object.assign({tarih: new Date(T.zaman).toLocaleDateString("tr-TR")}, T.satirlar[k.kod]), para); }
   { const E = await ekip10Al(k.pz); h += ekip10Html(E, E && E.varliklar && E.varliklar[k.kod]); }
-  if (k.pz === "bist" || k.pz === "abd") { const BB = await bilancoAl(k.pz); h += bilancoHtml(BB && BB.sirketler && BB.sirketler[k.kod], k.pz === "bist" ? "₺" : "$"); }
+  if (k.pz === "bist" || k.pz === "abd") { const BB = await bilancoAl(k.pz); h += bilancoHtml(BB && BB.sirketler && BB.sirketler[k.kod], k.pz === "bist" ? "₺" : "$");
+    try { h += kiyasHtml(k.kod, k.pz, await temelAl(k.pz), BB, k.pz === "bist" ? "₺" : "$"); } catch (e) {} }
   if (k.pz === "abd") { const T = await temelAl("abd_sec"); h += secHtml(T && T.satirlar && T.satirlar[k.kod], T && T.zaman); }
   if (k.senaryo && k.senaryo.length) h += `<h2>Senaryolar</h2>` + k.senaryo.map(x => `<div class="kart"><b style="font-size:13.5px">${esc(x[0])}</b><div class="metin" style="margin-top:4px">Koşul: ${esc(x[1])} · hedef ${esc(x[2])}<br><span class="not">${esc(x[3])}</span></div></div>`).join("");
   h += `<h2>Seviyeler (günlük)</h2><div class="kart"><table class="tablo">${sev((g.direnc || []).slice().reverse(), "#EF4444")}<tr><td><b>Son fiyat</b></td><td style="color:var(--a)">${para}${fy(g.fiyat)}</td></tr>${sev(g.destek, "#22C55E")}</table></div>
@@ -2466,12 +2467,14 @@ async function hacimRadari() {
 // ---------------------------------------------------------------- Strateji havuzu: dış kaynak fikirleri, aynı sınama hattı (bulten/havuz/rapor_<pz>.json)
 const HV_AD = {MOM12_1: "Momentum 12-1 ay (en iyi %20)", MOM6: "Momentum 6 ay", MOM3: "Momentum 3 ay", REV1: "Kısa vadeli geri dönüş (geçen ayın kaybedenleri)",
   DUSUKVOL: "Düşük oynaklık (en sakin %20)", ZIRVE52: "52 hafta zirvesine yakın", MOMVOL: "Oynaklıkla ölçekli momentum", MOMTREND: "Momentum + piyasa filtresi",
-  TSMOM: "Zaman serisi momentumu (trendi artı olanlar)", IKILI: "İkili momentum (endeks / nakit)", FABER: "Endeks 10 aylık ortalama üstündeyse endeks"};
+  TSMOM: "Zaman serisi momentumu (trendi artı olanlar)", IKILI: "İkili momentum (endeks / nakit)", FABER: "Endeks 10 aylık ortalama üstündeyse endeks",
+  MINERVINI: "Minervini trend şablonu + göreli güç", MAGIC: "Greenblatt sihirli formül (ucuz + kârlı)", GRAHAM: "Graham sayısının altındaki hisseler"};
+const HV_GEC = s => s.karar === "geçti" || s.karar === "ileri test";
 async function havuzBolum(el) {
   const pzl = ["bist", "abd", "kripto", "emtia"], R = await Promise.all(pzl.map(p => al(`havuz/rapor_${p}.json`)));
   if (!R.some(Boolean)) { el.innerHTML = "<div class='bos'>Strateji havuzu her ayın 1'inde çalışır; ilk rapor birazdan oluşacak.</div>"; return; }
   let h = `<h2>Strateji havuzu</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Dış kaynaklardaki strateji fikirleri (151 Trading Strategies, QuantConnect Lean örnekleri, akademik literatür) kendi kodumuzla yazılıp aynı sınamadan geçirilir: kıyasa göre anlamlı fazla getiri (t ≥ 2), rastgele seçilmiş 200 portföyün %95'ini geçmek, maliyet iki katında da kazanmak, üç dönemin hepsinde önde olmak, düzeltilmiş Sharpe ≥ 0,5. Geçmeyen "denendi" olarak arşivde kalır.</div>`;
-  const OT = {}; await Promise.all(pzl.flatMap((p, i) => ((R[i] || {}).stratejiler || []).filter(s => s.karar === "geçti").map(async s => { OT[p + "_" + s.ad] = await al(`oto/havuz_${p}_${s.ad}.json`); })));
+  const OT = {}; await Promise.all(pzl.flatMap((p, i) => ((R[i] || {}).stratejiler || []).filter(HV_GEC).map(async s => { OT[p + "_" + s.ad] = await al(`oto/havuz_${p}_${s.ad}.json`); })));
   const otoKart = (p, s) => { const o = OT[p + "_" + s.ad]; if (!o || !o.ozet) return `<div class="not" style="font-size:11.5px;margin-top:6px">🤖 Oto hesap ilk turda açılacak (₺100.000).</div>`;
     const z = o.ozet, A = (o.acik || []).slice().sort((a, b) => (b.kar_simdi / b.tutar) - (a.kar_simdi / a.tutar));
     return `<div class="kart" style="margin:8px 0 0;padding:10px;border-color:var(--a)"><div class="satir"><div class="a"><b>🤖 Oto hesap · ₺${tr(z.ozkaynak, 0)}</b><span>₺100.000 ile ${esc((o.baslama || "").split("-").reverse().join("."))} başladı · ${z.acik} varlık · liste ${esc((o.kurulus || "").split("-").reverse().join("."))}</span></div>
@@ -2479,15 +2482,16 @@ async function havuzBolum(el) {
       <details style="margin-top:4px"><summary class="not" style="font-size:11.5px">Varlıklar (giriş → şimdi)</summary><table class="tablo" style="margin-top:4px">${A.map(x => `<tr><td><a href="#g/${encodeURIComponent(x.kod)}" style="color:inherit"><b>${esc(String(x.kod).replace(".US", "").split("/")[0])}</b></a> <span class="not">%${tr(x.agirlik * 100, 1)}</span></td><td>₺${fy(x.giris_tl)} → ₺${fy(x.son_tl)}</td><td class="${rk(x.kar_simdi)}">${yz(x.kar_simdi / x.tutar, 1)}</td></tr>`).join("")}</table></details>
       ${(o.donemler || []).length ? `<div class="not" style="font-size:11px;margin-top:4px">Biten listeler: ${o.donemler.slice(-6).map(d => `${esc(d.kurulus.slice(5).split("-").reverse().join("."))} ${yz(d.getiri, 1)}`).join(" · ")}</div>` : ""}</div>`; };
   pzl.forEach((p, i) => { const r = R[i]; if (!r) return; const g = r.stratejiler.filter(s => s.karar === "geçti");
-    h += `<h3 style="margin:12px 2px 4px;font-size:14px">${PZ_AD[p]} · ${g.length} / ${r.stratejiler.length} geçti</h3>`;
-    h += r.stratejiler.map(s => `<details class="kart"${s.karar === "geçti" ? " open" : ""}><summary><span class="etk ${s.karar === "geçti" ? "al" : "n"}">${s.karar}</span> <b>${esc(HV_AD[s.ad] || s.ad)}</b>
-      ${s.yillik != null ? `<span class="not" style="font-size:11.5px"> · yıllık ${yz(s.yillik, 1)} (kıyas ${yz(s.kiyas_yillik, 1)})</span>` : ""}</summary>
+    const it = r.stratejiler.filter(s => s.karar === "ileri test").length;
+    h += `<h3 style="margin:12px 2px 4px;font-size:14px">${PZ_AD[p]} · ${g.length} / ${r.stratejiler.length} geçti${it ? ` · ${it} ileri testte` : ""}</h3>`;
+    h += r.stratejiler.map(s => `<details class="kart"${HV_GEC(s) ? " open" : ""}><summary><span class="etk ${s.karar === "geçti" ? "al" : s.karar === "ileri test" ? "n" : "n"}"${s.karar === "ileri test" ? ' style="color:var(--a)"' : ""}>${s.karar}</span> <b>${esc(HV_AD[s.ad] || s.ad)}</b>
+      ${s.yillik != null ? `<span class="not" style="font-size:11.5px"> · yıllık ${yz(s.yillik, 1)} (kıyas ${yz(s.kiyas_yillik, 1)})</span>` : s.toplam != null ? `<span class="not" style="font-size:11.5px"> · ${s.ay} ayda ${yz(s.toplam, 1)} (kıyas ${yz(s.kiyas_toplam, 1)})</span>` : ""}</summary>
       ${s.t != null ? `<table class="tablo" style="margin-top:6px"><tr><td>Aylık fazla getiri</td><td>${yz(s.fazla_aylik, 2)} <span class="not">t ${tr(s.t, 1)}</span></td></tr>
       <tr><td>Bilgi oranı (2x maliyet)</td><td>${tr(s.bilgi_orani, 2)} (${tr(s.bilgi_orani_2x, 2)}) <span class="not">plasebo eşiği ${tr(s.plasebo_esik, 2)}</span></td></tr>
       <tr><td>Üç dönem (aylık fazla)</td><td>${(s.ucte || []).map(u => `<span class="${rk(u)}">${yz(u, 1)}</span>`).join(" · ")}</td></tr>
       <tr><td>Düzeltilmiş Sharpe</td><td>${s.dsr == null ? "–" : tr(s.dsr, 2)}</td></tr><tr><td>En büyük düşüş · devir</td><td>${yz(s.en_buyuk_dusus, 0)} · ayda ${tr(s.devir, 2)}</td></tr>
       <tr><td>Dönem</td><td>${esc(s.bas || "")} başlangıçlı ${s.ay} ay</td></tr></table>` : ""}
-      ${(s.neden || []).length ? `<div class="not" style="font-size:11.5px;margin-top:5px">Neden kaldı: ${s.neden.map(esc).join(" · ")}</div>` : ""}${s.karar === "geçti" ? otoKart(p, s) : ""}</details>`).join("");
+      ${(s.neden || []).length ? `<div class="not" style="font-size:11.5px;margin-top:5px">${s.karar === "ileri test" ? "Durum" : "Neden kaldı"}: ${s.neden.map(esc).join(" · ")}</div>` : ""}${HV_GEC(s) ? otoKart(p, s) : ""}</details>`).join("");
     if (r.uyari) h += `<div class="not" style="font-size:10.5px;margin:2px 2px 6px">⚠️ ${esc(r.uyari)}${p === "bist" ? " BIST getirileri TL bazlıdır (enflasyon dahil)." : ""}</div>`; });
   h += `<div class="not" style="font-size:10.5px;margin-top:8px">Geçmiş sınama sonucudur; geçen strateji model portföylere ancak canlı izleme sonrası katılır. Yatırım tavsiyesi değildir.</div>`;
   el.innerHTML = h;
@@ -2562,6 +2566,37 @@ function bilancoHtml(B, para) {
       <b style="font-size:13px">Çeyreklik net kâr</b> <span class="not">son: ${kisaTL(o.net, para)} · 12 ay: ${kisaTL(o.netT, para)}</span>${cubuk("net", "#22C55E")}
       ${B.ozk.some(x => x != null) ? `<b style="font-size:13px">Özkaynak</b>${cubuk("ozk", "#E8B84A")}` : ""}
       <div class="not" style="font-size:10.5px">Kaynak: KAP finansalları (İş Yatırım tablosu) / Yahoo. Yıllık değişim: son çeyrek, geçen yılın aynı çeyreğine göre. Yatırım tavsiyesi değildir.</div></div>`;
+}
+// ---------------------------------------------------------------- Klasik değerleme kıyası: Graham sayısı, Greenblatt sihirli formül sırası, temettü (piyasa ve sektöre göre)
+const KIYAS_FINANS = /Financial|Bank|Sigorta|Holding|GYO|Real Estate|Faktoring/;
+function kiyasOlc(b, t) {   // → {ey, roc, gs, net, ozk} (yıllık = son 4 çeyrek)
+  if (!b || !b.d || b.d.length < 4 || !t || !t["Piyasa değeri"]) return null;
+  const n = b.d.length, top = f => { const L = (b[f] || []).slice(n - 4); return L.length === 4 && L.every(x => x != null) ? L.reduce((a, c) => a + c, 0) : null; };
+  const son = f => (b[f] || [])[n - 1], ebit = top("faal"), net = top("net"), ozk = son("ozk"), borc = son("borc"), nakit = son("nakit") || 0, varl = son("varlik"), pd = t["Piyasa değeri"];
+  const ev = borc != null ? pd + borc - nakit : null, srm = varl != null ? varl - nakit : null;
+  return {ey: ebit > 0 && ev > 0 ? ebit / ev : null, roc: ebit > 0 && srm > 0 ? ebit / srm : null, net, ozk, gs: net > 0 && ozk > 0 ? Math.sqrt(22.5 * net * ozk) : null, pd};
+}
+const KIYAS_SIRA = {};
+function kiyasHtml(kod, pz, T, BB, para) {
+  const S = T && T.satirlar, t = S && S[kod], b = BB && BB.sirketler && BB.sirketler[kod]; if (!t) return "";
+  const o = kiyasOlc(b, t), fiyat = t.Fiyat, med = a => { const v = a.filter(x => x != null && isFinite(x)).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : null; };
+  const satir = (a, d, alt) => `<tr><td>${a}</td><td>${d}${alt ? `<div class="not" style="font-size:10.5px">${alt}</div>` : ""}</td></tr>`;
+  let h = "";
+  if (o && o.gs && fiyat) { const g = o.gs * fiyat / o.pd, pot = g / fiyat - 1;   // hisse başına: Graham sayısı × (fiyat / piyasa değeri)
+    h += satir("Graham sayısı", `${para}${fy(g)} <span class="${rk(pot)}">${yz(pot, 0)}</span>`, `√(22,5 × hisse başı kâr × hisse başı özkaynak) · fiyat ${pot >= 0 ? "altında: Graham'a göre ucuz" : "üstünde"}${pz === "bist" ? " · yüksek enflasyonda kâr şişebilir, temkinli okuyun" : ""}`); }
+  else if (o) h += satir("Graham sayısı", "–", "son 12 ay kârı ya da özkaynak eksi: hesaplanmaz");
+  if (!KIYAS_SIRA[pz]) { const L = Object.entries(S).filter(([k_, r]) => !KIYAS_FINANS.test(r["Sektör"] || "")).map(([k_, r]) => [k_, kiyasOlc(BB && BB.sirketler && BB.sirketler[k_], r)]).filter(([, x]) => x && x.ey != null && x.roc != null);
+    const sira = (f) => { const s = L.slice().sort((a, c) => c[1][f] - a[1][f]); return Object.fromEntries(s.map(([k_], i) => [k_, i + 1])); };
+    const e = sira("ey"), r = sira("roc"), top = L.map(([k_]) => [k_, e[k_] + r[k_]]).sort((a, c) => a[1] - c[1]);
+    KIYAS_SIRA[pz] = {n: top.length, sira: Object.fromEntries(top.map(([k_], i) => [k_, i + 1]))}; }
+  const ks = KIYAS_SIRA[pz], si = ks.sira[kod];
+  if (KIYAS_FINANS.test(t["Sektör"] || "")) h += satir("Sihirli formül (Greenblatt)", "–", "finans / GYO / holding şirketlerinde kullanılmaz");
+  else if (si) h += satir("Sihirli formül (Greenblatt)", `${si}. / ${ks.n} ${si <= ks.n * 0.2 ? '<span class="ust">· ilk %20</span>' : ""}`, `kâr getirisi %${tr(o.ey * 100, 1)} · sermaye getirisi %${tr(o.roc * 100, 1)} (ikisi birlikte sıralanır; küçük sıra = ucuz ve kârlı)`);
+  const tv = t["Temettü verimi"], hepsi = Object.values(S), sek = hepsi.filter(r => r["Sektör"] === t["Sektör"]);
+  const mP = med(hepsi.map(r => r["Temettü verimi"]).filter(x => x > 0)), mS = med(sek.map(r => r["Temettü verimi"]).filter(x => x > 0));
+  h += satir("Temettü verimi", tv ? `%${tr(tv * 100, 1)}` : "temettü yok", `temettü ödeyenlerde piyasa ortancası ${mP == null ? "–" : "%" + tr(mP * 100, 1)}${mS != null && sek.length >= 5 ? ` · sektör (${esc(t["Sektör"])}) ${"%" + tr(mS * 100, 1)}` : ""}`
+    + (tv && mP ? (tv >= 1.5 * mP ? " · yüksek temettülü" : tv <= 0.5 * mP ? " · düşük" : "") : ""));
+  return h ? `<h2>Klasik değerleme kıyası</h2><div class="kart"><table class="tablo">${h}</table><div class="not" style="font-size:10.5px;margin-top:6px">Benjamin Graham, Joel Greenblatt ve temettü yaklaşımlarıyla kıyas; son 4 çeyrek bilançodan hesaplanır. Strateji havuzunda MAGIC ve GRAHAM olarak canlı izleniyor. Yatırım tavsiyesi değildir.</div></div>` : "";
 }
 const BIL = {};
 async function bilancoAl(pz) { if (!(pz in BIL)) BIL[pz] = (await al(`temel/bilanco_${pz}.json`)) || null; return BIL[pz]; }

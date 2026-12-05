@@ -245,6 +245,93 @@ def kapanis(cikti, aile, durum, simdi, bot, pzl=None, etiket="KAPANIŞ"):
     return False
 
 
+# ------------------------------------------------------------------ 🧪 strateji havuzu oto hesapları (havuz.py → oto_sanal.havuz_hesap)
+HV_AD = {"MOM12_1": "Momentum 12-1 ay", "MOM6": "Momentum 6 ay", "MOM3": "Momentum 3 ay", "REV1": "Kısa vadeli geri dönüş", "DUSUKVOL": "Düşük oynaklık",
+         "ZIRVE52": "52 hafta zirvesine yakın", "MOMVOL": "Oynaklıkla ölçekli momentum", "MOMTREND": "Momentum + piyasa filtresi", "TSMOM": "Zaman serisi momentumu",
+         "IKILI": "İkili momentum", "FABER": "Faber 10 ay", "MINERVINI": "Minervini trend şablonu", "MAGIC": "Greenblatt sihirli formül", "GRAHAM": "Graham sayısı"}
+
+
+def havuz_sabah_icerik(durum, pzl):
+    """Yeni kurulan (aylık) havuz listeleri: her liste bir kez duyurulur. İlk çalıştırmada mevcut listeler duyurulmuş sayılır."""
+    ilk = not any(k.startswith("havuz|") for k in durum.get("liste", {}))
+    bol, yeni = [], {}
+    for pz in PZ:
+        A = (al(f"havuz/aktif_{pz}.json") or {}).get("stratejiler") or {}
+        for ad, L in A.items():
+            anahtar, kur = f"havuz|{pz}|{ad}", L.get("kurulus")
+            if not kur or durum.get("liste", {}).get(anahtar) == kur: continue
+            yeni[anahtar] = kur
+            if ilk or pz not in pzl: continue
+            poz = sorted(L.get("pozisyonlar") or [], key=lambda x: -(x.get("agirlik") or 0))
+            ek = " · ileri test (bilanço geçmişi kısa)" if L.get("ileri_test") else ""
+            if L.get("durduruldu") or not poz:
+                bol.append({"baslik": f"{PZ_AD[pz].upper()} · {HV_AD.get(ad, ad).upper()}", "aciklama": f"Liste {_tarih(kur, False)}{ek}",
+                            "satirlar": [{"sol": "Bu ay pozisyon yok", "alt": "strateji bu ay sinyal vermedi ya da sınamada kaldı: hesap nakde geçti"}]})
+                continue
+            sat = [{"sol": str(x["kod"]).replace(".US", "").split("/")[0], "sag": f"%{x['agirlik'] * 100:.0f}".replace(".", ","),
+                    "alt": f"giriş ₺{_fy(x.get('giris_tl'))}", "logo": (x["kod"], pz)} for x in poz[:12]]
+            bol.append({"baslik": f"{PZ_AD[pz].upper()} · {HV_AD.get(ad, ad).upper()} · YENİ LİSTE", "izgara": True,
+                        "aciklama": f"Liste {_tarih(kur, False)} · {len(poz)} varlık · bir ay tutulur{ek}" + (f" · ilk 12 gösteriliyor" if len(poz) > 12 else ""), "satirlar": sat})
+    return (bol or None), yeni
+
+
+def havuz_kapanis_icerik(durum, simdi, pzl):
+    import kart as K
+    rk = lambda x: K.C["soluk"] if x is None else (K.C["yesil"] if x >= 0 else K.C["kirmizi"])
+    sat, kapanan, yeni_kap, top = [], [], {}, {"deger": 0.0, "bas": 0.0}
+    for pz in pzl:
+        A = (al(f"havuz/aktif_{pz}.json") or {}).get("stratejiler") or {}
+        for ad, L in A.items():
+            S = al(f"oto/havuz_{pz}_{ad}.json") or {}; oz = S.get("ozet") or {}
+            if oz.get("ozkaynak") is None: continue
+            eg = S.get("egri") or []; bugun_ = islem_gunu(simdi).isoformat()
+            dun = next((v for t, v in reversed(eg) if str(t)[:10] < bugun_), None)
+            ac = sorted(S.get("acik") or [], key=lambda p: -(p.get("kar_simdi") or 0) / (p.get("tutar") or 1))
+            enl = f" · en iyi {str(ac[0]['kod']).replace('.US', '').split('/')[0]} {_yz(ac[0]['kar_simdi'] / ac[0]['tutar'])}" if ac else ""
+            sat.append({"sol": f"{PZ_AD[pz]} · {HV_AD.get(ad, ad)}" + (" (ileri test)" if L.get("ileri_test") else ""), "sag": _tl(oz["ozkaynak"]), "sag_renk": rk(oz.get("getiri")),
+                        "alt": f"başl. {_yz(oz.get('getiri'))} · bugün {_yz(oz['ozkaynak'] / dun - 1 if dun else None)} · bu liste {_yz(oz.get('donem_getiri'))} · {len(ac)} varlık{enl}"})
+            top["deger"] += oz["ozkaynak"]; top["bas"] += S.get("baslangic") or 100_000
+            D = S.get("donemler") or []
+            if D:
+                d = D[-1]; anahtar = f"havuz|{pz}|{ad}"
+                if durum.get("kapanan", {}).get(anahtar) != d.get("kapanis"):
+                    if _gun(d.get("kapanis")) >= (simdi.date() - dt.timedelta(days=4)).isoformat():
+                        kapanan.append({"sol": f"{PZ_AD[pz]} · {HV_AD.get(ad, ad)}", "sag": _yz(d.get("getiri")), "sag_renk": rk(d.get("getiri")),
+                                        "alt": f"liste {_tarih(d.get('kurulus'), False)} → {_tarih(d.get('kapanis'), False)} · {d.get('adet')} varlık · "
+                                               f"{'+' if (d.get('kar') or 0) >= 0 else '−'}{_tl(abs(d.get('kar') or 0))}"})
+                    yeni_kap[anahtar] = d.get("kapanis")
+    bol = []
+    if kapanan: bol.append({"baslik": "AYI KAPANAN LİSTELER", "renk": K.C["altin"], "satirlar": kapanan})
+    if sat: bol.append({"baslik": "STRATEJİ HAVUZU HESAPLARI", "satirlar": sat})
+    return (bol or None), yeni_kap, top
+
+
+def havuz_gonder(cikti, tur, durum, simdi, bot, pzl, etiket):
+    import kart as K
+    if tur == "sabah":
+        bol, yeni = havuz_sabah_icerik(durum, pzl)
+        if not bol: durum.setdefault("liste", {}).update(yeni); print("havuz sabah: yeni liste yok"); return False
+        yol = os.path.join(cikti, "ptg", f"sabah_havuz_{'_'.join(pzl)}.png")
+        K.bildirim_karti(f"STRATEJİ HAVUZU  ·  {etiket}  ·  {simdi:%d.%m.%Y}", "Yeni aylık listeler", "Oto hesap listenin tamamını ağırlıklarıyla alır", bol, yol,
+                         not_="Sınamayı geçen (ya da ileri testteki) stratejilerin bu ayki listeleri; her strateji ₺100.000'lik ayrı sanal hesapla izlenir. Yatırım tavsiyesi değildir.")
+        dg = {"inline_keyboard": [[{"text": "🧪 Strateji havuzu", "url": tg.UYG + "#piyasa/havuz"}]]}
+        if bot.album([(yol, f"🧪 <b>Strateji havuzu</b> · yeni listeler · {simdi:%d.%m.%Y}")], f"ptg_sabah_havuz_{'_'.join(pzl)}", 20, yerine=True, dugme=dg):
+            durum.setdefault("liste", {}).update(yeni); return True
+        return False
+    pzl = kapanis_pz(pzl, simdi)
+    if not pzl: return False
+    bol, yeni_kap, top = havuz_kapanis_icerik(durum, simdi, pzl)
+    if not bol: print("havuz kapanış: hesap yok"); return False
+    ig = islem_gunu(simdi); tg_ = top["deger"] / top["bas"] - 1 if top["bas"] else None
+    yol = os.path.join(cikti, "ptg", f"kapanis_havuz_{'_'.join(pzl)}.png")
+    K.bildirim_karti(f"STRATEJİ HAVUZU  ·  {etiket}  ·  {ig:%d.%m.%Y}", f"Oto hesaplar: {_tl(top['deger'])}", f"{' + '.join(PZ_AD[p] for p in pzl)} · toplam başlangıçtan {_yz(tg_)}", bol, yol,
+                     not_="Her strateji ₺100.000 ile başladı; listenin tüm varlıkları ağırlıklarıyla alınır, liste aylık yenilenince satılır (komisyon %0,2). Sanal hesaptır, yatırım tavsiyesi değildir.")
+    dg = {"inline_keyboard": [[{"text": "🧪 Strateji havuzu", "url": tg.UYG + "#piyasa/havuz"}]]}
+    if bot.album([(yol, f"🧪 <b>Strateji havuzu</b> · {ALT_YAZI.get(etiket, _kucuk(etiket))} · {ig:%d.%m.%Y}")], f"ptg_kapanis_havuz_{'_'.join(pzl)}", 26, yerine=True, dugme=dg):
+        durum.setdefault("kapanan", {}).update(yeni_kap); return True
+    return False
+
+
 def calistir(cikti, tur, aileler, pzl=None, etiket="KAPANIŞ"):
     os.makedirs(os.path.join(cikti, "ptg"), exist_ok=True)
     simdi = dt.datetime.now(TSI)
@@ -255,6 +342,7 @@ def calistir(cikti, tur, aileler, pzl=None, etiket="KAPANIŞ"):
     bot = tg.Bot("model"); gitti = False
     for a in aileler:
         try:
+            if a == "havuz": gitti |= bool(havuz_gonder(cikti, tur, durum, simdi, bot, pzl or pazarlar(simdi), etiket)); continue
             gitti |= bool(sabah(cikti, a, durum, simdi, bot, pzl, etiket) if tur == "sabah" else kapanis(cikti, a, durum, simdi, bot, pzl, etiket))
         except Exception as x:
             import traceback; traceback.print_exc(); print("portföy bildirimi gönderilemedi:", a, x, file=sys.stderr)
