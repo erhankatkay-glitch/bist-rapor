@@ -110,9 +110,8 @@ def bolum_baslik(ax, x, y, metin, renk=None, x2=None, boy=17):
 
 
 def alt_bant(ax, y=18):
-    """Ortak alt bilgi: yasal not (uygulama adresi kartlarda gösterilmez; mesajdaki düğme açar)."""
-    _t(ax, W / 2, y + 26, "Ayrıntılar KATKAY uygulamasında · mesajdaki düğmeyle açın", 14, C["altin"], "semibold", ha="center")
-    _t(ax, W / 2, y, "KATKAY YATIRIM A.Ş. · Gösterge bazlı analizdir, yatırım tavsiyesi değildir.", 12.5, C["silik"], ha="center")
+    """Ortak alt bilgi: yasal not, altın renkte (uygulama adresi kartlarda gösterilmez; mesajdaki düğme açar)."""
+    _t(ax, W / 2, y + 8, "KATKAY YATIRIM A.Ş. · Gösterge bazlı analizdir, yatırım tavsiyesi değildir.", 15, C["altin"], "semibold", ha="center")
 
 
 _LOGO_ON = {}

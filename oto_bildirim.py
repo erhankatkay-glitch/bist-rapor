@@ -37,8 +37,14 @@ def _onceki(yol, onceki_dir):
 
 
 def _sayi(x):
+    """Türkçe fiyat, yuvarlanıp değişmeden: 6 anlamlı basamağa kadar (0,509054 · 0,00001234 · 1,2345 · 45.500,50)."""
     if x is None: return "–"
-    a = abs(x); s = f"{x:,.2f}" if a >= 1 else f"{x:.6f}".rstrip("0")
+    import math
+    x = float(x); a = abs(x)
+    if a >= 1000 or a == 0: s = f"{x:,.2f}"
+    else:   # 6 anlamlı basamağa kadar, sondaki sıfırlar atılır (en az 2 ondalık): fiyat yuvarlanıp değişmesin
+        s = f"{x:,.{max(2, -int(math.floor(math.log10(a))) + 5)}f}"
+        tam, _, on = s.partition("."); on = on.rstrip("0"); s = tam + "." + on.ljust(2, "0")
     return s.replace(",", "X").replace(".", ",").replace("X", ".")
 
 
