@@ -88,7 +88,10 @@ def kaynak_islemler(kaynak, pz):
                 kapali = x.get("durum") != "açık"
                 out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": yon, "giris": g, "risk_yuzde": risk / g, "puan": x.get("puan"),
                                 "acilis": x.get("acilis_utc") or x.get("olusma"), "acik": not kapali, "R_simdi": Rs,
-                                "R_son": Rr if kapali else None, "sebep": x.get("sebep"), "ad": x.get("kurulum")}
+                                "R_son": Rr if kapali else None, "sebep": x.get("sebep"), "ad": x.get("kurulum"),
+                                # kademeli kâr alma: H1'de %50, H2'de %30, H3'te %20 kapanır; H1'den sonra stop girişe çekilir
+                                "kalan": kalan, "R_gercek": Rr, "asama": int(x.get("asama") or 0), "stop_guncel": float(x["stop"]),
+                                "hedefler": [float(h) for h in (x.get("hedef") or [])]}
             except Exception:
                 continue
     elif kaynak.startswith("ejma"):   # EMA 8-13-21 + JMA 55 canlı kaydı (ema_jma_canli.py): yalnız AL, kapanmış mumda
@@ -198,9 +201,11 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
             continue
         if x is not None and x["acik"]:   # kaynak hâlâ açık diyor ama canlı fiyat stopu geçtiyse hemen kapat (stoptan)
             f = anlik_fiyat(p["kod"], H["piyasa"], H["vadeli"])
-            st = p.get("stop") or p["giris"] * (1 - p["yon"] * p["risk_yuzde"])
+            st = p.get("stop_guncel") or p.get("stop") or p["giris"] * (1 - p["yon"] * p["risk_yuzde"])
             if f and (f - st) * p["yon"] <= 0:
-                x = {**x, "acik": False, "R_son": -1.0, "sebep": f"stop (canlı fiyat {f:g})"}
+                kl, rg = p.get("kalan", 1.0), p.get("R_gercek", 0.0)
+                Rs = rg + kl * (st / p["giris"] - 1) * p["yon"] / p["risk_yuzde"]
+                x = {**x, "acik": False, "R_son": Rs, "sebep": ("başabaş stop" if p.get("asama") else "stop") + f" (canlı fiyat {f:g})"}
         if x is None: kalan.append(p); continue          # kaynak geçici olarak okunamadı
         if not x["acik"]:
             pnl = _pnl(p, x["R_son"], H)
@@ -208,6 +213,8 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
             S["nakit"] += p["tutar"] + pnl
             S["kapali"].append({**p, "R": x["R_son"], "kar": round(pnl, 2), "getiri": round(pnl / p["tutar"], 4), "sebep": x.get("sebep"), "kapanis": simdi})
         else:
+            if "kalan" in x and "kaynak_giris" not in p:   # kaynak kademeli kâr aldıysa hesap da aynı payları kapatmış sayılır
+                p.update({"kalan": x["kalan"], "R_gercek": x["R_gercek"], "asama": x["asama"], "stop_guncel": x["stop_guncel"], "hedefler": x["hedefler"]})
             p["R_simdi"] = x["R_simdi"]; p["kar_simdi"] = round(_pnl(p, x["R_simdi"], H) - (_fon(p, x["R_simdi"]) if H["vadeli"] else 0), 2); kalan.append(p)
     S["acik"] = kalan
     # 2) yeni girişler: kaynakta açık, hesaba daha önce alınmamış, en yüksek puanlı; boş yer ve nakit kadar

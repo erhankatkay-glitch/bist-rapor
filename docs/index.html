@@ -608,7 +608,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v122";
+const SAYFA_SURUM = "v123";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1205,14 +1205,17 @@ function brokerPoz(p, vk, pr, lot, kom, pz) {   // aracı kurum portföy satır�
 }
 function cpVeri(p, kom, pz) {   // canlı fiyatla yeniden hesap için pozisyon bilgisi
   const y = p.yon < 0 ? -1 : 1, g = p.giris ?? p.giris_tl, s0 = p.stop0 ?? p.stop ?? (p.risk_yuzde ? g * (1 - y * p.risk_yuzde) : null);
-  return esc(JSON.stringify({k: p.kod, g, y, L: p.kaldirac || 1, t: p.tutar, kom: p.kom ?? kom ?? 0.0005, f: p.fonlama || 0, s0, h1: !!p.h1, ka: p.kar_alinan || 0, pz: pz || null, lot: pz === "bist"}));
+  const kad = p.kalan != null && p.kalan < 1;   // kademeli kâr alındı (H1 %50, H2 %30): kalan pay canlı, kapanan kısım kesinleşti
+  return esc(JSON.stringify({k: p.kod, g, y, L: p.kaldirac || 1, t: p.tutar, kom: p.kom ?? kom ?? 0.0005, f: p.fonlama || 0, s0, h1: !!p.h1, pz: pz || null, lot: pz === "bist",
+    ka: p.kar_alinan || (kad ? p.tutar * (p.kaldirac || 1) * (p.R_gercek || 0) * (p.risk_yuzde || 0) : 0), kl: kad ? p.kalan : null}));
 }
 function binancePoz(p, vk, pr, kom) {   // Binance vadeli pozisyon kartı görünümü (sanal; fiyat ve K/Z canlı güncellenir)
   const L = p.kaldirac, y = p.yon < 0 ? -1 : 1, g = p.giris;
   const mark = p.fiyat ?? (g * (1 + y * (p.R_simdi || 0) * (p.risk_yuzde || 0)));
   const liq = p.tasfiye ?? g * (1 - y * (1 / L - 0.005)), adet = p.buyukluk ?? p.tutar * L / g, buy = adet * mark;
   const roe = p.tutar ? p.kar_simdi / p.tutar : null, stop = p.stop ?? (p.risk_yuzde ? g * (1 - y * p.risk_yuzde) : null);
-  const hd = p.hedef ? (Array.isArray(p.hedef) ? p.hedef : [p.hedef]) : null, baz = String(p.kod).split("/")[0];
+  const hd = p.hedefler && p.hedefler.length ? p.hedefler : p.hedef ? (Array.isArray(p.hedef) ? p.hedef : [p.hedef]) : null, baz = String(p.kod).split("/")[0];
+  const stopG = p.stop_guncel ?? stop, kad = p.kalan != null && p.kalan < 1;
   const h = (a, b, c = "") => `<div style="min-width:0"><div class="not" style="font-size:10.5px">${a}</div><div style="font-size:12.5px;font-weight:600" class="${c}">${b}</div></div>`;
   return `<a class="dok" data-cp="${cpVeri(p, kom)}" href="#v/${encodeURIComponent(vk)}" style="display:block;padding:9px 0;border-bottom:1px solid var(--c)">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
@@ -1221,10 +1224,11 @@ function binancePoz(p, vk, pr, kom) {   // Binance vadeli pozisyon kartı görü
       <div style="text-align:right;flex-shrink:0"><div class="not" style="font-size:10.5px">K/Z (USDT)</div><b class="cp-kar ${rk(p.kar_simdi)}" style="display:block;font-size:18px;font-variant-numeric:tabular-nums">${p.kar_simdi >= 0 ? "+" : ""}${pr}${tr(p.kar_simdi, 2)}</b></div></div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:3px"><b class="cp-roe ${rk(roe)}" style="font-size:12.5px;white-space:nowrap">ROE ${roe == null ? "–" : (roe >= 0 ? "+" : "") + "%" + tr(roe * 100, 2)}</b><span class="cp-net not" style="font-size:10.5px;text-align:right"></span></div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:6px">
-      ${h("Büyüklük (USDT)", `<span class="cp-buy">${tr(buy, 2)}</span>`)}${h("Marjin (USDT)", tr(p.tutar, 2))}${h("Fonlama", p.fonlama ? (p.fonlama > 0 ? "−" : "+") + tr(Math.abs(p.fonlama), 2) : "0,00", rk(-(p.fonlama || 0)))}
+      ${h("Büyüklük (USDT)", `<span class="cp-buy">${tr(buy * (p.kalan != null && p.kalan < 1 ? p.kalan : 1), 2)}</span>`)}${h("Marjin (USDT)", tr(p.tutar, 2))}${h("Fonlama", p.fonlama ? (p.fonlama > 0 ? "−" : "+") + tr(Math.abs(p.fonlama), 2) : "0,00", rk(-(p.fonlama || 0)))}
       ${h("Giriş fiyatı", fy(g))}${h("İşaret fiyatı", `<span class="cp-mark">${fy(mark)}</span><span class="cp-canli" style="display:block;font-size:10px;font-weight:600;line-height:1.3"></span>`)}${h("Tasfiye fiyatı", fy(liq), "alt")}
-      ${h("Stop (SL)", stop ? fy(stop) : "–")}${h("Hedef (TP)", hd ? hd.map(fy).join(" / ") : "yapı / 3R")}${h("R", `<span class="cp-r">${p.R_simdi == null ? "–" : (p.R_simdi >= 0 ? "+" : "") + tr(p.R_simdi, 2) + "R"}</span>`)}
+      ${h("Stop (SL)", stopG ? fy(stopG) + (kad && p.asama ? ' <span class="not" style="font-size:10px">başabaş</span>' : "") : "–")}${h("Hedef (TP)", hd ? hd.map((x, i) => i < (p.asama || 0) ? `<s class="not">${fy(x)}</s>` : fy(x)).join(" / ") : "yapı / 3R")}${h("R", `<span class="cp-r">${p.R_simdi == null ? "–" : (p.R_simdi >= 0 ? "+" : "") + tr(p.R_simdi, 2) + "R"}</span>`)}
     </div>
+    ${kad ? `<div style="font-size:11.5px;margin-top:5px;color:var(--ust, #22C55E)">✅ ${["", "H1", "H1 + H2", "H1 + H2 + H3"][p.asama || 0]} görüldü: pozisyonun %${Math.round((1 - p.kalan) * 100)}'i kâr alınarak kapandı (+${tr((p.R_gercek || 0), 2)}R kesinleşti) · kalan %${Math.round(p.kalan * 100)} ${p.asama ? "başabaş stopla" : ""} son hedefe bırakıldı</div>` : ""}
     <div class="not" style="font-size:10.5px;margin-top:5px">${esc(acilisSure(p.acilis))}${p.fon_sayi ? ` · ${p.fon_sayi} fonlama uzlaşması (${esc(p.fon_kaynak || "")})` : ""}${p.puan != null ? " · puan " + tr(p.puan, 0) : ""}${p.ad ? " · " + esc(String(p.ad).split("|")[0]) : ""}</div></a>`;
 }
 
@@ -1318,18 +1322,18 @@ async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K
   }
   V.forEach(([e, d]) => { const hz = d.pz ? (HZ[d.k] || HZ[d.k + ".US"] || HZ[String(d.k).replace(".US", "")]) : null;
     const f = d.pz ? (hz && hz.p) : d.L <= 1 ? SPOT[d.k.split("/")[0] + "USDT"] : fiyat[d.k.split("/")[0]]; if (!f) return;
-    const oran = d.h1 ? 0.5 : 1, r = (f / d.g - 1) * d.y;
+    const oran = d.kl != null ? d.kl : d.h1 ? 0.5 : 1, r = (f / d.g - 1) * d.y;
     const kar = d.ka + Math.max(-d.t * oran, d.t * oran * (d.L * r - 2 * d.kom * d.L)) - d.f, roe = kar / d.t;
     const adet = d.t * d.L / d.g * oran, upnl = adet * (f - d.g) * d.y, uroe = upnl / (d.t * oran);   // Binance: gerçekleşmemiş K/Z = adet × (işaret − giriş)
     const q = c => e.querySelector(c), yaz = (c, v, cls) => { const n = q(c); if (n) { n.textContent = v; if (cls != null) n.className = c.slice(1) + " " + cls; } };
     yaz(".cp-mark", fy(f)); const ky = kay[d.k.split("/")[0]]; yaz(".cp-canli", !d.pz && ky && ky !== "Binance vadeli işaret" ? ky : d.pz ? (hz.saat === "kapanış" ? "· " + String(hz.gun).split("-").reverse().slice(0, 2).join(".") + " kapanış" : "· " + hz.saat + (d.pz === "bist" ? " (15 dk gecikmeli)" : "")) : "● canlı", d.pz ? "not" : ky && ky.includes("alınamadı") ? "not" : "ust");
     const pr_ = d.pz === "bist" ? "₺" : "$";
     if (q(".cp-roe")) { yaz(".cp-kar", (upnl >= 0 ? "+" : "-") + tr(Math.abs(upnl), 2), rk(upnl)); yaz(".cp-roe", "ROE " + (uroe >= 0 ? "+" : "-") + "%" + tr(Math.abs(uroe) * 100, 2), rk(uroe));
-      yaz(".cp-net", `net ${kar >= 0 ? "+" : "-"}$${tr(Math.abs(kar), 2)} (komisyon ${d.f ? "ve fonlama " : ""}dahil${d.ka ? ", yarısı kâr alındı" : ""})`); }
+      yaz(".cp-net", `net ${kar >= 0 ? "+" : "-"}$${tr(Math.abs(kar), 2)} (komisyon ${d.f ? "ve fonlama " : ""}dahil${d.kl != null ? `, %${Math.round((1 - d.kl) * 100)}'i kâr alınarak kapandı` : d.ka ? ", yarısı kâr alındı" : ""})`); }
     else { const adet = d.lot ? Math.floor(d.t / d.g) : d.t / d.g, mal = adet * d.g, kz = d.lot ? kar * mal / d.t : kar, deg = adet * f;
       yaz(".cp-deger", pr_ + tr(deg, 2)); yaz(".cp-kar", (kz >= 0 ? "+" : "-") + pr_ + tr(Math.abs(kz), 2) + " (" + (kz >= 0 ? "+" : "-") + "%" + tr(Math.abs(kz / mal) * 100, 2) + ")", rk(kz));
       yaz(".cp-pdeg", pr_ + tr(deg, 2)); yaz(".cp-kzp", (kz >= 0 ? "+" : "-") + "%" + tr(Math.abs(kz / mal) * 100, 2), rk(kz)); }
-    yaz(".cp-buy", tr(d.t * d.L / d.g * f, 2));
+    yaz(".cp-buy", tr(d.t * d.L / d.g * f * (d.kl != null ? d.kl : 1), 2));
     if (d.s0) yaz(".cp-r", ((f - d.g) * d.y / Math.abs(d.g - d.s0) >= 0 ? "+" : "") + tr((f - d.g) * d.y / Math.abs(d.g - d.s0), 2) + "R");
   });
   } finally { CP_MESGUL = false; }
