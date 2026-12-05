@@ -2231,13 +2231,25 @@ function egitimHtml(E, K) {   // eğitim dersleri + iki ekibin karnesi (görüş
   }
   return h + "</details>";
 }
+function kurulumHtml(E) {   // süpürme + geri alma kurulumları: giriş, stop, 2 hedef ve 1000 senaryolu Monte Carlo
+  const L = (E && E.kurulumlar) || [];
+  if (!L.length) return "";
+  const ts = x => x == null ? "–" : tr(x, Math.abs(x) >= 1 ? 2 : 6);
+  return `<details class="kart" style="margin:6px 0"><summary><b>🎯 Süpürme kurulumları</b> <span class="not" style="font-size:11px">dibi süpürüp geri alanlar · ${L.length}</span></summary>
+    <div class="not" style="font-size:11px;margin:6px 0">Fiyat bir dibin ya da bölgenin (PDA, stop, Boğa Çizgisi) altına iğne atıp üstünde kapandığında. Her kurulum varlığın kendi geçmişinden üretilen 1000 senaryoda denenir; hedef-1 olasılığı ≥ %45 ve beklenen getiri > 0,1R değilse "BEKLE".</div>`
+    + L.map(x => { const k = x.kurulum, iz = x.izleniyor, kod = String(x.kod).replace(".US", "").split("/")[0];
+      if (!k) return `<div class="sin" style="font-size:12.5px"><b>${esc(kod)}</b> · izleniyor: açık mum ${esc(iz.seviye_ad)} (${ts(iz.seviye)}) ${iz.yon > 0 ? "altını süpürüyor — kapanış üstünde olursa AL kurulumu" : "üstünü süpürüyor — kapanış altında olursa SAT kurulumu"}</div>`;
+      return `<a class="sin dok" href="#g/${encodeURIComponent(x.kod)}" style="font-size:12.5px;display:block"><b>${esc(kod)}</b> <b class="${k.karar === "BEKLE" ? "" : rk(k.yon)}">${k.karar}</b>${x.bolge ? ` · ${esc(x.bolge.seviye_ad)}` : ""} · giriş ${ts(k.giris)} · stop ${ts(k.stop)} · hedef ${ts(k.hedef[0])} / ${ts(k.hedef[1])}<br><span class="not" style="font-size:11px">${esc(k.neden)}</span></a>`; }).join("")
+    + `<div class="not" style="font-size:10.5px;margin-top:4px">Yatırım tavsiyesi değildir.</div></details>`;
+}
+
 async function ekip10Bolum(el) {   // Piyasa › Uzman ekibi: piyasa başına olumlu / olumsuz görüşler
   const pz = LS.get("kk_ek10_pz", "bist"), gr = LS.get("kk_ek10_gr", "OLUMLU"), E = await ekip10Al(pz);
   const L = Object.entries((E || {}).varliklar || {}).filter(([, x]) => x.gorus === gr).sort((a, b) => b[1].guven - a[1].guven || Math.abs(b[1].komite.orta) - Math.abs(a[1].komite.orta));
   el.innerHTML = `${E ? "" : fiboKilitHtml()}<h2>🧠 Uzman ekibi</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">12 uzman (trend, momentum, Weinstein, FiboAyna, akıllı para, hacim, temel, risk, makro, geçmiş test, alfa faktörleri, süpürme/geri alma) puanlar; 5 kişilik kurul tartışır; 3 komite (kısa/orta/uzun vade) birleştirir; baş yönetici karar verir.</div>
     <div class="cip">${[["bist", "BIST"], ["abd", "ABD"], ["kripto", "Kripto"], ["emtia", "Emtia"]].map(([k, a]) => `<button data-e1="${k}" class="${k === pz ? "s" : ""}">${a}</button>`).join("")}</div>
     <div class="cip">${["OLUMLU", "NÖTR", "OLUMSUZ"].map(k => `<button data-e2="${k}" class="${k === gr ? "s" : ""}">${k === "NÖTR" ? "Nötr" : k === "OLUMLU" ? "Olumlu" : "Olumsuz"} ${E && E.sayim ? E.sayim[k] : ""}</button>`).join("")}</div>`
-    + egitimHtml(E, await al(`ekip_karne/${pz}.json`))
+    + egitimHtml(E, await al(`ekip_karne/${pz}.json`)) + kurulumHtml(E)
     + (L.slice(0, 80).map(([kod, x]) => `<a class="kart dok" href="#g/${encodeURIComponent(kod)}" style="padding:9px 12px"><div class="satir"><div class="a"><b>${logo(kod, pz, "")}${esc(String(kod).replace(".US", "").split("/")[0])}</b><span>${esc((x.gorus === "OLUMSUZ" ? x.kurul.ayi : x.kurul.boga)[0] || "")}</span></div>
       <div class="f"><b class="${rk(x.komite.orta)}">${tr(x.komite.orta, 2)}</b><span class="not">güven %${Math.round(x.guven * 100)}</span></div></div></a>`).join("") || "<div class='bos'>Bu grupta varlık yok ya da ekip raporu henüz oluşmadı.</div>");
   el.querySelectorAll("[data-e1]").forEach(b => b.onclick = () => { LS.set("kk_ek10_pz", b.dataset.e1); ekip10Bolum(el); });

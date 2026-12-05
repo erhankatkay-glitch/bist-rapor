@@ -186,7 +186,14 @@ def canli(cikti, pzl=("bist", "abd", "kripto", "emtia")):
                 iz = SP.bolge_supurme(acik_mum, fv) if acik_mum is not None else None
                 if ps or bz or iz:
                     son = E[E["yon"] != 0].tail(1)
-                    SPV[kk] = {"p": round(ps, 2), "bolge": bz, "izleniyor": iz,
+                    yon_ = (bz or {}).get("yon") or (int(son["yon"].iloc[-1]) if not son.empty and ps else 0)
+                    ku = None
+                    if yon_:
+                        import montecarlo as MC
+                        uc = float(d["Low"].tail(SP.SON).min()) if yon_ > 0 else float(d["High"].tail(SP.SON).max())
+                        try: ku = MC.kurulum(d, yon_, uc)
+                        except Exception as e: print("kurulum", k, str(e)[:60])
+                    SPV[kk] = {"p": round(ps, 2), "bolge": bz, "izleniyor": iz, "kurulum": ku,
                                "olay": None if son.empty else {"tarih": str(son.index[-1].date()), "yon": int(son["yon"].iloc[-1]),
                                                                "guc": float(son["guc"].iloc[-1]), "seviye": round(float(son["seviye"].iloc[-1]), 6)}}
             except Exception as e:

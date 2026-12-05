@@ -797,3 +797,15 @@ def test_hedge_ogrenir_ve_kiyaslar():
     H = U.hedge_guncelle({}, G[:1], simdi, bugun)
     assert H["w"]["orta"]["iyi"] > H["w"]["orta"]["kotu"]
     assert U.hedge_carpan(H, "orta") is None          # 20 ölçüm dolmadan devreye girmez
+
+
+def test_montecarlo_kurulum():
+    import numpy as np, pandas as pd
+    import montecarlo as MC
+    rng = np.random.default_rng(3); i = pd.date_range("2022-01-01", periods=600, freq="D")
+    c = 100 * np.exp(np.cumsum(rng.normal(0.0005, 0.02, 600)))
+    d = pd.DataFrame({"Open": c, "High": c * 1.01, "Low": c * 0.99, "Close": c, "Volume": 1.0}, index=i)
+    o = MC.olasilik(d, 1, c[-1], c[-1] * 0.95, [c[-1] * 1.075, c[-1] * 1.15])
+    assert o and 0 < o["hedef"][0] < 1 and o["hedef"][1] <= o["hedef"][0] and 0 < o["stop"] < 1
+    k = MC.kurulum(d, 1, c[-1] * 0.96)
+    assert k and k["karar"] in ("AL", "BEKLE") and k["stop"] < k["giris"] < k["hedef"][0] < k["hedef"][1]

@@ -276,6 +276,10 @@ def u_supurme(r, s=None, **_):
     iz = s.get("izleniyor")
     if iz:
         g.append(f"açık mum {iz['seviye_ad']} ({_ts(iz['seviye'])}) {'altını süpürüyor; kapanış üstünde olursa AL kurulumu' if iz['yon'] > 0 else 'üstünü süpürüyor; kapanış altında olursa SAT kurulumu'}")
+    ku = s.get("kurulum")
+    if ku:
+        g.append(f"Kurulum: {ku['karar']} — giriş {_ts(ku['giris'])}, stop {_ts(ku['stop'])}, hedef {_ts(ku['hedef'][0])} / {_ts(ku['hedef'][1])}; {ku['neden']}")
+        if ku["karar"] == "BEKLE": p *= 0.5            # Monte Carlo kurulumu desteklemiyorsa puan yarıya
     if not g: return None
     return _k(p), g
 
@@ -561,6 +565,8 @@ def calistir(cikti, pzl=PZ):
                    "sayim": sayim, "hedge": {uf: {"adim": len((H.get("kiyas") or {}).get(uf) or []), "aktif": hedge_carpan(H, uf) is not None} for uf in UFUK_GUN},
                    "makro_fred": MK_, "alfa_acik": bool(AL_.get("acik")), "supurme_egitim": (EG.get("supurme") or {}).get("istatistik"),
                    "hafiza": sorted(({"imza": k, **v} for k, v in HF.items() if v["n"] >= 40), key=lambda x: x["isabet"])[:12],
+                   "kurulumlar": sorted(({"kod": k_, **v_} for k_, v_ in (AL_.get("supurme") or {}).items() if v_.get("kurulum") or v_.get("izleniyor")),
+                                       key=lambda x: -((x.get("kurulum") or {}).get("mc") or {}).get("beklenen_r", -9))[:30],
                    "varliklar": out}, open(os.path.join(cikti, "ekip10", f"{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
         json.dump(G, open(os.path.join(cikti, "ekip10", f"gecmis_{pz}.json"), "w", encoding="utf-8"), separators=(",", ":"))
         json.dump(H, open(os.path.join(cikti, "ekip10", f"hedge_{pz}.json"), "w", encoding="utf-8"), separators=(",", ":"))
