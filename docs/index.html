@@ -2233,15 +2233,19 @@ function egitimHtml(E, K) {   // eğitim dersleri + iki ekibin karnesi (görüş
   return h + "</details>";
 }
 async function radarBolum(el) {   // Piyasa › Bölge radarı: FiboAyna PDA-1 / PDA-2 / Golden Zone'a inen ya da iğne atan varlıklar
-  const pz = LS.get("kk_rd_pz", "kripto"), D = await al(`radar/${pz}.json`);
-  const ts = x => x == null ? "–" : tr(x, Math.abs(x) >= 1 ? 2 : 6), R = (D && D.radar) || {}, BT = (D && D.bolge_testi) || {};
+  const pz = LS.get("kk_rd_pz", "kripto"), rtf = pz === "kripto" ? LS.get("kk_rd_tf", "G") : "G";
+  const D = rtf === "G" ? await al(`radar/${pz}.json`) : null, GI = rtf === "G" ? null : await al(`fibo/bolge_kripto${rtf}.json`);
+  const ts = x => x == null ? "–" : tr(x, Math.abs(x) >= 1 ? 2 : 6), R = (D && D.radar) || {}, BT = rtf === "G" ? ((D && D.bolge_testi) || {}) : ((GI && GI.ozet) || {});
   const sira = {alt: 0, igne: 1, temas: 2}, sr = x => (x.olaylar[0].devam ? 5 : 0) + sira[x.olaylar[0].tetik.split("_").pop()], L = Object.entries(R).sort((a, b) => sr(a[1]) - sr(b[1]) || (((b[1].kurulum || {}).mc || {}).beklenen_r ?? -9) - (((a[1].kurulum || {}).mc || {}).beklenen_r ?? -9));
   const tst = t => { const b = BT[t]; if (!b || !b.tum) return `<span class="not">geçmiş test: fabrikanın ilk aylık çalışmasında</span>`;
     return `<span class="not">geçmiş test (${esc(b.cikis)}): ${b.tum.n} işlem, ort. ${tr(b.tum.ort_R, 2)}R, isabet %${tr(b.tum.isabet * 100, 0)}${b.sinama ? ` · 2024 sonrası ${tr(b.sinama.ort_R, 2)}R` : ""}${b.kaldirac ? ` · kaldıraçlı ort. marjin ${yz(b.kaldirac.ort_marjin_getiri, 1)}` : ""} ${b.gecer ? "✅" : "⚠️"}</span>`; };
   let h = `<h2>🎯 Bölge radarı</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Bugün kapanan mumda FiboAyna PDA-1, PDA-2 ya da Golden Zone'a İNEN, bölgeye İĞNE atıp üstünde kapanan, ALT sınırı süpürüp geri alan ya da Boğa Çizgisi'ni kıran / geçemeyen bütün varlıklar. Her biri için giriş, stop, iki hedef ve 1000 senaryolu Monte Carlo; yanında aynı tetiğin 2019'dan beri geçmiş testi. AL: Monte Carlo beklenen sonucu artı ve tetiğin geçmiş testi geçmiş — bölge hesapları (Portföy › Oto › Bölge) bunlara kendiliğinden girer.</div>
-    <div class="cip">${[["bist", "BIST"], ["abd", "ABD"], ["kripto", "Kripto"], ["emtia", "Emtia"]].map(([k, a]) => `<button data-rd="${k}" class="${k === pz ? "s" : ""}">${a}</button>`).join("")}</div>`;
-  if (!D) h += `<div class="bos">Radar ilk FiboAyna taramasından sonra oluşacak.</div>`;
-  else {
+    <div class="cip">${[["bist", "BIST"], ["abd", "ABD"], ["kripto", "Kripto"], ["emtia", "Emtia"]].map(([k, a]) => `<button data-rd="${k}" class="${k === pz ? "s" : ""}">${a}</button>`).join("")}</div>`
+    + (pz === "kripto" ? `<div class="cip">${[["G", "Günlük"], ["4h", "4 saat"], ["1h", "1 saat"], ["30m", "30 dk"], ["15m", "15 dk"]].map(([k, a]) => `<button data-rtf="${k}" class="${k === rtf ? "s" : ""}">${a}</button>`).join("")}</div>` : "");
+  if (rtf !== "G") h += `<div class="uyari" style="margin:6px 0">Gün içi (${rtf}) araştırma: aynı bölge ve Boğa tetikleri, vadeli komisyon ve kayma (gidiş-dönüş %0,14) düşülerek. Dönem 8 dilime bölündü; "2024+" sütunu son 3/8'lik görülmemiş dönem. Sonuç olumsuz çıktığı için gün içi canlı radar ve otomatik işlem açılmadı.</div>`;
+  if (rtf !== "G") { if (!GI) h += `<div class="bos">Gün içi araştırma sonucu yok.</div>`; }
+  else if (!D) h += `<div class="bos">Radar ilk FiboAyna taramasından sonra oluşacak.</div>`;
+  if (rtf === "G" && D) {
     const yeni = L.filter(([, x]) => !x.olaylar[0].devam).length;
     h += `<div class="not" style="font-size:11px;margin:4px 2px">${D.taranan} varlık tarandı · ${L.length} bölgede · ${yeni} yeni olay (iğne, alt süpürme ya da ilk temas)</div>`;
     h += L.map(([kod, x]) => { const e = x.olaylar[0], k = x.kurulum, ad = String(kod).replace(".US", "").split("/")[0];
@@ -2249,14 +2253,16 @@ async function radarBolum(el) {   // Piyasa › Bölge radarı: FiboAyna PDA-1 /
         <div class="f"><b>${e.sat ? '<span class="etk sat">SAT uyarısı</span>' : k ? (k.mc.beklenen_r > 0 && (!BT[e.tetik] || BT[e.tetik].gecer || !BT[e.tetik].tum || BT[e.tetik].tum.n < 30) && !e.devam ? `<span class="${rk(1)}">AL</span>` : "BEKLE") : "–"}</b><span class="not">${ts(x.fiyat)}</span></div></div>
         ${k ? `<div class="not" style="font-size:11.5px;margin-top:3px">giriş ${ts(k.giris)} · stop ${ts(k.stop)} · hedef ${ts(k.hedef[0])} / ${ts(k.hedef[1])} · ${esc(k.neden)}</div>` : ""}
         <div style="font-size:11px;margin-top:2px">${tst(e.tetik)}</div></a>`; }).join("") || `<div class="bos">Bugün bölgeye inen varlık yok.</div>`;
-    const bt = Object.entries(BT);
-    if (bt.length) h += `<details class="kart" style="margin-top:8px"><summary><b>📊 Bölge ve Boğa tetiklerinin geçmiş testi</b> <span class="not" style="font-size:11px">${pz.toUpperCase()} · 2019'dan beri</span></summary>
+  }
+  { const bt = Object.entries(BT);
+    if (bt.length) h += `<details class="kart" style="margin-top:8px"${rtf !== "G" ? " open" : ""}><summary><b>📊 Bölge ve Boğa tetiklerinin geçmiş testi</b> <span class="not" style="font-size:11px">${pz.toUpperCase()}${rtf !== "G" ? " · " + rtf : " · 2019'dan beri"}</span></summary>
       <table class="tablo" style="margin-top:6px"><tr><td class="not">Tetik</td><td class="not">İşlem</td><td class="not">Ort. R</td><td class="not">İsabet</td><td class="not">2024+</td>${pz === "kripto" ? '<td class="not">Kaldıraçlı</td>' : ""}</tr>
       ${bt.map(([t, b]) => `<tr><td>${b.yon === "sat" ? "🔻 " : ""}${esc(b.ad)} ${b.gecer ? "✅" : ""}${b.kombinasyon ? `<div class="not" style="font-size:10.5px">en iyi kombinasyon: ${b.kombinasyon.filtre_ad.length ? esc(b.kombinasyon.filtre_ad.join(" + ")) : "filtresiz"} · ${esc(b.kombinasyon.cikis)} → 2024+ ${b.kombinasyon.sinama ? tr(b.kombinasyon.sinama.ort_R, 2) + "R (" + b.kombinasyon.sinama.n + ")" : "–"} ${b.kombinasyon.gecer ? "✅" : ""}</div>` : ""}</td><td>${b.tum ? b.tum.n : "–"}</td><td class="${rk(b.tum && b.tum.ort_R)}">${b.tum ? tr(b.tum.ort_R, 2) : "–"}</td><td>${b.tum ? "%" + tr(b.tum.isabet * 100, 0) : "–"}</td><td class="${rk(b.sinama && b.sinama.ort_R)}">${b.sinama ? tr(b.sinama.ort_R, 2) : "–"}</td>${pz === "kripto" ? `<td class="${rk(b.kaldirac && b.kaldirac.ort_marjin_getiri)}">${b.kaldirac ? yz(b.kaldirac.ort_marjin_getiri, 1) + " · " + tr(b.kaldirac.ort_kaldirac, 0) + "x" : "–"}</td>` : ""}</tr>`).join("")}</table>
       <div class="not" style="font-size:10.5px;margin-top:4px">R: stop mesafesi biriminde sonuç (en iyi çıkış eğitim döneminde seçildi, 2024+ sütunu görülmemiş dönem). Aynı çıkışla rastgele girişin ortalaması: ${bt[0][1].rastgele_ort_R == null ? "–" : tr(bt[0][1].rastgele_ort_R, 2) + "R"}. ✅: eğitimde ve 2024 sonrasında artı, t ≥ 2 ve rastgele girişten en az 0,1R iyi. En iyi kombinasyon: fabrika her tetiği tek başına ve iki filtreye kadar (Boğa üstü/altı/yakın, bulut, WaveTrend, Stok. RSI, piyasa rejimi, endeks…) birleştirerek dener; seçim yalnız 2019-2023'le yapılır, 2024+ sütunu seçimde hiç görülmedi. 🔻: satış (aşağı) tetiği. Kaldıraçlı: stop mesafesine göre 5/10/20x, marjin üzerinden ortalama getiri (fonlama hariç).</div></details>`;
   }
   el.innerHTML = h + `<div class="not" style="font-size:10.5px;margin-top:6px">Yatırım tavsiyesi değildir.</div>`;
   el.querySelectorAll("[data-rd]").forEach(b => b.onclick = () => { LS.set("kk_rd_pz", b.dataset.rd); radarBolum(el); });
+  el.querySelectorAll("[data-rtf]").forEach(b => b.onclick = () => { LS.set("kk_rd_tf", b.dataset.rtf); radarBolum(el); });
 }
 
 function kurulumHtml(E) {   // süpürme + geri alma kurulumları: giriş, stop, 2 hedef ve 1000 senaryolu Monte Carlo
