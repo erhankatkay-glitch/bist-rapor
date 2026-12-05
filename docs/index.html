@@ -983,7 +983,7 @@ function binancePoz(p, vk, pr, kom) {   // Binance vadeli pozisyon kartı görü
   const h = (a, b, c = "") => `<div style="min-width:0"><div class="not" style="font-size:10.5px">${a}</div><div style="font-size:12.5px;font-weight:600" class="${c}">${b}</div></div>`;
   return `<a class="dok" data-cp="${cpVeri(p, kom)}" href="#v/${encodeURIComponent(vk)}" style="display:block;padding:9px 0;border-bottom:1px solid var(--c)">
     <div class="satir"><div class="a"><b>${esc(baz)}USDT <span class="not" style="font-size:11px;font-weight:400">Sürekli</span> ${y < 0 ? '<span class="etk sat">Kısa</span>' : '<span class="etk al">Uzun</span>'} <span class="etk n">İzole ${L}x</span></b></div>
-      <div class="f"><b class="cp-kar ${rk(p.kar_simdi)}">${p.kar_simdi >= 0 ? "+" : ""}${pr}${tr(p.kar_simdi, 2)}</b><span class="cp-roe ${rk(roe)}" style="font-size:12px">ROE ${roe == null ? "–" : (roe >= 0 ? "+" : "") + "%" + tr(roe * 100, 2)}</span></div></div>
+      <div class="f"><span class="not" style="font-size:10.5px">K/Z (USDT)</span><b class="cp-kar ${rk(p.kar_simdi)}">${p.kar_simdi >= 0 ? "+" : ""}${pr}${tr(p.kar_simdi, 2)}</b><span class="cp-roe ${rk(roe)}" style="font-size:12px">ROE ${roe == null ? "–" : (roe >= 0 ? "+" : "") + "%" + tr(roe * 100, 2)}</span><span class="cp-net not" style="font-size:10.5px"></span></div></div>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:6px">
       ${h("Büyüklük (USDT)", `<span class="cp-buy">${tr(buy, 2)}</span>`)}${h("Marjin (USDT)", tr(p.tutar, 2))}${h("Fonlama", p.fonlama ? (p.fonlama > 0 ? "−" : "+") + tr(Math.abs(p.fonlama), 2) : "0,00", rk(-(p.fonlama || 0)))}
       ${h("Giriş fiyatı", fy(g))}${h('İşaret fiyatı <span class="cp-canli"></span>', `<span class="cp-mark">${fy(mark)}</span>`)}${h("Tasfiye fiyatı", fy(liq), "alt")}
@@ -992,38 +992,66 @@ function binancePoz(p, vk, pr, kom) {   // Binance vadeli pozisyon kartı görü
     <div class="not" style="font-size:10.5px;margin-top:5px">${esc(acilisSure(p.acilis))}${p.fon_sayi ? ` · ${p.fon_sayi} fonlama uzlaşması (${esc(p.fon_kaynak || "")})` : ""}${p.puan != null ? " · puan " + tr(p.puan, 0) : ""}${p.ad ? " · " + esc(String(p.ad).split("|")[0]) : ""}</div></a>`;
 }
 
-let CP_ZAMAN = null;
+let CP_ZAMAN = null, CP_WS = null, CP_WS_HATA = 0, CP_REST = 0, CP_MESGUL = false, CP_SPOT = 0;
+const SPOT = {};
+const MARK = {};   // Binance USDT-M işaret fiyatları {BTCUSDT: [fiyat, zaman]} — saniyede bir akış
+function markAkis() {   // Binance vadeli herkese açık işaret fiyatı akışı (Binance uygulamasındaki K/Z bununla hesaplanır)
+  if (CP_WS || CP_WS_HATA > 3) return;
+  try {
+    CP_WS = new WebSocket("wss://fstream.binance.com/ws/!markPrice@arr@1s");
+    CP_WS.onmessage = m => { try { JSON.parse(m.data).forEach(x => MARK[x.s] = [+x.p, Date.now()]); } catch (e) {} };
+    CP_WS.onerror = () => { CP_WS_HATA++; };
+    CP_WS.onclose = () => { CP_WS = null; };
+  } catch (e) { CP_WS_HATA++; }
+}
 async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K/Z'si her 5 saniyede (Binance; yalnız OKX'te olanlar OKX)
   const E = [...document.querySelectorAll("[data-cp]")];
-  if (!E.length) { clearInterval(CP_ZAMAN); CP_ZAMAN = null; return; }
+  if (!E.length) { clearInterval(CP_ZAMAN); CP_ZAMAN = null; if (CP_WS) { CP_WS.close(); CP_WS = null; } return; }
+  markAkis();
   if (document.visibilityState !== "visible") return;
   const V = E.map(e => { try { return [e, JSON.parse(e.dataset.cp)]; } catch (x) { return null; } }).filter(Boolean);
-  const bn = [...new Set(V.filter(([, d]) => !d.k.includes("@")).map(([, d]) => d.k.split("/")[0] + "USDT"))], fiyat = {};
-  try { if (bn.length) (await fetch("https://data-api.binance.vision/api/v3/ticker/price?symbols=" + encodeURIComponent(JSON.stringify(bn))).then(r => r.json())).forEach(x => fiyat[x.symbol.replace(/USDT$/, "")] = +x.price); } catch (x) {}
-  for (const b of new Set(V.filter(([, d]) => d.k.includes("@") || !(d.k.split("/")[0] in fiyat)).map(([, d]) => d.k.split("/")[0]))) {
-    try { const j = await fetch(`https://www.okx.com/api/v5/market/ticker?instId=${b}-USDT`).then(r => r.json()); if (j.data && j.data[0]) fiyat[b] = +j.data[0].last; } catch (x) {}
+  if (CP_MESGUL) return; CP_MESGUL = true;
+  try {
+  const kr = V.filter(([, d]) => !d.pz && d.L > 1), fiyat = {}, kay = {}, simdi = Date.now(), spot = {};
+  const sp = [...new Set(V.filter(([, d]) => !d.pz && d.L <= 1 && !d.k.includes("@")).map(([, d]) => d.k.split("/")[0] + "USDT"))];
+  if (sp.length && simdi - (CP_SPOT || 0) > 2000) {   // spot hesaplar spot fiyatla
+    CP_SPOT = simdi;
+    try { (await fetch("https://data-api.binance.vision/api/v3/ticker/price?symbols=" + encodeURIComponent(JSON.stringify(sp))).then(r => r.json())).forEach(x => SPOT[x.symbol] = +x.price); } catch (x) {}
   }
+  kr.forEach(([, d]) => { const b = d.k.split("/")[0], m = MARK[b + "USDT"]; if (!d.k.includes("@") && m && simdi - m[1] < 5000) { fiyat[b] = m[0]; kay[b] = "Binance vadeli işaret"; } });
+  const eksik = [...new Set(kr.map(([, d]) => d.k.split("/")[0]).filter(b => !(b in fiyat)))];
+  if (eksik.length && simdi - CP_REST > 4000) {   // akış yoksa 5 sn'de bir: önce Binance vadeli REST, sonra OKX vadeli işaret, en son spot
+    CP_REST = simdi;
+    for (const b of eksik) {
+      try { const j = await fetch(`https://fapi.binance.com/fapi/v1/premiumIndex?symbol=${b}USDT`).then(r => r.ok ? r.json() : null); if (j && j.markPrice) { fiyat[b] = +j.markPrice; kay[b] = "Binance vadeli işaret"; MARK[b + "USDT"] = [fiyat[b], simdi]; continue; } } catch (x) {}
+      try { const j = await fetch(`https://www.okx.com/api/v5/public/mark-price?instType=SWAP&instId=${b}-USDT-SWAP`).then(r => r.json()); if (j.data && j.data[0]) { fiyat[b] = +j.data[0].markPx; kay[b] = "OKX vadeli işaret"; MARK[b + "USDT"] = [fiyat[b], simdi]; continue; } } catch (x) {}
+      try { const j = await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbol=${b}USDT`).then(r => r.json()); if (j.price) { fiyat[b] = +j.price; kay[b] = "Binance spot"; MARK[b + "USDT"] = [fiyat[b], simdi]; } } catch (x) {}
+    }
+  } else eksik.forEach(b => { const m = MARK[b + "USDT"]; if (m) { fiyat[b] = m[0]; kay[b] = kay[b] || "son okunan"; } });
   const HZ = {};   // BIST / ABD / emtia: 15 dakikada bir güncellenen canli/<pz>.json (BIST verisi 15 dk gecikmeli)
   for (const pz of new Set(V.filter(([, d]) => d.pz).map(([, d]) => d.pz))) {
     const c = await al(`canli/${pz}.json`);
     Object.entries((c && c.fiyat) || {}).forEach(([k, v]) => HZ[k] = {p: v[0], saat: v[2], gun: v[3]});
   }
   V.forEach(([e, d]) => { const hz = d.pz ? (HZ[d.k] || HZ[d.k + ".US"] || HZ[String(d.k).replace(".US", "")]) : null;
-    const f = d.pz ? (hz && hz.p) : fiyat[d.k.split("/")[0]]; if (!f) return;
+    const f = d.pz ? (hz && hz.p) : d.L <= 1 ? SPOT[d.k.split("/")[0] + "USDT"] : fiyat[d.k.split("/")[0]]; if (!f) return;
     const oran = d.h1 ? 0.5 : 1, r = (f / d.g - 1) * d.y;
     const kar = d.ka + Math.max(-d.t * oran, d.t * oran * (d.L * r - 2 * d.kom * d.L)) - d.f, roe = kar / d.t;
+    const adet = d.t * d.L / d.g * oran, upnl = adet * (f - d.g) * d.y, uroe = upnl / (d.t * oran);   // Binance: gerçekleşmemiş K/Z = adet × (işaret − giriş)
     const q = c => e.querySelector(c), yaz = (c, v, cls) => { const n = q(c); if (n) { n.textContent = v; if (cls != null) n.className = c.slice(1) + " " + cls; } };
-    yaz(".cp-mark", fy(f)); yaz(".cp-canli", d.pz ? (hz.saat === "kapanış" ? "· " + String(hz.gun).split("-").reverse().slice(0, 2).join(".") + " kapanış" : "· " + hz.saat + (d.pz === "bist" ? " (15 dk gecikmeli)" : "")) : "● canlı", d.pz ? "not" : "ust");
+    yaz(".cp-mark", fy(f)); yaz(".cp-canli", !d.pz && kay[d.k.split("/")[0]] && !kay[d.k.split("/")[0]].startsWith("Binance vadeli") ? "· " + kay[d.k.split("/")[0]] : d.pz ? (hz.saat === "kapanış" ? "· " + String(hz.gun).split("-").reverse().slice(0, 2).join(".") + " kapanış" : "· " + hz.saat + (d.pz === "bist" ? " (15 dk gecikmeli)" : "")) : "● canlı", d.pz ? "not" : "ust");
     const pr_ = d.pz === "bist" ? "₺" : "$";
-    if (q(".cp-roe")) { yaz(".cp-kar", (kar >= 0 ? "+$" : "-$") + tr(Math.abs(kar), 2), rk(kar)); yaz(".cp-roe", "ROE " + (roe >= 0 ? "+" : "-") + "%" + tr(Math.abs(roe) * 100, 2), rk(roe)); }
+    if (q(".cp-roe")) { yaz(".cp-kar", (upnl >= 0 ? "+" : "-") + tr(Math.abs(upnl), 2), rk(upnl)); yaz(".cp-roe", "ROE " + (uroe >= 0 ? "+" : "-") + "%" + tr(Math.abs(uroe) * 100, 2), rk(uroe));
+      yaz(".cp-net", `net ${kar >= 0 ? "+" : "-"}$${tr(Math.abs(kar), 2)} (komisyon ${d.f ? "ve fonlama " : ""}dahil${d.ka ? ", yarısı kâr alındı" : ""})`); }
     else { const adet = d.lot ? Math.floor(d.t / d.g) : d.t / d.g, mal = adet * d.g, kz = d.lot ? kar * mal / d.t : kar, deg = adet * f;
       yaz(".cp-deger", pr_ + tr(deg, 2)); yaz(".cp-kar", (kz >= 0 ? "+" : "-") + pr_ + tr(Math.abs(kz), 2) + " (" + (kz >= 0 ? "+" : "-") + "%" + tr(Math.abs(kz / mal) * 100, 2) + ")", rk(kz));
       yaz(".cp-pdeg", pr_ + tr(deg, 2)); yaz(".cp-kzp", (kz >= 0 ? "+" : "-") + "%" + tr(Math.abs(kz / mal) * 100, 2), rk(kz)); }
     yaz(".cp-buy", tr(d.t * d.L / d.g * f, 2));
     if (d.s0) yaz(".cp-r", ((f - d.g) * d.y / Math.abs(d.g - d.s0) >= 0 ? "+" : "") + tr((f - d.g) * d.y / Math.abs(d.g - d.s0), 2) + "R");
   });
+  } finally { CP_MESGUL = false; }
 }
-function canliPozBasla() { canliPoz(); if (!CP_ZAMAN) CP_ZAMAN = setInterval(canliPoz, 5000); }
+function canliPozBasla() { canliPoz(); if (!CP_ZAMAN) CP_ZAMAN = setInterval(canliPoz, 1000); }   // akış saniyede bir
 
 async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar sekmesindeki aile), pzSec: yalnız o piyasanın hesapları
   const kaynak = sabit || LS.get("kk_oto_kaynak", "firsat");
