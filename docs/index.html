@@ -935,8 +935,7 @@ async function pfOtoModel(fibo) {
       <div class="izgara" style="margin-top:8px">${[["Özkaynak", "₺" + tr(o.ozkaynak, 0)], ["Kapanan", `${o.kapanan} · %${o.kazanma == null ? "–" : tr(o.kazanma * 100, 0)}`], ["En büyük düşüş", yz(o.en_buyuk_dusus, 1)], ["Kâr faktörü", o.kar_faktoru == null ? "–" : tr(o.kar_faktoru, 2)]]
         .map(([a, b]) => `<div class="mini"><small>${a}</small><b>${b}</b></div>`).join("")}</div>${ozkEgri(S.egri)}
       <div class="not" style="font-size:10.5px">${S.kurulus ? "Portföy kuruluşu " + tarih(S.kurulus) : ""}${S.zaman ? " · son ölçüm " + tarih(S.zaman) : ""}</div>
-      ${(S.acik || []).map(p => `<a class="dok" href="#v/${encodeURIComponent(fiboVKod(p.pz === "karma" ? "bist" : p.pz, p.kod))}" style="display:block;padding:7px 0;border-bottom:1px solid var(--c)"><div class="satir"><div class="a"><b>${esc(String(p.kod).split("/")[0])} <span class="etk al">AL</span></b>
-          <span>giriş ₺${tr(p.giris_tl, 2)} · ₺${tr(p.tutar, 0)}${p.agirlik != null ? " · ağırlık %" + tr(p.agirlik * 100, 0) : ""}</span></div><div class="f"><b class="${rk(p.kar_simdi)}">${p.kar_simdi >= 0 ? "+" : ""}₺${tr(p.kar_simdi, 0)}</b><span class="not">${yz(p.son_tl / p.giris_tl - 1, 1)}</span></div></div></a>`).join("") || "<div class='not' style='margin-top:6px'>Portföy şu an nakitte.</div>"}
+      ${(S.acik || []).map(p => brokerPoz(p, fiboVKod(p.pz === "karma" ? "bist" : p.pz, p.kod), "₺", p.pz === "bist" || (p.pz === "karma" && !/[./]/.test(p.kod)))).join("") || "<div class='not' style='margin-top:6px'>Portföy şu an nakitte.</div>"}
       ${(S.kapali || []).length ? `<div class="not" style="margin-top:8px;font-size:11px">Son kapananlar</div>` + S.kapali.slice(-8).reverse().map(x => `<div class="satir" style="font-size:12px;padding:4px 0"><span>${esc(String(x.kod).split("/")[0])} · ${esc(x.sebep || "")}</span><b class="${rk(x.kar)}">${x.kar >= 0 ? "+" : ""}₺${tr(x.kar, 0)}</b></div>`).join("") : ""}
     </details>`; });
   ic().innerHTML = (fibo ? fiboKilitHtml() : "") + h;
@@ -949,6 +948,24 @@ function tarihSaat(z) {   // ISO → "05.12 14:30" (TSİ)
 }
 function sureYaz(saat) { if (saat == null || isNaN(saat)) return ""; const g = Math.floor(saat / 24), s = Math.floor(saat % 24); return g ? `${g} gün ${s} sa` : `${s} sa ${Math.round((saat % 1) * 60)} dk`; }
 function acilisSure(z) { if (!z) return ""; const h = (Date.now() - new Date(z)) / 3.6e6; return `açılış ${tarihSaat(z)} · süre ${sureYaz(h)}`; }
+function brokerPoz(p, vk, pr, lot) {   // aracı kurum portföy satırı görünümü (sanal): adet, ortalama maliyet, son fiyat, piyasa değeri, K/Z
+  const g = p.giris ?? p.giris_tl, y = p.yon < 0 ? -1 : 1;
+  const son = p.son_tl ?? p.fiyat ?? (p.R_simdi != null && p.risk_yuzde ? g * (1 + y * p.R_simdi * p.risk_yuzde) : g * (1 + (p.tutar ? (p.kar_simdi || 0) / p.tutar : 0)));
+  let adet = p.tutar / g; if (lot) adet = Math.floor(adet);
+  const deger = p.deger ?? adet * son, kz = p.kar_simdi ?? (deger - p.tutar), kzp = p.tutar ? kz / p.tutar : null;
+  const stop = p.stop ?? (p.risk_yuzde ? g * (1 - y * p.risk_yuzde) : null), hd = p.hedef ? (Array.isArray(p.hedef) ? p.hedef : [p.hedef]) : null;
+  const h = (a, b, c = "") => `<div style="min-width:0"><div class="not" style="font-size:10.5px">${a}</div><div style="font-size:12.5px;font-weight:600" class="${c}">${b}</div></div>`;
+  const kod = String(p.kod).replace(".US", "").split("/")[0];
+  return `<a class="dok" href="#v/${encodeURIComponent(vk)}" style="display:block;padding:9px 0;border-bottom:1px solid var(--c)">
+    <div class="satir"><div class="a"><b>${esc(kod)} ${y < 0 ? '<span class="etk sat">Açığa satış</span>' : ""}</b><span style="font-size:11px">${esc(String(p.ad || "").split("·")[0].slice(0, 40))}</span></div>
+      <div class="f"><b>${pr}${tr(deger, 2)}</b><span class="${rk(kz)}" style="font-size:12px">${kz >= 0 ? "+" : ""}${pr}${tr(kz, 2)} (${kzp == null ? "–" : (kzp >= 0 ? "+" : "") + "%" + tr(kzp * 100, 2)})</span></div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:6px">
+      ${h(lot ? "Adet (lot)" : "Adet", lot ? tr(adet, 0) : tr(adet, adet >= 100 ? 2 : 4))}${h("Ort. maliyet", fy(g))}${h("Son fiyat", fy(son))}
+      ${h("Maliyet tutarı", pr + tr(p.tutar, 2))}${h("Piyasa değeri", pr + tr(deger, 2))}${h("K/Z %", kzp == null ? "–" : (kzp >= 0 ? "+" : "") + "%" + tr(kzp * 100, 2), rk(kz))}
+      ${stop || hd || p.agirlik != null ? h("Zarar kes", stop ? fy(stop) : "–") + h("Kâr al", hd ? hd.map(fy).join(" / ") : "–") + h(p.agirlik != null ? "Ağırlık" : "R", p.agirlik != null ? "%" + tr(p.agirlik * 100, 1) : (p.R_simdi == null ? "–" : (p.R_simdi >= 0 ? "+" : "") + tr(p.R_simdi, 2) + "R")) : ""}
+    </div>
+    <div class="not" style="font-size:10.5px;margin-top:5px">alış ${esc(acilisSure(p.acilis).replace("açılış ", ""))} · komisyon dahil${p.puan != null ? " · puan " + tr(p.puan, 0) : ""}</div></a>`;
+}
 function binancePoz(p, vk, pr) {   // Binance vadeli pozisyon kartı görünümü (sanal)
   const L = p.kaldirac, y = p.yon < 0 ? -1 : 1, g = p.giris;
   const mark = p.fiyat ?? (g * (1 + y * (p.R_simdi || 0) * (p.risk_yuzde || 0)));
@@ -986,6 +1003,7 @@ async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar s
         .map(([a, b]) => `<div class="mini"><small>${a}</small><b>${b}</b></div>`).join("")}</div>${S.fren ? `<div class="uyari" style="margin-top:6px">${esc(S.fren)}</div>` : ""}${ozkEgri(S.egri)}
       <div class="not" style="font-size:10.5px">${S.baslama ? "Başlangıç " + S.baslama.split("-").reverse().join(".") : ""}${S.kurallar && S.kurallar.kaldirac ? " · Kaldıraç: " + esc(S.kurallar.kaldirac) : ""}</div>
       ${(S.acik || []).map(p => { const vk = fiboVKod(({bist: "bist", abd: "abd", emtia: "emtia"})[ad] || "kripto", p.kod);
+        if (!p.kaldirac) return brokerPoz(p, vk, pr, ad === "bist");
         return p.kaldirac ? binancePoz(p, vk, pr) : `<a class="dok" href="#v/${encodeURIComponent(vk)}" style="display:block;padding:7px 0;border-bottom:1px solid var(--c)"><div class="satir"><div class="a"><b>${esc(String(p.kod).split("/")[0])} ${p.yon < 0 ? '<span class="etk sat">SAT</span>' : '<span class="etk al">AL</span>'}</b>
           <span>giriş ${fy(p.giris)} · ${pr}${tr(p.tutar, 0)}${p.puan != null ? " · puan " + tr(p.puan, 0) : ""}</span><span class="not" style="font-size:11px">${esc(acilisSure(p.acilis))}</span></div><div class="f"><b class="${rk(p.kar_simdi)}">${p.kar_simdi >= 0 ? "+" : ""}${pr}${tr(p.kar_simdi, 0)}</b><span class="not">${p.R_simdi == null ? "" : rYz(p.R_simdi, p.giris && p.stop ? rPct(p.R_simdi, p.giris, p.stop) : (p.tutar ? p.kar_simdi / p.tutar : null))}</span></div></div></a>`; }).join("") || "<div class='not' style='margin-top:6px'>Açık işlem yok.</div>"}
       ${(S.kapali || []).length ? `<div class="not" style="margin-top:8px;font-size:11px">Son kapananlar</div>` + S.kapali.slice(-8).reverse().map(x => `<div class="satir" style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--c)"><span>${esc(String(x.kod).split("/")[0])} ${x.yon < 0 ? "SAT" : "AL"}${x.kaldirac ? " " + x.kaldirac + "x" : ""} · ${esc(x.sebep || "")}<br><span class="not" style="font-size:10.5px">${esc(tarihSaat(x.acilis))} → ${esc(tarihSaat(x.kapanis))}${x.fonlama ? " · fonlama " + (x.fonlama > 0 ? "−" : "+") + pr + tr(Math.abs(x.fonlama), 2) : ""}</span></span><b class="${rk(x.kar)}">${x.kar >= 0 ? "+" : ""}${pr}${tr(x.kar, 0)}</b></div>`).join("") : ""}
