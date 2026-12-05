@@ -11,8 +11,8 @@ varlığın kendi geçmişinden 1000 senaryolu Monte Carlo (montecarlo.py). Fibo
 Oto hesaplar (gerçek para ve emir yok; sanal): kaynak "bolge", oto/bolge_<hesap>.json, öteki oto hesaplarla aynı biçim.
   BIST 100.000 TL (20.000 TL/işlem) · ABD 1.000 $ · emtia 1.000 $ · kripto spot 1.000 USDT · kripto vadeli 1.000 USDT
   (200 USDT marjin, kaldıraç oto_sanal.kaldirac_sec: stopta marjin kaybı ≤ %50, tasfiye ≥ 1,5 × stop). En çok 5 açık işlem.
-  Giriş koşulu: bugün kapanan mumda olay + kurulum + Monte Carlo beklenen R > 0; geçmiş testte o tetik sınama döneminde
-  zarar ettiyse girilmez (neden "atlanan"a yazılır). Yönetim her yeni mumda: önce stop (aynı mumda ikisi birden → stop),
+  Giriş koşulu: bugün kapanan mumda olay + kurulum + Monte Carlo beklenen R > 0 + o piyasada o tetiğin geçmiş testi geçmiş olmalı
+  (eğitimde ve 2024 sonrasında artı, t ≥ 2, aynı çıkışla rastgele girişten en az 0,1R iyi); geçmeyene girilmez (neden "atlanan"a yazılır). Yönetim her yeni mumda: önce stop (aynı mumda ikisi birden → stop),
   hedef-1'de yarısı kapanır ve stop girişe çekilir, hedef-2'de kalanı; 20 mum dolunca kapanışta çıkılır.
 Kullanım: python bolge_radar.py <cikti> [piyasa ...]. Yatırım tavsiyesi değildir."""
 import datetime as dt
@@ -177,8 +177,10 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
         neden = None
         if not ku or not ku.get("giris") or ku["giris"] <= ku["stop"]: neden = "kurulum kurulamadı (geçmiş veri yok ya da stop %25'ten uzak)"
         elif ku["mc"]["beklenen_r"] <= 0: neden = f"Monte Carlo beklenen sonuç {ku['mc']['beklenen_r']:+.2f}R"
-        elif (tst.get("sinama") or {}).get("n", 0) >= 30 and (tst.get("sinama") or {}).get("ort_R", 0) < 0:
-            neden = f"geçmiş testte {tst.get('ad', e['tetik'])} 2024 sonrası zararda ({tst['sinama']['ort_R']:+.2f}R)"
+        elif (tst.get("tum") or {}).get("n", 0) >= 30 and not tst.get("gecer"):
+            sn = (tst.get("sinama") or {}).get("ort_R")
+            neden = (f"geçmiş testte {tst.get('ad', e['tetik'])} geçmedi (ort. {tst['tum']['ort_R']:+.2f}R, rastgele giriş {(tst.get('rastgele_ort_R') or 0):+.2f}R"
+                     + (f", 2024 sonrası {sn:+.2f}R)" if sn is not None else ")"))
         L = None
         if not neden and vadeli:
             import oto_sanal as OS
@@ -197,7 +199,7 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
     S["alinan"] = S["alinan"][-800:]
     S["ozet"] = _ozet(S); S["zaman"] = simdi
     S["kurallar"] = {"baslangic": bas, "tutar": tutar, "maks": MAKS, "kom": kom, "vadeli": vadeli,
-                     "giris": "PDA-1 / PDA-2 / Golden Zone'a inen ya da iğne atan mum; Monte Carlo beklenen R > 0; geçmiş testi zararda olan tetiğe girilmez",
+                     "giris": "PDA-1 / PDA-2 / Golden Zone'a inen ya da iğne atan mum; Monte Carlo beklenen R > 0; yalnız geçmiş testi geçen tetikler (rastgele girişi de yenmeli)",
                      "cikis": "stop (iğne/bölge altı − ¼ ATR) · hedef-1 1,5R'de yarısı ve stop girişe · hedef-2 3R · en çok 20 mum"}
     if vadeli: S["kurallar"]["kaldirac"] = "5x/10x/20x içinden: stopta marjin kaybı ≤ %50 ve tasfiye ≥ 1,5 × stop mesafesi olan en yüksek"
     return S
