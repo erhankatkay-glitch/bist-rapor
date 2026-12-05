@@ -809,3 +809,24 @@ def test_montecarlo_kurulum():
     assert o and 0 < o["hedef"][0] < 1 and o["hedef"][1] <= o["hedef"][0] and 0 < o["stop"] < 1
     k = MC.kurulum(d, 1, c[-1] * 0.96)
     assert k and k["karar"] in ("AL", "BEKLE") and k["stop"] < k["giris"] < k["hedef"][0] < k["hedef"][1]
+
+
+def test_bolge_durum_ve_hesap():
+    import supurme as SP, bolge_radar as BRD
+    fv = {"tip": "dusus", "p1": [48225.1, 44966.3], "p2": [33028.0, 29769.2]}
+    e = SP.bolge_durum({"Open": 46000, "High": 46500, "Low": 43900, "Close": 45500}, fv)
+    assert e and e[0]["tetik"] == "A_pda1_alt"
+    e = SP.bolge_durum({"Open": 50000, "High": 50500, "Low": 48000, "Close": 49000}, fv)
+    assert e[0]["tetik"] == "A_pda1_igne"
+    assert SP.bolge_durum({"Open": 60000, "High": 61000, "Low": 59000, "Close": 60500}, fv) == []
+    assert SP.bolge_durum({"Open": 46000, "High": 46500, "Low": 43900, "Close": 45500}, dict(fv, tip="gz", p2=None))[0]["bolge"] == "Golden Zone"
+    ku = {"giris": 100.0, "stop": 96.0, "hedef": [106.0, 112.0], "mc": {"beklenen_r": 0.3}}
+    hit = {"X/USDT": {"tarih": "2026-12-01", "fiyat": 100.0, "olaylar": [{"bolge": "PDA-1", "tetik": "A_pda1_igne", "olay": "iğne", "ust": 101, "alt": 97}], "kurulum": ku}}
+    S = BRD.hesap_guncelle(None, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {}, hit, {}, "t0")
+    assert len(S["acik"]) == 1 and S["acik"][0]["kaldirac"] == 10 and S["nakit"] == 800.0
+    FV = {"X/USDT": {"t": "2026-12-02", "mum": [100, 107, 99, 106.5]}}
+    S = BRD.hesap_guncelle(S, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, FV, {}, {}, "t1")
+    p = S["acik"][0]; assert p["h1"] and p["stop"] == 100.0 and p["kar_simdi"] > 0
+    FV = {"X/USDT": {"t": "2026-12-03", "mum": [106, 113, 105, 112]}}
+    S = BRD.hesap_guncelle(S, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, FV, {}, {}, "t2")
+    assert not S["acik"] and S["kapali"][0]["sebep"] == "hedef-2" and S["kapali"][0]["R"] == 2.25 and S["ozet"]["ozkaynak"] > 1000

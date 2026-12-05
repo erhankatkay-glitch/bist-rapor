@@ -96,3 +96,33 @@ def olay_calismasi(V, ufuk=(5, 10, 20), yil=6):
         s = out.get(f"{ad_}_10") or {}
         return bool(s) and (s.get("t") or 0) >= 2 and (s.get("ilk") or 0) > 0 and (s.get("ikinci") or 0) > 0
     return {"istatistik": out, "al_gecerli": gecer("al"), "sat_gecerli": gecer("sat")}
+
+
+def bolge_durum(son, fv):
+    """Kullanıcının bölge radarı: kapanmış son mum FiboAyna PDA-1 / PDA-2 / Golden Zone (ya da alım bandı) bölgesine
+    İNDİ mi (temas), bölgeye İĞNE atıp üstünde mi kapandı (igne), ALT sınırı süpürüp geri mi aldı (alt)?
+    → [{bolge, tetik ('A_pda1_igne' gibi; fabrika testindeki adla aynı), olay, ust, alt}] (en güçlüsü başta)."""
+    if not fv or son is None: return []
+    tip = fv.get("tip"); o, h, l, c = (float(son[k]) for k in ("Open", "High", "Low", "Close"))
+    Z = []
+    if tip == "dusus":
+        if _bolge_ok(fv.get("p1")): Z.append(("pda1", "PDA-1", fv["p1"]))
+        if _bolge_ok(fv.get("p2")): Z.append(("pda2", "PDA-2", fv["p2"]))
+    elif tip == "gz" and _bolge_ok(fv.get("p1")): Z.append(("gz", "Golden Zone", fv["p1"]))
+    elif tip == "bant" and _bolge_ok(fv.get("p1")): Z.append(("bant", "alım bandı", fv["p1"]))
+    out = []
+    for kod, ad_, z in Z:
+        u, a = max(z), min(z)
+        if l < a and c > a: ol = "alt"
+        elif l <= u and c > u: ol = "igne"
+        elif l <= u and h >= a: ol = "temas"
+        else: continue
+        out.append({"bolge": ad_, "tetik": f"A_{kod}_{ol}", "olay": {"alt": "alt sınırı süpürüp geri aldı", "igne": "bölgeye iğne atıp üstünde kapandı",
+                    "temas": "bölgeye indi"}[ol], "ust": round(u, 8), "alt": round(a, 8)})
+    sira = {"alt": 0, "igne": 1, "temas": 2}
+    return sorted(out, key=lambda x: sira[x["tetik"].split("_")[-1]])
+
+
+def _bolge_ok(z):
+    return isinstance(z, (list, tuple)) and len(z) == 2 and all(isinstance(x, (int, float)) for x in z)
+

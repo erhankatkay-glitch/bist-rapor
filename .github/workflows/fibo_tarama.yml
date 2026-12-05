@@ -19,6 +19,10 @@ on:
         description: 'Piyasalar (JSON liste)'
         required: false
         default: '["bist","abd","kripto","emtia"]'
+      tg:
+        description: 'Telegram mesajları gönderilsin mi (0 = hayır; elle yeniden tarama için)'
+        required: false
+        default: '1'
 
 permissions:
   contents: write
@@ -90,6 +94,7 @@ jobs:
           python -u fibo_yukle.py fibo_tarama tara3 cikti ${{ matrix.piyasa }} 700
           python -c "import json,datetime as d; json.dump({'gun': (d.datetime.utcnow()+d.timedelta(hours=3)).date().isoformat()}, open('cikti/fibo/son_${{ matrix.piyasa }}.json','w'))"
       - name: Formasyon özeti (Telegram, günde bir)
+        if: ${{ inputs.tg != '0' }}
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
@@ -97,6 +102,7 @@ jobs:
           DURUM_CIKTI: cikti
         run: python fm_tg.py cikti ${{ matrix.piyasa }}
       - name: FiboAyna sinyalleri (Telegram, piyasa başına tek mesaj)
+        if: ${{ inputs.tg != '0' }}
         continue-on-error: true
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
@@ -105,6 +111,14 @@ jobs:
         run: python fibo_tg.py cikti ${{ matrix.piyasa }}
       - name: Yayınla
         run: python yayinla.py cikti "FiboAyna ${{ matrix.piyasa }} $(date -u +%FT%H%M)"
+      - name: Bölge radarı (PDA-1 / PDA-2 / Golden Zone'a inen, iğne atan) ve bölge oto hesapları
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          BOLGE_YEREL: cikti
+        run: |
+          python -u bolge_radar.py radar_cikti ${{ matrix.piyasa }}
+          python yayinla.py radar_cikti "Bölge radarı ${{ matrix.piyasa }} $(date -u +%FT%H%M)"
   ana:   # ana göstergeler (BIST 100/30 TL-$, emtia $-TL, ABD endeksleri, kripto TL) için FiboAyna çizimi → fibo/ana.json
     needs: hazirla
     if: needs.hazirla.outputs.liste != '[]'   # yedek tetiklerde (o tur için taranacak piyasa yoksa) tekrar çizilmez

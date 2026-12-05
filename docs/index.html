@@ -921,7 +921,7 @@ function ozkEgri(e) {
   const v = e.map(x => x[1]), a = Math.min(...v), b = Math.max(...v), W = 300, H = 44, P = v.map((y, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(H - 4 - (b > a ? (y - a) / (b - a) : .5) * (H - 8)).toFixed(1)}`).join(" ");
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:44px;margin-top:6px"><polyline points="${P}" fill="none" stroke="${v[v.length - 1] >= v[0] ? "#22C55E" : "#EF4444"}" stroke-width="2"/></svg>`;
 }
-const OTO_KAYNAK = [["firsat", "Fırsatlar"], ["fibo", "FiboAyna"], ["model", "Model portföy"], ["fibomodel", "FiboAyna model"]];
+const OTO_KAYNAK = [["firsat", "Fırsatlar"], ["fibo", "FiboAyna"], ["bolge", "Bölge (PDA/GZ)"], ["model", "Model portföy"], ["fibomodel", "FiboAyna model"]];
 const MOTO_AD = {karma: "Karma", bist: "BIST", abd: "ABD", kripto: "Kripto", emtia: "Emtia"};
 async function pfOtoModel(fibo) {
   const u = LS.get("kk_moto_ufuk", "haftalik"), P = Object.keys(MOTO_AD).filter(z => !fibo || z !== "karma"), tarih = x => new Date(x).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
@@ -949,7 +949,7 @@ async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar s
   const H = Object.keys(OTO_AD).filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))), D = await Promise.all(H.map(h => al(`oto/${kaynak}_${h}.json`)));
   await karneListe();
   let h = `${sabit ? "" : `<div class="cip">${OTO_KAYNAK.map(([k, a]) => `<button data-ok="${k}" class="${k === kaynak ? "s" : ""}">${a}</button>`).join("")}</div>`}
-    <div class="not" style="font-size:11px;margin:-2px 2px 8px">${kaynak === "firsat" ? "Fırsatlar" : "FiboAyna"} sinyallerine kendiliğinden giren sanal hesaplar: her işleme sabit tutar (BIST 20.000 TL, diğerleri 200 $), aynı anda en çok 5 işlem; yalnız 65 ve üstü puanlı sinyallere girilir, puanı en yüksek önce. Spot hesaplar yalnız AL; açığa satış yalnız kripto vadelide (aynı yönde en çok 3 işlem). Kaldıraç (5x/10x/20x, izole) her işlemde stop mesafesine göre seçilir: tasfiye fiyatı stopun en az 1,5 katı uzakta kalmalı, yoksa işleme girilmez. Risk freni: hesap tepeden %15 düşünce yalnız 75+ puan, %25 düşünce toparlanana dek yeni işlem yok.
+    ${kaynak === "bolge" ? `<div class="not" style="font-size:11px;margin:-2px 2px 8px">Bölge hesapları: FiboAyna PDA-1 / PDA-2 / Golden Zone'a inen ya da iğne atan mumlara kendiliğinden girer (Piyasa › Bölge radarı). Stop iğnenin / bölgenin altında, hedef-1 1,5R'de yarısı kapanır ve stop girişe çekilir, hedef-2 3R; 1000 senaryolu Monte Carlo beklenen sonucu artı olmalı; geçmiş testte zarar eden bölge tetiğine girilmez. Kripto vadelide kaldıraç stop mesafesine göre 5x/10x/20x. Gerçek para ve emir yok.</div>` : ""}<div class="not" style="font-size:11px;margin:-2px 2px 8px;${kaynak === "bolge" ? "display:none" : ""}">${kaynak === "firsat" ? "Fırsatlar" : "FiboAyna"} sinyallerine kendiliğinden giren sanal hesaplar: her işleme sabit tutar (BIST 20.000 TL, diğerleri 200 $), aynı anda en çok 5 işlem; yalnız 65 ve üstü puanlı sinyallere girilir, puanı en yüksek önce. Spot hesaplar yalnız AL; açığa satış yalnız kripto vadelide (aynı yönde en çok 3 işlem). Kaldıraç (5x/10x/20x, izole) her işlemde stop mesafesine göre seçilir: tasfiye fiyatı stopun en az 1,5 katı uzakta kalmalı, yoksa işleme girilmez. Risk freni: hesap tepeden %15 düşünce yalnız 75+ puan, %25 düşünce toparlanana dek yeni işlem yok.
     Giriş, stop ve çıkışlar sinyal sisteminin kendisiyle aynı; hesaplar yalnız para yönetimini gösterir. Gerçek para ve emir yok. Senin elle tuttuğun sanal defterden ayrıdır.</div>`;
   H.forEach((ad, i) => { const S = D[i]; if (!S) { h += `<div class="kart"><b>${OTO_AD[ad]}</b><div class="not">Henüz başlamadı.</div></div>`; return; }
     const o = S.ozet || {}, pr = OTO_PARA[S.para] || "";
@@ -1975,10 +1975,10 @@ async function karneBolum(el) {
 let PY_SEKME = LS.get("kk_py_sekme", "genel");
 async function piyasa() {
   const ust = document.getElementById("s-piyasa");
-  ust.innerHTML = `<div class="cip" style="margin-top:4px">${[["genel", "Genel"], ["ekip10", "Uzman ekibi"], ["temel", "Temel"], ["turev", "Türev haritası"], ["konum", "Konumlanma"], ["havuz", "Strateji havuzu"], ["takvim", "Takvim"], ["ekonomi", "Ekonomi"], ["tarayici", "Tarayıcı"], ["karsilastir", "Karşılaştır"]].map(([k, a]) => `<button data-py="${k}" class="${k === PY_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="py-ic"></div>`;
+  ust.innerHTML = `<div class="cip" style="margin-top:4px">${[["genel", "Genel"], ["ekip10", "Uzman ekibi"], ["temel", "Temel"], ["turev", "Türev haritası"], ["konum", "Konumlanma"], ["havuz", "Strateji havuzu"], ["radar", "Bölge radarı"], ["takvim", "Takvim"], ["ekonomi", "Ekonomi"], ["tarayici", "Tarayıcı"], ["karsilastir", "Karşılaştır"]].map(([k, a]) => `<button data-py="${k}" class="${k === PY_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="py-ic"></div>`;
   ust.querySelectorAll("[data-py]").forEach(b => b.onclick = () => { PY_SEKME = b.dataset.py; LS.set("kk_py_sekme", PY_SEKME); piyasa(); });
   const el = document.getElementById("py-ic");
-  if (PY_SEKME !== "genel") { await karneListe(); return ({temel: temelBolum, ekip10: ekip10Bolum, turev: turevBolum, konum: konumBolum, havuz: havuzBolum, takvim: takvimBolum, ekonomi: ekonomiBolum, tarayici: tarayiciBolum, karsilastir: karsilastirBolum})[PY_SEKME](el); }
+  if (PY_SEKME !== "genel") { await karneListe(); return ({temel: temelBolum, ekip10: ekip10Bolum, turev: turevBolum, konum: konumBolum, havuz: havuzBolum, radar: radarBolum, takvim: takvimBolum, ekonomi: ekonomiBolum, tarayici: tarayiciBolum, karsilastir: karsilastirBolum})[PY_SEKME](el); }
   let h = "";
   const [ko, dn, op] = await Promise.all([al("korelasyon/ozet.json"), al("dunya/ozet.json"), al("opsiyon/ozet.json")]);
   if (op && op.paralar) {
@@ -2232,6 +2232,32 @@ function egitimHtml(E, K) {   // eğitim dersleri + iki ekibin karnesi (görüş
   }
   return h + "</details>";
 }
+async function radarBolum(el) {   // Piyasa › Bölge radarı: FiboAyna PDA-1 / PDA-2 / Golden Zone'a inen ya da iğne atan varlıklar
+  const pz = LS.get("kk_rd_pz", "kripto"), D = await al(`radar/${pz}.json`);
+  const ts = x => x == null ? "–" : tr(x, Math.abs(x) >= 1 ? 2 : 6), R = (D && D.radar) || {}, BT = (D && D.bolge_testi) || {};
+  const sira = {alt: 0, igne: 1, temas: 2}, L = Object.entries(R).sort((a, b) => sira[a[1].olaylar[0].tetik.split("_").pop()] - sira[b[1].olaylar[0].tetik.split("_").pop()] || (((b[1].kurulum || {}).mc || {}).beklenen_r ?? -9) - (((a[1].kurulum || {}).mc || {}).beklenen_r ?? -9));
+  const tst = t => { const b = BT[t]; if (!b || !b.tum) return `<span class="not">geçmiş test: fabrikanın ilk aylık çalışmasında</span>`;
+    return `<span class="not">geçmiş test (${esc(b.cikis)}): ${b.tum.n} işlem, ort. ${tr(b.tum.ort_R, 2)}R, isabet %${tr(b.tum.isabet * 100, 0)}${b.sinama ? ` · 2024 sonrası ${tr(b.sinama.ort_R, 2)}R` : ""}${b.kaldirac ? ` · kaldıraçlı ort. marjin ${yz(b.kaldirac.ort_marjin_getiri, 1)}` : ""} ${b.gecer ? "✅" : "⚠️"}</span>`; };
+  let h = `<h2>🎯 Bölge radarı</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Bugün kapanan mumda FiboAyna PDA-1, PDA-2 ya da Golden Zone'a İNEN, bölgeye İĞNE atıp üstünde kapanan ya da ALT sınırı süpürüp geri alan bütün varlıklar. Her biri için giriş, stop, iki hedef ve 1000 senaryolu Monte Carlo; yanında aynı tetiğin 2019'dan beri geçmiş testi. Bölge hesapları (Portföy › Oto › Bölge) bunlara kendiliğinden girer.</div>
+    <div class="cip">${[["bist", "BIST"], ["abd", "ABD"], ["kripto", "Kripto"], ["emtia", "Emtia"]].map(([k, a]) => `<button data-rd="${k}" class="${k === pz ? "s" : ""}">${a}</button>`).join("")}</div>`;
+  if (!D) h += `<div class="bos">Radar ilk FiboAyna taramasından sonra oluşacak.</div>`;
+  else {
+    h += `<div class="not" style="font-size:11px;margin:4px 2px">${D.taranan} varlık tarandı · ${L.length} bölgede</div>`;
+    h += L.map(([kod, x]) => { const e = x.olaylar[0], k = x.kurulum, ad = String(kod).replace(".US", "").split("/")[0];
+      return `<a class="kart dok" href="#g/${encodeURIComponent(kod)}" style="padding:9px 12px;display:block"><div class="satir"><div class="a"><b>${logo(kod, pz, "")}${esc(ad)} <span class="etk ${e.tetik.endsWith("temas") ? "n" : "al"}">${esc(e.bolge)}</span></b><span>${esc(e.olay)} (${ts(e.alt)} – ${ts(e.ust)})</span></div>
+        <div class="f"><b>${k ? (k.karar === "BEKLE" ? "BEKLE" : `<span class="${rk(1)}">AL</span>`) : "–"}</b><span class="not">${ts(x.fiyat)}</span></div></div>
+        ${k ? `<div class="not" style="font-size:11.5px;margin-top:3px">giriş ${ts(k.giris)} · stop ${ts(k.stop)} · hedef ${ts(k.hedef[0])} / ${ts(k.hedef[1])} · ${esc(k.neden)}</div>` : ""}
+        <div style="font-size:11px;margin-top:2px">${tst(e.tetik)}</div></a>`; }).join("") || `<div class="bos">Bugün bölgeye inen varlık yok.</div>`;
+    const bt = Object.entries(BT);
+    if (bt.length) h += `<details class="kart" style="margin-top:8px"><summary><b>📊 Bölge tetiklerinin geçmiş testi</b> <span class="not" style="font-size:11px">${pz.toUpperCase()} · 2019'dan beri</span></summary>
+      <table class="tablo" style="margin-top:6px"><tr><td class="not">Tetik</td><td class="not">İşlem</td><td class="not">Ort. R</td><td class="not">İsabet</td><td class="not">2024+</td>${pz === "kripto" ? '<td class="not">Kaldıraçlı</td>' : ""}</tr>
+      ${bt.map(([t, b]) => `<tr><td>${esc(b.ad)} ${b.gecer ? "✅" : ""}</td><td>${b.tum ? b.tum.n : "–"}</td><td class="${rk(b.tum && b.tum.ort_R)}">${b.tum ? tr(b.tum.ort_R, 2) : "–"}</td><td>${b.tum ? "%" + tr(b.tum.isabet * 100, 0) : "–"}</td><td class="${rk(b.sinama && b.sinama.ort_R)}">${b.sinama ? tr(b.sinama.ort_R, 2) : "–"}</td>${pz === "kripto" ? `<td class="${rk(b.kaldirac && b.kaldirac.ort_marjin_getiri)}">${b.kaldirac ? yz(b.kaldirac.ort_marjin_getiri, 1) + " · " + tr(b.kaldirac.ort_kaldirac, 0) + "x" : "–"}</td>` : ""}</tr>`).join("")}</table>
+      <div class="not" style="font-size:10.5px;margin-top:4px">R: stop mesafesi biriminde sonuç (en iyi çıkış eğitim döneminde seçildi, 2024+ sütunu görülmemiş dönem). Aynı çıkışla rastgele girişin ortalaması: ${bt[0][1].rastgele_ort_R == null ? "–" : tr(bt[0][1].rastgele_ort_R, 2) + "R"}. ✅: eğitimde ve 2024 sonrasında artı, t ≥ 2. Kaldıraçlı: stop mesafesine göre 5/10/20x, marjin üzerinden ortalama getiri (fonlama hariç).</div></details>`;
+  }
+  el.innerHTML = h + `<div class="not" style="font-size:10.5px;margin-top:6px">Yatırım tavsiyesi değildir.</div>`;
+  el.querySelectorAll("[data-rd]").forEach(b => b.onclick = () => { LS.set("kk_rd_pz", b.dataset.rd); radarBolum(el); });
+}
+
 function kurulumHtml(E) {   // süpürme + geri alma kurulumları: giriş, stop, 2 hedef ve 1000 senaryolu Monte Carlo
   const L = (E && E.kurulumlar) || [];
   if (!L.length) return "";

@@ -136,3 +136,19 @@ jobs:
           GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
           YAYIN_DAL: fibo-sonuc
         run: python yayinla.py sifreli "FiboAyna model $(date -u +%FT%H%M)"
+      - name: Bölge raporu (yalnız sonuçlar; kural içermez) → bülten
+        env:
+          GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          python - <<'PY'
+          import glob, io, json, os, zipfile, datetime as dt, fibo_yukle as Y
+          os.makedirs("acik/fibo", exist_ok=True)
+          for p in glob.glob("gelen/fibo-m3-*.enc"):
+              pz = os.path.basename(p)[8:-4]
+              try:
+                  z = zipfile.ZipFile(io.BytesIO(Y.coz_dosya(p))); b = json.loads(z.read(f"bolge_{pz}.json"))
+                  b["zaman"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"); b["pz"] = pz
+                  json.dump(b, open(f"acik/fibo/bolge_{pz}.json", "w"), ensure_ascii=False); print(pz, "bölge raporu", len(b.get("ozet", {})))
+              except Exception as x: print(pz, "bölge raporu yok", type(x).__name__)
+          PY
+          python yayinla.py acik "FiboAyna bölge raporu $(date -u +%FT%H%M)"
