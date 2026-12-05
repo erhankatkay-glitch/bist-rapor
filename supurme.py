@@ -76,8 +76,8 @@ def olay_calismasi(V, ufuk=(5, 10, 20), yil=6):
     EX = {n: R[n].sub(R[n].mean(axis=1), axis=0) for n in ufuk}
     satir = []
     for k, d in V.items():
-        E = olaylar(d).reindex(C.index)
-        for t in E.index[(E["yon"] != 0).fillna(False)]:
+        E = olaylar(d).reindex(C.index); E["yon"] = E["yon"].fillna(0)
+        for t in E.index[E["yon"] != 0]:
             satir.append({"t": t, "yon": int(E.at[t, "yon"]), "guc": float(E.at[t, "guc"]), **{f"x{n}": EX[n].at[t, k] for n in ufuk}})
     if not satir: return None
     D = pd.DataFrame(satir).sort_values("t"); orta = D["t"].iloc[len(D) // 2]

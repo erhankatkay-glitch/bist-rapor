@@ -28,15 +28,31 @@ AGIRLIK = {"abd": {"kredi": 1, "vix": 1, "kosul": 1, "dolar": 0, "reel": 0.5},
            "bist": {"kredi": 0.7, "vix": 0.7, "kosul": 0.5, "dolar": 1, "reel": 0.3},
            "kripto": {"kredi": 0.7, "vix": 0.7, "kosul": 0.7, "dolar": 0.7, "reel": 1},
            "emtia": {"kredi": 0.5, "vix": 0.3, "kosul": 0.3, "dolar": 1, "reel": 1}}
-AD = {"kredi": "kredi spread'i", "vix": "VIX", "kosul": "finansal koşullar (NFCI)", "dolar": "dolar endeksi", "reel": "reel faiz"}
+AD = {"kredi": "kredi spread'i", "vix": "VIX", "kosul": "finansal koşullar (NFCI)", "dolar": "dolar endeksi", "reel": "uzun vadeli faiz"}
 
 
 def fred(kod):
-    r = requests.get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={kod}", timeout=40, headers={"User-Agent": "Mozilla/5.0"})
+    r = requests.get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={kod}", timeout=15)
     r.raise_for_status()
     d = pd.read_csv(io.StringIO(r.text)); d.columns = ["tarih", "deger"]
     d["tarih"] = pd.to_datetime(d["tarih"]); d["deger"] = pd.to_numeric(d["deger"], errors="coerce")
     return d.dropna().set_index("tarih")["deger"]
+
+
+YF = {"BAMLH0A0HYM2": None, "VIXCLS": "^VIX", "DTWEXBGS": "DX-Y.NYB", "DFII10": "^TNX"}   # FRED erişilemezse piyasa vekilleri
+
+
+def _yf_vekil():
+    """FRED yanıt vermezse (GitHub sunucularından zaman aşımı olabiliyor) Yahoo vekilleri: kredi = −log(HYG/IEF) (yüksek getirili
+    tahvil, hazine tahviline göre zayıflarsa spread açılıyor demektir), VIX, dolar endeksi (DXY), 10 yıllık nominal faiz (reel faiz yerine)."""
+    import yfinance as yf
+    d = yf.download(["HYG", "IEF", "^VIX", "DX-Y.NYB", "^TNX"], period="15y", interval="1d", auto_adjust=True, progress=False, threads=False)["Close"]
+    d.index = pd.to_datetime(d.index).tz_localize(None)
+    out = {"BAMLH0A0HYM2": -np.log(d["HYG"] / d["IEF"]).dropna() * 100}
+    for k, t in YF.items():
+        if t: out[k] = d[t].dropna()
+    for k in out: out[k].index = out[k].index + pd.Timedelta(days=1)
+    return out
 
 
 def seriler():
@@ -47,11 +63,18 @@ def seriler():
             out[k] = s
         except Exception as e:
             print("FRED", k, str(e)[:80])
+            if not out: break              # ilk seri bile gelmediyse FRED kapalı: diğerlerini bekleme
+    if len(out) < 3:
+        try:
+            v = _yf_vekil(); v.update(out); out = v; out["_kaynak"] = "yahoo"
+        except Exception as e:
+            print("Yahoo vekil", str(e)[:80])
     return out
 
 
 def bilesenler(S):
     """→ günlük (takvim) bileşen tablosu, z ölçeğinde (−3..+3)."""
+    S = {k: v for k, v in S.items() if not k.startswith("_")}
     if not S: return pd.DataFrame()
     gun = pd.date_range(min(s.index[0] for s in S.values()), max(s.index[-1] for s in S.values()), freq="D")
     A = {k: s.reindex(gun.union(s.index)).ffill().reindex(gun) for k, s in S.items()}
@@ -95,10 +118,10 @@ def dogrula(sk, endeks_kapanis, ufuklar=(20, 60)):
 
 
 def ozet(cikti):
-    S = seriler(); B = bilesenler(S)
+    S = seriler(); kaynak = S.get("_kaynak", "FRED"); B = bilesenler(S)
     if B.empty: print("FRED verisi yok"); return
     son = B.dropna(how="all").iloc[-1]
-    o = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "tarih": str(B.dropna(how="all").index[-1].date()),
+    o = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "kaynak": kaynak, "tarih": str(B.dropna(how="all").index[-1].date()),
          "bilesen": {k: (None if pd.isna(v) else round(float(v), 2)) for k, v in son.items()}, "piyasa": {}}
     for pz in AGIRLIK:
         s = skor(B, pz)

@@ -2219,7 +2219,7 @@ function egitimHtml(E, K) {   // eğitim dersleri + iki ekibin karnesi (görüş
   if (E && E.alfa_acik != null) ek.push(`Alfa uzmanı (Qlib + akademik faktörler): ${E.alfa_acik ? "açık — örneklem dışında anlamlı çıktı" : "kapalı — örneklem dışında anlamlı çıkmadı"}.`);
   const sp = E && E.supurme_egitim, sa = sp && sp.al_10, ss = sp && sp.sat_10;
   if (sa) ek.push(`Süpürme (dibi süpürüp geri alma) geçmişte: ${sa.n} olay, ≈2 haftada ortalama fazla getiri ${yz(sa.fazla, 2)}, isabet %${tr(sa.isabet * 100, 0)}${ss ? `; tepe süpürmesi sonrası düşüş: ${yz(ss.fazla, 2)}` : ""}.`);
-  if (E && E.makro_fred) ek.push(`FRED makro: ${esc(E.makro_fred.yorum || "")} (skor ${tr(E.makro_fred.skor, 2)}${E.makro_fred.dogrulandi ? "" : "; bu piyasada geçmişte doğrulanmadı, puana girmiyor"}).`);
+  if (E && E.makro_fred) ek.push(`Makro (FRED / piyasa vekilleri): ${esc(E.makro_fred.yorum || "")} (skor ${tr(E.makro_fred.skor, 2)}${E.makro_fred.dogrulandi ? "" : "; bu piyasada geçmişte doğrulanmadı, puana girmiyor"}).`);
   if (E && E.hedge) { const a = Object.values(E.hedge); ek.push(`Günlük öğrenme (Hedge): ${a.some(x => x.aktif) ? "aktif" : `bekliyor (${Math.max(...a.map(x => x.adim))}/20 ölçüm)`} — uzman ağırlıkları canlı isabete göre her gün güncellenir, eşit ağırlığı geçerse devreye girer.`); }
   if (ek.length) h += `<h3 style="margin:10px 0 2px;font-size:13px">Dış kaynaklı uzmanlar ve öğrenme</h3>` + ek.map(d => `<div class="sin" style="font-size:12.5px">• ${d}</div>`).join("");
   const hf = (E && E.hafiza) || [];

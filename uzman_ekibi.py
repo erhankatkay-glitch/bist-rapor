@@ -240,7 +240,7 @@ def u_makro(r, rj=None, ct=None, mk=None, **_):
         if ct.get("yorum"): g.insert(0, "COT: " + ct["yorum"][0])
     if mk:   # FRED finansal koşullar (yalnız geçmişte bu piyasada iki yarıda da işe yaradıysa puana girer)
         if mk.get("dogrulandi"): p += 0.6 * (mk.get("skor") or 0)
-        if mk.get("yorum"): g.append("FRED: " + mk["yorum"] + ("" if mk.get("dogrulandi") else " (bilgi; geçmişte doğrulanmadı)"))
+        if mk.get("yorum"): g.append("Makro: " + mk["yorum"] + ("" if mk.get("dogrulandi") else " (bilgi; geçmişte doğrulanmadı)"))
     return (_k(p), g) if g else None
 
 
