@@ -857,3 +857,16 @@ def test_mtf_giris_ve_yonetim():
     y = M.yonet(d, gi[0], 1, gi[1], gi[2], 30)
     assert y and y[0] > 0
     assert M.giris_bul(d, 1, 97.0, 30, 20) is None          # günlük stop kapanışla kırıldı → kurulum iptal
+
+
+def test_vadeli_vekil_sarili_coin():
+    import vadeli_sim as V
+    assert V.vadeli_baz("WBTC/USDT") == "BTC" and V.vadeli_baz("SUI/USDT") == "SUI" and V.vadeli_baz("OKB/USDT@OKX") == "OKB"
+    V_f = V.fonlamalar
+    try:
+        V.fonlamalar = lambda baz, a, b: ([(a + 1, 0.0001)], "test") if baz == "BTC" else ([], None)
+        p = {"kod": "WBTC/USDT", "giris": 60000.0, "yon": -1, "tutar": 200.0, "kaldirac": 5, "acilis": 0, "fon_son": 5, "fonlama": 0.0}
+        V.isle(p, 42000.0, simdi_ms=10_000)
+        assert p["vadeli_kod"] == "BTC/USDT" and p["vekil_fon"] and p["fon_sayi"] == 1 and p["fonlama"] < 0   # kısa, artı oran: fonlama alır
+    finally:
+        V.fonlamalar = V_f

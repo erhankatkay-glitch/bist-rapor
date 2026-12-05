@@ -57,18 +57,32 @@ def _ms(z):
     return int(dt.datetime.fromisoformat(str(z).replace("Z", "+00:00")).timestamp() * 1000)
 
 
+# Sarılı (wrapped) coinlerin vadeli sözleşmesi yok: sinyal kaçmasın diye işlem asıl coinin sürekli sözleşmesinde açılmış sayılır
+# (WBTC ≈ BTC fiyatı birebir izler). Fonlama, işaret fiyatı ve tasfiye o sözleşmeden.
+VEKIL = {"WBTC": "BTC", "WETH": "ETH", "WBETH": "ETH", "WSOL": "SOL", "WBNB": "BNB", "STETH": "ETH", "WSTETH": "ETH", "CBBTC": "BTC", "BTCB": "BTC"}
+
+
+def vadeli_baz(kod):
+    b = str(kod).split("/")[0].split("@")[0].upper()
+    return VEKIL.get(b, b)
+
+
 def isle(p, fiyat, simdi_ms=None):
     """Pozisyona son uzlaşmalardan bu yana fonlamayı ekler ve Binance alanlarını doldurur. p: giris, yon, tutar (marjin), kaldirac,
     acilis (ISO ya da ms). Dönüş: bu çağrıda eklenen fonlama (artı = ödenen)."""
     simdi_ms = simdi_ms or int(time.time() * 1000)
     L = p.get("kaldirac") or 1; yon = p.get("yon", 1); g = float(p["giris"])
     adet = p["tutar"] * L / g
+    if vadeli_baz(p["kod"]) != str(p["kod"]).split("/")[0].split("@")[0].upper():
+        p["vadeli_kod"] = vadeli_baz(p["kod"]) + "/USDT"
+        if not p.get("vekil_fon"):   # önceden sarılı coinin (fonlaması olmayan) adıyla işlenmiş: asıl sözleşmenin fonlamasıyla baştan say
+            p["vekil_fon"] = True; p["fon_son"] = None; p["fonlama"] = 0.0; p["fon_sayi"] = 0
     p["buyukluk"] = round(adet, 8); p["notional"] = round(adet * fiyat, 2); p["fiyat"] = fiyat
     p["tasfiye"] = g * (1 - yon * (1.0 / L - MMR)) if L > 1 else None
     son = p.get("fon_son") or _ms(p["acilis"])
     eklenen = 0.0
     if L > 1 and simdi_ms > son:
-        baz = str(p["kod"]).split("/")[0]
+        baz = vadeli_baz(p["kod"])
         Ls, kay = fonlamalar(baz, son, simdi_ms)
         for t, f in Ls:
             od = adet * fiyat * f * yon                 # artı oran: uzun öder, kısa alır

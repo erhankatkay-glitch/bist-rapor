@@ -608,7 +608,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v115";
+const SAYFA_SURUM = "v116";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1197,7 +1197,7 @@ function binancePoz(p, vk, pr, kom) {   // Binance vadeli pozisyon kartı görü
   const h = (a, b, c = "") => `<div style="min-width:0"><div class="not" style="font-size:10.5px">${a}</div><div style="font-size:12.5px;font-weight:600" class="${c}">${b}</div></div>`;
   return `<a class="dok" data-cp="${cpVeri(p, kom)}" href="#v/${encodeURIComponent(vk)}" style="display:block;padding:9px 0;border-bottom:1px solid var(--c)">
     <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-      <div style="min-width:0"><b style="font-size:15px">${esc(baz)}USDT</b> <small class="not" style="font-size:11px">Sürekli</small>
+      <div style="min-width:0"><b style="font-size:15px">${esc(p.vadeli_kod ? String(p.vadeli_kod).split("/")[0] : baz)}USDT</b> <small class="not" style="font-size:11px">Sürekli${p.vadeli_kod ? ` · ${esc(baz)} sinyali` : ""}</small>
         <div style="margin-top:5px">${y < 0 ? '<span class="etk sat">Kısa</span>' : '<span class="etk al">Uzun</span>'}<span class="etk n">İzole ${L}x</span></div></div>
       <div style="text-align:right;flex-shrink:0"><div class="not" style="font-size:10.5px">K/Z (USDT)</div><b class="cp-kar ${rk(p.kar_simdi)}" style="display:block;font-size:18px;font-variant-numeric:tabular-nums">${p.kar_simdi >= 0 ? "+" : ""}${pr}${tr(p.kar_simdi, 2)}</b></div></div>
     <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:3px"><b class="cp-roe ${rk(roe)}" style="font-size:12.5px;white-space:nowrap">ROE ${roe == null ? "–" : (roe >= 0 ? "+" : "") + "%" + tr(roe * 100, 2)}</b><span class="cp-net not" style="font-size:10.5px;text-align:right"></span></div>
