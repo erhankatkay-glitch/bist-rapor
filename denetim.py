@@ -13,6 +13,7 @@ async def main():
             await pg.goto(PWA + "?v=" + str(time.time()) + "#portfoy/oto", timeout=90000)
             await pg.evaluate("localStorage.setItem('kk_oto_kaynak', JSON.stringify('firsat'))")
             await pg.reload(); await pg.wait_for_timeout(9000)
+            await pg.locator("button:has-text('Oto hesap')").first.click(); await pg.wait_for_timeout(5000)
             d = pg.locator("details:has-text('Kripto vadeli')")
             if await d.count() and "Tasfiye" in (await d.first.inner_html()): break
             print("bekleniyor", dene, (await pg.locator("main, body").first.inner_text())[:300].replace("\n", " | "))
