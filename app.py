@@ -124,13 +124,13 @@ def abd_listesi_cek(gun):
     return df
 
 
-def abd_sec(key):
-    """ABD hissesi seçimi (NYSE + Nasdaq) → 'AAPL.US' gibi kod. Endeksler: SP500, NASDAQ, DOW, VIX."""
+def abd_sec(key, endeks=True):
+    """ABD hissesi seçimi (NYSE + Nasdaq) → 'AAPL.US' gibi kod. Endeksler (endeks=True): SP500, NASDAQ, DOW, VIX."""
     import bist_abd as AB
     df = abd_listesi_cek(GUN)
     dev = [f"{k} — {v}" for k, v in AB.DEV.items()]
     ops = dev + [f"{r.Sembol} — {r.Ad}" for r in df.itertuples() if r.Sembol not in AB.DEV] + \
-        ["SP500 — S&P 500 endeksi", "NASDAQ — Nasdaq endeksi", "DOW — Dow Jones", "VIX — Korku endeksi"]
+        (["SP500 — S&P 500 endeksi", "NASDAQ — Nasdaq endeksi", "DOW — Dow Jones", "VIX — Korku endeksi"] if endeks else [])
     sec = st.selectbox(f"ABD hissesi ({len(df):,} hisse, sembol veya ad yazın)".replace(",", "."), ops, index=None, key=key, placeholder="ör. NVDA, Apple")
     if not sec: return ""
     sem = sec.split(" — ")[0]
@@ -1844,7 +1844,8 @@ with tab_r:
                 st.error(f"Analiz yapılamadı: {e}")
         if "rv_sonuc" in st.session_state: varlik_goster(st.session_state.rv_sonuc, "rv")
     else:
-        kod = hisse_sec("Hisse", "r_kod") if r_tur == "BIST" else abd_sec("r_abd")
+        kod = hisse_sec("Hisse", "r_kod") if r_tur == "BIST" else abd_sec("r_abd", endeks=False)
+        if r_tur != "BIST": st.caption("Endeksler (S&P 500, Nasdaq, Dow Jones, VIX) şirket olmadığı için bilanço raporu çıkmaz; onlar için **Teknik** sekmesini kullanın.")
         with st.expander("Emsal hisseler (isteğe bağlı)"):
             emsal = st.text_input("Virgülle ayırın; boş bırakılırsa sektör grubu otomatik seçilir", "", key="r_emsal")
         if st.button(":material/description: Rapor Oluştur", type="primary", disabled=not kod, key="r_btn"):

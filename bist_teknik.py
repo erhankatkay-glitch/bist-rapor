@@ -86,9 +86,21 @@ def gunluk_veri(kod, fiyat_fn=None):
         h = fiyat_fn(y)
     else:
         import yfinance as yf
-        h = br._naive(yf.Ticker(y).history(period="max" if tur == "kripto" else "15y", auto_adjust=True))
+        h = None
+        for dene in range(3):   # Yahoo bazen (özellikle bulut sunucularda) boş döner: bekleyip farklı yolla yeniden dene
+            try:
+                if dene < 2:
+                    h = yf.Ticker(y).history(period=("max" if tur == "kripto" or dene else "15y"), auto_adjust=True)
+                else:
+                    h = yf.download(y, period="10y", auto_adjust=True, progress=False, threads=False)
+                    if h is not None and getattr(h.columns, "nlevels", 1) > 1: h.columns = h.columns.get_level_values(0)
+            except Exception:
+                h = None
+            if h is not None and not h.empty: break
+            import time; time.sleep(1.5 * (dene + 1))
+        h = br._naive(h) if h is not None and not h.empty else None
         if h is None or h.empty:
-            raise ValueError(f"{k} için fiyat verisi bulunamadı.")
+            raise ValueError(f"{k} için fiyat verisi şu an alınamadı (Yahoo yanıt vermedi). Biraz sonra tekrar deneyin.")
         h, _ = br.canli_guncelle(h, y)
     if y == "GC=F":                                   # altın: vadeli seri spota ölçeklenir (Binance PAXG)
         import bist_makro as _MK
