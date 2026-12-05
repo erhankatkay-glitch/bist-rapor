@@ -1,0 +1,35 @@
+name: Kripto fiyatları (sunucu yedeği, 5 dk)
+
+# Binance / OKX'e ulaşamayan ağlar için: son kripto fiyatları bulten/canli/kripto.json (PWA'nın son yedek kaynağı).
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kripto-fiyat
+  cancel-in-progress: true
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+
+jobs:
+  fiyat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            kripto_fiyat.py
+            yayinla.py
+            sifre.py
+          sparse-checkout-cone-mode: false
+      - run: pip install -q requests cryptography
+      - run: python kripto_fiyat.py cikti
+      - run: python yayinla.py cikti "Kripto fiyatları $(date -u +%FT%H%M)"
