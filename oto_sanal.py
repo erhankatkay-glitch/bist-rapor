@@ -102,6 +102,17 @@ def _pnl(p, R, H):
     return brut - kom
 
 
+def _fon(p, R):
+    """Vadeli pozisyonun bugüne kadarki toplam fonlaması (artı = ödenen) ve Binance alanları (işaret, tasfiye, büyüklük, süre)."""
+    try:
+        import vadeli_sim as VS
+        fiyat = p["giris"] * (1 + p["yon"] * (R or 0.0) * p["risk_yuzde"])
+        VS.isle(p, fiyat)
+    except Exception as x:
+        print("fonlama", p.get("kod"), str(x)[:60])
+    return p.get("fonlama", 0.0)
+
+
 def guncelle(onceki, kaynak, ad, H, I, simdi):
     S = onceki if isinstance(onceki, dict) and onceki.get("hesap") == ad else {
         "kaynak": kaynak, "hesap": ad, "para": H["para"], "baslangic": H["baslangic"], "nakit": H["baslangic"],
@@ -113,10 +124,11 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
         if x is None: kalan.append(p); continue          # kaynak geçici olarak okunamadı
         if not x["acik"]:
             pnl = _pnl(p, x["R_son"], H)
+            if H["vadeli"]: pnl -= _fon(p, x["R_son"])                   # gerçek fonlama ödemeleri (Binance / OKX geçmişi)
             S["nakit"] += p["tutar"] + pnl
             S["kapali"].append({**p, "R": x["R_son"], "kar": round(pnl, 2), "getiri": round(pnl / p["tutar"], 4), "sebep": x.get("sebep"), "kapanis": simdi})
         else:
-            p["R_simdi"] = x["R_simdi"]; p["kar_simdi"] = round(_pnl(p, x["R_simdi"], H), 2); kalan.append(p)
+            p["R_simdi"] = x["R_simdi"]; p["kar_simdi"] = round(_pnl(p, x["R_simdi"], H) - (_fon(p, x["R_simdi"]) if H["vadeli"] else 0), 2); kalan.append(p)
     S["acik"] = kalan
     # 2) yeni girişler: kaynakta açık, hesaba daha önce alınmamış, en yüksek puanlı; boş yer ve nakit kadar
     alinan = set(S["alinan"])
@@ -142,6 +154,8 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
         p = {"id": x["id"], "kod": x["kod"], "ad": x.get("ad"), "yon": x["yon"], "giris": x["giris"], "risk_yuzde": round(x["risk_yuzde"], 5),
              "puan": x["puan"], "tutar": H["tutar"], "kaldirac": L, "acilis": simdi, "R_simdi": x["R_simdi"]}
         p["kar_simdi"] = round(_pnl(p, x["R_simdi"], H), 2)
+        p["stop"] = round(x["giris"] * (1 - x["yon"] * x["risk_yuzde"]), 10)
+        if H["vadeli"]: _fon(p, x["R_simdi"])
         S["nakit"] -= H["tutar"]; S["acik"].append(p); alinan.add(x["id"])
     S["alinan"] = sorted(alinan)[-3000:]
     S["atlanan"] = (S.get("atlanan") or [])[-100:]

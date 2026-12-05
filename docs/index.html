@@ -943,6 +943,30 @@ async function pfOtoModel(fibo) {
   ic().querySelectorAll("[data-ok]").forEach(b => b.onclick = () => { LS.set("kk_oto_kaynak", b.dataset.ok); pfOto(); });
   ic().querySelectorAll("[data-mou]").forEach(b => b.onclick = () => { LS.set("kk_moto_ufuk", b.dataset.mou); pfOtoModel(fibo); });
 }
+function tarihSaat(z) {   // ISO → "05.12 14:30" (TSİ)
+  if (!z) return "–"; const d = new Date(z); if (isNaN(d)) return String(z).slice(0, 10);
+  return d.toLocaleString("tr-TR", {timeZone: "Europe/Istanbul", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+}
+function sureYaz(saat) { if (saat == null || isNaN(saat)) return ""; const g = Math.floor(saat / 24), s = Math.floor(saat % 24); return g ? `${g}g ${s}s` : `${s}s ${Math.round((saat % 1) * 60)}dk`; }
+function acilisSure(z) { if (!z) return ""; const h = (Date.now() - new Date(z)) / 3.6e6; return `açılış ${tarihSaat(z)} · ${sureYaz(h)}dır açık`; }
+function binancePoz(p, vk, pr) {   // Binance vadeli pozisyon kartı görünümü (sanal)
+  const L = p.kaldirac, y = p.yon < 0 ? -1 : 1, g = p.giris;
+  const mark = p.fiyat ?? (g * (1 + y * (p.R_simdi || 0) * (p.risk_yuzde || 0)));
+  const liq = p.tasfiye ?? g * (1 - y * (1 / L - 0.005)), adet = p.buyukluk ?? p.tutar * L / g, buy = adet * mark;
+  const roe = p.tutar ? p.kar_simdi / p.tutar : null, stop = p.stop ?? (p.risk_yuzde ? g * (1 - y * p.risk_yuzde) : null);
+  const hd = p.hedef ? (Array.isArray(p.hedef) ? p.hedef : [p.hedef]) : null, baz = String(p.kod).split("/")[0];
+  const h = (a, b, c = "") => `<div style="min-width:0"><div class="not" style="font-size:10.5px">${a}</div><div style="font-size:12.5px;font-weight:600" class="${c}">${b}</div></div>`;
+  return `<a class="dok" href="#v/${encodeURIComponent(vk)}" style="display:block;padding:9px 0;border-bottom:1px solid var(--c)">
+    <div class="satir"><div class="a"><b>${esc(baz)}USDT <span class="not" style="font-size:11px;font-weight:400">Sürekli</span> ${y < 0 ? '<span class="etk sat">Kısa</span>' : '<span class="etk al">Uzun</span>'} <span class="etk n">İzole ${L}x</span></b></div>
+      <div class="f"><b class="${rk(p.kar_simdi)}">${p.kar_simdi >= 0 ? "+" : ""}${pr}${tr(p.kar_simdi, 2)}</b><span class="${rk(roe)}" style="font-size:12px">ROE ${roe == null ? "–" : (roe >= 0 ? "+" : "") + "%" + tr(roe * 100, 2)}</span></div></div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px 10px;margin-top:6px">
+      ${h("Büyüklük (USDT)", tr(buy, 2))}${h("Marjin (USDT)", tr(p.tutar, 2))}${h("Fonlama", p.fonlama ? (p.fonlama > 0 ? "−" : "+") + tr(Math.abs(p.fonlama), 2) : "0,00", rk(-(p.fonlama || 0)))}
+      ${h("Giriş fiyatı", fy(g))}${h("İşaret fiyatı", fy(mark))}${h("Tasfiye fiyatı", fy(liq), "alt")}
+      ${h("Stop (SL)", stop ? fy(stop) : "–")}${h("Hedef (TP)", hd ? hd.map(fy).join(" / ") : "yapı / 3R")}${h("R", p.R_simdi == null ? "–" : (p.R_simdi >= 0 ? "+" : "") + tr(p.R_simdi, 2) + "R")}
+    </div>
+    <div class="not" style="font-size:10.5px;margin-top:5px">${esc(acilisSure(p.acilis))}${p.fon_sayi ? ` · ${p.fon_sayi} fonlama uzlaşması (${esc(p.fon_kaynak || "")})` : ""}${p.puan != null ? " · puan " + tr(p.puan, 0) : ""}${p.ad ? " · " + esc(String(p.ad).split("|")[0]) : ""}</div></a>`;
+}
+
 async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar sekmesindeki aile), pzSec: yalnız o piyasanın hesapları
   const kaynak = sabit || LS.get("kk_oto_kaynak", "firsat");
   if (kaynak === "model" || kaynak === "fibomodel") return pfOtoModel(kaynak === "fibomodel");
@@ -962,9 +986,9 @@ async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar s
         .map(([a, b]) => `<div class="mini"><small>${a}</small><b>${b}</b></div>`).join("")}</div>${S.fren ? `<div class="uyari" style="margin-top:6px">${esc(S.fren)}</div>` : ""}${ozkEgri(S.egri)}
       <div class="not" style="font-size:10.5px">${S.baslama ? "Başlangıç " + S.baslama.split("-").reverse().join(".") : ""}${S.kurallar && S.kurallar.kaldirac ? " · Kaldıraç: " + esc(S.kurallar.kaldirac) : ""}</div>
       ${(S.acik || []).map(p => { const vk = fiboVKod(({bist: "bist", abd: "abd", emtia: "emtia"})[ad] || "kripto", p.kod);
-        return `<a class="dok" href="#v/${encodeURIComponent(vk)}" style="display:block;padding:7px 0;border-bottom:1px solid var(--c)"><div class="satir"><div class="a"><b>${esc(String(p.kod).split("/")[0])} ${p.yon < 0 ? '<span class="etk sat">SAT</span>' : '<span class="etk al">AL</span>'}${p.kaldirac ? ` <span class="etk n">${p.kaldirac}x</span>` : ""}</b>
-          <span>giriş ${fy(p.giris)} · ${pr}${tr(p.tutar, 0)}${p.puan != null ? " · puan " + tr(p.puan, 0) : ""}</span></div><div class="f"><b class="${rk(p.kar_simdi)}">${p.kar_simdi >= 0 ? "+" : ""}${pr}${tr(p.kar_simdi, 0)}</b><span class="not">${p.R_simdi == null ? "" : rYz(p.R_simdi, p.giris && p.stop ? rPct(p.R_simdi, p.giris, p.stop) : (p.tutar ? p.kar_simdi / p.tutar : null))}</span></div></div></a>`; }).join("") || "<div class='not' style='margin-top:6px'>Açık işlem yok.</div>"}
-      ${(S.kapali || []).length ? `<div class="not" style="margin-top:8px;font-size:11px">Son kapananlar</div>` + S.kapali.slice(-8).reverse().map(x => `<div class="satir" style="font-size:12px;padding:4px 0"><span>${esc(String(x.kod).split("/")[0])}${x.kaldirac ? " " + x.kaldirac + "x" : ""} · ${esc(x.sebep || "")}</span><b class="${rk(x.kar)}">${x.kar >= 0 ? "+" : ""}${pr}${tr(x.kar, 0)}</b></div>`).join("") : ""}
+        return p.kaldirac ? binancePoz(p, vk, pr) : `<a class="dok" href="#v/${encodeURIComponent(vk)}" style="display:block;padding:7px 0;border-bottom:1px solid var(--c)"><div class="satir"><div class="a"><b>${esc(String(p.kod).split("/")[0])} ${p.yon < 0 ? '<span class="etk sat">SAT</span>' : '<span class="etk al">AL</span>'}</b>
+          <span>giriş ${fy(p.giris)} · ${pr}${tr(p.tutar, 0)}${p.puan != null ? " · puan " + tr(p.puan, 0) : ""}</span><span class="not" style="font-size:11px">${esc(acilisSure(p.acilis))}</span></div><div class="f"><b class="${rk(p.kar_simdi)}">${p.kar_simdi >= 0 ? "+" : ""}${pr}${tr(p.kar_simdi, 0)}</b><span class="not">${p.R_simdi == null ? "" : rYz(p.R_simdi, p.giris && p.stop ? rPct(p.R_simdi, p.giris, p.stop) : (p.tutar ? p.kar_simdi / p.tutar : null))}</span></div></div></a>`; }).join("") || "<div class='not' style='margin-top:6px'>Açık işlem yok.</div>"}
+      ${(S.kapali || []).length ? `<div class="not" style="margin-top:8px;font-size:11px">Son kapananlar</div>` + S.kapali.slice(-8).reverse().map(x => `<div class="satir" style="font-size:12px;padding:4px 0;border-bottom:1px solid var(--c)"><span>${esc(String(x.kod).split("/")[0])} ${x.yon < 0 ? "SAT" : "AL"}${x.kaldirac ? " " + x.kaldirac + "x" : ""} · ${esc(x.sebep || "")}<br><span class="not" style="font-size:10.5px">${esc(tarihSaat(x.acilis))} → ${esc(tarihSaat(x.kapanis))}${x.fonlama ? " · fonlama " + (x.fonlama > 0 ? "−" : "+") + pr + tr(Math.abs(x.fonlama), 2) : ""}</span></span><b class="${rk(x.kar)}">${x.kar >= 0 ? "+" : ""}${pr}${tr(x.kar, 0)}</b></div>`).join("") : ""}
     </details>`; });
   ic().innerHTML = (kaynak === "fibo" ? fiboKilitHtml() : "") + h;
   ic().querySelectorAll("[data-ok]").forEach(b => b.onclick = () => { LS.set("kk_oto_kaynak", b.dataset.ok); pfOto(); });

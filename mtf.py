@@ -247,14 +247,15 @@ def canli(cikti):
                 p["fiyat"] = float(m["Close"])
             if kapat:
                 fiy, seb = kapat; oran = 0.5 if p.get("h1") else 1.0
-                kar = (p.get("kar_alinan") or 0) + _kar(p, fiy, oran); S["nakit"] += p["tutar"] + kar
+                kar = (p.get("kar_alinan") or 0) + _kar(p, fiy, oran)
+                if True: kar -= _fonlama(p, fiy)                          # gerçek fonlama (Binance / OKX geçmişi); S["nakit"] += p["tutar"] + kar
                 r0 = abs(p["giris"] - p["stop0"]); R = (fiy - p["giris"]) * p["yon"] / r0
                 if p.get("h1"): R = 0.75 + 0.5 * R
                 S["kapali"].append({**{k_: v for k_, v in p.items() if k_ not in ("kar_simdi", "R_simdi")}, "cikis": fiy, "kar": round(kar, 2), "R": round(R, 2),
                                     "getiri": round(kar / p["tutar"], 4), "sebep": seb, "kapanis": sz})
             else:
                 f_ = p.get("fiyat", p["giris"])
-                p["kar_simdi"] = round((p.get("kar_alinan") or 0) + _kar(p, f_, 0.5 if p.get("h1") else 1.0), 2)
+                p["kar_simdi"] = round((p.get("kar_alinan") or 0) + _kar(p, f_, 0.5 if p.get("h1") else 1.0) - _fonlama(p, f_), 2)
                 p["R_simdi"] = round((f_ - p["giris"]) * p["yon"] / abs(p["giris"] - p["stop0"]), 2); kalan.append(p)
         S["acik"] = kalan; S["alinan"] = S["alinan"][-800:]
         S["ozet"] = _ozet(S); S["zaman"] = sz
@@ -266,6 +267,15 @@ def canli(cikti):
         json.dump(S, open(os.path.join(cikti, "oto", f"{ad}_kripto_vadeli.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"),
                   default=lambda x: x.item() if hasattr(x, "item") else str(x))
         print(ad, "kurulum", len(S["kurulum"]), "açık", len(S["acik"]), "kapanan", len(S["kapali"]), "özkaynak", S["ozet"]["ozkaynak"])
+
+
+def _fonlama(p, fiyat):
+    try:
+        import vadeli_sim as VS
+        VS.isle(p, float(fiyat))
+    except Exception as x:
+        print("fonlama", p.get("kod"), str(x)[:60])
+    return p.get("fonlama", 0.0)
 
 
 def _kar(p, fiyat, oran=1.0):

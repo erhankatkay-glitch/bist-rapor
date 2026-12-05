@@ -134,6 +134,15 @@ def _ozet(S):
             "ort_R": round(float(np.mean([x["R"] for x in K])), 2) if K else None, "en_uzun_kayip": en}
 
 
+def _fonlama(p, fiyat):
+    try:
+        import vadeli_sim as VS
+        VS.isle(p, float(fiyat))
+    except Exception as x:
+        print("fonlama", p.get("kod"), str(x)[:60])
+    return p.get("fonlama", 0.0)
+
+
 def _kar(p, fiyat, oran=1.0):
     """oran kadar pozisyonun kârı (marjin × kaldıraç × getiri − komisyon); kayıp marjinle sınırlı."""
     L = p.get("kaldirac") or 1
@@ -166,6 +175,7 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
         if kapat:
             fiy, seb = kapat; oran = 0.5 if p.get("h1") else 1.0
             kar = (p.get("kar_alinan") or 0) + _kar(p, fiy, oran)
+            if vadeli: kar -= _fonlama(p, fiy)                          # gerçek fonlama (Binance / OKX geçmişi)
             S["nakit"] += p["tutar"] + kar
             r0 = abs(p["giris"] - p["stop0"])
             R = (fiy - p["giris"]) * p["yon"] / r0
@@ -173,7 +183,7 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
             S["kapali"].append({**{k: v for k, v in p.items() if k not in ("kar_simdi", "R_simdi")}, "cikis": fiy, "kar": round(kar, 2),
                                 "R": round(R, 2), "getiri": round(kar / p["tutar"], 4), "sebep": seb, "kapanis": simdi})
         else:
-            p["kar_simdi"] = round((p.get("kar_alinan") or 0) + _kar(p, c_, 0.5 if p.get("h1") else 1.0), 2)
+            p["kar_simdi"] = round((p.get("kar_alinan") or 0) + _kar(p, c_, 0.5 if p.get("h1") else 1.0) - (_fonlama(p, c_) if vadeli else 0), 2)
             p["R_simdi"] = round((c_ - p["giris"]) * p["yon"] / abs(p["giris"] - p["stop0"]), 2)
             kalan.append(p)
     S["acik"] = kalan
