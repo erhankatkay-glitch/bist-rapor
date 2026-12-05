@@ -451,3 +451,10 @@ Araştırma aracı: `arastirma_firsat.py`. Mevcut kurulumların tüm geçmiş ol
 - uzman_ekibi: Hedge (EWA, sabit pay %5) günlük ağırlık, 20 ölçüm + önceden kıyasta eşiti geçerse aktif; yansıma hafızası (rejim|görüş|sürükleyen uzman) zayıf kurulumda güven −0,15.
 - itiraz_masasi.py: Gemini/Groq ile DEVAM/KÜÇÜLT/VAZGEÇ, uydurma rakam korumalı, puana karışmaz; Gemini ücretsiz kota 429 veriyor.
 - Vibe-Trading kodunu yerelde çalıştırmak güvenlik engeline takıldı; yalnız formüller yeniden yazıldı. Freqtrade/flowsurface GPL: yalnız fikir.
+
+### 05.12.2026 — Bölge radarı (PDA-1 / PDA-2 / Golden Zone)
+- .ozel/fibo_arastirma.bolge_tetikleri: A_{pda1,pda2,gz}_{temas,igne,alt} (onaysız; yapı stopu kırılsa da bölge geçerli). Fabrika bunları da aday olarak tarar; bolge_raporu → m3/bolge_<pz>.json (kriptoda kaldıraçlı marjin getirisi), birlestir işi açık özeti bulten/fibo/bolge_<pz>.json'a yazar.
+- fibo_tarama çıktısına "mum" (yapının son mumu A/Y/D/K) eklendi — çizim kuralı değişmedi. Paket yenilendi.
+- bolge_radar.py (fibo_tarama.yml'de her taramadan sonra; BOLGE_YEREL=cikti): radar/<pz>.json + oto/bolge_<hesap>.json (BIST 100k TL, ABD/emtia 1000 $, kripto spot ve vadeli 1000 USDT). İlk temas / bölgede devam ayrımı (14 gün).
+- fibo_tarama.yml'e tg girdisi: elle yeniden taramada tg=0 → Telegram gitmez.
+- PWA: Piyasa › Bölge radarı; Portföy › Oto › Bölge (PDA/GZ). sw katkay-v83.
