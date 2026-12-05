@@ -42,6 +42,14 @@ jobs:
       - name: Ekip
         run: |
           if [ "${{ github.event.schedule }}" = "40 16 * * 1-5" ]; then python -u uzman_ekibi.py cikti bist; else python -u uzman_ekibi.py cikti; fi
+      - name: İtiraz masası (dil modeli en güçlü olumlu fikirleri çürütmeye çalışır; puana karışmaz)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ "${{ github.event.schedule }}" = "40 16 * * 1-5" ]; then python -u itiraz_masasi.py cikti bist; else python -u itiraz_masasi.py cikti; fi
       - name: Ekiplerin karnesi (7 rollü ve 10 uzmanlı ekibin görüşleri sonradan ne kadar tuttu)
         continue-on-error: true
         run: |

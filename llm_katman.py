@@ -60,9 +60,9 @@ def gemini_model(anahtar):
     return ad
 
 
-def gemini(metin, anahtar):
+def gemini(metin, anahtar, talimat=None):
     m = gemini_model(anahtar)
-    govde = {"contents": [{"role": "user", "parts": [{"text": TALIMAT + "\n\nRAPOR:\n" + metin}]}],
+    govde = {"contents": [{"role": "user", "parts": [{"text": (talimat or TALIMAT) + "\n\nRAPOR:\n" + metin}]}],
              "generationConfig": {"temperature": 0.3, "maxOutputTokens": 900, "thinkingConfig": {"thinkingBudget": 0}}}
     try:
         d = _g(f"{m}:generateContent", anahtar, govde)
@@ -75,20 +75,20 @@ def gemini(metin, anahtar):
 OMNI_KAPALI = {"v": False}
 
 
-def omniroute(metin, url):
+def omniroute(metin, url, talimat=None):
     """OmniRoute (kullanıcının fork'u; GitHub Actions'ta yerel sunucu, sağlayıcı Gemini): OpenAI uyumlu uç nokta."""
     model = os.environ.get("OMNIROUTE_MODEL", "gemini/gemini-flash-latest")
     d = _istek(url.rstrip("/") + "/chat/completions",
                {"model": model, "temperature": 0.3, "max_tokens": 1500,
-                "messages": [{"role": "system", "content": TALIMAT}, {"role": "user", "content": "RAPOR:\n" + metin}]},
+                "messages": [{"role": "system", "content": talimat or TALIMAT}, {"role": "user", "content": "RAPOR:\n" + metin}]},
                {"Authorization": "Bearer " + os.environ["OMNIROUTE_ISTEMCI"]} if os.environ.get("OMNIROUTE_ISTEMCI") else None, zaman_asimi=75)
     return d["choices"][0]["message"]["content"].strip(), "OmniRoute · " + str(d.get("model") or model).split("/")[-1]
 
 
-def groq(metin, anahtar):
+def groq(metin, anahtar, talimat=None):
     d = _istek("https://api.groq.com/openai/v1/chat/completions",
                {"model": "llama-3.3-70b-versatile", "temperature": 0.3, "max_tokens": 700,
-                "messages": [{"role": "system", "content": TALIMAT}, {"role": "user", "content": "RAPOR:\n" + metin}]},
+                "messages": [{"role": "system", "content": talimat or TALIMAT}, {"role": "user", "content": "RAPOR:\n" + metin}]},
                {"Authorization": f"Bearer {anahtar}"})
     return d["choices"][0]["message"]["content"].strip(), "groq/llama-3.3-70b"
 
@@ -123,7 +123,7 @@ def yorum(e, gemini_anahtar=None, groq_anahtar=None):
     return yorum_metinden(rapor_metni(e), gemini_anahtar, groq_anahtar) if e else None
 
 
-def yorum_metinden(girdi, gemini_anahtar=None, groq_anahtar=None):
+def yorum_metinden(girdi, gemini_anahtar=None, groq_anahtar=None, talimat=None):
     gemini_anahtar = gemini_anahtar or os.environ.get("GEMINI_API_KEY"); groq_anahtar = groq_anahtar or os.environ.get("GROQ_API_KEY")
     omni = os.environ.get("OMNIROUTE_URL")
     if not (gemini_anahtar or groq_anahtar or omni): return None
@@ -131,7 +131,7 @@ def yorum_metinden(girdi, gemini_anahtar=None, groq_anahtar=None):
     for ad, fn, k in (("omniroute", omniroute, omni), ("gemini", gemini, gemini_anahtar), ("groq", groq, groq_anahtar)):
         if not k or (ad == "omniroute" and OMNI_KAPALI["v"]): continue
         try:
-            metin, model = fn(girdi, k)
+            metin, model = fn(girdi, k, talimat)
             ok, fazla = dogrula(metin, girdi)
             if ok and len(metin) > 80: return {"metin": metin, "model": model}
             SON_HATA["metin"] = f"{ad}: metin uydurma rakam kontrolünden geçmedi ({', '.join(fazla[:4])})"
