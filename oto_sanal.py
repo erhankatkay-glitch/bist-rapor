@@ -115,6 +115,15 @@ def _fon(p, R):
 
 # Elle kapatılan pozisyonlar (kullanıcı isteği): bir sonraki çalışmada o anki fiyattan kapanır.
 ELLE_KAPAT = {"firsat_kripto_vadeli": {"WBTC/USDT"}}
+# Hatalı alınmış (eski sinyal fiyatından) pozisyonlar: kâr/zarar yazılmadan iptal, marjin iade
+ELLE_IPTAL = {"firsat_kripto_vadeli": {"ENSO/USDT"}}
+
+
+def _kaynak_R(p, x_R):
+    """Hesap sinyale geç girdiyse (giriş = o anki fiyat), sinyalin R'si hesabın kendi giriş/stop mesafesine çevrilir."""
+    if x_R is None or "kaynak_giris" not in p: return x_R
+    fiyat = p["kaynak_giris"] * (1 + p["yon"] * x_R * p["kaynak_risk"])
+    return p["yon"] * (fiyat / p["giris"] - 1) / p["risk_yuzde"]
 # Vadeli sözleşmesi olmayan sarılı coinler: vadeli hesaba alınmaz (gerçekte açılamayacak işlem)
 VADELISIZ = {"WBTC", "WETH", "WBETH", "WSOL", "WBNB", "STETH", "WSTETH", "CBBTC", "BTCB", "FDUSD", "USDC", "TUSD"}
 
@@ -127,6 +136,11 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
     kalan = []
     for p in S["acik"]:
         x = I.get(p["id"])
+        if p["kod"] in ELLE_IPTAL.get(f"{kaynak}_{ad}", ()) and str(p.get("acilis", "")) < "2026-12-05T15":
+            S["nakit"] += p["tutar"]; S.setdefault("atlanan", []).append({"id": p["id"], "kod": p["kod"], "neden": "iptal: sinyalin eski giriş fiyatından alınmıştı (hatalı kâr)"})
+            continue
+        if x is not None:
+            x = {**x, "R_simdi": _kaynak_R(p, x.get("R_simdi")), "R_son": _kaynak_R(p, x.get("R_son"))}
         if p["kod"] in ELLE_KAPAT.get(f"{kaynak}_{ad}", ()):
             R = (x or {}).get("R_simdi", p.get("R_simdi"))
             pnl = _pnl(p, R, H)
@@ -161,6 +175,14 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
         if H["vadeli"] and str(x["kod"]).split("/")[0].upper() in VADELISIZ:
             alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "vadeli sözleşmesi yok"}); continue
         if H["vadeli"] and sum(1 for p in S["acik"] if p["yon"] == x["yon"]) >= AYNI_YON_MAKS: continue
+        # Sinyal hesaba alınmadan önce yol aldıysa (ör. boşalan yere sonradan girildi): giriş o anki fiyat, stop aynı; R buna göre
+        g0, r0, R0 = x["giris"], x["risk_yuzde"], float(x.get("R_simdi") or 0.0)
+        gec_giris = abs(R0) > 0.05
+        if gec_giris:
+            fiyat = g0 * (1 + x["yon"] * R0 * r0); stop0 = g0 * (1 - x["yon"] * r0); r1 = (fiyat - stop0) * x["yon"] / fiyat
+            if r1 <= 0.002:
+                alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "fiyat stopa dayanmış: geç giriş yapılmadı"}); continue
+            x = {**x, "giris": fiyat, "risk_yuzde": r1, "R_simdi": 0.0}
         L = None
         if H["vadeli"]:
             L = kaldirac_sec(x["risk_yuzde"])
@@ -168,6 +190,7 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
                 alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": f"stop çok uzak (%{x['risk_yuzde'] * 100:.1f}): 5x bile güvenli değil"}); continue
         p = {"id": x["id"], "kod": x["kod"], "ad": x.get("ad"), "yon": x["yon"], "giris": x["giris"], "risk_yuzde": round(x["risk_yuzde"], 5),
              "puan": x["puan"], "tutar": H["tutar"], "kaldirac": L, "acilis": simdi, "R_simdi": x["R_simdi"]}
+        if gec_giris: p.update({"kaynak_giris": g0, "kaynak_risk": r0, "gec_giris": True})
         p["kar_simdi"] = round(_pnl(p, x["R_simdi"], H), 2)
         p["stop"] = round(x["giris"] * (1 - x["yon"] * x["risk_yuzde"]), 10)
         if H["vadeli"]: _fon(p, x["R_simdi"])

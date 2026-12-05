@@ -867,3 +867,19 @@ def test_vadeli_kendi_fiyati_vekil_yok():
          "vadeli_kod": "BTC/USDT", "vekil_fon": True, "fonlama": 0.03, "fon_sayi": 3}
     V.isle(p, 42000.0, simdi_ms=10_000)
     assert "vadeli_kod" not in p and p["fonlama"] == 0.0 and p["fon_sayi"] == 0
+
+
+def test_oto_gec_giris_o_anki_fiyattan():
+    import oto_sanal as OS
+    OS._fon = lambda p, R: 0.0
+    H = OS.HESAP["kripto_vadeli"]
+    I = {"s1": {"id": "s1", "kod": "XYZ/USDT", "yon": -1, "giris": 0.37, "risk_yuzde": 0.02, "puan": 80, "acilis": "2026-12-05T10:00+00:00",
+                "acik": True, "R_simdi": 2.0, "R_son": None, "sebep": None, "ad": "x"}}
+    S = OS.guncelle({}, "firsat", "kripto_vadeli", H, I, "2026-12-05T14:00+00:00")
+    p = S["acik"][0]
+    assert abs(p["giris"] - 0.37 * (1 - 2 * 0.02)) < 1e-9 and p["R_simdi"] == 0.0 and p["kar_simdi"] <= 0   # hemen kâr yok (yalnız komisyon)
+    assert abs(p["stop"] - 0.37 * 1.02) < 1e-9
+    I["s1"]["R_simdi"] = 3.0                                    # fiyat 0.37×0.94: hesabın girişine göre kâr
+    S = OS.guncelle(S, "firsat", "kripto_vadeli", H, I, "2026-12-05T15:00+00:00")
+    q = S["acik"][0]; fiyat = 0.37 * (1 - 3 * 0.02)
+    assert abs(q["R_simdi"] - (-1) * (fiyat / p["giris"] - 1) / p["risk_yuzde"]) < 1e-9 and q["kar_simdi"] > 0
