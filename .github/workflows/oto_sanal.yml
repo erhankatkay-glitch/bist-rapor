@@ -3,7 +3,7 @@ name: Otomatik sanal hesaplar
 # Fırsat ve FiboAyna sinyallerine kendiliğinden giren paper-trading hesapları → bulten/oto/<kaynak>_<hesap>.json
 on:
   schedule:
-    - cron: "25 * * * *"
+    - cron: "*/15 * * * *"   # canlı fiyatla stop denetimi; ayrıca her tarama bitince hemen tetiklenir
   workflow_dispatch: {}
 
 permissions:

@@ -51,7 +51,20 @@ def kaldirac_sec(stop_yuzde):
     return None
 
 
+KLON = os.environ.get("DURUM_KLON", "")   # iş başında klonlanan bulten dalı: ham GitHub önbelleğinden (≈5 dk) daha taze
+
+
+def _yerel(yol):
+    f = os.path.join(KLON, yol) if KLON else ""
+    if f and os.path.exists(f):
+        try: return __import__("sifre").acik(json.load(open(f, encoding="utf-8")))
+        except Exception: return None
+    return None
+
+
 def _al(yol):
+    y = _yerel(yol)
+    if y is not None: return y
     try:
         r = requests.get(HAM + yol, timeout=30)
         return __import__("sifre").acik(r.json()) if r.status_code == 200 else None   # FiboAyna dosyaları şifreliyse açılır
@@ -128,6 +141,20 @@ def _kaynak_R(p, x_R):
 VADELISIZ = {"WBTC", "WETH", "WBETH", "WSOL", "WBNB", "STETH", "WSTETH", "CBBTC", "BTCB", "FDUSD", "USDC", "TUSD"}
 
 
+_CANLI = {}
+
+
+def anlik_fiyat(kod, pz, vadeli):
+    """Sunucunun canlı fiyat dosyaları (kripto 5 dk, diğerleri 15 dk): stop kaynağın bir sonraki taramasını beklemeden yakalansın."""
+    if pz not in _CANLI: _CANLI[pz] = _al(f"canli/{pz}.json") or {}
+    C = _CANLI[pz]
+    if pz == "kripto":
+        b = str(kod).split("/")[0]
+        if vadeli and b in (C.get("isaret") or {}): return float(C["isaret"][b])
+        v = (C.get("fiyat") or {}).get(b); return float(v[0]) if v else None
+    v = (C.get("fiyat") or {}).get(kod); return float(v[0]) if v else None
+
+
 def guncelle(onceki, kaynak, ad, H, I, simdi):
     S = onceki if isinstance(onceki, dict) and onceki.get("hesap") == ad else {
         "kaynak": kaynak, "hesap": ad, "para": H["para"], "baslangic": H["baslangic"], "nakit": H["baslangic"],
@@ -148,6 +175,11 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
             S["nakit"] += p["tutar"] + pnl
             S["kapali"].append({**p, "R": R, "kar": round(pnl, 2), "getiri": round(pnl / p["tutar"], 4), "sebep": "elle kapatıldı", "kapanis": simdi})
             continue
+        if x is not None and x["acik"]:   # kaynak hâlâ açık diyor ama canlı fiyat stopu geçtiyse hemen kapat (stoptan)
+            f = anlik_fiyat(p["kod"], H["piyasa"], H["vadeli"])
+            st = p.get("stop") or p["giris"] * (1 - p["yon"] * p["risk_yuzde"])
+            if f and (f - st) * p["yon"] <= 0:
+                x = {**x, "acik": False, "R_son": -1.0, "sebep": f"stop (canlı fiyat {f:g})"}
         if x is None: kalan.append(p); continue          # kaynak geçici olarak okunamadı
         if not x["acik"]:
             pnl = _pnl(p, x["R_son"], H)
@@ -170,11 +202,14 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
     elif dd0 <= FREN_1: aday = [x for x in aday if float(x["puan"]) >= 75]; S["fren"] = f"Hesap tepeden %{-dd0 * 100:.0f} düştü: yalnız 75+ puanlı sinyaller."
     aday.sort(key=lambda x: -(x["puan"] or 0))
     for x in aday:
-        if len(S["acik"]) >= H["maks"] or S["nakit"] < H["tutar"]: break
-        if any(p["kod"] == x["kod"] for p in S["acik"]): continue
+        if len(S["acik"]) >= H["maks"] or S["nakit"] < H["tutar"]:   # şartları geçti ama yer yok: sonra eski fiyatla girilmesin diye atlanır
+            alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": f"hesap dolu ({len(S['acik'])}/{H['maks']} işlem)"}); continue
+        if any(p["kod"] == x["kod"] for p in S["acik"]):
+            alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "aynı varlıkta açık işlem var"}); continue
         if H["vadeli"] and str(x["kod"]).split("/")[0].upper() in VADELISIZ:
             alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "vadeli sözleşmesi yok"}); continue
-        if H["vadeli"] and sum(1 for p in S["acik"] if p["yon"] == x["yon"]) >= AYNI_YON_MAKS: continue
+        if H["vadeli"] and sum(1 for p in S["acik"] if p["yon"] == x["yon"]) >= AYNI_YON_MAKS:
+            alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": f"aynı yönde en çok {AYNI_YON_MAKS} işlem"}); continue
         # Sinyal hesaba alınmadan önce yol aldıysa (ör. boşalan yere sonradan girildi): giriş o anki fiyat, stop aynı; R buna göre
         g0, r0, R0 = x["giris"], x["risk_yuzde"], float(x.get("R_simdi") or 0.0)
         gec_giris = abs(R0) > 0.05
@@ -379,6 +414,9 @@ def havuz_hesap(onceki, pz, ad, A, simdi):
 def _defter(yol):
     """Hesabın önceki durumu. Dosya hiç yoksa (404) yeni hesap ({}); başka hata (ağ, 5xx) olursa istisna: o hesap bu tur yazılmaz,
     yayındaki eski defter korunur (okunamayan defteri boş sanıp üstüne yazmak işlem geçmişini silerdi)."""
+    if KLON and os.path.isdir(os.path.join(KLON, "oto")):   # klon varsa defter oradan (dosya yoksa yeni hesap)
+        f = os.path.join(KLON, yol)
+        return __import__("sifre").acik(json.load(open(f, encoding="utf-8"))) if os.path.exists(f) else {}
     r = requests.get(HAM + yol, timeout=30)
     if r.status_code == 404: return {}
     if r.status_code != 200: raise RuntimeError(f"{yol}: HTTP {r.status_code}")

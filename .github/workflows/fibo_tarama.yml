@@ -26,6 +26,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: fibo-tarama   # yedek tetikler sırayla çalışır; ikinci tur 'bugün tarandı' görüp atlar
@@ -111,6 +112,12 @@ jobs:
         run: python fibo_tg.py cikti ${{ matrix.piyasa }}
       - name: Yayınla
         run: python yayinla.py cikti "FiboAyna ${{ matrix.piyasa }} $(date -u +%FT%H%M)"
+      - name: Oto hesapları hemen güncelle (yeni sinyale anında giriş / çıkış)
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run oto_sanal.yml --ref main -R ${{ github.repository }}
       - name: Bölge radarı (PDA-1 / PDA-2 / Golden Zone'a inen, iğne atan) ve bölge oto hesapları
         continue-on-error: true
         timeout-minutes: 25
