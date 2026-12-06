@@ -46,7 +46,8 @@ def _izgara(L, pz, tip):
         sag = f"%{x['agirlik'] * 100:.1f}".replace(".", ",") if tip == "model" and x.get("agirlik") is not None else (
             f"puan {x['puan']:.0f}" if x.get("puan") is not None else "")
         out.append({"sol": _kod(x["kod"]) + (" SAT" if (x.get("yon") or 1) < 0 else "") + (f" {x['tf']}" if x.get("tf") else ""), "sag": sag,
-                    "alt": f"giriş {_s(x.get('giris'))} · stop {_s(x.get('stop'))}" if x.get("giris") is not None else "", "logo": (x["kod"], x.get("pz") or pz)})
+                    "alt": f"giriş {_s(x.get('giris'))} · stop {_s(x.get('stop'))}" if x.get("giris") is not None else "", "logo": (x["kod"], x.get("pz") or pz),
+                    **({"sag_renk": "#EF4444", "sol": _kod(x["kod"]) + " · TEMEL RİSK"} if x.get("temel_risk") else {})})
     return out
 
 

@@ -201,6 +201,15 @@ def u_temel(r, t=None, bo=None, **_):
             elif fs < 35: p -= 0.8; g.append(f"temel fırsat skoru zayıf ({fs:.0f})")
         po = _f(t.get("Potansiyel"))
         if po is not None and abs(po) >= 0.2: p += 0.4 if po > 0 else -0.4; g.append(f"adil değere uzaklık {_yz(po)}")
+        # muhasebe kalitesi ve finansal sağlamlık skorları (bist_rapor: Piotroski F, Altman Z'' gelişmekte olan piyasa, Beneish M)
+        pf, az, bm = _f(t.get("Piotroski")), _f(t.get("Altman Z")), _f(t.get("Beneish M"))
+        if pf is not None:
+            if pf >= 7: p += 0.5; g.append(f"Piotroski F {pf:.0f}/9: finansal gidişat güçlü".replace(".", ","))
+            elif pf <= 2: p -= 0.5; g.append(f"Piotroski F {pf:.0f}/9: finansal gidişat zayıf".replace(".", ","))
+        if az is not None:
+            if az < 1.1: p -= 0.6; g.append(f"Altman Z'' {az:.2f}: finansal sıkıntı bölgesi".replace(".", ","))
+            elif az > 2.6: p += 0.2; g.append(f"Altman Z'' {az:.2f}: güvenli bölge".replace(".", ","))
+        if bm is not None and bm > -1.78: p -= 0.6; g.append(f"Beneish M {bm:.2f}: kâr makyajı şüphesi (sınır −1,78)".replace(".", ","))
     if bo:
         if bo.get("net_yoy") is not None:
             if bo["net_yoy"] > 0.25: p += 0.4; g.append(f"net kâr yıllık {_yz(bo['net_yoy'])}")

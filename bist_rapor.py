@@ -775,6 +775,9 @@ def metrikler(d, endeks=None):
         if None not in (x1, x2, x3, x4):
             m["altman"] = 6.56 * x1 + 3.26 * x2 + 6.72 * x3 + 1.05 * x4
 
+    # --- Beneish M-skoru (kâr makyajı / manipülasyon olasılığı; 8 değişkenli model, yıllık tablolar) ---
+    m["beneish"], m["beneish_detay"] = beneish(A, B, N) if not m["finansal"] else (None, {})
+
     # --- Temettü ---
     tm = d.get("temettu")
     m["temettu_yillik"] = None; m["dps_ttm"] = None
@@ -868,6 +871,44 @@ def metrikler(d, endeks=None):
     m["hedef_yuksek"] = sayi(info.get("targetHighPrice")); m["hedef_dusuk"] = sayi(info.get("targetLowPrice"))
     m["analist_sayi"] = info.get("numberOfAnalystOpinions")
     return m
+
+def beneish(A, B, N):
+    """Beneish (1999) M-skoru: M = −4,84 + 0,92·DSRI + 0,528·GMI + 0,404·AQI + 0,892·SGI + 0,115·DEPI − 0,172·SGAI + 4,679·TATA − 0,327·LVGI.
+    M > −1,78: kâr makyajı olasılığı yüksek bölge. Son iki yıllık tablo (t, t−1). DSRI, GMI, AQI, SGI ve TATA hesaplanamazsa skor verilmez;
+    DEPI / SGAI / LVGI eksikse nötr (1) alınır. Bankalar ve finans şirketlerinde anlamsız (çağıran atlar)."""
+    v = lambda s, i: deger(s, i)
+    rev, cogs, gp = satir(A, "Total Revenue", "Operating Revenue"), satir(A, "Cost Of Revenue"), satir(A, "Gross Profit")
+    rec = satir(B, "Accounts Receivable", "Receivables", "Gross Accounts Receivable")
+    ca, ta, ppe = satir(B, "Current Assets"), satir(B, "Total Assets"), satir(B, "Net PPE")
+    cl, ltd = satir(B, "Current Liabilities"), satir(B, "Long Term Debt", "Long Term Debt And Capital Lease Obligation")
+    dep = satir(N, "Depreciation And Amortization", "Depreciation Amortization Depletion") if N is not None else None
+    if dep is None: dep = satir(A, "Reconciled Depreciation", "Depreciation And Amortization In Income Statement")
+    sga = satir(A, "Selling General And Administration")
+    ni, cfo = satir(A, "Net Income Continuous Operations", "Net Income"), satir(N, "Operating Cash Flow") if N is not None else None
+    def gm(i):
+        g = v(gp, i) if gp is not None else (v(rev, i) - v(cogs, i) if v(rev, i) is not None and v(cogs, i) is not None else None)
+        return bol(g, v(rev, i))
+    def oran(f):
+        try:
+            a, b = f(0), f(1)
+            return a / b if a is not None and b not in (None, 0) else None
+        except Exception:
+            return None
+    D = {"DSRI": oran(lambda i: bol(v(rec, i), v(rev, i))),
+         "GMI": (lambda a, b: b / a if a and b is not None else None)(gm(0), gm(1)),
+         "AQI": oran(lambda i: (1 - (v(ca, i) + v(ppe, i)) / v(ta, i)) if None not in (v(ca, i), v(ppe, i), v(ta, i)) and v(ta, i) else None),
+         "SGI": oran(lambda i: v(rev, i)),
+         "DEPI": (lambda a, b: b / a if a and b is not None else None)(*[bol(abs(v(dep, i)) if v(dep, i) is not None else None,
+                                                                         (abs(v(dep, i)) + v(ppe, i)) if None not in (v(dep, i), v(ppe, i)) else None) for i in (0, 1)]),
+         "SGAI": oran(lambda i: bol(v(sga, i), v(rev, i))),
+         "TATA": bol(v(ni, 0) - v(cfo, 0), v(ta, 0)) if None not in (v(ni, 0), v(cfo, 0)) else None,
+         "LVGI": oran(lambda i: bol((v(cl, i) or 0) + (v(ltd, i) or 0), v(ta, i)) if v(cl, i) is not None else None)}
+    if any(D[k] is None for k in ("DSRI", "GMI", "AQI", "SGI", "TATA")): return None, D
+    x = {k: (D[k] if D[k] is not None else 1.0) for k in D}
+    M = (-4.84 + 0.92 * x["DSRI"] + 0.528 * x["GMI"] + 0.404 * x["AQI"] + 0.892 * x["SGI"] + 0.115 * x["DEPI"] - 0.172 * x["SGAI"]
+         + 4.679 * D["TATA"] - 0.327 * x["LVGI"])
+    return round(M, 2), {k: (round(val, 3) if val is not None else None) for k, val in D.items()}
+
 
 def piotroski(A, B, N):
     ni, ta = satir(A, "Net Income Common Stockholders", "Net Income"), satir(B, "Total Assets")
@@ -2398,6 +2439,7 @@ def ozet_satir(m):
             "Yabancı Δ3A": (m.get("yabanci") or {}).get("d60"),
             "Reel büyüme": reel(m.get("ciro_b")), "Çeyrek büyüme (reel)": reel(m.get("ceyrek_ciro_b")),
             "Piyasa değeri": m.get("piy_deg"),
+            "Piotroski": m.get("piotroski"), "Altman Z": round(m["altman"], 2) if m.get("altman") is not None else None, "Beneish M": m.get("beneish"),
             "Büyüme adil değeri": (m.get("buyume") or {}).get("adil"), "Büyüme potansiyeli": (m.get("buyume") or {}).get("potansiyel"),
             "PEG (reel)": (m.get("buyume") or {}).get("peg"), "FD/Satış": m.get("fd_satis"),
             "Model güveni": (m.get("buyume") or {}).get("guven"),

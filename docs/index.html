@@ -613,7 +613,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v141";
+const SAYFA_SURUM = "v142";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1700,6 +1700,18 @@ async function temelAl(pz) { if (!(pz in TEMEL)) TEMEL[pz] = (await al(`temel/${
 const gorusSinif = g => /ALTINDA|UCUZ|İSKONTO/.test(g || "") ? "al" : /ÜZERİNDE|PAHALI/.test(g || "") ? "sat" : "n";
 const yzD = (x, nd = 1) => x == null ? "–" : yz(x, nd);
 const tlK = x => x == null ? "–" : Math.abs(x) >= 1e12 ? tr(x / 1e12, 2) + " tn" : Math.abs(x) >= 1e9 ? tr(x / 1e9, 1) + " mr" : Math.abs(x) >= 1e6 ? tr(x / 1e6, 0) + " mn" : tr(x, 0);
+function skorKarti(t) {   // muhasebe kalitesi ve sağlamlık: Piotroski F (0–9), Altman Z'' (gelişmekte olan piyasa), Beneish M (kâr makyajı)
+  const pf = t["Piotroski"], az = t["Altman Z"], bm = t["Beneish M"];
+  if (pf == null && az == null && bm == null) return "";
+  const r = (x, iyi, kotu, ters) => x == null ? "not" : (ters ? x < iyi : x >= iyi) ? "ust" : (ters ? x > kotu : x <= kotu) ? "alt" : "";
+  const s = (ad, deg, cls, ne) => `<div class="mini"><small>${ad}</small><b class="${cls}">${deg}</b><span class="not" style="font-size:10.5px;font-weight:600">${ne}</span></div>`;
+  const risk = (az != null && az < 1.1) || (bm != null && bm > -1.78);
+  return `<div class="kart" style="margin-top:8px${risk ? ";border-color:#EF4444" : ""}"><b style="font-size:13px">${risk ? "⚠️ " : ""}Muhasebe kalitesi ve sağlamlık</b>
+    <div class="izgara" style="margin-top:6px">${s("Piotroski F", pf == null ? "–" : tr(pf, pf % 1 ? 1 : 0) + "/9", r(pf, 7, 2), pf == null ? "hesaplanamadı" : pf >= 7 ? "güçlü gidişat" : pf <= 2 ? "zayıf gidişat" : "orta")}
+      ${s("Altman Z''", az == null ? "–" : tr(az, 2), r(az, 2.6, 1.1), az == null ? "hesaplanamadı" : az > 2.6 ? "güvenli bölge" : az < 1.1 ? "sıkıntı bölgesi" : "gri bölge")}
+      ${s("Beneish M", bm == null ? "–" : tr(bm, 2), bm == null ? "not" : bm > -1.78 ? "alt" : "ust", bm == null ? "hesaplanamadı" : bm > -1.78 ? "kâr makyajı şüphesi" : "olağan")}</div>
+    <div class="not" style="font-size:10.5px;margin-top:6px">Piotroski: 9 maddelik finansal gidişat (kârlılık, borç, verimlilik). Altman Z'': iflas riski (1,1 altı sıkıntı, 2,6 üstü güvenli). Beneish M: kârın şişirilmiş olma olasılığı (−1,78 üstü şüpheli). Bankalarda hesaplanmaz. Uzman ekibi bu skorları temel görüşüne katar.</div></div>`;
+}
 function temelHtml(t, para) {
   if (!t) return "";
   const m = (a, d, alt, cls = "") => `<div class="mini"><small>${a}</small><b class="${cls}">${d}</b>${alt ? `<span class="not" style="font-size:10.5px;font-weight:600">${alt}</span>` : ""}</div>`;
@@ -1713,6 +1725,7 @@ function temelHtml(t, para) {
       ${m("Piyasa değeri", tlK(t["Piyasa değeri"]), para === "$" ? "dolar" : "TL")}
       ${m("F/K", t["F/K"] == null ? "–" : tr(t["F/K"], 1))}${m("PD/DD", t["PD/DD"] == null ? "–" : tr(t["PD/DD"], 2))}${m("ROE", t.ROE == null ? "–" : "%" + tr(t.ROE * 100, 1), "", rk(t.ROE))}
       ${m("Temettü", t["Temettü verimi"] == null ? "–" : "%" + tr(t["Temettü verimi"] * 100, 1))}${m("FD/Satış", t["FD/Satış"] == null ? "–" : tr(t["FD/Satış"], 2))}${m("PEG (reel)", t["PEG (reel)"] == null ? "–" : tr(t["PEG (reel)"], 2))}</div>
+    ${skorKarti(t)}
     <div class="kart" style="margin-top:8px"><table class="tablo">
       <tr><td>Büyüme modeline göre adil değer</td><td>${para}${fy(t["Büyüme adil değeri"])} <span class="${rk(t["Büyüme potansiyeli"])}">${yzD(t["Büyüme potansiyeli"], 0)}</span></td></tr>
       <tr><td>Reel ciro büyümesi (yıllık / çeyrek)</td><td><span class="${rk(t["Reel büyüme"])}">${yzD(t["Reel büyüme"])}</span> / <span class="${rk(t["Çeyrek büyüme (reel)"])}">${yzD(t["Çeyrek büyüme (reel)"])}</span></td></tr>
@@ -2861,10 +2874,10 @@ function plKalem(pz, x, tip) {   // tek varlık satırı: kod · ağırlık/puan
   const y = x.yon < 0 ? `<span class="etk sat" style="font-size:9.5px;padding:1px 6px">SAT</span>` : "";
   const sag = tip === "model" ? (x.agirlik != null ? "%" + tr(x.agirlik * 100, 1) : "") : tip === "havuz" ? "%" + tr((x.agirlik || 0) * 100, 1) : (x.puan != null ? "puan " + tr(x.puan, 0) : "");
   const etk = tip === "firsat" ? ` <span class="not" style="font-size:10px">${esc(x.tf)}</span>` : "";
-  const oto = (x.oto ? ` <span title="oto hesapta açık" style="font-size:10px">🤖</span>` : "") + (x.yeni && tip !== "model" ? ` <span style="font-size:9px;font-weight:900;color:#0B0B0C;background:var(--a);border-radius:6px;padding:0 4px">YENİ</span>` : "");
+  const oto = (x.temel_risk ? ` <span title="temel risk: ${esc(x.temel_risk)}" style="font-size:10px">⚠️</span>` : "") + (x.oto ? ` <span title="oto hesapta açık" style="font-size:10px">🤖</span>` : "") + (x.yeni && tip !== "model" ? ` <span style="font-size:9px;font-weight:900;color:#0B0B0C;background:var(--a);border-radius:6px;padding:0 4px">YENİ</span>` : "");
   return `<a href="#v/${encodeURIComponent(fiboVKod(x.pz && x.pz !== "karma" ? x.pz : pz, x.kod))}" style="display:block;color:inherit;text-decoration:none;padding:5px 0;border-bottom:1px solid #222327">
     <div class="satir" style="gap:4px"><b style="font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${y}${esc(plKod(x.kod))}${etk}${oto}</b><span style="font-size:11.5px;font-weight:700;color:var(--a)">${sag}</span></div>
-    ${x.giris != null ? `<div class="not" style="font-size:10.5px">giriş ${fy(x.giris)}${x.stop != null ? " · stop " + fy(x.stop) : ""}</div>` : ""}</a>`;
+    ${x.giris != null ? `<div class="not" style="font-size:10.5px">giriş ${fy(x.giris)}${x.stop != null ? " · stop " + fy(x.stop) : ""}</div>` : ""}${x.temel_risk ? `<div style="font-size:10px;color:#EF4444">⚠️ ${esc(x.temel_risk)}</div>` : ""}</a>`;
 }
 function plDegisim(ad, d) {   // önceki listeye göre: giren / çıkan
   if (!d || (!d.giren.length && !d.cikan.length)) return d ? `<div class="not" style="font-size:11px;margin-top:4px">${ad}: önceki listeyle aynı</div>` : "";
@@ -2897,7 +2910,7 @@ async function plan() {
   const [P, F, PF, FP, DK, DH] = await Promise.all([al(`plan/${pz}.json`), al(`plan/fibo_${pz}.json`), al("plan/performans.json"), al("plan/fibo_performans.json"), al("denetim_kurulu/ozet.json"), al("denetim_kurulu/haftalik.json")]);
   let h = `<h2>📋 Plan</h2><div class="cip">${["bist", "abd", "emtia", "kripto"].map(p => `<button data-plp="${p}" class="${p === pz ? "s" : ""}">${PZ_AD[p]}</button>`).join("")}</div>`;
   if (!P) { el.innerHTML = h + `<div class="bos">Plan birazdan oluşacak (oto hesaplar her 5 dakikada bir güncellenir).</div>`; plBagla(el); return; }
-  h += `<div class="not" style="font-size:11px;margin:-2px 2px 6px">Son güncelleme ${new Date(P.zaman).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} · 🤖 oto hesapta açık</div>` + fiboKilitHtml();
+  h += `<div class="not" style="font-size:11px;margin:-2px 2px 6px">Son güncelleme ${new Date(P.zaman).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} · 🤖 oto hesapta açık · ⚠️ temel risk (Altman Z'' sıkıntı bölgesi ya da Beneish M kâr makyajı şüphesi)</div>` + fiboKilitHtml();
   h += `<h2>Ne alacağım</h2>`;
   (P.ufuklar || []).forEach((u, i) => { const f = ((F || {}).ufuklar || [])[i] || {}, M = u.model || {}, FM = f.model || {};
     h += `<details class="kart"${i === 0 ? " open" : ""}><summary><div class="satir" style="display:inline-flex;width:calc(100% - 18px)"><div class="a" style="flex:1"><b style="font-size:15px">${esc(u.ad)}</b><span style="font-size:11.5px">${esc(u.gecerli || "liste henüz kurulmadı")}${u.yenileme ? " · " + esc(u.yenileme) : ""}</span></div>

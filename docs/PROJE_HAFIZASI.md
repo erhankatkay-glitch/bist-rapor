@@ -538,3 +538,7 @@
   izler. Secrets: BINANCE_KEY, BINANCE_SECRET; değişkenler: BINANCE_ORTAM (testnet|demo|gercek), BINANCE_BUTCE, BINANCE_TEMINAT.
   Defter gercek/binance.json şifreli; günlüğe tutar yazılmaz. Gerçek hesapta Binance işlem anahtarı IP kısıtlaması istediği için emir iletici
   sabit IP'li bir sunucuda (kullanıcı ücretsiz istiyor → Oracle Cloud Always Free) çalıştırılacak; testnet GitHub'da çalışır.
+- **06.12 temel skorlar:** bist_rapor.beneish (8 değişkenli Beneish M; −1,78 üstü kâr makyajı şüphesi) eklendi; temel/<bist|abd>.json satırlarına
+  "Piotroski", "Altman Z", "Beneish M" sütunları. Sağlık skoru / fırsat skoru hesabı DEĞİŞMEDİ (yalnız ek sütun). Uzman ekibinin temel uzmanı
+  bu skorları görüşe katar; Plan / Telegram plan kartında Altman Z'' < 1,1 ya da Beneish M > −1,78 olan varlık "temel risk" işaretli;
+  hisse sayfasında "Muhasebe kalitesi ve sağlamlık" kartı. (WallFacts fikri; veri ve içerik bizim kaynaklarımızdan.)

@@ -123,6 +123,20 @@ def _f(x, n=6):
     except Exception: return None
 
 
+_TEMEL = {}
+
+
+def temel_risk(pz, kod):
+    """Altman Z'' < 1,1 (finansal sıkıntı) ya da Beneish M > −1,78 (kâr makyajı şüphesi) → kısa uyarı metni; yoksa None (BIST / ABD)."""
+    if pz not in ("bist", "abd"): return None
+    if pz not in _TEMEL: _TEMEL[pz] = (al(f"temel/{pz}.json") or {}).get("satirlar") or {}
+    t = _TEMEL[pz].get(kod) or _TEMEL[pz].get(str(kod).replace(".US", "")) or {}
+    n = []
+    if t.get("Altman Z") is not None and t["Altman Z"] < 1.1: n.append(f"Altman Z'' {t['Altman Z']:.2f}".replace(".", ","))
+    if t.get("Beneish M") is not None and t["Beneish M"] > -1.78: n.append(f"Beneish M {t['Beneish M']:.2f}".replace(".", ","))
+    return " · ".join(n) or None
+
+
 def model_ozet(K, n=10):
     A = (K or {}).get("aktif") or {}
     if not A.get("kurulus"): return None
@@ -135,7 +149,8 @@ def model_ozet(K, n=10):
             "nakit": A.get("nakit"), "adet": len(P),
             "pozisyonlar": [{"kod": x["kod"], "ad": x.get("ad"), "pz": x.get("pz"), "agirlik": _f(x.get("agirlik"), 4), "giris": _f(x.get("giris")),
                              "stop": _f(x.get("stop")), "hedef": _f(x.get("hedef")) if not isinstance(x.get("hedef"), list) else _f(x["hedef"][0]),
-                             "para": x.get("para"), "getiri": _f(x.get("getiri"), 4), "neden": (x.get("neden") or "")[:90]} for x in P[:n]]}
+                             "para": x.get("para"), "getiri": _f(x.get("getiri"), 4), "neden": (x.get("neden") or "")[:90],
+                             "temel_risk": temel_risk(x.get("pz"), x["kod"])} for x in P[:n]]}
 
 
 def firsatlar(pz, tfs, oto_id, n=10):
@@ -145,7 +160,7 @@ def firsatlar(pz, tfs, oto_id, n=10):
     return [{"kod": x["kod"], "ad": x.get("ad"), "tf": x["tf"], "yon": x.get("yon", 1), "kurulum": x.get("kurulum"), "puan": _f(x.get("puan"), 1),
              "giris": _f(x.get("giris")), "stop": _f(x.get("stop")), "hedef": _f((x.get("hedef") or [None])[0]), "para": x.get("para"),
              "son": _f(x.get("son_fiyat")), "bitis": x.get("bitis"), "R": _f(x.get("R"), 2), "oto": x.get("id") in oto_id,
-             "olusma": x.get("olusma"), "yeni": _yeni(x.get("acilis_utc") or x.get("olusma"))} for x in L[:n]]
+             "olusma": x.get("olusma"), "yeni": _yeni(x.get("acilis_utc") or x.get("olusma")), "temel_risk": temel_risk(pz, x["kod"])} for x in L[:n]]
 
 
 def _yeni(t):
@@ -189,7 +204,7 @@ def fibo_sinyaller(pz, oto_kod, n=12):
             if (s.get("gun") or 0) > 2: continue
             L.append({"kod": kod, "yon": 1 if s.get("yon") != "sat" else -1, "ad": (sec.get(s.get("ad")) or {}).get("ad") or "", "puan": s.get("puan"),
                       "giris": _f(s.get("giris") or s.get("fiyat")), "stop": _f(s.get("stop")), "hedef": _f(s.get("hedef")), "tarih": s.get("tarih"),
-                      "gun": s.get("gun"), "oto": kod in oto_kod, "yeni": (s.get("gun") or 0) <= 1})
+                      "gun": s.get("gun"), "oto": kod in oto_kod, "yeni": (s.get("gun") or 0) <= 1, "temel_risk": temel_risk(pz, kod)})
     L.sort(key=lambda x: (x["gun"] or 0, -(x["puan"] or 0)))
     return L[:n]
 
