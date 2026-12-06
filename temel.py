@@ -86,6 +86,32 @@ def _kaydeden(fn):
         return dd
     return sar
 
+def besinci_soru_emsal(out):
+    """Beş sorunun 5.'si (ucuz mu, pahalı mı?) tarama içinde emsal istatistiği çıkmadıysa (ör. ABD): aynı taramadaki aynı sektörün
+    (en az 5 şirket) medyan F/K, PD/DD ve FD/Satış'ına göre doldurulur. Adil değer kullanılmaz."""
+    import statistics as st
+    grup = {}
+    for r in out.values(): grup.setdefault(r.get("Sektör") or "Diğer", []).append(r)
+    med = {}
+    for s, L in grup.items():
+        for k, lo, hi in (("F/K", 0, 80), ("PD/DD", 0, 30), ("FD/Satış", 0, 40)):
+            v = [x[k] for x in L if isinstance(x.get(k), (int, float)) and lo < x[k] < hi]
+            if len(v) >= 5: med[(s, k)] = st.median(v)
+    tr = lambda x: f"{x:,.1f}x".replace(",", "X").replace(".", ",").replace("X", ".")
+    for r in out.values():
+        B = r.get("Beş soru") or []
+        q = next((x for x in B if x.get("s", "").startswith("Ucuz") and x.get("c") == "Veri yok"), None)
+        if not q: continue
+        oran, parca = [], []
+        for k in ("F/K", "PD/DD", "FD/Satış"):
+            v, e = r.get(k), med.get((r.get("Sektör") or "Diğer", k))
+            if isinstance(v, (int, float)) and v > 0 and e: oran.append(v / e); parca.append(f"{k} {tr(v)} (sektör {tr(e)})")
+        if not oran: continue
+        o = sorted(oran)[len(oran) // 2]; a = ", ".join(parca)
+        q.update({"c": "Ucuz", "r": "iyi", "a": a + " — sektörden iskontolu"} if o < 0.8 else {"c": "Pahalı", "r": "kotu", "a": a + " — sektöre göre primli"} if o > 1.25
+                 else {"c": "Makul", "r": "orta", "a": a + " — sektöre yakın"})
+
+
 def main(klasor, pz):
     if pz in ("kripto", "emtia"):          # bilançosuz varlıklar: arz/likidite, türev, vade eğrisi, COT (temel_varlik.py)
         import temel_varlik as TV
@@ -108,6 +134,7 @@ def main(klasor, pz):
         kod = str(r.get("Kod"))
         if pz == "abd" and not kod.endswith(".US"): kod += ".US"
         out[kod] = {k: _temiz(v) for k, v in r.items() if not str(k).startswith("_")}
+    besinci_soru_emsal(out)
     os.makedirs(os.path.join(klasor, "temel"), exist_ok=True)
     with open(os.path.join(klasor, "temel", f"{pz}.json"), "w", encoding="utf-8") as f:
         json.dump({"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "pz": pz, "satirlar": out,

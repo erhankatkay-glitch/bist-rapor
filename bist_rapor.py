@@ -880,20 +880,22 @@ def bes_soru(m):
     out = []
     def ek(s, c, r, a): out.append({"s": s, "c": c, "r": r, "a": a})
     # 1) Büyüyor mu?
-    rc, rq, nb = reel(g("ciro_b")), reel(g("ceyrek_ciro_b")), g("net_b")
+    # BIST mali tabloları 2023'ten beri enflasyon muhasebesiyle (TMS 29) bugünün parasına çevrilmiş geliyor: yıllık değişim zaten reeldir,
+    # yeniden enflasyondan arındırılmaz (yoksa iki kez düşülür). ABD'de nominal büyüme.
+    rc, rq, nb = g("ciro_b"), g("ceyrek_ciro_b"), g("net_b")
     if rc is None and rq is None: ek("Büyüyor mu?", "Veri yok", "yok", "hasılat serisi yetersiz")
     else:
         x = rc if rc is not None else rq
-        a = f"reel hasılat yıllık {yz(rc)}" + (f", son çeyrek {yz(rq)}" if rq is not None else "") + (f"; net kâr {yz(nb)}" if nb is not None else "")
+        a = f"hasılat yıllık {yz(rc)}" + (f", son çeyrek {yz(rq)}" if rq is not None else "") + (f"; net kâr {yz(nb)}" if nb is not None else "")
         if x > 0.05 and (nb is None or nb > 0): ek("Büyüyor mu?", "Evet", "iyi", a)
         elif x < -0.05 or (nb is not None and nb < -0.2): ek("Büyüyor mu?", "Hayır", "kotu", a)
         else: ek("Büyüyor mu?", "Yatay", "orta", a)
     # 2) Kârlı mı?
     roe, nm, pf = g("roe"), g("net_marj"), g("piotroski")
-    esik = enf if PIYASA == "bist" else 0.10
+    esik = 0.10   # TMS 29 sonrası BIST kârı da reel; iki piyasada aynı eşik
     if roe is None and nm is None: ek("Kârlı mı?", "Veri yok", "yok", "kâr verisi yetersiz")
     else:
-        a = f"ROE {yz(roe)}" + (f" (enflasyon %{ond(enf * 100, 0)})" if PIYASA == "bist" else "") + (f", net marj {yz(nm)}" if nm is not None else "") + (f", Piotroski {ond(pf, 0)}/9" if pf is not None else "")
+        a = f"ROE {yz(roe)}" + (f", net marj {yz(nm)}" if nm is not None else "") + (f", Piotroski {ond(pf, 0)}/9" if pf is not None else "")
         if (nm is not None and nm < 0) or (roe is not None and roe < 0): ek("Kârlı mı?", "Hayır", "kotu", a)
         elif (roe is None or roe > esik) and (nm is None or nm > 0.05): ek("Kârlı mı?", "Evet", "iyi", a)
         else: ek("Kârlı mı?", "Kısmen", "orta", a)
@@ -903,7 +905,9 @@ def bes_soru(m):
         nbf, fk_, az, nborc = g("nb_favok"), g("faiz_karsilama"), sayi(m.get("altman")), g("net_borc")
         a = ("net nakit (borcundan fazla nakdi var)" if nborc is not None and nborc < 0 else f"net borç / FAVÖK {kat(nbf)}") + \
             (f", faiz karşılama {kat(fk_)}" if fk_ is not None else "") + (f", Altman Z'' {ond(az, 2)}" if az is not None else "")
-        if (az is not None and az < 1.1) or (nbf is not None and nbf > 3.5) or (fk_ is not None and fk_ < 1.5): ek("Borcu taşınabilir mi?", "Zor", "kotu", a)
+        # BIST'te "finansman gideri" kur farkı ve enflasyon düzeltmesini de içerdiği için faiz karşılama yanıltıcı: yalnız metinde gösterilir
+        fk_kotu = fk_ is not None and fk_ < 1.5 and PIYASA != "bist"
+        if (az is not None and az < 1.1) or (nbf is not None and nbf > 3.5) or fk_kotu: ek("Borcu taşınabilir mi?", "Zor", "kotu", a)
         elif (nborc is not None and nborc < 0) or (nbf is not None and nbf <= 1.5 and (az is None or az >= 1.1)): ek("Borcu taşınabilir mi?", "Evet", "iyi", a)
         elif nbf is None and az is None: ek("Borcu taşınabilir mi?", "Veri yok", "yok", "borç verisi yetersiz")
         else: ek("Borcu taşınabilir mi?", "Sınırda", "orta", a)
