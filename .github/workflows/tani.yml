@@ -1,0 +1,38 @@
+name: Tanı (FiboAyna veri tutarlılığı, yalnız ad / tarih / oran yazar)
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+
+jobs:
+  tani:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt cryptography
+      - run: git clone -q --depth 1 --branch bulten https://github.com/${{ github.repository }}.git onceki
+      - name: Fiyat / tarih uyuşmazlığı
+        run: |
+          python - <<'PY'
+          import json, sifre
+          for pz in ("kripto", "bist", "abd", "emtia"):
+              F = sifre.acik(json.load(open(f"onceki/fibo/{pz}.json")))
+              K = {v["kod"]: v.get("fiyat") for v in json.load(open(f"onceki/karne/{pz}/liste.json")).get("varliklar", [])}
+              n = 0
+              for k, v in F.get("varliklar", {}).items():
+                  f, kf = v.get("f"), K.get(k)
+                  if not f or not kf: continue
+                  r = kf / f
+                  if r > 1.6 or r < 0.6 or str(v.get("t", "")) < "2026-11-25":
+                      n += 1; print(pz, k, "çizim tarihi", v.get("t"), "fiyat oranı", round(r, 2))
+              print(pz, "uyuşmayan", n, "/", len(F.get("varliklar", {})))
+          PY
