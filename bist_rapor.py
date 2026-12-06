@@ -887,7 +887,8 @@ def bes_soru(m):
     else:
         x = rc if rc is not None else rq
         a = f"hasılat yıllık {yz(rc)}" + (f", son çeyrek {yz(rq)}" if rq is not None else "") + (f"; net kâr {yz(nb)}" if nb is not None else "")
-        if x > 0.05 and (nb is None or nb > 0): ek("Büyüyor mu?", "Evet", "iyi", a)
+        if x > 0.05 and (nb is None or nb > -0.05): ek("Büyüyor mu?", "Evet", "iyi", a)
+        elif x > 0.05: ek("Büyüyor mu?", "Satış evet, kâr hayır", "orta", a)
         elif x < -0.05 or (nb is not None and nb < -0.2): ek("Büyüyor mu?", "Hayır", "kotu", a)
         else: ek("Büyüyor mu?", "Yatay", "orta", a)
     # 2) Kârlı mı?
