@@ -607,7 +607,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v132";
+const SAYFA_SURUM = "v133";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -996,7 +996,7 @@ async function varlik(kod) {
     <div id="tv-sar"><div id="tv-arac"></div><div id="tv-kutu" style="width:100%;min-height:340px;border-radius:14px;overflow:hidden;background:#0B0B0C">${grafikSvg(k.grafik, g)}</div><div id="tv-alt"></div></div>
     <h2>Zaman dilimleri</h2><div class="tfk">${Object.entries(k.tf).map(([t, a]) => `<div><small>${TF_AD[t] || t}</small><b class="${rk(a.puan - 50)}">${esc(a.etiket)}</b><div class="cub"><div style="width:${a.puan}%"></div></div></div>`).join("")}</div>
     <h2>Teknik yorum</h2><div class="kart metin">${md(k.yorum)}</div>`;
-  const FD = await fiboAl(k.pz), FV = FD && FD.varliklar ? FD.varliklar[fiboKod(k.pz, k.kod)] : null;
+  const FD = await fiboGrafikAl(k.pz), FV = FD && FD.varliklar ? FD.varliklar[fiboKod(k.pz, k.kod)] : null;
   if (FV) h += fiboHtml(FV, FD.secim || {}, para);
   if (k.pz === "kripto" || k.pz === "emtia") { const T = await temelAl(k.pz); h += varlikTemelHtml(T && T.satirlar && T.satirlar[k.kod], k.pz, para, T && new Date(T.zaman).toLocaleDateString("tr-TR")); }
   if (k.pz === "bist" || k.pz === "abd") { const T = await temelAl(k.pz); h += temelHtml(T && T.satirlar && T.satirlar[k.kod] && Object.assign({tarih: new Date(T.zaman).toLocaleDateString("tr-TR")}, T.satirlar[k.kod]), para); }
@@ -2114,6 +2114,12 @@ async function ozet() {
 // ---------------------------------------------------------------- FiboAyna (kullanıcının göstergesi; kurallar şifreli, burada yalnız sonuçlar: bulten/fibo/<pz>.json)
 const FIBO = {};
 async function fiboAl(pz) { if (!(pz in FIBO)) FIBO[pz] = (await al(`fibo/${pz}.json`)) || null; return FIBO[pz]; }
+const FIBO_GR = {};
+async function fiboGrafikAl(pz) {   // grafik için: sinyal taraması + "yalnız çizim" dosyası (kısa geçmişli / liste dışı varlıklar; sinyal yok)
+  if (!(pz in FIBO_GR)) { const [F, C] = await Promise.all([fiboAl(pz), al(`fibo/cizim_${pz}.json`)]);
+    FIBO_GR[pz] = F || C ? {...(F || {}), varliklar: {...((C && C.varliklar) || {}), ...((F && F.varliklar) || {})}} : null; }
+  return FIBO_GR[pz];
+}
 const fiboKod = (pz, kod) => kod;   // ABD dahil karne koduyla aynı (ör. AAPL.US)
 const fiboVKod = (pz, kod) => pz === "abd" && !String(kod).endsWith(".US") ? kod + ".US" : kod;
 const TIP_AD = {dusus: "↘ Düşüş yapısı", gz: "↗ Golden Zone", bant: "↔ Bant", yukselis: "↑ Yükseliş yapısı"};
@@ -2250,7 +2256,7 @@ function fiboHtml(v, sec, para) {   // varlık sayfası: FiboAyna çizimi
   const sat = (a, b) => `<tr><td>${a}</td><td>${b}</td></tr>`, p = x => x == null ? "–" : para + fy(x);
   const bolgeAd = v.tip === "gz" ? "Golden Zone" : v.tip === "bant" ? "Alım bölgesi" : "PDA-1";
   let h = `<h2>FiboAyna</h2><div class="kart"><div class="satir"><div class="a"><b style="align-self:flex-start"><span class="rozet ${v.tip === "yukselis" ? "n" : "al"}" style="margin:0">${esc(TIP_AD[v.tip] || "Yapı yok")}</span></b>
-      <span style="margin-top:6px;white-space:normal">${esc(v.bas || "")}${v.giris != null ? ` · bölgeye ${v.giris}. giriş` : ""}</span></div>
+      <span style="margin-top:6px;white-space:normal">${esc(v.bas || "")}${v.giris != null ? ` · bölgeye ${v.giris}. giriş` : ""}</span>${v.cizim ? `<span class="not" style="margin-top:4px;white-space:normal;font-size:10.5px">Yalnız çizim: bu varlık sinyal taramasına girmiyor (600 günden kısa geçmiş ya da liste dışı); bölgeler ve yapı aynı kurallarla, al/sat sinyali yok.</span>` : ""}</div>
       <div class="f"><b class="${v.f > v.boga ? "ust" : "alt"}">${v.f > v.boga ? "Boğa üstü" : "Boğa altı"}</b><span class="not">bulut ${({yukari: "yukarı", asagi: "aşağı", karisik: "karışık"})[v.bd] || ""}</span></div></div>
     <table class="tablo" style="margin-top:8px">${sat("1 noktası", p(v.S) + (v.b1 != null ? ` <span class="not">(${v.b1} bar önce)</span>` : ""))}${sat("0 noktası", p(v.E) + (v.b0 != null ? ` <span class="not">(${v.b0} bar önce)</span>` : ""))}
       ${v.tip !== "gz" ? sat("Tepki zirvesi", p(v.R)) : ""}${v.p1 ? sat(bolgeAd, p(v.p1[0]) + " – " + p(v.p1[1])) : ""}${v.p2 ? sat("PDA-2", p(v.p2[0]) + " – " + p(v.p2[1])) : ""}
@@ -2539,7 +2545,7 @@ async function grafikSayfa(id) {   // ana göstergeler: varlık sayfasındaki Tr
   el.innerHTML = `<button class="geri" onclick="history.length > 1 ? history.back() : git('ozet')">‹ Geri</button><div class="bos">${esc(id)} grafiği yükleniyor…</div>`;
   const kod = kr ? id.replace(/(USDT|TRY)$/, "/$1") : id;
   const k = kr ? {pz: "kripto", kod, ad: kriptoAd(id), fpz: tl ? "ana" : "kripto", fkod: tl ? id : kod} : {pz: "ana", kod: id, fpz: "ana", fkod: id};
-  const [d, FD] = await Promise.all([kr ? null : al(`ana/${id}.json`), al(tl || !kr ? "fibo/ana.json" : "fibo/kripto.json")]);
+  const [d, FD] = await Promise.all([kr ? null : al(`ana/${id}.json`), tl || !kr ? al("fibo/ana.json") : fiboGrafikAl("kripto")]);
   if (!kr && !d) { el.innerHTML = `<button class="geri" onclick="history.back()">‹ Geri</button><div class="kart">Grafik verisi henüz hazır değil; seans içinde 15 dakikada bir güncellenir.</div>`; return; }
   const g = d ? {t: d.t, o: d.o, h: d.h, l: d.l, c: d.c} : {t: [], o: [], h: [], l: [], c: []};
   const FV = FD && FD.varliklar ? FD.varliklar[k.fkod] : null, ad = d ? d.ad : k.ad, para = d ? d.para : (tl ? "₺" : "$");
@@ -2562,7 +2568,7 @@ async function grafikVarlik(kod) {   // aramadan açılan herhangi bir varlık: 
   await karneListe();
   const v = KARNE.varliklar.find(x => x.kod === kod);
   if (!v) { el.innerHTML = `<button class="geri" onclick="history.back()">‹ Geri</button><div class="kart">${esc(kod)} bulunamadı.</div>`; return; }
-  const [k, FD] = await Promise.all([al(`karne/${v.pz}/${dosyaAdi(kod)}.json`), fiboAl(v.pz)]);
+  const [k, FD] = await Promise.all([al(`karne/${v.pz}/${dosyaAdi(kod)}.json`), fiboGrafikAl(v.pz)]);
   if (!k || !k.grafik) { el.innerHTML = `<button class="geri" onclick="history.back()">‹ Geri</button><div class="kart">${esc(kod)} için grafik verisi yok.</div>`; return; }
   const FV = FD && FD.varliklar ? FD.varliklar[fiboKod(v.pz, kod)] : null, para = ({"₺": "₺", "$": "$"})[k.para] || (v.pz === "bist" ? "₺" : "$");
   const g = k.tf.G || {}, c = canliAl({kod, pz: v.pz, tarih: k.grafik.t[k.grafik.t.length - 1]});
