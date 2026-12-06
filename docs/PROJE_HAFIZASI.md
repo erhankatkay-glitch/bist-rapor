@@ -533,3 +533,8 @@
   (Portföy › Sanal işlem defteri kk_sanal, yalnız telefonda) ↔ plan. yaklasma.py: plan listelerinde stopa yakın / bekleyen girişe gelen →
   sessiz "Seviyeye gelenler" kartı (günde bir kez). Plan kartları resmî tatilde gönderilmez (veri_kalite.TATIL); aynı sabaha düşen vadeler tek
   albüm. ana_grafik.canli_yama: Yahoo'nun geciktirdiği XU100/XU030 son mumu canli/bist.json'dan tamamlanır.
+- **Binance vadeli aynalama (binance_vadeli.py):** kripto vadeli oto hesaplarının YENİ işlemleri Binance USDⓈ-M'de küçük bakiyeyle açılır;
+  stop borsada (POST /fapi/v1/algoOrder — Binance 12.2025'te koşullu emirleri Algo servisine taşıdı), kısmi kâr / stop taşıma / kapanış kaynağı
+  izler. Secrets: BINANCE_KEY, BINANCE_SECRET; değişkenler: BINANCE_ORTAM (testnet|demo|gercek), BINANCE_BUTCE, BINANCE_TEMINAT.
+  Defter gercek/binance.json şifreli; günlüğe tutar yazılmaz. Gerçek hesapta Binance işlem anahtarı IP kısıtlaması istediği için emir iletici
+  sabit IP'li bir sunucuda (kullanıcı ücretsiz istiyor → Oracle Cloud Always Free) çalıştırılacak; testnet GitHub'da çalışır.

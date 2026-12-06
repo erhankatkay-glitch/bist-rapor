@@ -1,0 +1,294 @@
+# -*- coding: utf-8 -*-
+"""GERÇEK (ya da test) BINANCE VADELİ HESAP — sistemin kripto vadeli oto hesaplarının işlemlerini Binance USDⓈ-M'de küçük bakiyeyle aynalar.
+
+Karar veren sistemdir (oto_sanal + strateji yöneticisi + denetim kurulu); bu modül yalnız uygular:
+  • Kaynak hesap (oto/<kaynak>_kripto_vadeli.json) YENİ bir pozisyon açtığında — başlama anından sonra ve en geç GEC_SAAT saat önce açılmışsa —
+    Binance'te aynı yönde, işlem başı TEMINAT USDT teminat × kaynak kaldıracı (en çok MAKS_KALDIRAC) büyüklüğünde piyasa emriyle açılır.
+  • Açılır açılmaz zarar kes emri BORSAYA konur (STOP_MARKET, işaret fiyatı, /fapi/v1/algoOrder): bu iş hiç çalışmasa da pozisyon korunur.
+    Stop emri konamazsa pozisyon hemen kapatılır (korumasız pozisyon bırakılmaz).
+  • Kaynak kısmi kâr alınca (kalan payı düşünce) aynı oranda kapatılır; stop girişe çekilince borsadaki stop da taşınır.
+  • Kaynak pozisyonu kapatınca Binance'teki de kapatılır. Borsada stop çalışmışsa kayıt "borsada stop" diye kapanır.
+  • Güvenlik: yönetici "kapalı / askıda" dediği kaynaktan yeni işlem alınmaz; aynı anda en çok BUTCE / TEMINAT pozisyon; bakiye başlangıcın
+    %(100 − ZARAR_SINIRI) altına inerse yeni işlem açılmaz (Telegram'a bir kez uyarı); kullanılabilir bakiye yetmezse açılmaz.
+Gizlilik (depo açık): API anahtarı yalnız GitHub Secrets'ta (BINANCE_KEY / BINANCE_SECRET). Bakiye, pozisyon ve tutarlar iş günlüğüne YAZILMAZ;
+defter gercek/binance.json'da FIBO_SIFRE ile ŞİFRELİ tutulur (sifre.KORUNAN). Ayrıntı yalnız Telegram kartında (özel sohbet).
+Ortam: BINANCE_ORTAM = testnet (varsayılan; sahte para) | demo | gercek.  Anahtar yoksa hiçbir şey yapmaz.
+Not: Binance, işlem izni olan anahtarlarda IP kısıtlaması ister; gerçek hesapta bu modül sabit IP'li bir sunucuda çalıştırılır."""
+import datetime as dt
+import hashlib
+import hmac
+import json
+import math
+import os
+import sys
+import time
+from decimal import Decimal, ROUND_DOWN, ROUND_HALF_UP
+from urllib.parse import urlencode
+
+import requests
+
+ADRES = {"testnet": "https://testnet.binancefuture.com", "demo": "https://demo-fapi.binance.com", "gercek": "https://fapi.binance.com"}
+AYAR = {"BUTCE": 100.0, "TEMINAT": 10.0, "MAKS_KALDIRAC": 5, "GEC_SAAT": 3.0, "ZARAR_SINIRI": 0.30,
+        "KAYNAK": "firsat,ict,bolge,mtf4s,majorG,fibo"}
+DEFTER = "gercek/binance.json"
+
+
+def ayar(k):
+    v = os.environ.get("BINANCE_" + k)
+    if v in (None, ""): return AYAR[k]
+    return type(AYAR[k])(v) if not isinstance(AYAR[k], str) else v
+
+
+def _t(s):
+    try:
+        d = dt.datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+        return d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
+    except Exception:
+        return None
+
+
+class Binance:
+    def __init__(self, key, gizli, ortam="testnet"):
+        self.key, self.gizli, self.url, self.ortam = key, gizli.encode(), ADRES[ortam], ortam
+        self.ozel = requests.Session(); self.ozel.headers["X-MBX-APIKEY"] = key
+
+    def istek(self, yontem, yol, p=None, imzali=True):
+        p = dict(p or {})
+        if imzali:
+            p["timestamp"] = int(time.time() * 1000); p["recvWindow"] = 10000
+            q = urlencode(p); p["signature"] = hmac.new(self.gizli, q.encode(), hashlib.sha256).hexdigest()
+        r = self.ozel.request(yontem, self.url + yol, params=p, timeout=20)
+        try: j = r.json()
+        except Exception: j = {"code": r.status_code, "msg": r.text[:120]}
+        if r.status_code >= 400: raise HataBinance(j.get("code"), j.get("msg"))
+        return j
+
+
+class HataBinance(Exception):
+    def __init__(self, kod, msg): super().__init__(f"{kod}: {msg}"); self.kod = kod
+
+
+def _yuvarla(x, adim, asagi=True):
+    a = Decimal(str(adim)); q = (Decimal(str(x)) / a).to_integral_value(ROUND_DOWN if asagi else ROUND_HALF_UP) * a
+    return format(q.normalize(), "f")
+
+
+class Hesap:
+    """Binance tarafı: sembol kuralları, mod, emirler. API çağrıları tek yerden (testlerde sahte istemci verilir)."""
+
+    def __init__(self, B):
+        self.B = B; self._sem = None; self._cift = None
+
+    def semboller(self):
+        if self._sem is None:
+            self._sem = {}
+            for s in self.B.istek("GET", "/fapi/v1/exchangeInfo", imzali=False).get("symbols", []):
+                if s.get("status") != "TRADING" or s.get("contractType") != "PERPETUAL" or s.get("quoteAsset") != "USDT": continue
+                f = {x["filterType"]: x for x in s.get("filters", [])}
+                self._sem[s["symbol"]] = {"adim": float((f.get("MARKET_LOT_SIZE") or f.get("LOT_SIZE") or {}).get("stepSize", 1)),
+                                          "min_adet": float((f.get("LOT_SIZE") or {}).get("minQty", 0)),
+                                          "tik": float((f.get("PRICE_FILTER") or {}).get("tickSize", 0.0001)),
+                                          "min_tutar": float((f.get("MIN_NOTIONAL") or {}).get("notional", 5))}
+        return self._sem
+
+    def cift_mod(self):
+        """Hedge (çift yönlü) mod: aynı coinde iki kaynak ters yönde olsa da birbirini kapatmaz. Açılamazsa tek yönlü modla devam."""
+        if self._cift is None:
+            try:
+                self._cift = bool(self.B.istek("GET", "/fapi/v1/positionSide/dual").get("dualSidePosition"))
+                if not self._cift:
+                    self.B.istek("POST", "/fapi/v1/positionSide/dual", {"dualSidePosition": "true"}); self._cift = True
+            except HataBinance:
+                pass
+        return bool(self._cift)
+
+    def isaret(self, sem):
+        return float(self.B.istek("GET", "/fapi/v1/premiumIndex", {"symbol": sem}, imzali=False)["markPrice"])
+
+    def bakiye(self):
+        for a in self.B.istek("GET", "/fapi/v2/balance"):
+            if a.get("asset") == "USDT": return float(a.get("balance", 0)), float(a.get("availableBalance", 0))
+        return 0.0, 0.0
+
+    def pozisyonlar(self):
+        return {(x["symbol"], x.get("positionSide", "BOTH")): float(x["positionAmt"]) for x in self.B.istek("GET", "/fapi/v2/positionRisk")}
+
+    def _ps(self, yon):
+        return ("LONG" if yon > 0 else "SHORT") if self.cift_mod() else "BOTH"
+
+    def ac(self, sem, yon, adet, kaldirac):
+        try: self.B.istek("POST", "/fapi/v1/marginType", {"symbol": sem, "marginType": "ISOLATED"})
+        except HataBinance as h:
+            if h.kod != -4046: raise          # -4046: zaten izole
+        self.B.istek("POST", "/fapi/v1/leverage", {"symbol": sem, "leverage": int(kaldirac)})
+        return self.B.istek("POST", "/fapi/v1/order", {"symbol": sem, "side": "BUY" if yon > 0 else "SELL", "type": "MARKET", "quantity": adet,
+                                                        "positionSide": self._ps(yon), "newOrderRespType": "RESULT"})
+
+    def kapat(self, sem, yon, adet):
+        p = {"symbol": sem, "side": "SELL" if yon > 0 else "BUY", "type": "MARKET", "quantity": adet, "positionSide": self._ps(yon), "newOrderRespType": "RESULT"}
+        if not self.cift_mod(): p["reduceOnly"] = "true"
+        return self.B.istek("POST", "/fapi/v1/order", p)
+
+    def stop_koy(self, sem, yon, adet, fiyat):
+        p = {"algoType": "CONDITIONAL", "symbol": sem, "side": "SELL" if yon > 0 else "BUY", "type": "STOP_MARKET", "quantity": adet,
+             "triggerPrice": fiyat, "workingType": "MARK_PRICE", "priceProtect": "true", "positionSide": self._ps(yon)}
+        if not self.cift_mod(): p["reduceOnly"] = "true"
+        return self.B.istek("POST", "/fapi/v1/algoOrder", p).get("algoId")
+
+    def stop_iptal(self, algo_id):
+        try: self.B.istek("DELETE", "/fapi/v1/algoOrder", {"algoId": algo_id})
+        except HataBinance: pass
+
+    def stop_durum(self, algo_id):
+        try: return self.B.istek("GET", "/fapi/v1/algoOrder", {"algoId": algo_id}).get("algoStatus")
+        except HataBinance: return None
+
+
+def _ort_fiyat(cevap, yedek):
+    try:
+        f = float(cevap.get("avgPrice") or 0)
+        return f if f > 0 else yedek
+    except Exception:
+        return yedek
+
+
+def kaynak_pozisyonlari(oku, YK):
+    """{anahtar: (kaynak, p, yönetici durumu)} — kripto vadeli oto hesaplarının açık pozisyonları."""
+    out = {}
+    for kay in [k.strip() for k in ayar("KAYNAK").split(",") if k.strip()]:
+        S = oku(f"oto/{kay}_kripto_vadeli.json") or {}
+        d = ((YK.get(f"{kay}_kripto_vadeli") or {}).get("durum")) or "aktif"
+        for p in S.get("acik") or []: out[f"{kay}|{p['id']}"] = (kay, p, d)
+    return out
+
+
+def tur(H, oku, D, simdi):
+    """Bir aynalama turu. D: defter (yerinde güncellenir). → olay listesi (Telegram için)."""
+    ol = []
+    D.setdefault("baslama", simdi.isoformat(timespec="minutes")); D.setdefault("poz", {}); D.setdefault("kapali", []); D.setdefault("gorulen", [])
+    YK = (oku("yonetim/kararlar.json") or {}).get("hesaplar") or {}
+    K = kaynak_pozisyonlari(oku, YK)
+    sem = H.semboller()
+    bakiye, kullanilabilir = H.bakiye()
+    D.setdefault("bakiye0", bakiye)
+    canli = H.pozisyonlar()
+    # 1) mevcut aynalar: borsada stop çalıştı mı, kaynak kapandı / kısmi kâr aldı / stop taşıdı mı
+    for k, m in list(D["poz"].items()):
+        st = H.stop_durum(m["stop_id"]) if m.get("stop_id") else None
+        ps = H._ps(m["yon"]); miktar = abs(canli.get((m["sem"], ps), 0.0))
+        if st in ("TRIGGERED", "FINISHED") or miktar == 0:
+            f = m["stop"]; kar = (f - m["giris"]) * m["yon"] * m["adet"]
+            D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "cikis": f, "kar": round(kar, 4), "sebep": "borsada stop"})
+            ol.append({"tip": "kapandi", **m, "cikis": f, "kar": kar, "sebep": "borsada stop"}); del D["poz"][k]; continue
+        src = K.get(k)
+        if src is None:   # kaynak kapattı
+            r = H.kapat(m["sem"], m["yon"], m["adet"]); H.stop_iptal(m["stop_id"])
+            f = _ort_fiyat(r, H.isaret(m["sem"])); kar = (f - m["giris"]) * m["yon"] * m["adet"]
+            D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "cikis": f, "kar": round(kar, 4), "sebep": "kaynak kapattı"})
+            ol.append({"tip": "kapandi", **m, "cikis": f, "kar": kar, "sebep": "kaynak hesap kapattı"}); del D["poz"][k]; continue
+        _, p, _ = src; s = sem.get(m["sem"]) or {"adim": 1, "tik": 0.0001}
+        hedef = float(_yuvarla(m["adet0"] * (p.get("kalan") if p.get("kalan") is not None else 1.0), s["adim"]))
+        yeni_stop = p.get("stop_guncel") or p.get("stop")
+        if hedef < m["adet"] - 1e-12 and hedef >= 0:
+            az = float(_yuvarla(m["adet"] - hedef, s["adim"]))
+            if az > 0:
+                r = H.kapat(m["sem"], m["yon"], _yuvarla(az, s["adim"])); f = _ort_fiyat(r, H.isaret(m["sem"]))
+                kar = (f - m["giris"]) * m["yon"] * az; m["adet"] = round(m["adet"] - az, 12); m["gerceklesen"] = round(m.get("gerceklesen", 0) + kar, 4)
+                ol.append({"tip": "kar", **m, "cikis": f, "kar": kar, "pay": az / m["adet0"]})
+        if m["adet"] <= 0:
+            H.stop_iptal(m["stop_id"]); D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "kar": m.get("gerceklesen", 0), "sebep": "kademeli kapandı"})
+            del D["poz"][k]; continue
+        if (yeni_stop and abs(yeni_stop - m["stop"]) > s["tik"] / 2) or hedef < m.get("stop_adet", m["adet"]) - 1e-12:
+            fs = float(_yuvarla(yeni_stop or m["stop"], s["tik"], asagi=False))
+            yeni = H.stop_koy(m["sem"], m["yon"], _yuvarla(m["adet"], s["adim"]), fs)
+            if yeni: H.stop_iptal(m["stop_id"]); m["stop_id"] = yeni; m["stop"] = fs; m["stop_adet"] = m["adet"]
+    # 2) yeni pozisyonlar
+    sinir_alti = bakiye < D["bakiye0"] * (1 - ayar("ZARAR_SINIRI"))
+    if sinir_alti and not D.get("sinir_uyari"):
+        D["sinir_uyari"] = simdi.isoformat(timespec="minutes"); ol.append({"tip": "uyari", "metin": "bakiye zarar sınırının altında: yeni işlem açılmıyor"})
+    gorulen = set(D["gorulen"]); bas = _t(D["baslama"])
+    for k, (kay, p, durum) in K.items():
+        if k in D["poz"] or k in gorulen: continue
+        gorulen.add(k)
+        ac_t = _t(p.get("acilis"))
+        if not ac_t or ac_t < bas or (simdi - ac_t).total_seconds() > ayar("GEC_SAAT") * 3600:
+            continue                                            # başlamadan önce ya da çok önce açılmış: aynalanmaz
+        def atla(neden): ol.append({"tip": "atlandi", "kaynak": kay, "kod": p["kod"], "neden": neden})
+        if sinir_alti: atla("zarar sınırı"); continue
+        if durum in ("kapalı", "askıda"): atla(f"yönetici: {durum}"); continue
+        if len(D["poz"]) >= int(ayar("BUTCE") // ayar("TEMINAT")): atla("en çok pozisyon sayısı dolu"); continue
+        if kullanilabilir < ayar("TEMINAT") * 1.05: atla("kullanılabilir bakiye yetersiz"); continue
+        sm = str(p["kod"]).split("/")[0].replace("@OKX", "").upper() + "USDT"
+        s = sem.get(sm)
+        if not s: atla("Binance'te vadelisi yok"); continue
+        yon = -1 if (p.get("yon") or 1) < 0 else 1
+        kal = max(1, min(int(p.get("kaldirac") or 3), int(ayar("MAKS_KALDIRAC"))))
+        f = H.isaret(sm); stop = p.get("stop_guncel") or p.get("stop")
+        if not stop and p.get("risk_yuzde") and p.get("giris"): stop = p["giris"] * (1 - yon * p["risk_yuzde"])
+        if not stop or (f - stop) * yon <= 0: atla("fiyat stopu geçmiş"); continue
+        if abs(f / stop - 1) * kal >= 0.8: kal = max(1, int(0.8 / abs(f / stop - 1)))     # stop tasfiyeden önce gelmeli
+        adet = _yuvarla(ayar("TEMINAT") * kal / f, s["adim"])
+        if float(adet) < s["min_adet"] or float(adet) * f < s["min_tutar"]: atla("tutar Binance alt sınırının altında"); continue
+        try:
+            r = H.ac(sm, yon, adet, kal)
+        except HataBinance as h:
+            atla(f"emir reddedildi ({h.kod})"); continue
+        giris = _ort_fiyat(r, f); fs = float(_yuvarla(stop, s["tik"], asagi=False))
+        try:
+            sid = H.stop_koy(sm, yon, adet, fs)
+        except HataBinance as h:
+            H.kapat(sm, yon, adet); atla(f"stop konamadı ({h.kod}): pozisyon hemen kapatıldı"); continue
+        m = {"kaynak": kay, "id": p["id"], "kod": p["kod"], "sem": sm, "yon": yon, "kaldirac": kal, "adet": float(adet), "adet0": float(adet), "giris": giris,
+             "stop": fs, "stop_id": sid, "stop_adet": float(adet), "acilis": simdi.isoformat(timespec="minutes"), "teminat": ayar("TEMINAT")}
+        D["poz"][k] = m; kullanilabilir -= ayar("TEMINAT"); ol.append({"tip": "acildi", **m})
+    D["gorulen"] = sorted(gorulen)[-3000:]; D["kapali"] = D["kapali"][-1000:]
+    D["bakiye"] = bakiye; D["zaman"] = simdi.isoformat(timespec="minutes"); D["ortam"] = H.B.ortam
+    return ol
+
+
+def telegram(ol, D):
+    olay = [o for o in ol if o["tip"] in ("acildi", "kar", "kapandi", "uyari")]
+    if not olay: return
+    import kart as K, tg, oto_bildirim as OB
+    ortam = {"testnet": "TEST (sahte para)", "demo": "DEMO (sahte para)", "gercek": "GERÇEK HESAP"}[D.get("ortam", "testnet")]
+    sat = []
+    for o in olay:
+        if o["tip"] == "uyari": sat.append({"sol": "Uyarı", "nokta": K.C["kirmizi"], "alt": o["metin"]}); continue
+        y = ("AL" if o["yon"] > 0 else "SAT") + f" {o['kaldirac']}x"
+        if o["tip"] == "acildi":
+            sat.append({"sol": f"{OB._kod(o['kod'])} {y}", "sag": f"${o['teminat']:.0f} teminat", "nokta": K.C["yesil"], "logo": (o["kod"], "kripto"),
+                        "alt": f"AÇILDI · giriş {OB._sayi(o['giris'])} · borsada stop {OB._sayi(o['stop'])} · kaynak {OB.KAYNAK.get(o['kaynak'], o['kaynak'])}"})
+        else:
+            k = o.get("kar") or 0
+            sat.append({"sol": f"{OB._kod(o['kod'])} {y}", "sag": ("+" if k >= 0 else "−") + f"${abs(k):.2f}", "sag_renk": K.C["yesil"] if k >= 0 else K.C["kirmizi"],
+                        "nokta": K.C["altin"] if o["tip"] == "kar" else (K.C["yesil"] if k >= 0 else K.C["kirmizi"]), "logo": (o["kod"], "kripto"),
+                        "alt": ("KÂR ALINDI · %" + f"{o['pay'] * 100:.0f} kapandı" if o["tip"] == "kar" else f"KAPANDI · {o.get('sebep', '')}") + f" · {OB._sayi(o.get('cikis'))}"})
+    yol = "binance_kart.png"
+    K.bildirim_karti(f"BINANCE  ·  {ortam}", f"{len(olay)} işlem", f"Bakiye ${D.get('bakiye', 0):,.2f}".replace(",", "X").replace(".", ",").replace("X", "."),
+                     [{"baslik": "BINANCE VADELİ", "satirlar": sat[:12]}], yol, not_=f"Sistemin kripto vadeli sinyalleri; işlem başı {ayar('TEMINAT'):.0f} USDT teminat, stoplar borsada.")
+    b = tg.Bot("binance"); b.foto(yol, f"🟡 <b>Binance · {ortam}</b> · {len(olay)} olay", f"binance_{dt.datetime.now(dt.timezone.utc):%Y%m%d%H%M}", 24 * 14, sesli=True); b.kaydet()
+
+
+def calistir(cikti):
+    key, gizli = os.environ.get("BINANCE_KEY", "").strip(), os.environ.get("BINANCE_SECRET", "").strip()
+    if not key or not gizli: print("Binance anahtarı tanımlı değil: gerçek hesap aynalaması kapalı."); return
+    if not __import__("sifre").sifre():
+        print("FIBO_SIFRE yok: gerçek hesap defteri şifrelenemez, açık depoya yazılmasın diye çalışılmadı."); return
+    import plan as PL
+    PL.DIZIN[:] = [d for d in (cikti, os.environ.get("DURUM_KLON", "")) if d and os.path.isdir(d)]
+    D = PL.al(DEFTER) or {}
+    ortam = (os.environ.get("BINANCE_ORTAM") or "testnet").strip()
+    H = Hesap(Binance(key, gizli, ortam))
+    try:
+        ol = tur(H, PL.al, D, dt.datetime.now(dt.timezone.utc))
+    except HataBinance as h:
+        print("Binance hatası:", h.kod); return          # ayrıntı (tutar / bakiye) günlüğe yazılmaz
+    os.makedirs(os.path.join(cikti, "gercek"), exist_ok=True)
+    json.dump(D, open(os.path.join(cikti, DEFTER), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print(f"Binance ({ortam}): {len(D['poz'])} açık, bu tur {sum(o['tip'] == 'acildi' for o in ol)} açıldı, {sum(o['tip'] == 'kapandi' for o in ol)} kapandı")
+    try: telegram(ol, D)
+    except Exception as ex: print("Binance kartı gönderilemedi:", type(ex).__name__, file=sys.stderr)
+
+
+if __name__ == "__main__":
+    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti")

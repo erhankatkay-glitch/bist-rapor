@@ -40,6 +40,15 @@ jobs:
       - name: 🎯 Seviyeye gelenler (giriş / stop yaklaşma bildirimi, sessiz)
         continue-on-error: true
         run: python yaklasma.py cikti
+      - name: 🟡 Binance vadeli aynalama (anahtar tanımlıysa; bakiye / tutar günlüğe yazılmaz)
+        continue-on-error: true
+        env:
+          BINANCE_KEY: ${{ secrets.BINANCE_KEY }}
+          BINANCE_SECRET: ${{ secrets.BINANCE_SECRET }}
+          BINANCE_ORTAM: ${{ vars.BINANCE_ORTAM || 'testnet' }}
+          BINANCE_BUTCE: ${{ vars.BINANCE_BUTCE }}
+          BINANCE_TEMINAT: ${{ vars.BINANCE_TEMINAT }}
+        run: python binance_vadeli.py cikti
       - name: Performans raporu arşivi (her liste tarihli)
         continue-on-error: true
         run: python rapor_arsiv.py cikti

@@ -993,3 +993,60 @@ def test_toplam_fren():
     assert ne3
     F4, ne4 = SY.fren_hesapla([S(1000), S(990)], t, None)
     assert ne4 is None
+
+
+class _SahteBinance:
+    """Binance USDⓈ-M'in yalnız aynalamanın kullandığı uçları (bellekte)."""
+    ortam = "testnet"
+
+    def __init__(self):
+        self.poz = {}; self.algo = {}; self.n = 0; self.fiyat = {"ZECUSDT": 800.0}; self.emirler = []
+
+    def istek(self, y, yol, p=None, imzali=True):
+        p = p or {}
+        if yol == "/fapi/v1/exchangeInfo":
+            return {"symbols": [{"symbol": "ZECUSDT", "status": "TRADING", "contractType": "PERPETUAL", "quoteAsset": "USDT", "filters": [
+                {"filterType": "LOT_SIZE", "stepSize": "0.001", "minQty": "0.001"}, {"filterType": "PRICE_FILTER", "tickSize": "0.01"},
+                {"filterType": "MIN_NOTIONAL", "notional": "5"}]}]}
+        if yol == "/fapi/v1/positionSide/dual": return {"dualSidePosition": True}
+        if yol == "/fapi/v1/premiumIndex": return {"markPrice": str(self.fiyat[p["symbol"]])}
+        if yol == "/fapi/v2/balance": return [{"asset": "USDT", "balance": "100", "availableBalance": "90"}]
+        if yol == "/fapi/v2/positionRisk": return [{"symbol": s, "positionSide": ps, "positionAmt": str(a)} for (s, ps), a in self.poz.items()]
+        if yol in ("/fapi/v1/marginType", "/fapi/v1/leverage"): return {}
+        if yol == "/fapi/v1/order":
+            k = (p["symbol"], p["positionSide"]); q = float(p["quantity"]); self.emirler.append(p)
+            ac = (p["side"] == "BUY") == (p["positionSide"] == "LONG")
+            self.poz[k] = round(self.poz.get(k, 0) + (q if ac else -q) * (1 if p["positionSide"] == "LONG" else -1), 9)
+            return {"avgPrice": str(self.fiyat[p["symbol"]])}
+        if yol == "/fapi/v1/algoOrder":
+            if y == "POST": self.n += 1; self.algo[self.n] = dict(p, algoStatus="NEW"); return {"algoId": self.n}
+            if y == "DELETE": self.algo[p["algoId"]]["algoStatus"] = "CANCELED"; return {}
+            return {"algoStatus": self.algo[p["algoId"]]["algoStatus"]}
+        raise AssertionError(yol)
+
+
+def test_binance_aynalama():
+    import datetime as dt, binance_vadeli as BV
+    B = _SahteBinance(); H = BV.Hesap(B)
+    t0 = dt.datetime(2026, 12, 6, 12, tzinfo=dt.timezone.utc)
+    p = {"id": "z1", "kod": "ZEC/USDT", "yon": -1, "kaldirac": 2, "giris": 800.0, "stop": 880.0, "acilis": "2026-12-06T12:30+00:00", "kalan": 1.0}
+    V = {"oto/ict_kripto_vadeli.json": {"acik": [p]}, "yonetim/kararlar.json": {"hesaplar": {}}}
+    oku = lambda y: V.get(y)
+    D = {"baslama": "2026-12-06T12:00+00:00"}
+    ol = BV.tur(H, oku, D, t0 + dt.timedelta(hours=1))
+    m = D["poz"]["ict|z1"]
+    assert ol[0]["tip"] == "acildi" and m["adet"] == 0.025 and B.poz[("ZECUSDT", "SHORT")] == -0.025   # 10 USDT × 2x / 800
+    assert B.algo[m["stop_id"]]["side"] == "BUY" and B.algo[m["stop_id"]]["triggerPrice"] == 880.0  # stop borsada
+    p.update(kalan=0.5, stop_guncel=800.0)                                                            # kaynak yarısını kapattı, stop girişe
+    ol = BV.tur(H, oku, D, t0 + dt.timedelta(hours=2))
+    assert any(o["tip"] == "kar" for o in ol) and abs(B.poz[("ZECUSDT", "SHORT")] + 0.012) < 1e-9 and D["poz"]["ict|z1"]["stop"] == 800.0
+    V["oto/ict_kripto_vadeli.json"] = {"acik": []}                                                    # kaynak kapattı
+    ol = BV.tur(H, oku, D, t0 + dt.timedelta(hours=3))
+    assert ol[0]["tip"] == "kapandi" and B.poz[("ZECUSDT", "SHORT")] == 0 and not D["poz"]
+    # eski (başlamadan önce açılmış) ve askıdaki kaynağın pozisyonu aynalanmaz
+    p2 = dict(p, id="z2", acilis="2026-12-06T08:00+00:00", kalan=1.0, stop_guncel=None)
+    V["oto/ict_kripto_vadeli.json"] = {"acik": [p2]}
+    BV.tur(H, oku, D, t0 + dt.timedelta(hours=3)); assert not D["poz"]
+    p3 = dict(p, id="z3", acilis="2026-12-06T14:50+00:00", kalan=1.0, stop_guncel=None)
+    V["oto/ict_kripto_vadeli.json"] = {"acik": [p3]}; V["yonetim/kararlar.json"] = {"hesaplar": {"ict_kripto_vadeli": {"durum": "askıda"}}}
+    ol = BV.tur(H, oku, D, t0 + dt.timedelta(hours=3)); assert not D["poz"] and ol[0]["tip"] == "atlandi"
