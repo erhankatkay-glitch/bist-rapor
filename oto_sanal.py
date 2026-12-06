@@ -44,6 +44,18 @@ AYNI_YON_MAKS = 3    # vadelide aynı yönde en çok 3 işlem (hepsi aynı piyas
 FREN_1, FREN_2 = -0.15, -0.25   # tepeden düşüş %15'i geçerse yalnız 75+ puan; %25'i geçerse yeni işlem yok (toparlanana dek)
 
 
+RISK_MAKS = 0.02     # kullanıcı kararı (06.12.2026, ARB −69 $): bir işlem stopta hesabın en çok %2'sini kaybettirebilir
+
+
+def riskli_tutar(tutar_maks, ozk, risk_yuzde, L=1):
+    """İşlem tutarı (marjin): stop gelirse kayıp = tutar × kaldıraç × stop mesafesi ≤ RISK_MAKS × özkaynak. Tutar en çok hesabın sabit
+    işlem tutarı. Strateji kuralları (giriş / stop / hedef) değişmez; yalnız büyüklük stop mesafesine göre ayarlanır. → (tutar, atlama nedeni)"""
+    if not risk_yuzde or risk_yuzde <= 0 or not ozk or ozk <= 0: return tutar_maks, None
+    t = min(tutar_maks, RISK_MAKS * ozk / (risk_yuzde * (L or 1)))
+    if t < 0.1 * tutar_maks: return None, f"stop çok geniş (%{risk_yuzde * 100:.1f}): %{RISK_MAKS * 100:.0f} risk sınırında pozisyon anlamsız küçük"
+    return round(t, 2), None
+
+
 def kaldirac_sec(stop_yuzde):
     for L in KALDIRAC:
         if stop_yuzde * L <= STOP_MARJIN and (1.0 / L - MMR) >= TASFIYE_PAY * stop_yuzde:
@@ -382,13 +394,16 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
                 L = next((k for k in (3, 2, 1) if x["risk_yuzde"] * k <= STOP_MARJIN and (1.0 / k - MMR) >= TASFIYE_PAY * x["risk_yuzde"]), None)
             if L is None:
                 alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": f"stop çok uzak (%{x['risk_yuzde'] * 100:.1f}): 5x bile güvenli değil"}); continue
+        tutar, neden = riskli_tutar(H["tutar"], ozk0, x["risk_yuzde"], L if H["vadeli"] else 1)
+        if tutar is None:
+            alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": neden}); continue
         p = {"id": x["id"], "kod": x["kod"], "ad": x.get("ad"), "yon": x["yon"], "giris": x["giris"], "risk_yuzde": round(x["risk_yuzde"], 5),
-             "puan": x["puan"], "tutar": H["tutar"], "kaldirac": L, "acilis": simdi, "R_simdi": x["R_simdi"]}
+             "puan": x["puan"], "tutar": tutar, "kaldirac": L, "acilis": simdi, "R_simdi": x["R_simdi"]}
         if gec_giris: p.update({"kaynak_giris": g0, "kaynak_risk": r0, "gec_giris": True})
         p["kar_simdi"] = round(_pnl(p, x["R_simdi"], H), 2)
         p["stop"] = round(x["giris"] * (1 - x["yon"] * x["risk_yuzde"]), 10)
         if H["vadeli"]: _fon(p, x["R_simdi"])
-        S["nakit"] -= H["tutar"]; S["acik"].append(p); alinan.add(x["id"])
+        S["nakit"] -= tutar; S["acik"].append(p); alinan.add(x["id"])
     S["_olay"] = {"acilan": [p for p in S["acik"] if p["id"] not in eski_ac], "kapanan": S["kapali"][n_kap0:]}
     S["alinan"] = sorted(alinan)[-3000:]
     S["atlanan"] = (S.get("atlanan") or [])[-100:]
@@ -411,6 +426,7 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
                  "ort_R": round(sum((x.get("R") or 0) for x in kp) / len(kp), 3) if kp else None,
                  "en_uzun_kayip": max([0] + [len(g) for g in "".join("k" if x["kar"] < 0 else "-" for x in kp).split("-")])}
     S["kurallar"] = {k: H[k] for k in ("baslangic", "tutar", "maks", "kom", "vadeli")}; S["kurallar"]["min_puan"] = MIN_PUAN
+    S["kurallar"]["risk_maks"] = RISK_MAKS; S["kurallar"]["boyut"] = f"işlem tutarı en çok {H['tutar']:g}; stop gelirse kayıp hesabın en çok %{RISK_MAKS * 100:.0f}'i"
     S["kurallar"]["fren"] = "tepeden %15 düşüşte yalnız 75+ puan, %25'te yeni işlem yok"
     if H["vadeli"]: S["kurallar"]["ayni_yon"] = AYNI_YON_MAKS
     if H["vadeli"]: S["kurallar"]["kaldirac"] = "5x/10x/20x içinden: stopta marjin kaybı ≤ %50 ve tasfiye ≥ 1,5 × stop mesafesi olan en yüksek"

@@ -240,9 +240,13 @@ def canli(cikti):
             R0 = abs(g - st)
             if __import__("strateji_yoneticisi").durum(ad + "_kripto_vadeli") in ("kapalı", "askıda"):   # strateji yöneticisi yeni işleme izin vermiyor
                 S["atlanan"] = (S["atlanan"] + [{"id": key, "kod": k["kod"], "neden": "strateji yöneticisi: hesap " + __import__("strateji_yoneticisi").durum(ad + "_kripto_vadeli")}])[-60:]; continue
-            S["nakit"] -= 200.0
+            ozk = S["nakit"] + sum(p["tutar"] + (p.get("kar_simdi") or 0) for p in S["acik"])
+            tutar, ned = __import__("oto_sanal").riskli_tutar(200.0, ozk, sy, L)     # stopta hesabın en çok %2'si
+            if tutar is None:
+                S["atlanan"] = (S["atlanan"] + [{"id": key, "kod": k["kod"], "neden": ned}])[-60:]; continue
+            S["nakit"] -= tutar
             S["acik"].append({"id": key, "kod": k["kod"], "ad": k["ad"], "tetik": k["tetik"], "yon": k["yon"], "giris": g, "stop": st, "stop0": st,
-                              "hedef": [g + k["yon"] * 1.5 * R0, g + k["yon"] * 3 * R0], "risk_yuzde": round(sy, 5), "tutar": 200.0, "kom": 0.0007,
+                              "hedef": [g + k["yon"] * 1.5 * R0, g + k["yon"] * 3 * R0], "risk_yuzde": round(sy, 5), "tutar": tutar, "kom": 0.0007,
                               "kaldirac": L, "acilis": sz, "son_t": int(d.index[j].value // 10**6), "mum_sayisi": 0, "R_simdi": 0.0, "kar_simdi": 0.0})
         # 3) açık işlemleri yeni gün içi mumlarla yönet
         kalan = []

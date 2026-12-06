@@ -228,7 +228,9 @@ def tur(H, oku, D, simdi):
         if not stop and p.get("risk_yuzde") and p.get("giris"): stop = p["giris"] * (1 - yon * p["risk_yuzde"])
         if not stop or (f - stop) * yon <= 0: atla("fiyat stopu geçmiş"); continue
         if abs(f / stop - 1) * kal >= 0.8: kal = max(1, int(0.8 / abs(f / stop - 1)))     # stop tasfiyeden önce gelmeli
-        adet = _yuvarla(ayar("TEMINAT") * kal / f, s["adim"])
+        # stop gelirse kayıp en çok bütçenin %2'si (oto_sanal.RISK_MAKS ile aynı kural); teminat en çok TEMINAT
+        teminat = min(ayar("TEMINAT"), 0.02 * max(bakiye, ayar("BUTCE") * 0.5) / (abs(f / stop - 1) * kal))
+        adet = _yuvarla(teminat * kal / f, s["adim"])
         if float(adet) < s["min_adet"] or float(adet) * f < s["min_tutar"]: atla("tutar Binance alt sınırının altında"); continue
         try:
             r = H.ac(sm, yon, adet, kal)
@@ -240,8 +242,8 @@ def tur(H, oku, D, simdi):
         except HataBinance as h:
             H.kapat(sm, yon, adet); atla(f"stop konamadı ({h.kod}): pozisyon hemen kapatıldı"); continue
         m = {"kaynak": kay, "id": p["id"], "kod": p["kod"], "sem": sm, "yon": yon, "kaldirac": kal, "adet": float(adet), "adet0": float(adet), "giris": giris,
-             "stop": fs, "stop_id": sid, "stop_adet": float(adet), "acilis": simdi.isoformat(timespec="minutes"), "teminat": ayar("TEMINAT")}
-        D["poz"][k] = m; kullanilabilir -= ayar("TEMINAT"); ol.append({"tip": "acildi", **m})
+             "stop": fs, "stop_id": sid, "stop_adet": float(adet), "acilis": simdi.isoformat(timespec="minutes"), "teminat": round(teminat, 2)}
+        D["poz"][k] = m; kullanilabilir -= teminat; ol.append({"tip": "acildi", **m})
     D["gorulen"] = sorted(gorulen)[-3000:]; D["kapali"] = D["kapali"][-1000:]
     D["bakiye"] = bakiye; D["zaman"] = simdi.isoformat(timespec="minutes"); D["ortam"] = H.B.ortam
     return ol

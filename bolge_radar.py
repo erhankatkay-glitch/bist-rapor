@@ -218,10 +218,14 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
     if __import__("strateji_yoneticisi").durum(f"bolge_{ad}" if not str(ad).startswith("bolge_") else ad) in ("kapalı", "askıda"): aday = []   # yönetici izin vermiyor
     for _, kod, id_, e, ku, L in sorted(aday, reverse=True):
         if len(S["acik"]) >= MAKS or S["nakit"] < tutar: break
-        S["nakit"] -= tutar; S["alinan"].append(id_)
+        import oto_sanal as OS
+        ozk = S["nakit"] + sum(p["tutar"] + p.get("kar_simdi", 0) for p in S["acik"])
+        t_, ned = OS.riskli_tutar(tutar, ozk, abs(ku["giris"] - ku["stop"]) / ku["giris"], L if vadeli else 1)
+        if t_ is None: S["atlanan"] = (S["atlanan"] + [{"id": id_, "kod": kod, "neden": ned}])[-60:]; S["alinan"].append(id_); continue
+        S["nakit"] -= t_; S["alinan"].append(id_)
         S["acik"].append({"id": id_, "kod": kod, "ad": e["bolge"] + " · " + e["olay"], "tetik": e["tetik"], "yon": ku["yon"], "giris": ku["giris"],
                           "stop": ku["stop"], "stop0": ku["stop"], "hedef": ku["hedef"], "risk_yuzde": round(abs(ku["giris"] - ku["stop"]) / ku["giris"], 5),
-                          "tutar": tutar, "kom": kom, "kaldirac": L, "acilis": simdi, "son_mum": hit[kod]["tarih"], "mum_sayisi": 0,
+                          "tutar": t_, "kom": kom, "kaldirac": L, "acilis": simdi, "son_mum": hit[kod]["tarih"], "mum_sayisi": 0,
                           "mc": ku["mc"], "R_simdi": 0.0, "kar_simdi": 0.0})
     S["alinan"] = S["alinan"][-800:]
     S["ozet"] = _ozet(S); S["zaman"] = simdi

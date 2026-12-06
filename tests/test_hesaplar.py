@@ -823,7 +823,7 @@ def test_bolge_durum_ve_hesap():
     ku = {"yon": 1, "giris": 100.0, "stop": 96.0, "hedef": [106.0, 112.0], "mc": {"beklenen_r": 0.3}}
     hit = {"X/USDT": {"tarih": "2026-12-01", "fiyat": 100.0, "olaylar": [{"bolge": "PDA-1", "tetik": "A_pda1_igne", "olay": "iğne", "ust": 101, "alt": 97}], "kurulum": ku}}
     S = BRD.hesap_guncelle(None, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {}, hit, {}, "t0")
-    assert len(S["acik"]) == 1 and S["acik"][0]["kaldirac"] == 10 and S["nakit"] == 800.0
+    assert len(S["acik"]) == 1 and S["acik"][0]["kaldirac"] == 10 and S["nakit"] == 950.0   # %4 stop × 10x: stopta en çok %2 → 50 $ marjin
     FV = {"X/USDT": {"t": "2026-12-02", "mum": [100, 107, 99, 106.5]}}
     S = BRD.hesap_guncelle(S, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, FV, {}, {}, "t1")
     p = S["acik"][0]; assert p["h1"] and p["stop"] == 100.0 and p["kar_simdi"] > 0
@@ -1050,3 +1050,12 @@ def test_binance_aynalama():
     p3 = dict(p, id="z3", acilis="2026-12-06T14:50+00:00", kalan=1.0, stop_guncel=None)
     V["oto/ict_kripto_vadeli.json"] = {"acik": [p3]}; V["yonetim/kararlar.json"] = {"hesaplar": {"ict_kripto_vadeli": {"durum": "askıda"}}}
     ol = BV.tur(H, oku, D, t0 + dt.timedelta(hours=3)); assert not D["poz"] and ol[0]["tip"] == "atlandi"
+
+
+def test_riskli_tutar():
+    """Stop gelirse kayıp hesabın en çok %2'si: ARB örneği (stop %17, 2x, 1000 $) → marjin ≈ 58,8 $ (eskiden 200 $)."""
+    import oto_sanal as OS
+    t, n = OS.riskli_tutar(200.0, 1000.0, 0.17, 2)
+    assert abs(t - 58.82) < 0.01 and n is None and abs(t * 2 * 0.17 - 20) < 0.01
+    assert OS.riskli_tutar(200.0, 1000.0, 0.02, 1) == (200.0, None)        # dar stop: tam tutar
+    assert OS.riskli_tutar(200.0, 1000.0, 0.9, 5)[0] is None                # anlamsız küçük

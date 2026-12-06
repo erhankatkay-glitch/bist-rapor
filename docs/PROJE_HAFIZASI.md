@@ -546,3 +546,7 @@
   (değerleme sektör emsal çarpanlarıyla; adil değer kullanılmaz). temel satırında "Beş soru"; hisse sayfası kartı; araştırma PDF'inde tablo
   + Beneish satırı; rapor metninde; uzman ekibi (4+ olumlu +0,4 / 3+ olumsuz −0,4); araştırma ekibi (karne ekip raporu, teknik PDF) artık
   temel satırını alır: Altman / Piotroski / Beneish / beş soru boğa-ayı maddelerine girer (sağlık skoru 0–5 ölçeği düzeltildi).
+- **06.12 risk sınırı (kullanıcı kararı, ARB −69 $):** bütün oto hesaplarda (oto_sanal, bölge, MTF) ve Binance aynalamasında işlem büyüklüğü
+  stop mesafesine göre: stop gelirse kayıp özkaynağın en çok %2'si (oto_sanal.RISK_MAKS / riskli_tutar). Giriş / stop / hedef kuralları aynı;
+  yalnız büyüklük. Önceden sabit 200 $ marjin × kaldıraç stopta marjinin yarısına (hesabın %10'una) kadar kaybettirebiliyordu.
+  Sabit yüzde zararda erken kapatma YAPILMADI (sınanmamış çıkış, stoptan önce kesmek test sonucunu bozar).
