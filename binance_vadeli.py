@@ -218,7 +218,8 @@ def tur(H, oku, D, simdi):
         if durum in ("kapalı", "askıda"): atla(f"yönetici: {durum}"); continue
         if len(D["poz"]) >= int(ayar("BUTCE") // ayar("TEMINAT")): atla("en çok pozisyon sayısı dolu"); continue
         if kullanilabilir < ayar("TEMINAT") * 1.05: atla("kullanılabilir bakiye yetersiz"); continue
-        sm = str(p["kod"]).split("/")[0].replace("@OKX", "").upper() + "USDT"
+        if "@OKX" in str(p["kod"]): atla("yalnız OKX'te işlem gören coin (Binance'teki aynı adlı parite farklı olabilir)"); continue
+        sm = str(p["kod"]).split("/")[0].upper() + "USDT"
         s = sem.get(sm)
         if not s: atla("Binance'te vadelisi yok"); continue
         yon = -1 if (p.get("yon") or 1) < 0 else 1

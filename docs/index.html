@@ -335,8 +335,12 @@ async function yedekFiyatlar(B) {   // CoinGecko her zaman önce (canlıya en ya
   if (YEDEK_IZ.length > 60) YEDEK_IZ.splice(0, 30);
   return o;
 }
-async function kriptoTicker(sem) {   // tek parite son fiyat + 24 saatlik değişim: Binance, olmazsa yedek kaynaklar. sem: BTCUSDT / BTCTRY
-  if (!olu("Binance")) try { const t = await zfetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${sem}`).then(r => r.json()); if (t.lastPrice) return {p: +t.lastPrice, c: +t.priceChangePercent / 100}; } catch (e) { oldur("Binance"); }
+async function kriptoTicker(sem, okx) {   // tek parite son fiyat + 24 saatlik değişim: Binance, olmazsa yedek kaynaklar. sem: BTCUSDT / BTCTRY
+  // okx: varlık yalnız OKX'te işlem görüyor (kod "…@OKX"). Binance'te aynı adlı parite listeden çıkmış ya da başka bir coin olabilir (ör. ORBS):
+  // Binance'e hiç sorulmaz, fiyat OKX'ten.
+  if (okx) try { const b = sem.replace(/(USDT|TRY)$/, ""), j = await zfetch(`https://www.okx.com/api/v5/market/ticker?instId=${b}-USDT`).then(r => r.json()), x = (j.data || [])[0];
+    if (x && +x.last) return {p: +x.last, c: +x.open24h ? x.last / x.open24h - 1 : null}; } catch (e) {}
+  if (!okx && !olu("Binance")) try { const t = await zfetch(`https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${sem}`).then(r => r.json()); if (t.lastPrice) return {p: +t.lastPrice, c: +t.priceChangePercent / 100}; } catch (e) { oldur("Binance"); }
   const b = sem.replace(/(USDT|TRY)$/, ""), F = await yedekFiyatlar([b]), x = F[b]; if (!x) return null;
   if (sem.endsWith("TRY")) { const p = x.t || x.p * (await kurAl()); return {p, c: x.c}; }
   return {p: x.p, c: x.c};
@@ -609,7 +613,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v140";
+const SAYFA_SURUM = "v141";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -678,6 +682,10 @@ async function hlMum(baz, tf, kur) {   // Hyperliquid vadeli mumları (Binance k
   } catch (e) { return null; } finally { clearTimeout(z); }
 }
 async function binanceMum(kod, tf) {
+  // "…@OKX" varlıklar: mumlar Binance / Hyperliquid'den alınmaz (aynı adlı parite delist edilmiş ya da başka coin olabilir → yanlış fiyat,
+  // FiboAyna çizimiyle uyuşmayan grafik). Günlük ve üstü sunucunun OKX serisinden (grafikVeri), saatlikler OKX'ten.
+  if (String(kod).includes("@OKX")) { const s0 = String(kod).split("@")[0].replace("/", "");
+    return tf === "1S" || tf === "4S" ? await kriptoMumYedek(s0, tf) : null; }
   const s = String(kod).split("@")[0].replace("/", ""), iv = {"1S": "1h", "4S": "4h", G: "1d", H: "1w", A: "1M"}[tf], on = MUM_ON[s + tf];
   if (on && Date.now() - on.t < 60000) return on.d;
   let d = null;
@@ -1033,7 +1041,7 @@ async function varlik(kod) {
     if (c && k.pz !== "kripto") { document.getElementById("v-fiyat").textContent = para + fy(c.p); const d = document.getElementById("v-deg"); d.textContent = yz(c.d, 2); d.className = rk(c.d); }
     document.getElementById("v-not").innerHTML = c ? `<span class="canli"><i></i>${k.pz === "kripto" ? "fiyat anlık" : c.saat === "kapanış" ? "kapanış fiyatı" : "fiyat " + c.saat + (k.pz === "bist" ? " (~15 dk gecikmeli)" : "")}</span> · analiz ${tarihTr(k.grafik.t[k.grafik.t.length - 1])} kapanışıyla` : `analiz ${tarihTr(k.grafik.t[k.grafik.t.length - 1])} kapanışıyla`; }
   if (k.pz === "kripto") {   // kriptoda fiyat canlı
-    try { const t = await kriptoTicker(String(k.kod).split("@")[0].replace("/", ""));
+    try { const t = await kriptoTicker(String(k.kod).split("@")[0].replace("/", ""), String(k.kod).includes("@OKX"));
       if (t) { document.getElementById("v-fiyat").textContent = "$" + fy(t.p); const d = document.getElementById("v-deg"); d.textContent = yz(t.c, 2); d.className = rk(t.c); } } catch (e) {}
   }
 }
@@ -2586,7 +2594,7 @@ async function grafikVarlik(kod) {   // aramadan açılan herhangi bir varlık: 
     ${FV ? fiboHtml(FV, (FD && FD.secim) || {}, para) : ""}
     <div class="not" style="font-size:10.5px;margin-top:8px">Gösterge bazlı analizdir, yatırım tavsiyesi değildir.</div>`;
   tvGrafik(document.getElementById("tv-kutu"), k.grafik, g, {...k, pz: v.pz, kod}, FV);
-  if (v.pz === "kripto") try { const t = await kriptoTicker(String(kod).split("@")[0].replace("/", ""));
+  if (v.pz === "kripto") try { const t = await kriptoTicker(String(kod).split("@")[0].replace("/", ""), String(kod).includes("@OKX"));
     if (t) { document.getElementById("gs-f").textContent = "$" + fy(t.p); const e = document.getElementById("gs-d"); e.textContent = yz(t.c, 2); e.className = rk(t.c); } } catch (e) {}
 }
 
