@@ -301,6 +301,11 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
             alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "vadeli sözleşmesi yok"}); continue
         if H["vadeli"] and sum(1 for p in S["acik"] if p["yon"] == x["yon"]) >= AYNI_YON_MAKS:
             alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": f"aynı yönde en çok {AYNI_YON_MAKS} işlem"}); continue
+        # ICT: kaynak R'yi yalnız mum kapanınca günceller (günlükte 24 saat) → giriş, canlı fiyat varsa o anki fiyattan (aynı stop)
+        if kaynak == "ict" and not x.get("R_son"):
+            f_ = anlik_fiyat(x["kod"], H["piyasa"], H["vadeli"])
+            if f_ and f_ > 0 and x["risk_yuzde"] > 0:
+                x = {**x, "R_simdi": round((f_ - x["giris"]) * x["yon"] / (x["giris"] * x["risk_yuzde"]), 4)}
         # Sinyal hesaba alınmadan önce yol aldıysa (ör. boşalan yere sonradan girildi): giriş o anki fiyat, stop aynı; R buna göre
         g0, r0, R0 = x["giris"], x["risk_yuzde"], float(x.get("R_simdi") or 0.0)
         gec_giris = abs(R0) > 0.05
@@ -316,6 +321,8 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
                 alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "stop çok uzak"}); continue
         elif H["vadeli"]:
             L = kaldirac_sec(x["risk_yuzde"])
+            if L is None and kaynak == "ict":   # ICT günlük swing stopları geniş (%10–40): düşük kaldıraç, stopta marjinin en çok yarısı
+                L = next((k for k in (3, 2, 1) if x["risk_yuzde"] * k <= STOP_MARJIN and (1.0 / k - MMR) >= TASFIYE_PAY * x["risk_yuzde"]), None)
             if L is None:
                 alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": f"stop çok uzak (%{x['risk_yuzde'] * 100:.1f}): 5x bile güvenli değil"}); continue
         p = {"id": x["id"], "kod": x["kod"], "ad": x.get("ad"), "yon": x["yon"], "giris": x["giris"], "risk_yuzde": round(x["risk_yuzde"], 5),
