@@ -6,6 +6,7 @@ MTF (günlük + 1/4 saat). Önceki defter ile yeni defter karşılaştırılır:
   ✅/🔴 KAPANDI   pozisyon kapandı (kâr / zarar, R, neden)
 Model portföy ve strateji havuzu hesapları kendi kartlarıyla (portfoy_tg) bildirilir, burada yok. FiboAyna strateji adı gösterilmez.
 Kullanım: python oto_bildirim.py <yeni_klasör> [önceki_klasör]   (önceki yoksa ham GitHub'daki yayındaki defter)"""
+import datetime as dt
 import glob
 import json
 import os
@@ -48,7 +49,38 @@ def _sayi(x):
     return s.replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def _kod(k): return str(k).replace(".US", "").replace("@OKX", "").replace("/", "")
+def _hd(p):
+    h = p.get("hedefler") or p.get("hedef")
+    return (h[0] if h else None) if isinstance(h, list) else h
+
+
+def _fark(x, g):
+    try: return f" ({'+' if x >= g else '−'}%{abs(x / g - 1) * 100:.1f})".replace(".", ",") if x and g else ""
+    except Exception: return ""
+
+
+def _sure(p):
+    try:
+        a = dt.datetime.fromisoformat(str(p["acilis"]).replace("Z", "+00:00")); b = dt.datetime.fromisoformat(str(p["kapanis"]).replace("Z", "+00:00"))
+        if a.tzinfo is None: a = a.replace(tzinfo=dt.timezone.utc)
+        if b.tzinfo is None: b = b.replace(tzinfo=dt.timezone.utc)
+        g = (b - a).total_seconds() / 86400
+        return f" · {g:.0f} gün sürdü" if g >= 1 else f" · {g * 24:.0f} saat sürdü"
+    except Exception: return ""
+
+
+def _kod(k): return str(k).replace(".US", "").replace("@OKX", "").split("/")[0]
+
+
+def _stop(p, g):
+    s = p.get("stop") or p.get("stop_guncel")
+    if s is None and p.get("risk_yuzde") and g: s = g * (1 - (1 if p.get("yon", 1) > 0 else -1) * p["risk_yuzde"])
+    return s
+
+
+def _yon(p, vadeli):
+    ka = f" {p['kaldirac']}x" if p.get("kaldirac") else ""
+    return (("SAT" if p.get("yon", 1) < 0 else "AL") if vadeli else "AL") + ka
 
 
 PZ = {"bist": "bist", "abd": "abd", "emtia": "emtia", "kripto_spot": "kripto", "kripto_vadeli": "kripto"}
@@ -69,7 +101,7 @@ def olaylar(yeni_dir, onceki_dir=None):
         for p in Y.get("acik", []):
             q = oa.get(p["id"])
             if q is None and p["id"] not in ok_:
-                yon = ("KISA" if p.get("yon", 1) < 0 else "UZUN") if vadeli else "AL"
+                yon = ("SAT" if p.get("yon", 1) < 0 else "AL") if vadeli else "AL"
                 ka = f" {p['kaldirac']}x" if p.get("kaldirac") else ""
                 g = p.get("giris") if p.get("giris") is not None else p.get("giris_tl")
                 ad_ = p.get("ad") if p.get("ad") and kay != "fibo" else ""
@@ -77,7 +109,8 @@ def olaylar(yeni_dir, onceki_dir=None):
                             "metin": f"🟢 <b>AÇILDI</b> · {bas}\n<b>{_kod(p['kod'])}</b> {yon}{ka} · giriş {_sayi(g)} · stop {_sayi(p.get('stop'))} · {pr}{_sayi(p.get('tutar'))}"
                                      + (f"\n<i>{ad_}</i>" if ad_ else ""),
                             "sol": f"{_kod(p['kod'])}  {yon}{ka}", "sag": f"{pr}{_sayi(p.get('tutar'))}", "nokta": "yesil" if p.get("yon", 1) > 0 else "kirmizi",
-                            "alt": f"{bas} · giriş {_sayi(g)} · stop {_sayi(p.get('stop'))}" + (f"\n{ad_}" if ad_ else "")})
+                            "bas": bas, "alt": f"AÇILDI · giriş {_sayi(g)} · stop {_sayi(_stop(p, g))}{_fark(_stop(p, g), g)}"
+                                   + (f" · hedef {_sayi(_hd(p))}{_fark(_hd(p), g)}" if _hd(p) else "") + (f"\n{ad_}" if ad_ else "")})
             elif q is not None:
                 kademe = (p.get("asama") or 0) > (q.get("asama") or 0) or (p.get("h1") and not q.get("h1"))
                 if kademe:
@@ -85,16 +118,16 @@ def olaylar(yeni_dir, onceki_dir=None):
                     else: ne = f"H{p.get('asama')} görüldü: pozisyonun %{round((1 - (p.get('kalan') or 1)) * 100)}'i kapandı (+{(p.get('R_gercek') or 0):.2f}R kesinleşti)".replace(".", ",")
                     sat.append({"tip": "kar", "kod": p["kod"], "pz": pz,
                                 "metin": f"💰 <b>KÂR ALINDI</b> · {bas}\n<b>{_kod(p['kod'])}</b> · {ne} · stop girişe çekildi",
-                                "sol": _kod(p["kod"]), "sag": f"+{(p.get('R_gercek') or 0):.2f}R".replace(".", ","), "sag_renk": "altin", "nokta": "altin",
-                                "alt": f"{bas} · {ne} · stop girişe çekildi"})
+                                "sol": f"{_kod(p['kod'])} {_yon(p, vadeli)}", "sag": f"+{(p.get('R_gercek') or 0):.2f}R".replace(".", ","), "sag_renk": "altin", "nokta": "altin",
+                                "bas": bas, "alt": f"KÂR ALINDI · {ne} · stop girişe çekildi"})
         for p in Y.get("kapali", []):
             if p["id"] in ok_ or p["id"] not in oa: continue   # yalnız bu turda kapananlar
             k = p.get("kar") or 0; ar = "+" if k >= 0 else "−"
             yz_ = f"{ar}%{abs((p.get('getiri') or 0) * 100):.1f}".replace(".", ","); R_ = f"{(p.get('R') or 0):+.2f}R".replace(".", ",")
             sat.append({"tip": "kapandi", "kod": p["kod"], "pz": pz,
                         "metin": f"{'✅' if k >= 0 else '🔴'} <b>KAPANDI</b> · {bas}\n<b>{_kod(p['kod'])}</b> {ar}{pr}{_sayi(abs(k))} ({yz_}) · {R_} · {p.get('sebep') or ''}",
-                        "sol": _kod(p["kod"]), "sag": f"{ar}{pr}{_sayi(abs(k))}  ({yz_})", "sag_renk": "yesil" if k >= 0 else "kirmizi",
-                        "nokta": "yesil" if k >= 0 else "kirmizi", "alt": f"{bas} · {R_} · {p.get('sebep') or ''}"})
+                        "sol": f"{_kod(p['kod'])} {_yon(p, vadeli)}", "sag": f"{ar}{pr}{_sayi(abs(k))}  ({yz_})", "sag_renk": "yesil" if k >= 0 else "kirmizi",
+                        "nokta": "yesil" if k >= 0 else "kirmizi", "bas": bas, "alt": f"KAPANDI · {p.get('sebep') or ''} · {R_}" + _sure(p)})
     return sat
 
 
@@ -102,19 +135,18 @@ GRUP = (("acildi", "AÇILAN İŞLEMLER", "yesil"), ("kar", "KÂR ALINDI", "altin
 
 
 def kart(olay, yol, zaman):
-    """Uygulamanın bildirim tasarımıyla (kart.bildirim_karti: siyah zemin, altın vurgu, logolar) PNG."""
+    """Onaylanan tasarım: strateji · piyasa başlıkları altında AÇILDI / KÂR ALINDI / KAPANDI satırları (kart.bildirim_karti)."""
     import kart as K
-    bol = []
-    for tip, ad, renk in GRUP:
-        g = [o for o in olay if o["tip"] == tip]
-        if not g: continue
-        bol.append({"baslik": f"{ad}  ·  {len(g)}", "renk": K.C[renk], "satirlar": [
-            {"sol": o["sol"], "sag": o.get("sag"), "sag_renk": K.C.get(o.get("sag_renk")) if o.get("sag_renk") else None,
+    bol, gr = [], {}
+    for o in olay: gr.setdefault(o.get("bas", ""), []).append(o)
+    for bas, g in gr.items():
+        bol.append({"baslik": bas.upper(), "satirlar": [
+            {"sol": o["sol"], "sag": o.get("sag") if o["tip"] != "acildi" else o.get("sag"), "sag_renk": K.C.get(o.get("sag_renk")) if o.get("sag_renk") else None,
              "nokta": K.C[o["nokta"]], "logo": (o["kod"], o["pz"]), "alt": o.get("alt")} for o in g]})
     n_ = {t: sum(1 for o in olay if o["tip"] == t) for t, _, _ in GRUP}
     alt = " · ".join(x for x in (f"{n_['acildi']} açıldı" if n_["acildi"] else "", f"{n_['kar']} kâr alındı" if n_["kar"] else "",
                                  f"{n_['kapandi']} kapandı" if n_["kapandi"] else "") if x)
-    K.bildirim_karti(f"OTO HESAPLAR  ·  {zaman:%d.%m %H:%M}", "Oto hesap işlemleri", alt, bol, yol, vurgu=K.C["altin"],
+    K.bildirim_karti(f"İŞLEM  ·  {zaman:%d.%m %H:%M}", f"{len(olay)} işlem olayı", alt, bol, yol, vurgu=K.C["altin"],
                      not_="Sanal hesaplar: gerçek para ve emir yok.")
     return alt
 

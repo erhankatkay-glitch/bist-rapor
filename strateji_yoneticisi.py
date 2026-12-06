@@ -15,6 +15,8 @@ Kararlar (önceden yazılmış kurallar; sonuçlara bakıp sonradan değiştiril
            → yalnız 75+ puanlı sinyaller
   AKTİF    diğerleri
 Elle kararlar (kullanıcı): ELLE sözlüğü — kurallardan önce gelir.
+DENETİM KURULU (denetim_kurulu.py) haftalık / yıllık teşhisle denetim_kurulu/ayar.json'a süreli "temkinli" / "askıda" yazabilir;
+yönetici bunu yalnız kendi kararından DAHA KISITLI ise uygular. FiboAyna hesaplarına kurul ayarı uygulanmaz.
 Çıktı: yonetim/kararlar.json {hesap: {durum, neden, tarih, olcum}} · karar değişince Telegram."""
 import datetime as dt
 import glob
@@ -28,6 +30,7 @@ KAYNAKLAR = ("firsat", "fibo", "ejmaG", "ejma4S", "bolge", "mtf1s", "mtf4s", "ma
 ACIKLAMA = {"kapalı": "hesap kapatıldı", "askıda": "yeni işlem açılmıyor", "temkinli": "yalnız 75+ puanlı sinyaller", "aktif": "çalışıyor"}
 # Sinyallerine sabit puan (70) veren stratejiler: "temkinli"de 75 şartını hiçbir sinyal geçemez → pratikte yeni işlem açılmaz (açıkça yazılır)
 SABIT_PUAN = {"ejmaG", "ejma4S", "ict"}
+SIRA = {"kapalı": 0, "askıda": 1, "temkinli": 2, "aktif": 3}   # küçük = daha kısıtlı
 
 
 _D = {}
@@ -61,6 +64,7 @@ def kararlar(oku, simdi, onceki=None):
     for pz in ("bist", "abd", "kripto", "emtia"):
         e = oku(f"ekip10/{pz}.json") or {}; sy = e.get("sayim") or {}; n = sum(sy.values()) or 0
         E[pz] = {"olumsuz_fark": ((sy.get("OLUMSUZ", 0) - sy.get("OLUMLU", 0)) / n) if n else None, "makro": (e.get("makro_fred") or {}).get("skor")}
+    DK = (oku("denetim_kurulu/ayar.json") or {}).get("hesaplar") or {}
     out = {}
     for kay in KAYNAKLAR:
         for hesap in ("bist", "abd", "emtia", "kripto_spot", "kripto_vadeli"):
@@ -92,6 +96,9 @@ def kararlar(oku, simdi, onceki=None):
                 d, ne = "temkinli", f"uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %{E[pz]['olumsuz_fark'] * 100:.0f} aşıyor)"
             else:
                 d, ne = "aktif", None
+            dk = DK.get(ad) if kay not in ("fibo", "fibomodel") else None    # Denetim kurulu ayarı: yalnız daha temkinli yöne, FiboAyna hariç
+            if dk and dk.get("bitis", "") > simdi.isoformat() and SIRA.get(dk.get("durum"), 9) < SIRA.get(d, 9):
+                d, ne = dk["durum"], dk.get("neden")
             tarih = onc.get("tarih") if onc.get("durum") == d else simdi.isoformat(timespec="minutes")
             engel = sorted(k for p_, k in sapan if p_ == pz) if kay == "firsat" else []   # gerçeklik denetçisinin "sapıyor" dediği kurulumlar alınmaz
             ack = ACIKLAMA[d]
@@ -113,7 +120,7 @@ def telegram(eski, yeni):
                    + (f"\n<i>{v['neden']}</i>" if v.get("neden") else ""))
     b = tg.Bot("oto")
     b.mesaj("🧭 <b>Strateji yöneticisi kararı</b>\n\n" + "\n\n".join(sat), f"yonetici_{dt.datetime.now(dt.timezone.utc):%Y%m%d%H%M}", 24 * 14,
-            yerine=False, sesli=True, dugme={"inline_keyboard": [[{"text": "🧭 Yönetici panosu", "url": tg.UYG + "#portfoy/yonetici"}]]})
+            yerine=False, sesli=False, dugme={"inline_keyboard": [[{"text": "🧭 Yönetici panosu", "url": tg.UYG + "#portfoy/yonetici"}]]})
     b.kaydet()
 
 

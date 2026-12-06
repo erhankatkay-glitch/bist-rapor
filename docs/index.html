@@ -609,7 +609,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v137";
+const SAYFA_SURUM = "v138";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -2875,7 +2875,7 @@ function plHesap(h) {   // denetlenecek oto hesap: değer, getiri, endeks, açı
 async function plan() {
   const el = document.getElementById("s-plan"), pz = LS.get("kk_plan_pz", "bist");
   el.innerHTML = `<div class="bos">Plan yükleniyor…</div>`;
-  const [P, F, PF, FP] = await Promise.all([al(`plan/${pz}.json`), al(`plan/fibo_${pz}.json`), al("plan/performans.json"), al("plan/fibo_performans.json")]);
+  const [P, F, PF, FP, DK, DH] = await Promise.all([al(`plan/${pz}.json`), al(`plan/fibo_${pz}.json`), al("plan/performans.json"), al("plan/fibo_performans.json"), al("denetim_kurulu/ozet.json"), al("denetim_kurulu/haftalik.json")]);
   let h = `<h2>📋 Plan</h2><div class="cip">${["bist", "abd", "emtia", "kripto"].map(p => `<button data-plp="${p}" class="${p === pz ? "s" : ""}">${PZ_AD[p]}</button>`).join("")}</div>`;
   if (!P) { el.innerHTML = h + `<div class="bos">Plan birazdan oluşacak (oto hesaplar her 5 dakikada bir güncellenir).</div>`; plBagla(el); return; }
   h += `<div class="not" style="font-size:11px;margin:-2px 2px 6px">Son güncelleme ${new Date(P.zaman).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} · 🤖 oto hesapta açık</div>` + fiboKilitHtml();
@@ -2892,8 +2892,16 @@ async function plan() {
   h += `<h2>Ne denetleyeceğim</h2><div class="not" style="font-size:11px;margin:-2px 2px 6px">${D.length} oto hesap · ${acik} açık işlem${U.length ? ` · ${U.length} yönetici uyarısı` : ""}</div>`;
   if (U.length) h += `<div class="kart" style="border-color:#E8B84A55"><b style="font-size:13px">🧭 Yöneticinin uyarıları</b>${U.map(x => `<div style="font-size:12px;padding:5px 0;border-bottom:1px solid #222327">${PL_YK[x.durum] || ""} <b>${esc(x.hesap)}</b> · ${esc(x.aciklama || x.durum)}<div class="not" style="font-size:11px">${esc(x.neden || "")}</div></div>`).join("")}
     <a href="#portfoy/yonetici" class="not" style="display:block;font-size:11.5px;margin-top:6px">Yönetici panosu ›</a></div>`;
-  const sira = x => (x.acik_sayi ? 0 : 1) * 10 + (["model", "fibomodel", "havuz"].includes(x.kaynak) ? 1 : 0);
-  h += D.slice().sort((a, b) => sira(a) - sira(b)).map(plHesap).join("");
+  const LP = x => ["model", "fibomodel", "havuz"].includes(x.kaynak), Ds = D.filter(x => !LP(x)).sort((a, b) => (b.acik_sayi || 0) - (a.acik_sayi || 0)), Dl = D.filter(LP);
+  h += `<div class="not" style="font-size:10.5px;font-weight:900;letter-spacing:.8px;color:var(--y);margin:8px 2px 4px">STRATEJİ HESAPLARI · ${Ds.length}</div>` + Ds.map(plHesap).join("");
+  if (Dl.length) { const g = Dl.reduce((s, x) => s + (x.getiri || 0), 0) / Dl.length;
+    h += `<details class="kart" style="padding:9px 11px"><summary><b style="font-size:13px">Liste portföyleri · ${Dl.length} hesap</b> <span class="${rk(g)}" style="font-size:12px">ort. ${yz(g, 2)}</span><div class="not" style="font-size:11px">model portföy, FiboAyna model, strateji havuzu (liste yenilenince el değiştirir)</div></summary>${Dl.map(plHesap).join("")}</details>`; }
+  if (DK) { const SR = {kritik: "#EF4444", "uyarı": "#E8B84A", bilgi: "#A1A1AA"}, kr = DK.karne || {};
+    const ek = ((DH || {}).ekipler || []).filter(e => (e.tani || []).length || e.karar);
+    h += `<h2>🏛️ Denetim kurulu</h2><div class="kart"><div class="not" style="font-size:11.5px;line-height:1.5">${["gunluk", "haftalik", "aylik", "yillik"].filter(k => DK[k]).map(k => `<b style="color:var(--y)">${{gunluk: "Günlük", haftalik: "Haftalık", aylik: "Aylık", yillik: "Yıllık"}[k]}</b> ${esc(new Date(DK[k].zaman).toLocaleDateString("tr-TR", {day: "2-digit", month: "2-digit"}))} · ${esc(DK[k].ozet)}`).join("<br>")}
+      <br>Yürürlükte ${DK.aktif_ayar || 0} otomatik karar · öz karne: ${kr.olculen ? `${kr.olculen} kararın %${Math.round((kr.isabet || 0) * 100)}'i isabetli` : "henüz ölçülecek karar yok"} · FiboAyna yalnız izlenir</div>
+      ${(DK.bulgular || []).map(b => `<div style="font-size:12px;padding:5px 0;border-bottom:1px solid #222327"><span style="color:${SR[b.seviye] || "#A1A1AA"};font-weight:800">●</span> <b>${esc(b.baslik)}</b><div class="not" style="font-size:11px">${esc(b.alan)} · ${esc(b.aciklama)}</div></div>`).join("")}
+      ${ek.length ? `<details style="margin-top:6px"><summary class="not" style="font-size:11.5px">Haftalık ekip teşhisi (${ek.length})</summary>${ek.map(e => `<div style="font-size:12px;padding:5px 0;border-bottom:1px solid #222327"><b>${esc(e.ekip)}</b>${e.karar ? ` · <b style="color:#EF4444">${esc(e.karar.durum)}</b>` : ""}<div class="not" style="font-size:11px">${esc((e.tartisma || []).join(" "))}</div></div>`).join("")}</details>` : ""}</div>`; }
   h += `<h2>Performans</h2><div class="not" style="font-size:11px;margin:-2px 2px 6px">Tüm piyasalar · her hesap kendi başlangıcından bugüne; yanında aynı dönemde endeks (BIST 100 · S&P 500 · ons altın · Bitcoin).</div>`;
   const B = {}; [PF, FP].forEach(x => ((x || {}).bloklar || []).forEach(b => { const t = B[b.para] || (B[b.para] = {para: b.para, hesaplar: []}); t.hesaplar.push(...b.hesaplar); }));
   ["TL", "USD", "USDT"].filter(p => B[p]).forEach(p => { const b = B[p], bas = b.hesaplar.reduce((s, x) => s + x.baslangic, 0), d = b.hesaplar.reduce((s, x) => s + x.deger, 0), g = bas ? d / bas - 1 : null;

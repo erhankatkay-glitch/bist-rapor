@@ -1,0 +1,98 @@
+name: Plan kartları (Telegram, sessiz)
+
+# 📋 plan_tg.py — uygulamanın Plan ekranıyla aynı veri (plan.py, oto_sanal işinde her 5 dk üretilir):
+#   BIST 09:30 · ABD + emtia 16:00 · kripto 03:15 TSİ: "Bugünün planı" (+ yeni kurulmuşsa Haftanın / Ayın / Yılın planı:
+#   pazartesi sabahı, ayın 1'i, 1 Ocak). Akşam 19:30 TSİ: gün sonu özeti. Hepsi sessiz bildirim; anlık işlem kartları oto_sanal'da (sesli).
+# Eski ayrı model portföy açılış / kapanış mesajları (portfoy_tg.yml) bunların yerine kaldırıldı.
+# GitHub zamanlayıcısı gecikebildiği için iş erken başlar ve hedef saati bekler; yedek tetikler aynı kartı ikinci kez göndermez.
+on:
+  schedule:
+    - cron: "11 4 * * 1-5"     # BIST 09:30 TSİ (06:30 UTC)
+    - cron: "47 4 * * 1-5"     # BIST yedek
+    - cron: "23 5 * * 1-5"     # BIST yedek
+    - cron: "13 11 * * 1-5"    # ABD + emtia 16:00 TSİ (13:00 UTC)
+    - cron: "41 11 * * 1-5"    # yedek
+    - cron: "19 12 * * 1-5"    # yedek
+    - cron: "17 22 * * *"      # kripto 03:15 TSİ (00:15 UTC)
+    - cron: "43 22 * * *"      # yedek
+    - cron: "21 23 * * *"      # yedek
+    - cron: "17 14 * * *"      # gün sonu 19:30 TSİ (16:30 UTC)
+    - cron: "49 14 * * *"      # yedek
+    - cron: "27 15 * * *"      # yedek
+  workflow_dispatch:
+    inputs:
+      tur:
+        description: 'bist | abd | kripto | gunsonu'
+        required: false
+        default: 'bist'
+      zorla:
+        description: 'bugün gönderilmiş olsa da gönder (1)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+
+jobs:
+  hazirla:
+    runs-on: ubuntu-latest
+    outputs:
+      tur: ${{ steps.s.outputs.tur }}
+      hedef: ${{ steps.s.outputs.hedef }}
+    steps:
+      - id: s
+        run: |
+          case "${{ github.event.schedule }}" in
+            "11 4 * * 1-5"|"47 4 * * 1-5"|"23 5 * * 1-5") T=bist; H="06:30" ;;
+            "13 11 * * 1-5"|"41 11 * * 1-5"|"19 12 * * 1-5") T=abd; H="13:00" ;;
+            "17 22 * * *"|"43 22 * * *"|"21 23 * * *") T=kripto; H="00:15" ;;
+            "17 14 * * *"|"49 14 * * *"|"27 15 * * *") T=gunsonu; H="16:30" ;;
+            *) T="${{ inputs.tur || 'bist' }}"; H="" ;;
+          esac
+          echo "tur=$T" >> $GITHUB_OUTPUT; echo "hedef=$H" >> $GITHUB_OUTPUT
+  gonder:
+    needs: hazirla
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    concurrency:
+      group: plan-tg-${{ needs.hazirla.outputs.tur }}
+      cancel-in-progress: false
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      DURUM_KLON: onceki
+      DURUM_CIKTI: cikti
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt cryptography
+      - name: Hedef saati bekle
+        if: needs.hazirla.outputs.hedef != ''
+        run: |
+          python - "${{ needs.hazirla.outputs.hedef }}" <<'PY'
+          import datetime as d, sys, time
+          sa, dk = map(int, sys.argv[1].split(":"))
+          s = d.datetime.now(d.timezone.utc); h = s.replace(hour=sa, minute=dk, second=0, microsecond=0)
+          sn = (h - s).total_seconds()
+          if sn < -6 * 3600: sn += 86400
+          if 0 < sn <= 190 * 60: print(f"{sn / 60:.0f} dk bekleniyor"); time.sleep(sn)
+          PY
+      - name: Gönder
+        run: |
+          git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
+          Z=""; [ "${{ inputs.zorla }}" = "1" ] && Z="--zorla"
+          case "${{ needs.hazirla.outputs.tur }}" in
+            bist) python plan_tg.py cikti gun bist $Z ;;
+            abd) python plan_tg.py cikti gun abd emtia $Z ;;
+            kripto) python plan_tg.py cikti gun kripto $Z ;;
+            gunsonu) python plan_tg.py cikti gunsonu $Z ;;
+          esac
+      - name: Yayınla
+        run: rm -f cikti/ptg/*.png; python yayinla.py cikti "Plan kartı ${{ needs.hazirla.outputs.tur }} $(date -u +%FT%H%M)"

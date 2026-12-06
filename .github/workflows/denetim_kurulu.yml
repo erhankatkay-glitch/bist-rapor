@@ -1,0 +1,46 @@
+name: Denetim kurulu
+
+# 🏛️ denetim_kurulu.py — bütün ekiplerin ve fabrikaların performans denetimi. Her akşam günlük (veri / defter / iş akışı),
+# pazar haftalık (ekip teşhisi + otomatik süreli temkinli/askıda), ayın 1'i aylık (lig, fabrikalar), 1 Ocak yıllık (emeklilik, bütçe).
+# Kararlar denetim_kurulu/ayar.json'a yazılır; strateji yöneticisi yalnız daha kısıtlı yöne uygular. FiboAyna yalnız izlenir.
+on:
+  schedule:
+    - cron: "47 15 * * *"   # 18:47 TSİ (gün sonu özetinden önce)
+  workflow_dispatch:
+    inputs:
+      seviye:
+        description: 'gunluk | haftalik | aylik | yillik | hepsi (boş: tarihe göre)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  actions: write   # 35 günden eski fabrikayı yeniden çalıştırmak için (FiboAyna fabrikası hariç)
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+
+jobs:
+  kurul:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: denetim-kurulu
+      cancel-in-progress: false
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      GITHUB_TOKEN: ${{ github.token }}
+      DURUM_KLON: onceki
+      DURUM_CIKTI: cikti
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt cryptography
+      - run: git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
+      - run: python denetim_kurulu.py cikti ${{ inputs.seviye }}
+      - run: rm -f cikti/dk_kart.png; python yayinla.py cikti "Denetim kurulu $(date -u +%FT%H%M)"

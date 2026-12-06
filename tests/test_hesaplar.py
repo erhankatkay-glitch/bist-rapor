@@ -950,3 +950,31 @@ def test_model_hesap_yerel_para():
     assert abs(o._oran(p, "TL") - 1.1) < 1e-12
     assert o.PARA["abd"][0] == "USD" and o.PARA["kripto"][0] == "USDT" and o.PARA["bist"][0] == "TL"
     o._CANLI.clear()
+
+
+def test_denetim_kurulu_fiboya_dokunmaz():
+    """Kurul FiboAyna hesaplarına (oto/fibo_*, oto/fibomodel_*) hiçbir koşulda ayar yazmaz; FiboAyna fabrikasını tetiklemez."""
+    import datetime as dt, denetim_kurulu as DK
+    simdi = dt.datetime(2026, 12, 6, tzinfo=dt.timezone.utc)
+    kotu = [{"R": -1.0 if i % 2 else -0.6, "kapanis": "2026-12-01T10:00+00:00"} for i in range(40)]
+    H = {}
+    for ad, kay, hes in (("fibo_bist", "fibo", "bist"), ("firsat_bist", "firsat", "bist")):
+        H[ad] = ({"kapali": kotu, "egri": []}, {"ad": ad, "etiket": ad, "kaynak": kay, "hesap": hes, "pz": hes, "getiri": -0.3,
+                  "endeks_getiri": 0.0, "endeks": "BIST 100", "deger": 70000, "para": "TL"})
+    ayar, karne = {}, []
+    DK.haftalik(H, simdi, ayar, karne); DK.yillik(H, simdi, ayar, karne)
+    assert "firsat_bist" in ayar and ayar["firsat_bist"]["durum"] == "askıda"
+    assert not any(k.startswith(("fibo_", "fibomodel_")) for k in ayar)
+    assert not any("fibo" in w for w in DK.FABRIKA)
+
+
+def test_plan_gecerlilik():
+    import plan as PL, datetime as dt
+    b, s, g, y = PL.gecerlilik("bist", "gunluk", "2026-12-04T20:40+03:00")      # cuma akşamı kurulan BIST listesi → pazartesi
+    assert b == dt.date(2026, 12, 7) and "Pazartesi 07.12" in g
+    b, s, g, y = PL.gecerlilik("kripto", "gunluk", "2026-12-04T20:40+03:00")    # kripto cumartesi
+    assert b == dt.date(2026, 12, 5)
+    b, s, g, y = PL.gecerlilik("bist", "aylik", "2026-11-30T20:40+03:00")       # ayın son günü kurulan → Aralık
+    assert g == "Aralık 2026 için" and y == "1 Ocak'ta yenilenir"
+    b, s, g, y = PL.gecerlilik("abd", "haftalik", "2026-12-06T20:40+03:00")     # pazar akşamı → yeni hafta
+    assert b == dt.date(2026, 12, 7) and s == dt.date(2026, 12, 13)
