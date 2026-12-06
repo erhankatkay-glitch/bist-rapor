@@ -12,7 +12,7 @@ Karar veren sistemdir (oto_sanal + strateji yöneticisi + denetim kurulu); bu mo
     %(100 − ZARAR_SINIRI) altına inerse yeni işlem açılmaz (Telegram'a bir kez uyarı); kullanılabilir bakiye yetmezse açılmaz.
 Gizlilik (depo açık): API anahtarı yalnız GitHub Secrets'ta (BINANCE_KEY / BINANCE_SECRET). Bakiye, pozisyon ve tutarlar iş günlüğüne YAZILMAZ;
 defter gercek/binance.json'da FIBO_SIFRE ile ŞİFRELİ tutulur (sifre.KORUNAN). Ayrıntı yalnız Telegram kartında (özel sohbet).
-Ortam: BINANCE_ORTAM = testnet (varsayılan; sahte para) | demo | gercek.  Anahtar yoksa hiçbir şey yapmaz.
+Ortam: BINANCE_ORTAM = testnet / demo (varsayılan; Binance Demo Trading, sahte para: demo-fapi.binance.com) | gercek.  Anahtar yoksa hiçbir şey yapmaz.
 Not: Binance, işlem izni olan anahtarlarda IP kısıtlaması ister; gerçek hesapta bu modül sabit IP'li bir sunucuda çalıştırılır."""
 import datetime as dt
 import hashlib
@@ -27,7 +27,7 @@ from urllib.parse import urlencode
 
 import requests
 
-ADRES = {"testnet": "https://testnet.binancefuture.com", "demo": "https://demo-fapi.binance.com", "gercek": "https://fapi.binance.com"}
+ADRES = {"testnet": "https://demo-fapi.binance.com", "demo": "https://demo-fapi.binance.com", "gercek": "https://fapi.binance.com"}
 AYAR = {"BUTCE": 100.0, "TEMINAT": 10.0, "MAKS_KALDIRAC": 5, "GEC_SAAT": 3.0, "ZARAR_SINIRI": 0.30,
         "KAYNAK": "firsat,ict,bolge,mtf4s,majorG,fibo"}
 DEFTER = "gercek/binance.json"
