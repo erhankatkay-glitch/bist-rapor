@@ -212,7 +212,8 @@ def canli(cikti):
                 if key in S["kurulum"] or key in S["alinan"]: continue
                 ku = h.get("kurulum") or {}
                 gst = ku.get("stop") if ku and ku.get("yon") == yon else (e["alt"] if yon > 0 else e["ust"])
-                if str(kod).split("/")[0].upper() in __import__("oto_sanal").VADELISIZ: continue   # vadeli sözleşmesi yok
+                OS_ = __import__("oto_sanal")
+                if str(kod).split("/")[0].upper() in OS_.VADELISIZ or not OS_.vadeli_var(kod): continue   # vadeli sözleşmesi yok (OKX / Hyperliquid)
                 S["kurulum"][key] = {"kod": kod, "yon": yon, "tetik": e["tetik"], "ad": e["bolge"] + " · " + e["olay"], "tarih": h["tarih"], "gun_stop": gst}
         # 2) kurulumlarda giriş ara
         for key, k in list(S["kurulum"].items()):

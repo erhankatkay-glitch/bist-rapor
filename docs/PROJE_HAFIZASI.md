@@ -510,3 +510,4 @@ Araştırma aracı: `arastirma_firsat.py`. Mevcut kurulumların tüm geçmiş ol
 - Vadeli fiyat güvenliği: OKX QNT vadeli 54 $ / spot 112 $ (sözleşme uyumsuz). Spottan %10+ sapan işaret fiyatı / ikinci borsa spotu kullanılmaz (kripto_fiyat, oto_sanal.anlik_fiyat, uygulama canliPoz).
 - kripto_fiyat: bütün oto hesap kaynaklarının pozisyonları izleniyor (ejma, majorG, ict eklendi).
 - strateji_yoneticisi: sabit puanlı (70) stratejilerde "temkinli" = yeni işlem yok; açıklamada yazıyor (SABIT_PUAN).
+- Vadeli hesaplar yalnız sürekli vadeli sözleşmesi olan coinlerde işlem açar: `oto_sanal.vadeli_var` (OKX USDT-SWAP ∪ Hyperliquid). oto_sanal, mtf, bolge_radar girişlerinde; sözleşmesi olmayan açık pozisyon girişten iptal edilir (ör. KORUB: Binance spot ETF token'ı).

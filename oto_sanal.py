@@ -184,6 +184,31 @@ def _kademe_esitle(p, x):
 VADELISIZ = {"WBTC", "WETH", "WBETH", "WSOL", "WBNB", "STETH", "WSTETH", "CBBTC", "BTCB", "FDUSD", "USDC", "TUSD"}
 
 
+_VADELI = {}
+
+
+def vadeli_var(baz):
+    """Coinin gerçekten sürekli vadeli sözleşmesi var mı (OKX USDT-SWAP ya da Hyperliquid)? Yoksa vadeli hesap o coinde işlem
+    açamaz (ör. KORUB: Binance'te spot ETF token'ı, vadelisi yok). Liste hiç alınamazsa engel konmaz."""
+    if "k" not in _VADELI:
+        k = set(); ok = False
+        try:
+            for x in requests.get("https://www.okx.com/api/v5/public/instruments?instType=SWAP", timeout=15).json().get("data", []):
+                b, q = x["instId"].split("-")[:2]
+                if q == "USDT" and x.get("state", "live") == "live": k.add(b.upper())
+            ok = True
+        except Exception as ex: print("OKX sözleşme listesi alınamadı:", str(ex)[:60])
+        try:
+            for u in requests.post("https://api.hyperliquid.xyz/info", json={"type": "meta"}, timeout=15).json().get("universe", []):
+                if not u.get("isDelisted"):
+                    n = str(u["name"]); k.add(n.upper())
+                    if n.startswith("k") and n[1:].isupper(): k.add(n[1:])     # kPEPE = 1000 PEPE sözleşmesi
+            ok = True
+        except Exception as ex: print("Hyperliquid sözleşme listesi alınamadı:", str(ex)[:60])
+        _VADELI["k"] = k if ok else None
+    return True if _VADELI["k"] is None else str(baz).split("/")[0].upper() in _VADELI["k"]
+
+
 SAPMA_MAKS = 0.10   # vadeli işaret / ikinci borsa spot fiyatı ana spottan bundan fazla saparsa kullanılmaz (ör. OKX QNT vadeli 54$ / spot 112$)
 _ANLIK = {}   # canlı stop / kalkan denetimi fiyatları (model portföyün _CANLI önbelleğinden ayrı: biçimleri farklı)
 # BTC KALKANI (btc_kalkan_test.py ile sınandı: 1 saatte %2,5 ya da 4 saatte %4 TERS BTC hareketinde altcoin pozisyonunu kapatmak
@@ -270,6 +295,9 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
             kl, rg = p.get("kalan", 1.0), p.get("R_gercek", 0.0)
             Rk = rg + kl * (f / p["giris"] - 1) * p["yon"] / p["risk_yuzde"] if f else (x or {}).get("R_simdi", p.get("R_simdi"))
             x = {**(x or {}), "acik": False, "R_son": Rk, "R_simdi": Rk, "sebep": "strateji yöneticisi: hesap kapatıldı"}
+        if H["vadeli"] and not vadeli_var(p["kod"]):   # gerçekte açılamazdı: girişten iptal, marjin iade
+            S["nakit"] += p["tutar"]; S.setdefault("atlanan", []).append({"id": p["id"], "kod": p["kod"], "neden": "iptal: coinin vadeli sözleşmesi yok (gerçekte açılamazdı)"})
+            continue
         if p["kod"] in ELLE_IPTAL.get(f"{kaynak}_{ad}", ()) and str(p.get("acilis", "")) < "2026-12-05T15":
             S["nakit"] += p["tutar"]; S.setdefault("atlanan", []).append({"id": p["id"], "kod": p["kod"], "neden": "iptal: sinyalin eski giriş fiyatından alınmıştı (hatalı kâr)"})
             continue
@@ -326,8 +354,8 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
             alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": f"hesap dolu ({len(S['acik'])}/{H['maks']} işlem)"}); continue
         if any(p["kod"] == x["kod"] for p in S["acik"]):
             alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "aynı varlıkta açık işlem var"}); continue
-        if H["vadeli"] and str(x["kod"]).split("/")[0].upper() in VADELISIZ:
-            alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "vadeli sözleşmesi yok"}); continue
+        if H["vadeli"] and (str(x["kod"]).split("/")[0].upper() in VADELISIZ or not vadeli_var(x["kod"])):
+            alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "vadeli sözleşmesi yok (OKX / Hyperliquid)"}); continue
         if H["vadeli"] and sum(1 for p in S["acik"] if p["yon"] == x["yon"]) >= AYNI_YON_MAKS:
             alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": f"aynı yönde en çok {AYNI_YON_MAKS} işlem"}); continue
         # ICT: kaynak R'yi yalnız mum kapanınca günceller (günlükte 24 saat) → giriş, canlı fiyat varsa o anki fiyattan (aynı stop)

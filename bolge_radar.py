@@ -207,7 +207,7 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
         L = None
         if not neden and vadeli:
             import oto_sanal as OS
-            if str(kod).split("/")[0].upper() in OS.VADELISIZ: neden = "vadeli sözleşmesi yok"
+            if str(kod).split("/")[0].upper() in OS.VADELISIZ or not OS.vadeli_var(kod): neden = "vadeli sözleşmesi yok (OKX / Hyperliquid)"
         if not neden and vadeli:
             import oto_sanal as OS
             rp = abs(ku["giris"] - ku["stop"]) / ku["giris"]; L = OS.kaldirac_sec(rp)
