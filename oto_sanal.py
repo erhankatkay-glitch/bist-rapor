@@ -91,7 +91,7 @@ def kaynak_islemler(kaynak, pz):
                                 "R_son": Rr if kapali else None, "sebep": x.get("sebep"), "ad": x.get("kurulum"),
                                 # kademeli kâr alma: H1'de %50, H2'de %30, H3'te %20 kapanır; H1'den sonra stop girişe çekilir
                                 "kalan": kalan, "R_gercek": Rr, "asama": int(x.get("asama") or 0), "stop_guncel": float(x["stop"]),
-                                "hedefler": [float(h) for h in (x.get("hedef") or [])]}
+                                "hedefler": [float(h) for h in (x.get("hedef") or [])], "paylar": [0.5, 0.3, 0.2]}
             except Exception:
                 continue
     elif kaynak.startswith("ejma") or kaynak.startswith("major"):   # EMA 8-13-21 + JMA 55 canlı kaydı (ema_jma_canli.py / majors_canli.py)
@@ -113,7 +113,8 @@ def kaynak_islemler(kaynak, pz):
                                 "R_son": x.get("R") if kap else None, "sebep": x.get("sebep"), "ad": x.get("ad"),
                                 # 2R'de yarısı kapanır, stop girişe çekilir (Bölüm 18 mekanik çıkış)
                                 "kalan": float(x.get("kalan", 1.0)), "R_gercek": float(x.get("R_gercek", 0.0)), "asama": int(x.get("asama", 0)),
-                                "stop_guncel": float(x.get("stop_guncel") or x["stop"]), "hedefler": [float(h) for h in (x.get("hedefler") or [])]}
+                                "stop_guncel": float(x.get("stop_guncel") or x["stop"]), "hedefler": [float(h) for h in (x.get("hedefler") or [])],
+                                "paylar": [0.5, 0.5]}
     else:
         K = _al(f"fibo/kayit_{pz}.json") or {}
         for x in K.get("acik", []) + K.get("kapali", []):
@@ -155,15 +156,35 @@ ELLE_KAPAT = {"firsat_kripto_vadeli": {"WBTC/USDT"}}
 ELLE_IPTAL = {"firsat_kripto_vadeli": {"ENSO/USDT"}}
 
 
-def _kaynak_R(p, x_R):
-    """Hesap sinyale geç girdiyse (giriş = o anki fiyat), sinyalin R'si hesabın kendi giriş/stop mesafesine çevrilir."""
+def _kaynak_R(p, x_R, x=None):
+    """Hesap sinyale geç girdiyse (giriş = o anki fiyat), sinyalin R'si hesabın kendi giriş/stop mesafesine çevrilir.
+    Kaynak kademeli kâr aldıysa (x: R_gercek, kalan) toplam R bir fiyata karşılık gelmez: yalnız KALAN kısmın R'si fiyata
+    çevrilir, hesabın kendi kesinleşmiş kârına (p["R_gercek"]) ve kalan payına (p["kalan"]) eklenir."""
     if x_R is None or "kaynak_giris" not in p: return x_R
-    fiyat = p["kaynak_giris"] * (1 + p["yon"] * x_R * p["kaynak_risk"])
-    return p["yon"] * (fiyat / p["giris"] - 1) / p["risk_yuzde"]
+    xg, xk = float((x or {}).get("R_gercek") or 0.0), float((x or {}).get("kalan") if (x or {}).get("kalan") is not None else 1.0)
+    if xk <= 1e-9: return float(p.get("R_gercek") or 0.0)            # kaynakta pozisyonun tamamı kademelerle kapandı
+    fiyat = p["kaynak_giris"] * (1 + p["yon"] * ((x_R - xg) / xk) * p["kaynak_risk"])
+    return float(p.get("R_gercek") or 0.0) + float(p.get("kalan", 1.0)) * p["yon"] * (fiyat / p["giris"] - 1) / p["risk_yuzde"]
+
+
+def _kademe_esitle(p, x):
+    """Geç girilmiş pozisyonda kaynağın kademeli kâr almasını FİYAT olarak uygular: kaynak hangi payı hangi hedef fiyatında
+    kapattıysa hesap da aynı payı o fiyattan kapatır; stop kaynağın yeni stop FİYATINA taşınır (ör. başabaş = kaynağın girişi)."""
+    a0, a1 = int(p.get("asama") or 0), int(x.get("asama") or 0)
+    if a1 <= a0 or "kalan" not in x: return
+    pay = max(0.0, float(p.get("kalan", 1.0)) - float(x["kalan"])); hed = x.get("hedefler") or []
+    pl = x.get("paylar") or []; w = [pl[k] if k < len(pl) else 1.0 for k in range(a0, a1)]; tw = sum(w) or 1.0
+    rg = float(p.get("R_gercek") or 0.0)
+    for k, wk in zip(range(a0, a1), w):          # her kademenin payı kaynağın planındaki oranla (ör. fırsat 50/30/20)
+        h = hed[k] if k < len(hed) else None
+        if h: rg += pay * wk / tw * p["yon"] * (h / p["giris"] - 1) / p["risk_yuzde"]
+    p.update({"R_gercek": round(rg, 4), "kalan": float(x["kalan"]), "asama": a1, "hedefler": hed})
+    if x.get("stop_guncel"): p["stop_guncel"] = float(x["stop_guncel"])
 # Vadeli sözleşmesi olmayan sarılı coinler: vadeli hesaba alınmaz (gerçekte açılamayacak işlem)
 VADELISIZ = {"WBTC", "WETH", "WBETH", "WSOL", "WBNB", "STETH", "WSTETH", "CBBTC", "BTCB", "FDUSD", "USDC", "TUSD"}
 
 
+SAPMA_MAKS = 0.10   # vadeli işaret / ikinci borsa spot fiyatı ana spottan bundan fazla saparsa kullanılmaz (ör. OKX QNT vadeli 54$ / spot 112$)
 _ANLIK = {}   # canlı stop / kalkan denetimi fiyatları (model portföyün _CANLI önbelleğinden ayrı: biçimleri farklı)
 # BTC KALKANI (btc_kalkan_test.py ile sınandı: 1 saatte %2,5 ya da 4 saatte %4 TERS BTC hareketinde altcoin pozisyonunu kapatmak
 # işlem başı getiriyi artırdı; daha hassas eşikler zarar verdi). Kapanmış 1 saatlik mumlarla; tetik mumundan önce açılmış pozisyonlar kapanır.
@@ -208,18 +229,25 @@ def anlik_fiyat(kod, pz, vadeli):
         if pz == "kripto":   # işin içinden doğrudan OKX: vadeli işaret + spot (dosya 5 dk'dan eski olabilir)
             try:
                 C = _ANLIK[pz]; C.setdefault("isaret", {}); C.setdefault("fiyat", {})
-                for x in requests.get("https://www.okx.com/api/v5/public/mark-price?instType=SWAP", timeout=15).json().get("data", []):
-                    b, q = x["instId"].split("-")[:2]
-                    if q == "USDT": C["isaret"][b] = float(x["markPx"])
+                ref = {b: float(v[0]) for b, v in C["fiyat"].items() if v and v[0]}      # sunucu dosyası (Binance spot)
                 for x in requests.get("https://www.okx.com/api/v5/market/tickers?instType=SPOT", timeout=15).json().get("data", []):
                     b, q = x["instId"].split("-")
-                    if q == "USDT": C["fiyat"][b] = [float(x["last"])]
+                    if q != "USDT" or not float(x["last"] or 0) > 0: continue
+                    if b in ref and abs(float(x["last"]) / ref[b] - 1) > SAPMA_MAKS: continue   # aynı kısaltma, farklı coin
+                    C["fiyat"][b] = [float(x["last"])]
+                for x in requests.get("https://www.okx.com/api/v5/public/mark-price?instType=SWAP", timeout=15).json().get("data", []):
+                    b, q = x["instId"].split("-")[:2]
+                    sp = (C["fiyat"].get(b) or [None])[0]
+                    if q != "USDT" or not float(x["markPx"] or 0) > 0: continue
+                    if sp and abs(float(x["markPx"]) / sp - 1) > SAPMA_MAKS: continue          # vadeli spottan %10+ sapıyor: sözleşme uyumsuz
+                    C["isaret"][b] = float(x["markPx"])
             except Exception as ex:
                 print("OKX canlı fiyat alınamadı:", str(ex)[:80])
     C = _ANLIK[pz]
     if pz == "kripto":
         b = str(kod).split("/")[0]
-        if vadeli and b in (C.get("isaret") or {}): return float(C["isaret"][b])
+        sp = ((C.get("fiyat") or {}).get(b) or [None])[0]
+        if vadeli and b in (C.get("isaret") or {}) and not (sp and abs(float(C["isaret"][b]) / sp - 1) > SAPMA_MAKS): return float(C["isaret"][b])
         v = (C.get("fiyat") or {}).get(b); return float(v[0]) if v else None
     v = (C.get("fiyat") or {}).get(kod); return float(v[0]) if v else None
 
@@ -245,8 +273,9 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
         if p["kod"] in ELLE_IPTAL.get(f"{kaynak}_{ad}", ()) and str(p.get("acilis", "")) < "2026-12-05T15":
             S["nakit"] += p["tutar"]; S.setdefault("atlanan", []).append({"id": p["id"], "kod": p["kod"], "neden": "iptal: sinyalin eski giriş fiyatından alınmıştı (hatalı kâr)"})
             continue
-        if x is not None:
-            x = {**x, "R_simdi": _kaynak_R(p, x.get("R_simdi")), "R_son": _kaynak_R(p, x.get("R_son"))}
+        if x is not None and "kaynak_giris" in p:
+            _kademe_esitle(p, x)
+            x = {**x, "R_simdi": _kaynak_R(p, x.get("R_simdi"), x), "R_son": _kaynak_R(p, x.get("R_son"), x)}
         if p["kod"] in ELLE_KAPAT.get(f"{kaynak}_{ad}", ()):
             R = (x or {}).get("R_simdi", p.get("R_simdi"))
             pnl = _pnl(p, R, H)

@@ -198,6 +198,11 @@ def canli(cikti):
         S = U.al(f"oto/{ad}_kripto_vadeli.json") or {"kaynak": ad, "hesap": "kripto_vadeli", "para": "USDT", "baslangic": 1000.0, "nakit": 1000.0,
                                                     "acik": [], "kapali": [], "egri": [], "alinan": [], "atlanan": [], "kurulum": {},
                                                     "baslama": simdi.date().isoformat()}
+        # defter denetimi: nakit = başlangıç + kapananların kâr/zararı − açık marjinler (kapali listesi kırpılmaz)
+        nk = S["baslangic"] + sum(p.get("kar") or 0 for p in S["kapali"]) - sum(p["tutar"] for p in S["acik"])
+        if abs(nk - S["nakit"]) > 0.01:
+            print(f"{ad}: nakit defteri onarıldı {S['nakit']:.2f} → {nk:.2f}"); S["nakit"] = nk
+            S["egri"] = []                     # eski eğri yanlış nakitle çizildi: bugünden yeniden başlar
         # 1) yeni günlük kurulumlar (radar)
         for kod, h in (RD.get("radar") or {}).items():
             if "@" in kod: continue
@@ -261,7 +266,8 @@ def canli(cikti):
             if kapat:
                 fiy, seb = kapat; oran = 0.5 if p.get("h1") else 1.0
                 kar = (p.get("kar_alinan") or 0) + _kar(p, fiy, oran)
-                if True: kar -= _fonlama(p, fiy)                          # gerçek fonlama (Binance / OKX geçmişi); S["nakit"] += p["tutar"] + kar
+                kar -= _fonlama(p, fiy)                                   # gerçek fonlama (Binance / OKX geçmişi)
+                S["nakit"] += p["tutar"] + kar                            # marjin + kâr/zarar nakde döner
                 r0 = abs(p["giris"] - p["stop0"]); R = (fiy - p["giris"]) * p["yon"] / r0
                 if p.get("h1"): R = 0.75 + 0.5 * R
                 S["kapali"].append({**{k_: v for k_, v in p.items() if k_ not in ("kar_simdi", "R_simdi")}, "cikis": fiy, "kar": round(kar, 2), "R": round(R, 2),

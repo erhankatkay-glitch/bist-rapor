@@ -607,7 +607,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v131";
+const SAYFA_SURUM = "v132";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1316,7 +1316,7 @@ async function sunucuIsaret() {   // sunucunun 5 dk'da bir yazdığı OKX vadeli
   if (Date.now() - SV_ON.al < 60000) return SV_ON;
   SV_ON.al = Date.now();
   try { let j = await zfetch(VERI + "canli/kripto.json?t=" + Math.floor(Date.now() / 60000)).then(r => r.json()); j = await zarfAc(j);
-    if (j && j.isaret) SV_ON = {t: Date.parse(j.zaman) || Date.now(), f: j.isaret, al: Date.now()}; } catch (e) {}
+    if (j && j.isaret) SV_ON = {t: Date.parse(j.zaman) || Date.now(), f: j.isaret, s: Object.fromEntries(Object.entries(j.fiyat || {}).map(([b, v]) => [b, Array.isArray(v) ? v[0] : v])), al: Date.now()}; } catch (e) {}
   return SV_ON;
 }   // yedek kaynaktan okunan son fiyat (Binance işaret fiyatıyla karışmasın)
 async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K/Z'si her 5 saniyede (Binance; yalnız OKX'te olanlar OKX)
@@ -1355,6 +1355,12 @@ async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K
     const kalan = eksik.filter(b => !(b in fiyat));
     if (kalan.length) { const F = await yedekFiyatlar(kalan); kalan.forEach(b => { if (F[b]) { fiyat[b] = F[b].p; kay[b] = `${b} spot fiyatı · vadeli fiyat alınamadı`; YMARK[b] = [fiyat[b], simdi, kay[b]]; } }); }
   } else eksik.forEach(b => { const m = YMARK[b] || MARK[b + "USDT"]; if (m) { fiyat[b] = m[0]; kay[b] = m[2] || "son okunan"; } });
+  { // güvenlik: vadeli fiyat sunucudaki Binance spotundan %10+ sapıyorsa (aynı kısaltma farklı sözleşme, ör. OKX QNT 54$ / spot 112$) kullanılmaz
+    const SV = await sunucuIsaret();
+    Object.keys(fiyat).forEach(b => { const sp = SV.s && SV.s[b]; if (sp && fiyat[b] && Math.abs(fiyat[b] / sp - 1) > 0.10) {
+      const sv = SV.f[b] && Math.abs(SV.f[b] / sp - 1) <= 0.10 ? SV.f[b] : null;
+      fiyat[b] = sv || sp; kay[b] = sv ? "OKX vadeli işaret · sunucu (diğer kaynak tutarsızdı)" : `${b} spot fiyatı · vadeli fiyat tutarsızdı`; delete MARK[b + "USDT"]; YMARK[b] = [fiyat[b], simdi, kay[b]]; } });
+  }
   const HZ = {};   // BIST / ABD / emtia: 15 dakikada bir güncellenen canli/<pz>.json (BIST verisi 15 dk gecikmeli)
   for (const pz of new Set(V.filter(([, d]) => d.pz).map(([, d]) => d.pz))) {
     const c = await Promise.race([al(`canli/${pz}.json`), new Promise(r => setTimeout(() => r(null), 4000))]);

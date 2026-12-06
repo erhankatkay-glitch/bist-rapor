@@ -922,3 +922,20 @@ def test_ict_canli_test_ile_ayni_islemler():
             test = [round(x["r"], 3) for x in IK.uygula(dd, IK.MODELLER[m](dd)) if x["k"] >= 300 and not x["acik"]]
             canli = [round(x["R"], 3) for x in K["kapali"] if x["model"] == m and x["yon"] == y]
             assert canli == test[:len(canli)] and len(test) - len(canli) <= 1, (m, y, test, canli)
+
+
+def test_gec_giris_kademeli_kar_fiyatla_esitlenir():
+    """Sinyal 100'den (stop 90) girdi, hesap 105'ten geç girdi. Sinyal 120'de (2R) yarısını kapattı, stop 100'e (başabaş);
+    fiyat 115. Hesap: yarısı 120'den (+15), yarısı 115'te açık (+10) → (7,5 + 5) / 15 risk = 0,8333R. Kaynak başabaşta
+    kapanırsa (kalan yarı 100'den): (7,5 − 2,5) / 15 = 0,3333R — hesap işlem görmemiş bir fiyattan kâr yazmaz."""
+    import oto_sanal as O
+    p = {"kod": "X", "yon": 1, "giris": 105.0, "risk_yuzde": 15 / 105, "kaynak_giris": 100.0, "kaynak_risk": 0.10, "kalan": 1.0, "R_gercek": 0.0, "asama": 0}
+    x = {"kalan": 0.5, "R_gercek": 1.0, "asama": 1, "stop_guncel": 100.0, "hedefler": [120.0, 140.0], "paylar": [0.5, 0.5]}
+    O._kademe_esitle(p, x)
+    assert abs(p["R_gercek"] - 0.5) < 1e-6 and p["kalan"] == 0.5 and p["stop_guncel"] == 100.0
+    assert abs(O._kaynak_R(p, 1.75, x) - 0.83333) < 1e-4
+    assert abs(O._kaynak_R(p, 1.0, x) - 0.33333) < 1e-4
+    O._kademe_esitle(p, x)                                    # aynı kademe ikinci kez uygulanmaz
+    assert abs(p["R_gercek"] - 0.5) < 1e-6
+    q = {"kod": "Y", "yon": -1, "giris": 95.0, "risk_yuzde": 15 / 95, "kaynak_giris": 100.0, "kaynak_risk": 0.10, "kalan": 1.0, "R_gercek": 0.0}
+    assert abs(O._kaynak_R(q, 0.5, {}) - 0.0) < 1e-9           # SAT: kaynak +0,5R = fiyat 95 = hesabın girişi → 0R

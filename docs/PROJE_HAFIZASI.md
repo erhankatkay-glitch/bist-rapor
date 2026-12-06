@@ -503,3 +503,10 @@ Araştırma aracı: `arastirma_firsat.py`. Mevcut kurulumların tüm geçmiş ol
 - Uzman ekibi: "ict" uzmanı (oy: geçen ±1, bilgi ±0,25). Telegram: oto_bildirim KAYNAK "ICT".
 - Telegram oto bildirimleri artık kart PNG'si (kart.bildirim_karti). Alt bant: yalnız altın renkte yasal not.
 - Grafik tam ekran: yalnız grafik + küçük ✕ (v128).
+
+## A'dan Z'ye denetim (06.12.2026)
+- mtf.py: `S["nakit"] += ...` yorum satırına kaymıştı → MTF hesaplarında kapanan işlemin marjini nakde dönmüyordu (mtf1s 377 $ eksik). Düzeltildi; mtf.py açılışta defteri doğrular/onarır (nakit = başlangıç + Σkâr − açık marjin).
+- oto_sanal geç giriş (kaynak_giris): kaynak kademeli kâr aldığında toplam R fiyata yanlış çevriliyordu. `_kademe_esitle` kademeyi hedef FİYATINDAN uygular, stopu kaynağın yeni stop fiyatına taşır; `_kaynak_R` yalnız kalan payı fiyata çevirir. Kademe payları: fırsat 50/30/20, ICT 50/50.
+- Vadeli fiyat güvenliği: OKX QNT vadeli 54 $ / spot 112 $ (sözleşme uyumsuz). Spottan %10+ sapan işaret fiyatı / ikinci borsa spotu kullanılmaz (kripto_fiyat, oto_sanal.anlik_fiyat, uygulama canliPoz).
+- kripto_fiyat: bütün oto hesap kaynaklarının pozisyonları izleniyor (ejma, majorG, ict eklendi).
+- strateji_yoneticisi: sabit puanlı (70) stratejilerde "temkinli" = yeni işlem yok; açıklamada yazıyor (SABIT_PUAN).

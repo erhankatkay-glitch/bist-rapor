@@ -12,14 +12,17 @@ import requests
 H = "https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/"
 
 
+# oto hesap kaynakları (oto_sanal / bolge_radar / mtf / ema_jma / majors / ict): pozisyonlardaki coinlerin fiyatı mutlaka yazılsın
+KAYNAKLAR = ("firsat", "fibo", "bolge", "mtf1s", "mtf4s", "ejmaG", "ejma4S", "majorG", "ict")
+
+
 def main(cikti):
     t = requests.get("https://data-api.binance.vision/api/v3/ticker/24hr", timeout=20).json()
     usdt = {x["symbol"][:-4]: x for x in t if x["symbol"].endswith("USDT")}
     tr = {x["symbol"][:-3]: float(x["lastPrice"]) for x in t if x["symbol"].endswith("TRY")}
     sec = set(sorted(usdt, key=lambda b: -float(usdt[b]["quoteVolume"]))[:150])
     pozisyon = set()
-    for ad in ("firsat_kripto_vadeli", "fibo_kripto_vadeli", "firsat_kripto_spot", "fibo_kripto_spot", "bolge_kripto_vadeli", "bolge_kripto_spot",
-               "mtf1s_kripto_vadeli", "mtf4s_kripto_vadeli"):
+    for ad in [f"{k}_kripto_{h}" for k in KAYNAKLAR for h in ("spot", "vadeli")]:   # bütün oto hesapların kripto pozisyonları
         try:
             for p in requests.get(H + f"oto/{ad}.json", timeout=15).json().get("acik", []):
                 pozisyon.add(str(p["kod"]).split("/")[0])
@@ -42,7 +45,10 @@ def main(cikti):
         for x in requests.get("https://www.okx.com/api/v5/public/mark-price?instType=SWAP", timeout=20).json().get("data", []):
             b, q = x["instId"].split("-")[:2]
             if q == "USDT" and (b in sec or b in pozisyon):
-                isaret[b] = float(x["markPx"])
+                m, sp = float(x["markPx"] or 0), (f.get(b) or [None])[0]
+                if m > 0 and not (sp and abs(m / sp - 1) > 0.10):   # spottan %10+ sapan sözleşme (aynı kısaltma, farklı coin) alınmaz
+                    isaret[b] = m
+                elif m > 0: print("işaret fiyatı spottan sapıyor, alınmadı:", b, m, sp)
     except Exception as e:
         print("OKX işaret", str(e)[:80])
     os.makedirs(os.path.join(cikti, "canli"), exist_ok=True)

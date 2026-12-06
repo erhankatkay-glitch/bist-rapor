@@ -26,6 +26,8 @@ import sys
 ELLE = {"mtf1s_kripto_vadeli": ("kapalı", "Kullanıcı kararı (05.12.2026): testte zayıftı (−0,07R), canlıda 1.000 → 397 USDT")}
 KAYNAKLAR = ("firsat", "fibo", "ejmaG", "ejma4S", "bolge", "mtf1s", "mtf4s", "majorG", "ict")
 ACIKLAMA = {"kapalı": "hesap kapatıldı", "askıda": "yeni işlem açılmıyor", "temkinli": "yalnız 75+ puanlı sinyaller", "aktif": "çalışıyor"}
+# Sinyallerine sabit puan (70) veren stratejiler: "temkinli"de 75 şartını hiçbir sinyal geçemez → pratikte yeni işlem açılmaz (açıkça yazılır)
+SABIT_PUAN = {"ejmaG", "ejma4S", "ict"}
 
 
 _D = {}
@@ -92,7 +94,10 @@ def kararlar(oku, simdi, onceki=None):
                 d, ne = "aktif", None
             tarih = onc.get("tarih") if onc.get("durum") == d else simdi.isoformat(timespec="minutes")
             engel = sorted(k for p_, k in sapan if p_ == pz) if kay == "firsat" else []   # gerçeklik denetçisinin "sapıyor" dediği kurulumlar alınmaz
-            out[ad] = {"durum": d, "neden": ne, "tarih": tarih, "olcum": olcum, "aciklama": ACIKLAMA[d], "engelli_kurulum": engel}
+            ack = ACIKLAMA[d]
+            if d == "temkinli" and kay in SABIT_PUAN:
+                ack = "bu stratejinin sinyal puanı sabit 70: piyasa olumsuz kaldıkça yeni işlem açılmaz (açık işlemler sürer)"
+            out[ad] = {"durum": d, "neden": ne, "tarih": tarih, "olcum": olcum, "aciklama": ack, "engelli_kurulum": engel}
     return out
 
 

@@ -273,7 +273,7 @@ Ocak–Şubat yükseliş ve Nisan düşüş eğilimi yönde doğru ama istatisti
   - Spot hesaplar yalnız AL açar.
   - Vadelide kaldıraç stop mesafesine göre 5x/10x/20x seçilir; stopta marjinin en çok yarısı gider.
   - İlk işlemler sistemin kurulduğu andan SONRA gelen ilk fırsatlardır; geçmişe dönük işlem yazılmaz. Gecikmiş sinyalde hesap o anki fiyattan, aynı stopla girer.
-- **Strateji yöneticisi**: Diğer hesaplarla aynı kurallar. Sermaye %60'ın altına düşerse ya da en az 20 işlemde ortalama R < 0 ve t ≤ −2,5 olursa hesap kapatılır. Tepeden %25 düşüşte hesap askıya alınır.
+- **Strateji yöneticisi**: Diğer hesaplarla aynı kurallar. Dikkat: ICT sinyallerinin puanı sabit 70. Spot hesap "temkinli"ye geçerse (uzman ekibi piyasada belirgin olumsuz) 75 puan şartını hiçbir ICT sinyali geçemez; o dönemde BIST ICT hesabı yeni işlem açmaz, açık işlemler sürer. Bu durum Portföy › 🤖 Oto & Yönetici panosunda yazar. Sermaye %60'ın altına düşerse ya da en az 20 işlemde ortalama R < 0 ve t ≤ −2,5 olursa hesap kapatılır. Tepeden %25 düşüşte hesap askıya alınır.
 - **Uzman ekibi (10+1 uzman)**: Yeni "ICT uzmanı" eklendi. Varlıkta açık ICT işlemi ya da bekleyen limit emir varsa oy verir: testi geçen kural ±1, geçmeyen kural yalnız bilgi olarak ±0,25, bekleyen emir oyun %60'ı. Ağırlığı (kısa / orta / uzun ufuk) 0,8 / 0,4 / 0,2 ile başlar; isabeti ölçüldükçe ekip ağırlıkları gibi öğrenilir.
 - **Fırsat ve FiboAyna ekipleri**: ICT kavramlarını filtre olarak kullanabilir. True Day Open'ın doğru tarafı, killzone saati, IPDA kuralı (konsolidasyon içinde dönüş arama) ve haftalık ritim bunlardan bazıları. Bir filtre canlıya alınmadan önce aynı sınama hattından geçmeli.
 - **Bildirimler**: Oto hesap açılış ve kapanışları Telegram'a kartla gelir (kaynak "ICT").
