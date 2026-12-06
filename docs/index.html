@@ -607,7 +607,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v130";
+const SAYFA_SURUM = "v131";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -629,7 +629,8 @@ function altRota(h) {   // #piyasa/temel/kripto gibi derin bağlantılar (Telegr
   const [b, alt, mod] = h.split("/");
   if (b === "firsat" && alt) { const m = {fibo: ["fibo", "sin"], ict: ["ict", null], model: ["model", null], rapor: ["rapor", null], perf: ["firsat", "perf"], acik: ["firsat", "acik"]}[alt] || ["firsat", "acik"];
     AILE = m[0]; if (m[1]) AILE_ALT = m[1]; yuklendi.firsat = false; return "firsat"; }
-  if (b === "portfoy" && (alt === "model" || alt === "oto")) { AILE = alt === "model" ? "model" : "firsat"; if (alt === "oto") AILE_ALT = "oto"; yuklendi.firsat = false; return "firsat"; }
+  if (b === "portfoy" && alt === "model") { AILE = "model"; yuklendi.firsat = false; return "firsat"; }
+  if (b === "portfoy" && (alt === "oto" || alt === "yonetici")) { if (alt === "yonetici") LS.set("kk_oto_kaynak", "yonetici"); PF_SEKME = "oto"; LS.set("kk_pf_sekme", "oto"); yuklendi.portfoy = false; return "portfoy"; }
   if (b === "portfoy" && alt) { PF_SEKME = alt; LS.set("kk_pf_sekme", alt); yuklendi.portfoy = false; return "portfoy"; }
   if (b !== "piyasa" || !alt) return h;
   PY_SEKME = alt; LS.set("kk_py_sekme", alt); if (mod) LS.set("kk_temel_mod", mod); yuklendi.piyasa = false; return "piyasa";
@@ -1142,10 +1143,10 @@ async function portfoy() {
   const el = document.getElementById("s-portfoy");
   el.innerHTML = "<div class='bos'>Yükleniyor…</div>";
   await karneListe(); await kurAl();
-  IC_EL = null; if (!["varlik", "sanal", "takip", "risk"].includes(PF_SEKME)) PF_SEKME = "varlik";
-  el.innerHTML = `<div class="cip" style="margin-top:4px">${[["varlik", "Varlıklarım"], ["sanal", "Sanal işlem"], ["takip", "Takip"], ["risk", "Risk hesap"]].map(([k, a]) => `<button data-p="${k}" class="${k === PF_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="pf-ic"></div>`;
+  IC_EL = null; if (!["varlik", "sanal", "oto", "takip", "risk"].includes(PF_SEKME)) PF_SEKME = "varlik";
+  el.innerHTML = `<div class="cip" style="margin-top:4px">${[["varlik", "Varlıklarım"], ["sanal", "Sanal işlem"], ["oto", "🤖 Oto & Yönetici"], ["takip", "Takip"], ["risk", "Risk hesap"]].map(([k, a]) => `<button data-p="${k}" class="${k === PF_SEKME ? "s" : ""}">${a}</button>`).join("")}</div><div id="pf-ic"></div>`;
   el.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { PF_SEKME = b.dataset.p; LS.set("kk_pf_sekme", PF_SEKME); portfoy(); });
-  ({varlik: pfVarlik, model: pfModel, sanal: pfSanal, oto: pfOto, takip: pfTakip, risk: pfRisk})[PF_SEKME]();
+  ({varlik: pfVarlik, model: pfModel, sanal: pfSanal, oto: () => pfOto(), takip: pfTakip, risk: pfRisk})[PF_SEKME]();
 }
 let IC_EL = null;   // oto hesap / model görünümleri Fırsatlar sekmesinin içinde de çizilebilsin
 const ic = () => IC_EL || document.getElementById("pf-ic");
@@ -1159,8 +1160,39 @@ function ozkEgri(e) {
   const v = e.map(x => x[1]), a = Math.min(...v), b = Math.max(...v), W = 300, H = 44, P = v.map((y, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(H - 4 - (b > a ? (y - a) / (b - a) : .5) * (H - 8)).toFixed(1)}`).join(" ");
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:44px;margin-top:6px"><polyline points="${P}" fill="none" stroke="${v[v.length - 1] >= v[0] ? "#22C55E" : "#EF4444"}" stroke-width="2"/></svg>`;
 }
-const OTO_KAYNAK = [["firsat", "Fırsatlar"], ["fibo", "FiboAyna"], ["bolge", "Bölge (PDA/GZ)"], ["mtf1s", "Günlük + 1 saat"], ["mtf4s", "Günlük + 4 saat"], ["ejmaG", "EMA–JMA günlük"], ["ejma4S", "EMA–JMA 4 saat"], ["majorG", "Büyük coinler"], ["ict", "ICT"], ["model", "Model portföy"], ["fibomodel", "FiboAyna model"]];
+const OTO_KAYNAK = [["yonetici", "🧭 Yönetici"], ["firsat", "Fırsatlar"], ["fibo", "FiboAyna"], ["bolge", "Bölge (PDA/GZ)"], ["mtf1s", "Günlük + 1 saat"], ["mtf4s", "Günlük + 4 saat"], ["ejmaG", "EMA–JMA günlük"], ["ejma4S", "EMA–JMA 4 saat"], ["majorG", "Büyük coinler"], ["ict", "ICT"], ["model", "Model portföy"], ["fibomodel", "FiboAyna model"]];
 const MOTO_AD = {karma: "Karma", bist: "BIST", abd: "ABD", kripto: "Kripto", emtia: "Emtia"};
+// ---------------------------------------------------------------- 🧭 Strateji yöneticisi paneli (bulten/yonetim/kararlar.json + oto/<kaynak>_<hesap>.json)
+const YK_RENK = {"kapalı": ["⛔", "#EF4444"], "askıda": ["⏸️", "#F59E0B"], "temkinli": ["⚠️", "#E8B84A"], "aktif": ["✅", "#22C55E"]};
+const OTO_KISA = {bist: "BIST", abd: "ABD", emtia: "Emtia", kripto_spot: "Kripto spot", kripto_vadeli: "Kripto vadeli"};
+async function pfYonetici() {
+  const Y = (await al("yonetim/kararlar.json")) || {}, H = Y.hesaplar || {}, K = Object.fromEntries(OTO_KAYNAK);
+  const T = (await al("degerlendirme/ict.json")) || {}, ileri = new Set((T.sonuc || []).filter(x => x.karar === "ileri test").map(x => x.pz));
+  const adlar = Object.keys(H);
+  const D = await Promise.all(adlar.map(a => al(`oto/${a}.json`)));
+  const say = {}; adlar.forEach(a => say[H[a].durum] = (say[H[a].durum] || 0) + 1);
+  const satir = (a, i) => { const y = H[a], S = D[i] || {}, o = S.ozet || {}, kay = Object.keys(K).find(k => a.startsWith(k + "_")) || a.split("_")[0], hs = a.slice(kay.length + 1);
+    const r = YK_RENK[y.durum] || ["", "var(--s2)"], pr = OTO_PARA[S.para] || "";
+    const izle = (kay === "ict" && ileri.has(hs.startsWith("kripto") ? "kripto" : hs)) ? " · ⏳ ileri test" : kay === "majorG" ? " · yeni hesap" : "";
+    return `<div class="kart dok" data-yk="${esc(kay)}" style="cursor:pointer;padding:10px 12px"><div class="satir"><div class="a"><b>${esc(K[kay] || kay)} · ${esc(OTO_KISA[hs] || hs)}</b>
+      <span style="color:${r[1]}">${r[0]} ${esc(y.durum)}${izle}</span></div><div class="f"><b class="${rk(o.getiri)}">${o.getiri == null ? "–" : yz(o.getiri, 1)}</b><span class="not" style="font-size:10.5px">${o.ozkaynak == null ? "" : pr + tr(o.ozkaynak, 0)}</span></div></div>
+      <div class="not" style="font-size:11px;margin-top:3px">${o.acik ?? 0} açık · ${o.kapanan ?? 0} kapanan${o.ort_R != null ? ` · ort. ${tr(o.ort_R, 2)}R` : ""}${o.kazanma != null ? ` · kazanma %${Math.round(o.kazanma * 100)}` : ""}${o.en_buyuk_dusus ? ` · en büyük düşüş ${yz(o.en_buyuk_dusus, 1)}` : ""}</div>
+      ${y.durum !== "aktif" ? `<div class="not" style="font-size:11px;margin-top:3px;color:${r[1]}">${esc(y.neden || "")}${y.aciklama ? " → " + esc(y.aciklama) : ""}</div>` : ""}
+      ${(y.engelli_kurulum || []).length ? `<div class="not" style="font-size:10.5px;margin-top:2px">Engellenen kurulum: ${esc(y.engelli_kurulum.join(", "))}</div>` : ""}</div>`; };
+  const sira = adlar.map((a, i) => [a, i]);
+  const dikkat = sira.filter(([a]) => H[a].durum !== "aktif"), izleme = sira.filter(([a]) => H[a].durum === "aktif" && (a.startsWith("ict_") || a.startsWith("majorG_"))),
+    diger = sira.filter(([a]) => H[a].durum === "aktif" && !a.startsWith("ict_") && !a.startsWith("majorG_"));
+  ic().innerHTML = `<div class="cip">${OTO_KAYNAK.map(([k, a]) => `<button data-ok="${k}" class="${k === "yonetici" ? "s" : ""}">${a}</button>`).join("")}</div>
+    <div class="kart" style="font-size:12.5px"><b>🧭 Strateji yöneticisi</b><div class="not" style="font-size:11.5px;margin-top:4px">Bütün oto hesapları ${Y.zaman ? "en son " + esc(new Date(Y.zaman).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})) + "'de" : ""} denetledi (her 5 dakikada bir). Kararlar önceden yazılmış kurallarla verilir; karar değişince Telegram'a bildirim gelir.</div>
+    <div style="margin-top:8px;display:flex;gap:10px;flex-wrap:wrap">${Object.entries(YK_RENK).map(([d, [ik, rn]]) => `<span style="color:${rn};font-size:12.5px">${ik} ${esc(d)}: <b>${say[d] || 0}</b></span>`).join("")}</div></div>
+    ${dikkat.length ? `<h2>Dikkat · kısıtlı hesaplar</h2>` + dikkat.map(([a, i]) => satir(a, i)).join("") : ""}
+    ${izleme.length ? `<h2>İzlemede · yeni ve ileri test hesapları</h2>` + izleme.map(([a, i]) => satir(a, i)).join("") : ""}
+    <details class="kart"><summary><b>Diğer hesaplar · ${diger.length}</b></summary>${diger.map(([a, i]) => satir(a, i)).join("")}</details>
+    <details class="kart"><summary><b>Yöneticinin kuralları</b></summary><pre style="white-space:pre-wrap;font-size:11px;line-height:1.45;margin:8px 0 0">${esc(Y.kurallar || "")}</pre></details>
+    <div class="not" style="font-size:10.5px;margin:6px 4px">Bir hesaba dokununca o stratejinin hesap sayfası açılır.</div>`;
+  ic().querySelectorAll("[data-ok]").forEach(b => b.onclick = () => { LS.set("kk_oto_kaynak", b.dataset.ok); pfOto(); });
+  ic().querySelectorAll("[data-yk]").forEach(b => b.onclick = () => { LS.set("kk_oto_kaynak", b.dataset.yk); pfOto(); });
+}
 async function pfOtoModel(fibo) {
   const u = LS.get("kk_moto_ufuk", "haftalik"), P = Object.keys(MOTO_AD).filter(z => !fibo || z !== "karma"), tarih = x => new Date(x).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
   const D = await Promise.all(P.map(z => al(`oto/${fibo ? "fibomodel" : "model"}_${z}_${u}.json`)));
@@ -1349,8 +1381,9 @@ async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K
 function canliPozBasla() { canliPoz(); if (!CP_ZAMAN) CP_ZAMAN = setInterval(canliPoz, 1000); }   // akış saniyede bir
 
 async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar sekmesindeki aile), pzSec: yalnız o piyasanın hesapları
-  const kaynak = sabit || LS.get("kk_oto_kaynak", "firsat");
+  const kaynak = sabit || LS.get("kk_oto_kaynak", "yonetici");
   if (kaynak === "model" || kaynak === "fibomodel") return pfOtoModel(kaynak === "fibomodel");
+  if (kaynak === "yonetici") return pfYonetici();
   const mtf = kaynak.startsWith("mtf") || kaynak === "majorG", ejma = kaynak.startsWith("ejma");
   const H = mtf ? ["kripto_vadeli"] : ejma ? ["bist", "kripto_spot"].filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))) : Object.keys(OTO_AD).filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))), D = await Promise.all(H.map(h => al(`oto/${kaynak}_${h}.json`)));
   const MT = mtf ? await al("mtf/test.json") : null, mt = MT && MT.mtf && MT.mtf[kaynak === "mtf1s" ? "1h" : "4h"];

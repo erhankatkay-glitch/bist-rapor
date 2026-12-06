@@ -108,7 +108,7 @@ def telegram(eski, yeni):
                    + (f"\n<i>{v['neden']}</i>" if v.get("neden") else ""))
     b = tg.Bot("oto")
     b.mesaj("🧭 <b>Strateji yöneticisi kararı</b>\n\n" + "\n\n".join(sat), f"yonetici_{dt.datetime.now(dt.timezone.utc):%Y%m%d%H%M}", 24 * 14,
-            yerine=False, sesli=True, dugme={"inline_keyboard": [[{"text": "📲 Oto hesaplar", "url": tg.UYG + "#portfoy/oto"}]]})
+            yerine=False, sesli=True, dugme={"inline_keyboard": [[{"text": "🧭 Yönetici panosu", "url": tg.UYG + "#portfoy/yonetici"}]]})
     b.kaydet()
 
 
