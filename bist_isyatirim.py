@@ -44,6 +44,9 @@ KALEMLER = {
     "gecmis": (["gecmis yillar kar zararlari", "gecmis yillar karlari", "retained earnings"], False, False),
     "sermaye": (["odenmis sermaye", "paid in capital", "share capital"], False, False),
     "krediler": (["krediler", "loans", "krediler net", "toplam krediler"], False, False),
+    # Beneish M-skoru için (yalnız ek kalem; mevcut hesaplar bunları kullanmaz)
+    "alacak": (["ticari alacaklar", "trade receivables"], False, False),
+    "mdv": (["maddi duran varliklar", "property plant and equipment", "tangible assets"], False, False),
     "mevduat": (["mevduat", "deposits", "toplanan fonlar", "mevduat toplami"], False, False),
     # ---- Gelir tablosu (akış, kümülatif) ----
     "ciro": (["satis gelirleri", "hasilat", "net satislar", "sales", "revenue", "net sales"], True, False),
@@ -63,6 +66,10 @@ KALEMLER = {
                    "finansman gideri"], True, False),
     "amort": (["amortisman giderleri", "amortisman ve itfa giderleri", "depreciation and amortization",
                "amortisman"], True, False),
+    "smal": (["satislarin maliyeti", "satis maliyeti", "satislarin maliyeti", "cost of sales"], True, False),
+    "pazarlama": (["pazarlama satis ve dagitim giderleri", "pazarlama giderleri", "satis pazarlama ve dagitim giderleri",
+                   "marketing selling and distribution expenses"], True, False),
+    "genel_yon": (["genel yonetim giderleri", "general administrative expenses"], True, False),
     "nfg": (["net faiz geliri", "net faiz geliri gideri", "net interest income", "net faiz gelirleri"], True, False),
     "faiz_gel": (["faiz gelirleri", "toplam faiz gelirleri", "faiz gelirleri toplami", "interest income"], True, False),
     "net_ucret": (["net ucret ve komisyon gelirleri giderleri", "net ucret ve komisyon gelirleri",
@@ -91,6 +98,8 @@ YF_AD = {  # bizim anahtar -> yfinance satır adı
     "fin_gider": "Interest Expense", "nfg": "Net Interest Income", "karsilik": "Credit Losses Provision",
     "isl_na": "Operating Cash Flow", "capex": "Capital Expenditure", "sna": "Free Cash Flow",
     "temettu": "Cash Dividends Paid",
+    "alacak": "Accounts Receivable", "mdv": "Net PPE", "smal": "Cost Of Revenue", "sga": "Selling General And Administration",
+    "amort": "Reconciled Depreciation", "uvy": "Long Term Debt",
 }
 
 
@@ -232,9 +241,13 @@ def finansallar(kod, oturum=None, bugun=None, ceyrek_sayi=8):
         df = df.dropna(axis=1, how="all")
         return df[sorted(df.columns, reverse=True)]
 
+    if grup == "XI_29" and ("pazarlama" in ham or "genel_yon" in ham):   # Beneish: satış, pazarlama ve genel yönetim giderleri (mutlak değer)
+        pg, gy = stok("pazarlama"), stok("genel_yon")
+        ham["sga"] = ({p: abs(pg.get(p, 0) if not np.isnan(pg.get(p, np.nan)) else 0) + abs(gy.get(p, 0) if not np.isnan(gy.get(p, np.nan)) else 0)
+                       for p in donem_dolu}, True)
     BIL = ["don_var", "nakit", "nakit_yat", "stok", "varlik", "kvy", "yukum", "fin_borc", "ozk_ana", "azinlik",
-           "gecmis", "sermaye", "krediler", "mevduat"]
-    GEL = ["ciro", "brut", "faal", "nfk", "vergi_once", "vergi", "net", "net_ana", "fin_gider", "amort", "nfg", "karsilik"]
+           "gecmis", "sermaye", "krediler", "mevduat", "alacak", "mdv", "uvy"]
+    GEL = ["ciro", "brut", "faal", "nfk", "vergi_once", "vergi", "net", "net_ana", "fin_gider", "amort", "nfg", "karsilik", "smal", "sga"]
     NAK = ["isl_na", "capex", "sna", "temettu"]
 
     def yf_bicim(df):

@@ -874,7 +874,8 @@ def metrikler(d, endeks=None):
 
 def beneish(A, B, N):
     """Beneish (1999) M-skoru: M = −4,84 + 0,92·DSRI + 0,528·GMI + 0,404·AQI + 0,892·SGI + 0,115·DEPI − 0,172·SGAI + 4,679·TATA − 0,327·LVGI.
-    M > −1,78: kâr makyajı olasılığı yüksek bölge. Son iki yıllık tablo (t, t−1). DSRI, GMI, AQI, SGI ve TATA hesaplanamazsa skor verilmez;
+    M > −1,78: kâr makyajı olasılığı yüksek bölge. Hızlı büyüyen şirketleri (SGI) gereğinden çok işaretlediği için UYARI ayrıca tahakkukun
+    artı olmasını ister (TATA > 0: kâr işletme nakit akışından büyük) — tarama satırında "Beneish uyarı". Son iki yıllık tablo (t, t−1). DSRI, GMI, AQI, SGI ve TATA hesaplanamazsa skor verilmez;
     DEPI / SGAI / LVGI eksikse nötr (1) alınır. Bankalar ve finans şirketlerinde anlamsız (çağıran atlar)."""
     v = lambda s, i: deger(s, i)
     rev, cogs, gp = satir(A, "Total Revenue", "Operating Revenue"), satir(A, "Cost Of Revenue"), satir(A, "Gross Profit")
@@ -2440,6 +2441,7 @@ def ozet_satir(m):
             "Reel büyüme": reel(m.get("ciro_b")), "Çeyrek büyüme (reel)": reel(m.get("ceyrek_ciro_b")),
             "Piyasa değeri": m.get("piy_deg"),
             "Piotroski": m.get("piotroski"), "Altman Z": round(m["altman"], 2) if m.get("altman") is not None else None, "Beneish M": m.get("beneish"),
+            "Beneish uyarı": bool(m.get("beneish") is not None and m["beneish"] > -1.78 and ((m.get("beneish_detay") or {}).get("TATA") or 0) > 0),
             "Büyüme adil değeri": (m.get("buyume") or {}).get("adil"), "Büyüme potansiyeli": (m.get("buyume") or {}).get("potansiyel"),
             "PEG (reel)": (m.get("buyume") or {}).get("peg"), "FD/Satış": m.get("fd_satis"),
             "Model güveni": (m.get("buyume") or {}).get("guven"),

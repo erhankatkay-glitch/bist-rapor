@@ -209,7 +209,7 @@ def u_temel(r, t=None, bo=None, **_):
         if az is not None:
             if az < 1.1: p -= 0.6; g.append(f"Altman Z'' {az:.2f}: finansal sıkıntı bölgesi".replace(".", ","))
             elif az > 2.6: p += 0.2; g.append(f"Altman Z'' {az:.2f}: güvenli bölge".replace(".", ","))
-        if bm is not None and bm > -1.78: p -= 0.6; g.append(f"Beneish M {bm:.2f}: kâr makyajı şüphesi (sınır −1,78)".replace(".", ","))
+        if bm is not None and t.get("Beneish uyarı"): p -= 0.6; g.append(f"Beneish M {bm:.2f}: kâr makyajı şüphesi (−1,78 üstü ve kâr nakitten büyük)".replace(".", ","))
     if bo:
         if bo.get("net_yoy") is not None:
             if bo["net_yoy"] > 0.25: p += 0.4; g.append(f"net kâr yıllık {_yz(bo['net_yoy'])}")

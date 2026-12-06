@@ -127,13 +127,13 @@ _TEMEL = {}
 
 
 def temel_risk(pz, kod):
-    """Altman Z'' < 1,1 (finansal sıkıntı) ya da Beneish M > −1,78 (kâr makyajı şüphesi) → kısa uyarı metni; yoksa None (BIST / ABD)."""
+    """Altman Z'' < 1,1 (finansal sıkıntı) ya da Beneish uyarısı (M > −1,78 ve kâr nakitten büyük) → kısa uyarı metni; yoksa None (BIST / ABD)."""
     if pz not in ("bist", "abd"): return None
     if pz not in _TEMEL: _TEMEL[pz] = (al(f"temel/{pz}.json") or {}).get("satirlar") or {}
     t = _TEMEL[pz].get(kod) or _TEMEL[pz].get(str(kod).replace(".US", "")) or {}
     n = []
     if t.get("Altman Z") is not None and t["Altman Z"] < 1.1: n.append(f"Altman Z'' {t['Altman Z']:.2f}".replace(".", ","))
-    if t.get("Beneish M") is not None and t["Beneish M"] > -1.78: n.append(f"Beneish M {t['Beneish M']:.2f}".replace(".", ","))
+    if t.get("Beneish uyarı"): n.append(f"Beneish M {t['Beneish M']:.2f}".replace(".", ","))
     return " · ".join(n) or None
 
 

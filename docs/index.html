@@ -1701,16 +1701,16 @@ const gorusSinif = g => /ALTINDA|UCUZ|İSKONTO/.test(g || "") ? "al" : /ÜZERİN
 const yzD = (x, nd = 1) => x == null ? "–" : yz(x, nd);
 const tlK = x => x == null ? "–" : Math.abs(x) >= 1e12 ? tr(x / 1e12, 2) + " tn" : Math.abs(x) >= 1e9 ? tr(x / 1e9, 1) + " mr" : Math.abs(x) >= 1e6 ? tr(x / 1e6, 0) + " mn" : tr(x, 0);
 function skorKarti(t) {   // muhasebe kalitesi ve sağlamlık: Piotroski F (0–9), Altman Z'' (gelişmekte olan piyasa), Beneish M (kâr makyajı)
-  const pf = t["Piotroski"], az = t["Altman Z"], bm = t["Beneish M"];
+  const pf = t["Piotroski"], az = t["Altman Z"], bm = t["Beneish M"], bu = !!t["Beneish uyarı"];
   if (pf == null && az == null && bm == null) return "";
   const r = (x, iyi, kotu, ters) => x == null ? "not" : (ters ? x < iyi : x >= iyi) ? "ust" : (ters ? x > kotu : x <= kotu) ? "alt" : "";
   const s = (ad, deg, cls, ne) => `<div class="mini"><small>${ad}</small><b class="${cls}">${deg}</b><span class="not" style="font-size:10.5px;font-weight:600">${ne}</span></div>`;
-  const risk = (az != null && az < 1.1) || (bm != null && bm > -1.78);
+  const risk = (az != null && az < 1.1) || bu;
   return `<div class="kart" style="margin-top:8px${risk ? ";border-color:#EF4444" : ""}"><b style="font-size:13px">${risk ? "⚠️ " : ""}Muhasebe kalitesi ve sağlamlık</b>
     <div class="izgara" style="margin-top:6px">${s("Piotroski F", pf == null ? "–" : tr(pf, pf % 1 ? 1 : 0) + "/9", r(pf, 7, 2), pf == null ? "hesaplanamadı" : pf >= 7 ? "güçlü gidişat" : pf <= 2 ? "zayıf gidişat" : "orta")}
       ${s("Altman Z''", az == null ? "–" : tr(az, 2), r(az, 2.6, 1.1), az == null ? "hesaplanamadı" : az > 2.6 ? "güvenli bölge" : az < 1.1 ? "sıkıntı bölgesi" : "gri bölge")}
-      ${s("Beneish M", bm == null ? "–" : tr(bm, 2), bm == null ? "not" : bm > -1.78 ? "alt" : "ust", bm == null ? "hesaplanamadı" : bm > -1.78 ? "kâr makyajı şüphesi" : "olağan")}</div>
-    <div class="not" style="font-size:10.5px;margin-top:6px">Piotroski: 9 maddelik finansal gidişat (kârlılık, borç, verimlilik). Altman Z'': iflas riski (1,1 altı sıkıntı, 2,6 üstü güvenli). Beneish M: kârın şişirilmiş olma olasılığı (−1,78 üstü şüpheli). Bankalarda hesaplanmaz. Uzman ekibi bu skorları temel görüşüne katar.</div></div>`;
+      ${s("Beneish M", bm == null ? "–" : tr(bm, 2), bm == null ? "not" : bu ? "alt" : bm > -1.78 ? "" : "ust", bm == null ? "hesaplanamadı" : bu ? "kâr makyajı şüphesi" : bm > -1.78 ? "yüksek (büyümeden), nakit destekli" : "olağan")}</div>
+    <div class="not" style="font-size:10.5px;margin-top:6px">Piotroski: 9 maddelik finansal gidişat (kârlılık, borç, verimlilik). Altman Z'': iflas riski (1,1 altı sıkıntı, 2,6 üstü güvenli). Beneish M: kârın şişirilmiş olma olasılığı (−1,78 üstü ve kâr işletme nakdinden büyükse şüpheli; hızlı büyüme tek başına skoru yükseltir). Bankalarda hesaplanmaz. Uzman ekibi bu skorları temel görüşüne katar.</div></div>`;
 }
 function temelHtml(t, para) {
   if (!t) return "";
