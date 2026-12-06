@@ -1,0 +1,42 @@
+name: FiboAyna dosyalarını şimdi şifrele (tek sefer)
+
+# FIBO_SIFRE eklendikten sonra bulten'deki korunan dosyalar (sifre.KORUNAN) kendi işleri bir sonraki çalışmada şifrelenir.
+# Bu iş beklemeden hepsini bir kez şifreler: dosyaların içeriği değişmez, yalnız şifreli zarfa konur. FiboAyna paketi ve kuralları etkilenmez.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+
+jobs:
+  sifrele:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt cryptography
+      - run: git clone -q --depth 1 --branch bulten "$GH_URL" onceki
+      - name: Korunan dosyaları kopyala
+        run: |
+          test -n "$FIBO_SIFRE" || { echo "FIBO_SIFRE tanımlı değil"; exit 1; }
+          python - <<'PY'
+          import os, shutil, sifre
+          n = 0
+          for kok, _, ds in os.walk("onceki"):
+              if "/.git" in kok: continue
+              for d in ds:
+                  g = os.path.relpath(os.path.join(kok, d), "onceki")
+                  if sifre.korunan(g):
+                      os.makedirs(os.path.join("cikti", os.path.dirname(g)), exist_ok=True)
+                      shutil.copy(os.path.join(kok, d), os.path.join("cikti", g)); n += 1
+          print(n, "korunan dosya")
+          PY
+      - run: python yayinla.py cikti "FiboAyna dosyaları şifrelendi $(date -u +%FT%H%M)"
