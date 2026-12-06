@@ -486,7 +486,7 @@ def bildirim_karti(ust, baslik, alt, bolumler, dosya, vurgu=None, not_=None, bas
                     logo_ciz(ax, kod_, sx + kw - 46, sy + IZ_H - 46, 32, pz_)
                 _t(ax, sx + 16, sy + IZ_H - 30, textwrap.shorten(str(s["sol"]), int(20 * 3 / iz), placeholder="…"), 15, C["soluk"], "semibold")
                 _t(ax, sx + 16, sy + IZ_H - 66, str(s.get("sag", "")), 23, s.get("sag_renk") or C["yazi"], "bold")
-                if s.get("alt"): _t(ax, sx + 16, sy + 16, textwrap.shorten(str(s["alt"]), int(26 * 3 / iz), placeholder="…"), 12.5, C["silik"])
+                if s.get("alt"): _t(ax, sx + 16, sy + 16, textwrap.shorten(str(s["alt"]), int(31 * 3 / iz), placeholder="…"), 12.5, C["silik"])
             y -= ((len(b["satirlar"]) + iz - 1) // iz) * (IZ_H + 12)
         else:
             for s in b["satirlar"]:

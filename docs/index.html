@@ -609,7 +609,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v138";
+const SAYFA_SURUM = "v140";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -2853,10 +2853,21 @@ function plKalem(pz, x, tip) {   // tek varlık satırı: kod · ağırlık/puan
   const y = x.yon < 0 ? `<span class="etk sat" style="font-size:9.5px;padding:1px 6px">SAT</span>` : "";
   const sag = tip === "model" ? (x.agirlik != null ? "%" + tr(x.agirlik * 100, 1) : "") : tip === "havuz" ? "%" + tr((x.agirlik || 0) * 100, 1) : (x.puan != null ? "puan " + tr(x.puan, 0) : "");
   const etk = tip === "firsat" ? ` <span class="not" style="font-size:10px">${esc(x.tf)}</span>` : "";
-  const oto = x.oto ? ` <span title="oto hesapta açık" style="font-size:10px">🤖</span>` : "";
+  const oto = (x.oto ? ` <span title="oto hesapta açık" style="font-size:10px">🤖</span>` : "") + (x.yeni && tip !== "model" ? ` <span style="font-size:9px;font-weight:900;color:#0B0B0C;background:var(--a);border-radius:6px;padding:0 4px">YENİ</span>` : "");
   return `<a href="#v/${encodeURIComponent(fiboVKod(x.pz && x.pz !== "karma" ? x.pz : pz, x.kod))}" style="display:block;color:inherit;text-decoration:none;padding:5px 0;border-bottom:1px solid #222327">
     <div class="satir" style="gap:4px"><b style="font-size:12.5px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${y}${esc(plKod(x.kod))}${etk}${oto}</b><span style="font-size:11.5px;font-weight:700;color:var(--a)">${sag}</span></div>
     ${x.giris != null ? `<div class="not" style="font-size:10.5px">giriş ${fy(x.giris)}${x.stop != null ? " · stop " + fy(x.stop) : ""}</div>` : ""}</a>`;
+}
+function plDegisim(ad, d) {   // önceki listeye göre: giren / çıkan
+  if (!d || (!d.giren.length && !d.cikan.length)) return d ? `<div class="not" style="font-size:11px;margin-top:4px">${ad}: önceki listeyle aynı</div>` : "";
+  return `<div style="font-size:11.5px;margin-top:5px;line-height:1.45"><b>${ad} değişti:</b> ${d.giren.length ? `<span style="color:#22C55E">giren ${d.giren.map(plKod).map(esc).join(", ")}</span>` : ""}${d.giren.length && d.cikan.length ? " · " : ""}${d.cikan.length ? `<span style="color:#EF4444">çıkan ${d.cikan.map(plKod).map(esc).join(", ")}</span>` : ""}${d.kalan ? ` <span class="not">· ${d.kalan} aynı kaldı</span>` : ""}</div>`;
+}
+function plMaruz(L) {   // aynı varlık birden çok hesapta
+  const M = {}; L.forEach(m => { const x = M[m.kod] || (M[m.kod] = {kod: m.kod, hesaplar: [], tutar: {}}); x.hesaplar.push(...m.hesaplar); Object.entries(m.tutar).forEach(([p, v]) => x.tutar[p] = (x.tutar[p] || 0) + v); });
+  const A = Object.values(M).filter(x => x.hesaplar.length >= 2).sort((a, b) => b.hesaplar.length - a.hesaplar.length || Object.values(b.tutar)[0] - Object.values(a.tutar)[0]);
+  if (!A.length) return "";
+  return `<details class="kart" style="padding:9px 11px"><summary><b style="font-size:13px">🧩 Toplam maruziyet</b> <span class="not" style="font-size:11.5px">· ${A.length} varlık birden çok hesapta</span><div class="not" style="font-size:11px">Aynı varlığı tutan hesaplar ve toplam tutar: gerçekte alırsan gizli yoğunlaşmayı gösterir.</div></summary>
+    ${A.slice(0, 15).map(x => `<div class="satir" style="font-size:12px;padding:5px 0;border-bottom:1px solid #222327"><span style="flex:1;min-width:0"><b>${esc(plKod(x.kod))}</b> <span class="not">· ${x.hesaplar.length} hesap</span><div class="not" style="font-size:10.5px">${x.hesaplar.map(esc).join(" · ")}</div></span><b>${Object.entries(x.tutar).map(([p, v]) => plPara(v, p, p === "TL" ? 0 : 0)).join(" + ")}</b></div>`).join("")}</details>`;
 }
 function plSutun(baslik, liste, pz, tip, bos) {
   return `<div style="font-size:10.5px;font-weight:900;letter-spacing:.8px;color:var(--y);margin:8px 0 2px;text-transform:uppercase">${baslik}${liste && liste.length ? ` · ${liste.length}` : ""}</div>`
@@ -2883,6 +2894,7 @@ async function plan() {
   (P.ufuklar || []).forEach((u, i) => { const f = ((F || {}).ufuklar || [])[i] || {}, M = u.model || {}, FM = f.model || {};
     h += `<details class="kart"${i === 0 ? " open" : ""}><summary><div class="satir" style="display:inline-flex;width:calc(100% - 18px)"><div class="a" style="flex:1"><b style="font-size:15px">${esc(u.ad)}</b><span style="font-size:11.5px">${esc(u.gecerli || "liste henüz kurulmadı")}${u.yenileme ? " · " + esc(u.yenileme) : ""}</span></div>
         <div class="f"><span class="not" style="font-size:11px">${(M.adet || 0) + (u.firsat || []).length} | ${(FM.adet || 0) + (f.sinyal || []).length}</span></div></div></summary>
+      ${plDegisim("Model", M.degisim)}${plDegisim("FiboAyna model", FM.degisim)}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px">
         <div style="min-width:0">${plSutun("Model portföy", M.pozisyonlar, pz, "model", "Liste yok")}${u.ufuk !== "yillik" ? plSutun("Fırsatlar", u.firsat, pz, "firsat", "Bu vadede açık fırsat yok") : ""}</div>
         <div style="min-width:0">${F ? plSutun("FiboAyna model", FM.pozisyonlar, pz, "model", "Liste yok") + (u.ufuk === "gunluk" ? plSutun("FiboAyna sinyalleri", f.sinyal, pz, "sinyal", "Bugün yeni sinyal yok") : "") : `<div class="not" style="font-size:11px;margin-top:8px">🔒 FiboAyna şifresi girilince görünür.</div>`}</div>
@@ -2890,6 +2902,9 @@ async function plan() {
   const D = [...((P.denetim || {}).hesaplar || []), ...((F || {}).denetim || {}).hesaplar || []], U = [...((P.denetim || {}).uyarilar || []), ...(((F || {}).denetim || {}).uyarilar || [])];
   const acik = D.reduce((s, x) => s + (x.acik_sayi || 0), 0);
   h += `<h2>Ne denetleyeceğim</h2><div class="not" style="font-size:11px;margin:-2px 2px 6px">${D.length} oto hesap · ${acik} açık işlem${U.length ? ` · ${U.length} yönetici uyarısı` : ""}</div>`;
+  const FR = (P.denetim || {}).fren;
+  if (FR && FR.dusus != null) h += `<div class="kart" style="${FR.bitis && new Date(FR.bitis) > new Date() ? "border-color:#EF4444" : ""}"><div class="satir"><div class="a" style="flex:1"><b style="font-size:13px">${FR.bitis && new Date(FR.bitis) > new Date() ? "🛑 Toplam fren çekildi" : "🛡️ Toplam zarar freni"}</b><span style="font-size:11px">${FR.hesap} strateji hesabının toplamı · son 30 gün tepesi ${plPara(FR.tepe, P.para)} → ${plPara(FR.deger, P.para)}${FR.bitis && new Date(FR.bitis) > new Date() ? ` · ${esc(FR.bitis.slice(0, 10).split("-").reverse().join("."))}'e kadar yeni işlem yok` : " · sınır %15"}</span></div><div class="f"><b class="${rk(FR.dusus)}">${yz(FR.dusus, 1)}</b></div></div></div>`;
+  h += plMaruz([...(((P.denetim || {}).maruziyet) || []), ...((((F || {}).denetim || {}).maruziyet) || [])]);
   if (U.length) h += `<div class="kart" style="border-color:#E8B84A55"><b style="font-size:13px">🧭 Yöneticinin uyarıları</b>${U.map(x => `<div style="font-size:12px;padding:5px 0;border-bottom:1px solid #222327">${PL_YK[x.durum] || ""} <b>${esc(x.hesap)}</b> · ${esc(x.aciklama || x.durum)}<div class="not" style="font-size:11px">${esc(x.neden || "")}</div></div>`).join("")}
     <a href="#portfoy/yonetici" class="not" style="display:block;font-size:11.5px;margin-top:6px">Yönetici panosu ›</a></div>`;
   const LP = x => ["model", "fibomodel", "havuz"].includes(x.kaynak), Ds = D.filter(x => !LP(x)).sort((a, b) => (b.acik_sayi || 0) - (a.acik_sayi || 0)), Dl = D.filter(LP);
@@ -2909,9 +2924,22 @@ async function plan() {
     h += `<div class="kart"><div class="satir"><div class="a" style="flex:1"><b style="font-size:15px">${PLAN_PARA[p][1]}</b><span style="font-size:11.5px">${L.length} hesap · ${plPara(bas, p, 0)} → ${plPara(d, p)}</span></div><div class="f"><b class="${rk(g)}" style="font-size:16px">${yz(g, 2)}</b><span class="not" style="font-size:10.5px">toplam</span></div></div>
       <details style="margin-top:6px"><summary class="not" style="font-size:11.5px">Hesaplar (başlangıç → şimdi · getiri · endeks)</summary><table class="tablo" style="margin-top:4px;font-size:11.5px">${L.map(x => `<tr><td style="max-width:150px">${esc(x.etiket)}<div class="not" style="font-size:10px">${esc((x.baslama || "").split("-").reverse().join("."))}'den · ${plPara(x.baslangic, p, 0)} → ${plPara(x.deger, p)}</div></td><td class="${rk(x.getiri)}">${yz(x.getiri, 2)}</td><td class="not" style="font-weight:400;font-size:10.5px">${esc(x.endeks)}<br>${yz(x.endeks_getiri, 1)}</td></tr>`).join("")}
       <tr><td><b>Toplam</b></td><td class="${rk(g)}">${yz(g, 2)}</td><td></td></tr></table></details></div>`; });
+  h += await plBenim(P, F, B);
   el.innerHTML = h; plBagla(el);
 }
+async function plBenim(P, F, B) {   // 📒 kullanıcının kendi işlemleri (Portföy › Sanal işlem defteri, yalnız bu telefonda) ↔ plan
+  const d = defter(); if (!(d.olaylar || []).length) return `<h2>📒 Benim işlemlerim</h2><div class="kart"><div class="not" style="font-size:12px">Gerçekte yaptığın alım-satımları Portföy › Sanal işlem bölümüne girersen burada planla karşılaştırılır: planda olan mıydı, sonuç ne, sistemin hesaplarına göre nasılsın. Kayıtlar yalnız bu telefonda durur, depoya gitmez.</div><button class="btn" data-plb="1" style="width:100%;border:none;font-size:12.5px">İşlem ekle</button></div>`;
+  try { await karneListe(); await kurAl(); } catch (e) {}
+  const D = degerle(d), plan = new Set();
+  [P, F].forEach(X => ((X || {}).ufuklar || []).forEach(u => { [...(((u.model || {}).pozisyonlar) || []), ...(u.firsat || []), ...(u.sinyal || [])].forEach(x => plan.add(plKod(x.kod))); }));
+  const I = islemler(d), ic = I.filter(a => plan.has(plKod(a.kod))).length, tl = (B.TL ? (() => { const L = B.TL.hesaplar, b = L.reduce((s, x) => s + x.baslangic, 0), v = L.reduce((s, x) => s + x.deger, 0); return b ? v / b - 1 : null; })() : null);
+  return `<h2>📒 Benim işlemlerim</h2><div class="kart"><div class="satir"><div class="a" style="flex:1"><b style="font-size:15px">₺${tr(D.ozkaynak_tl, 0)}</b><span style="font-size:11.5px">₺${tr(d.baslangic, 0)} ile · ${D.islem_sayisi} kapanan · ${D.pozisyonlar.length} açık${D.ort_R != null ? " · ort. " + tr(D.ort_R, 2) + "R" : ""}</span></div><div class="f"><b class="${rk(D.getiri)}" style="font-size:16px">${yz(D.getiri, 2)}</b><span class="not" style="font-size:10.5px">sistem TL hesapları ${yz(tl, 2)}</span></div></div>
+    <div class="not" style="font-size:11.5px;margin-top:6px">Plana uyum: ${I.length} işlemin ${ic}'${ic === 1 ? "i" : "i"} şu anki plan listelerinde (model, fırsat, FiboAyna).</div>
+    ${D.pozisyonlar.map(p => `<div class="satir" style="font-size:12px;padding:5px 0;border-bottom:1px solid #222327"><span style="flex:1"><b>${esc(plKod(p.kod))}</b> ${plan.has(plKod(p.kod)) ? '<span style="font-size:9.5px;color:#22C55E;font-weight:900">PLANDA</span>' : '<span style="font-size:9.5px;color:#E8B84A;font-weight:900">PLAN DIŞI</span>'}<span class="not" style="font-size:10.5px"> · alış ${fy(p.fiyat)}${p.stop ? " · stop " + fy(p.stop) : ""}${p.uyari ? " · " + esc(p.uyari) : ""}</span></span><b class="${rk(p.kz)}">${yz(p.kz_oran, 1)}</b></div>`).join("")}
+    <button class="btn" data-plb="1" style="width:100%;border:none;font-size:12.5px;margin-top:8px">Defteri aç / işlem ekle</button></div>`;
+}
 function plBagla(el) {
+  el.querySelectorAll("[data-plb]").forEach(b => b.onclick = () => { PF_SEKME = "sanal"; LS.set("kk_pf_sekme", "sanal"); yuklendi.portfoy = false; location.hash = "#portfoy"; });
   el.querySelectorAll("[data-plp]").forEach(b => b.onclick = () => { LS.set("kk_plan_pz", b.dataset.plp); plan(); });
   el.querySelectorAll("[data-plh]").forEach(b => b.onclick = e => { e.preventDefault(); LS.set("kk_oto_kaynak", b.dataset.plh); PF_SEKME = "oto"; LS.set("kk_pf_sekme", "oto"); yuklendi.portfoy = false; location.hash = "#portfoy"; });
 }

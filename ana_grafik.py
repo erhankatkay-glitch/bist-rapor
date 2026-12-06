@@ -98,10 +98,31 @@ def tum_seriler(kripto=False):
     return out
 
 
+def canli_yama(S, cikti):
+    """Yahoo, BIST endekslerinin günlük mumunu çoğu zaman bir gün geç yayınlar (06.12'de XU100'ün son mumu 03.12 idi). Aynı işte üretilen
+    canli/bist.json'daki endeks değeri (tarihiyle) daha yeniyse son mum ondan tamamlanır: yeni günse kapanışla eklenir, aynı günse kapanış
+    güncellenir. Yalnız TL endeksler (dolar karşılıkları kur gerektirdiği için olduğu gibi kalır)."""
+    f = os.path.join(cikti, "canli", "bist.json")
+    try:
+        C = json.load(open(f, encoding="utf-8")) if os.path.exists(f) else \
+            __import__("requests").get("https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/canli/bist.json", timeout=20).json()
+    except Exception:
+        return
+    for i in ("XU100", "XU030"):
+        v = (C.get("fiyat") or {}).get(i)
+        if i not in S or not v or not v[0] or len(v) < 4 or not v[3]: continue
+        h = S[i]; g = pd.Timestamp(v[3]); p = float(v[0])
+        if g > h.index[-1]:
+            S[i] = pd.concat([h, pd.DataFrame({"Open": [p], "High": [p], "Low": [p], "Close": [p], "Volume": [0.0]}, index=[g])])
+        elif g == h.index[-1]:
+            h = h.copy(); h.loc[g, "Close"] = p; h.loc[g, "High"] = max(h.loc[g, "High"], p); h.loc[g, "Low"] = min(h.loc[g, "Low"], p); S[i] = h
+
+
 def calistir(cikti):
     os.makedirs(os.path.join(cikti, "ana"), exist_ok=True)
     liste = []
     S = tum_seriler()
+    canli_yama(S, cikti)
     for i, (ad, grup, para, birim, kaynak, donus) in LISTE.items():
         try:
             if i not in S: continue

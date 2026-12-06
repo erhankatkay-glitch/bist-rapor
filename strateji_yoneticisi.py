@@ -11,6 +11,8 @@ Kararlar (önceden yazılmış kurallar; sonuçlara bakıp sonradan değiştiril
   ASKIDA   tepeden düşüş ≥ %25  ya da  ≥15 işlemde ort. R < 0 ve t ≤ −2
            → açık pozisyonlar kendi kurallarıyla sürer, yeni işlem açılmaz; 30 gün sonra kurallar yeniden bakılır
   ENGEL    gerçeklik denetçisi bir Fırsat kurulumu için "sapıyor" derse o kurulumun yeni sinyalleri hesaplara alınmaz (hesap çalışır)
+  FREN     bir para birimindeki strateji hesaplarının TOPLAMI son 30 günün tepesinden %15 düşerse hepsi 3 gün askıda (FiboAyna hariç;
+           yeniden çekilmesi için düşüş 5 puan daha derinleşmeli ya da 30 gün geçmeli)
   TEMKİNLİ uzman ekibinde piyasa görüşü belirgin olumsuz (OLUMSUZ − OLUMLU ≥ %50) ve hesap yalnız alış yapıyor (spot)
            → yalnız 75+ puanlı sinyaller
   AKTİF    diğerleri
@@ -55,9 +57,46 @@ def _istat(K):
     return len(R), m, (m / (s / math.sqrt(len(R))) if s > 0 else None)
 
 
-def kararlar(oku, simdi, onceki=None):
-    """oku(yol) → dict | None. onceki: bir önceki kararlar (askı süresi için)."""
-    onceki = onceki or {}
+FREN_DUSUS, FREN_GUN, FREN_EK = 0.15, 3, 0.05
+
+
+def toplam_egri(Sler):
+    """Aynı para birimindeki hesapların günlük toplam özkaynağı (hesap başlamadan önceki günler başlangıç bakiyesiyle)."""
+    gun = sorted({g for S in Sler for g, _ in (S.get("egri") or [])})
+    top = []
+    for g in gun:
+        t = 0.0
+        for S in Sler:
+            v = [x for d, x in (S.get("egri") or []) if d <= g]
+            t += v[-1] if v else (S.get("baslangic") or 0)
+        top.append((g, t))
+    return top
+
+
+def fren_hesapla(Sler, simdi, eski):
+    """TOPLAM ZARAR FRENİ (portföy düzeyi): bir para birimindeki strateji hesaplarının TOPLAMI son 30 günün tepesinden %15 düşerse
+    o para birimindeki tüm strateji hesapları 3 gün yeni işlem açmaz (açıklar kendi kurallarıyla sürer). Fren bitince, düşüş önceki
+    fren seviyesinden 5 puan daha derinleşmedikçe (ya da 30 gün geçmedikçe) yeniden çekilmez. FiboAyna hesapları hariç."""
+    eg = toplam_egri(Sler)
+    if not eg: return eski or {}, None
+    sinir = (simdi - dt.timedelta(days=30)).date().isoformat()
+    tepe = max([v for g, v in eg if g >= sinir] or [eg[-1][1]])
+    simdiki = sum(((S.get("ozet") or {}).get("ozkaynak") or S.get("baslangic") or 0) for S in Sler)
+    dd = simdiki / tepe - 1 if tepe else 0.0
+    F = dict(eski or {}); F.update({"dusus": round(dd, 4), "tepe": round(tepe, 2), "deger": round(simdiki, 2), "hesap": len(Sler)})
+    aktif = F.get("bitis", "") > simdi.isoformat()
+    if not aktif and dd <= -FREN_DUSUS + 1e-9:
+        once = F.get("seviye"); eskimis = F.get("tarih", "") < (simdi - dt.timedelta(days=30)).isoformat()
+        if once is None or eskimis or dd <= once - FREN_EK + 1e-9:
+            F.update({"tarih": simdi.isoformat(timespec="minutes"), "bitis": (simdi + dt.timedelta(days=FREN_GUN)).isoformat(timespec="minutes"),
+                      "seviye": round(dd, 4)}); aktif = True
+    return F, (f"Toplam fren: bu para birimindeki strateji hesaplarının toplamı son 30 günün tepesinden %{-F['seviye'] * 100:.0f} düştü "
+               f"(sınır %{FREN_DUSUS * 100:.0f}); {F['bitis'][:10]} tarihine kadar yeni işlem yok") if aktif else None
+
+
+def kararlar(oku, simdi, onceki=None, fren=None):
+    """oku(yol) → dict | None. onceki: bir önceki kararlar (askı süresi için). fren: {para: fren durumu} (yerinde güncellenir)."""
+    onceki = onceki or {}; fren = fren if fren is not None else {}; PARA_S = {}
     G = oku("gerceklik/rapor.json") or {}
     sapan = {(x.get("pz"), x.get("kurulum")) for x in G.get("firsat", []) if x.get("karar") == "sapıyor"}
     E = {}
@@ -71,6 +110,7 @@ def kararlar(oku, simdi, onceki=None):
             ad = f"{kay}_{hesap}"; S = oku(f"oto/{ad}.json")
             if not S: continue
             pz = "kripto" if hesap.startswith("kripto") else hesap
+            if kay != "fibo": PARA_S.setdefault(S.get("para") or "TL", []).append((ad, S))
             oz = (S.get("ozet") or {}); bas = S.get("baslangic") or 1.0; ozk = oz.get("ozkaynak") or bas
             eg = [v for _, v in (S.get("egri") or [])] or [ozk]; tepe = max(eg + [bas]); dd = ozk / tepe - 1
             n, ortR, t = _istat(S.get("kapali") or [])
@@ -105,6 +145,14 @@ def kararlar(oku, simdi, onceki=None):
             if d == "temkinli" and kay in SABIT_PUAN:
                 ack = "bu stratejinin sinyal puanı sabit 70: piyasa olumsuz kaldıkça yeni işlem açılmaz (açık işlemler sürer)"
             out[ad] = {"durum": d, "neden": ne, "tarih": tarih, "olcum": olcum, "aciklama": ack, "engelli_kurulum": engel}
+    for para, L in PARA_S.items():
+        F, ne = fren_hesapla([S for _, S in L], simdi, fren.get(para)); fren[para] = F
+        if not ne: continue
+        for ad, _ in L:
+            o = out[ad]
+            if SIRA.get(o["durum"], 9) > SIRA["askıda"]:
+                tarih = (onceki.get(ad) or {}).get("tarih") if (onceki.get(ad) or {}).get("durum") == "askıda" else simdi.isoformat(timespec="minutes")
+                o.update({"durum": "askıda", "neden": ne, "tarih": tarih, "aciklama": "toplam fren: yeni işlem açılmıyor"})
     return out
 
 
@@ -126,10 +174,11 @@ def telegram(eski, yeni):
 
 def calistir(cikti, oku, simdi=None):
     simdi = simdi or dt.datetime.now(dt.timezone.utc)
-    eski = (oku("yonetim/kararlar.json") or {}).get("hesaplar") or {}
-    yeni = kararlar(oku, simdi, eski)
+    K0 = oku("yonetim/kararlar.json") or {}
+    eski = K0.get("hesaplar") or {}; fren = K0.get("fren") or {}
+    yeni = kararlar(oku, simdi, eski, fren)
     os.makedirs(os.path.join(cikti, "yonetim"), exist_ok=True)
-    json.dump({"zaman": simdi.isoformat(timespec="minutes"), "hesaplar": yeni,
+    json.dump({"zaman": simdi.isoformat(timespec="minutes"), "hesaplar": yeni, "fren": fren,
                "kurallar": __doc__.split("Kararlar")[1].split("Çıktı:")[0].strip()},
               open(os.path.join(cikti, "yonetim", "kararlar.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     try:

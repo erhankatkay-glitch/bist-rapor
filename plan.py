@@ -69,9 +69,19 @@ def dosyalar(desen):
 
 # ------------------------------------------------------------------ takvim
 
+def tatil_mi(pz, d):
+    """Resmî tatil (veri_kalite.TATIL: Borsa İstanbul ve NYSE tabloları); emtia ABD takvimini izler, kripto hiç tatil yapmaz."""
+    if pz == "kripto": return False
+    try:
+        import veri_kalite as VK
+        return d.isoformat() in VK.TATIL.get("bist" if pz == "bist" else "abd", set())
+    except Exception:
+        return False
+
+
 def seans_gunu(pz, d):
-    """d ya da sonraki ilk işlem günü (kripto her gün açık)."""
-    while pz != "kripto" and d.weekday() >= 5: d += dt.timedelta(days=1)
+    """d ya da sonraki ilk işlem günü (hafta sonu ve resmî tatil atlanır; kripto her gün açık)."""
+    while pz != "kripto" and (d.weekday() >= 5 or tatil_mi(pz, d)): d += dt.timedelta(days=1)
     return d
 
 
@@ -117,7 +127,11 @@ def model_ozet(K, n=10):
     A = (K or {}).get("aktif") or {}
     if not A.get("kurulus"): return None
     P = sorted(A.get("pozisyonlar") or [], key=lambda x: -(x.get("agirlik") or 0))
-    return {"kurulus": A["kurulus"], "getiri": (A.get("getiri") if isinstance(A.get("getiri"), (int, float)) else None),
+    G = ((K or {}).get("gecmis") or [])
+    once = {x["kod"] for x in (G[-1].get("pozisyonlar") or [])} if G else None
+    simdi_k = {x["kod"] for x in P}
+    degisim = {"giren": sorted(simdi_k - once), "cikan": sorted(once - simdi_k), "kalan": len(simdi_k & once)} if once is not None else None
+    return {"kurulus": A["kurulus"], "degisim": degisim, "getiri": (A.get("getiri") if isinstance(A.get("getiri"), (int, float)) else None),
             "nakit": A.get("nakit"), "adet": len(P),
             "pozisyonlar": [{"kod": x["kod"], "ad": x.get("ad"), "pz": x.get("pz"), "agirlik": _f(x.get("agirlik"), 4), "giris": _f(x.get("giris")),
                              "stop": _f(x.get("stop")), "hedef": _f(x.get("hedef")) if not isinstance(x.get("hedef"), list) else _f(x["hedef"][0]),
@@ -130,7 +144,30 @@ def firsatlar(pz, tfs, oto_id, n=10):
     L.sort(key=lambda x: -(x.get("puan") or 0))
     return [{"kod": x["kod"], "ad": x.get("ad"), "tf": x["tf"], "yon": x.get("yon", 1), "kurulum": x.get("kurulum"), "puan": _f(x.get("puan"), 1),
              "giris": _f(x.get("giris")), "stop": _f(x.get("stop")), "hedef": _f((x.get("hedef") or [None])[0]), "para": x.get("para"),
-             "son": _f(x.get("son_fiyat")), "bitis": x.get("bitis"), "R": _f(x.get("R"), 2), "oto": x.get("id") in oto_id} for x in L[:n]]
+             "son": _f(x.get("son_fiyat")), "bitis": x.get("bitis"), "R": _f(x.get("R"), 2), "oto": x.get("id") in oto_id,
+             "olusma": x.get("olusma"), "yeni": _yeni(x.get("acilis_utc") or x.get("olusma"))} for x in L[:n]]
+
+
+def _yeni(t):
+    try:
+        d = dt.datetime.fromisoformat(str(t).replace("Z", "+00:00"))
+        d = d if d.tzinfo else d.replace(tzinfo=dt.timezone.utc)
+        return (dt.datetime.now(dt.timezone.utc) - d).total_seconds() < 30 * 3600
+    except Exception:
+        return False
+
+
+def maruziyet(hs):
+    """Aynı varlık kaç oto hesapta açık, toplam ne tutarda (hesabın para biriminde)."""
+    M = {}
+    for h in hs:
+        for p in h["acik"]:
+            k = str(p["kod"]).replace("@OKX", "")
+            m = M.setdefault(k, {"kod": k, "hesaplar": [], "tutar": {}, "yon": set()})
+            m["hesaplar"].append(h["etiket"]); m["tutar"][h["para"]] = round(m["tutar"].get(h["para"], 0) + (p.get("tutar") or 0), 2); m["yon"].add(p.get("yon", 1))
+    out = [{**m, "yon": sorted(m["yon"])} for m in M.values()]
+    out.sort(key=lambda m: (-len(m["hesaplar"]), -sum(m["tutar"].values())))
+    return out
 
 
 def havuz(pz, n=5):
@@ -152,7 +189,7 @@ def fibo_sinyaller(pz, oto_kod, n=12):
             if (s.get("gun") or 0) > 2: continue
             L.append({"kod": kod, "yon": 1 if s.get("yon") != "sat" else -1, "ad": (sec.get(s.get("ad")) or {}).get("ad") or "", "puan": s.get("puan"),
                       "giris": _f(s.get("giris") or s.get("fiyat")), "stop": _f(s.get("stop")), "hedef": _f(s.get("hedef")), "tarih": s.get("tarih"),
-                      "gun": s.get("gun"), "oto": kod in oto_kod})
+                      "gun": s.get("gun"), "oto": kod in oto_kod, "yeni": (s.get("gun") or 0) <= 1})
     L.sort(key=lambda x: (x["gun"] or 0, -(x["puan"] or 0)))
     return L[:n]
 
@@ -255,8 +292,10 @@ def uret(cikti, simdi=None):
                                  "sinyal": fibo_sinyaller(pz, oto_fibo) if uf == "gunluk" else []})
         uyar = [{"hesap": h["etiket"], "durum": h["yonetici"]["durum"], "neden": h["yonetici"]["neden"], "aciklama": h["yonetici"]["aciklama"]}
                 for h in hs if h.get("yonetici") and h["yonetici"].get("durum") not in (None, "aktif") and not fibo_mu(h)]
-        P["denetim"] = {"hesaplar": [h for h in hs if not fibo_mu(h)], "uyarilar": uyar}
-        F["denetim"] = {"hesaplar": [h for h in hs if fibo_mu(h)],
+        FR = ((al("yonetim/kararlar.json") or {}).get("fren") or {}).get(PARA_PZ[pz])
+        P["denetim"] = {"hesaplar": [h for h in hs if not fibo_mu(h)], "uyarilar": uyar, "fren": FR,
+                        "maruziyet": maruziyet([h for h in hs if not fibo_mu(h)])}
+        F["denetim"] = {"hesaplar": [h for h in hs if fibo_mu(h)], "maruziyet": maruziyet([h for h in hs if fibo_mu(h)]),
                         "uyarilar": [{"hesap": h["etiket"], "durum": h["yonetici"]["durum"], "neden": h["yonetici"]["neden"], "aciklama": h["yonetici"]["aciklama"]}
                                      for h in hs if fibo_mu(h) and h.get("yonetici") and h["yonetici"].get("durum") not in (None, "aktif")]}
         yaz(f"{pz}.json", P); yaz(f"fibo_{pz}.json", F)

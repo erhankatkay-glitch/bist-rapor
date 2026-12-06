@@ -528,3 +528,8 @@
   ve otomatik süreli temkinli/askıda (denetim_kurulu/ayar.json → strateji yöneticisi yalnız daha kısıtlı yöne uygular); ayın 1'i lig + fabrika
   sağlığı (35 günden eskiyse yeniden çalıştırır); 1 Ocak emeklilik + bütçe önerisi; öz karne. **FiboAyna'ya ayar yazmaz, FiboAyna fabrikasını
   tetiklemez** (FIBO_KORUMA + test).
+- **06.12 ek:** Toplam zarar freni (strateji_yoneticisi.fren_hesapla: para birimi toplamı 30 gün tepesinden %15 → 3 gün askıda, FiboAyna hariç;
+  kararlar.json "fren"). Plan: "dünden ne değişti" (model gecmis[-1] ile), YENİ etiketi, 🧩 toplam maruziyet, 📒 Benim işlemlerim
+  (Portföy › Sanal işlem defteri kk_sanal, yalnız telefonda) ↔ plan. yaklasma.py: plan listelerinde stopa yakın / bekleyen girişe gelen →
+  sessiz "Seviyeye gelenler" kartı (günde bir kez). Plan kartları resmî tatilde gönderilmez (veri_kalite.TATIL); aynı sabaha düşen vadeler tek
+  albüm. ana_grafik.canli_yama: Yahoo'nun geciktirdiği XU100/XU030 son mumu canli/bist.json'dan tamamlanır.

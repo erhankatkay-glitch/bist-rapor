@@ -50,12 +50,24 @@ def _izgara(L, pz, tip):
     return out
 
 
+def _degisim_satir(ad, d):
+    import kart as K
+    if not d: return None
+    if not d["giren"] and not d["cikan"]: return {"sol": ad, "sag": "aynı", "nokta": K.C["silik"], "alt": "önceki listeyle aynı varlıklar"}
+    return {"sol": ad, "sag": f"+{len(d['giren'])} / −{len(d['cikan'])}", "nokta": K.C["altin"],
+            "alt": " · ".join(x for x in ((f"giren: {', '.join(_kod(k) for k in d['giren'])}" if d["giren"] else ""),
+                                         (f"çıkan: {', '.join(_kod(k) for k in d['cikan'])}" if d["cikan"] else "")) if x)}
+
+
 def plan_bolumleri(P, F, uf):
     import kart as K
     u = next((x for x in P.get("ufuklar") or [] if x["ufuk"] == uf), {}) or {}
     f = next((x for x in (F or {}).get("ufuklar") or [] if x["ufuk"] == uf), {}) or {}
     pz = P["pz"]; B = []
     M = (u.get("model") or {}).get("pozisyonlar") or []
+    d = (u.get("model") or {}).get("degisim"); fd = ((f.get("model") or {}).get("degisim")) if F else None
+    dsat = [x for x in (_degisim_satir("Model portföy", d), _degisim_satir("FiboAyna model", fd)) if x]
+    if dsat: B.append({"baslik": "DÜNDEN NE DEĞİŞTİ" if uf == "gunluk" else "ÖNCEKİ LİSTEYE GÖRE", "satirlar": dsat})
     B.append({"baslik": "MODEL PORTFÖY", "izgara": True, "satirlar": _izgara(M[:9], pz, "model")} if M else
              {"baslik": "MODEL PORTFÖY", "satirlar": [{"sol": "Liste henüz kurulmadı", "nokta": K.C["silik"]}]})
     if uf != "yillik":
@@ -104,6 +116,8 @@ def gun(cikti, pz, zorla=False):
     if not P: print("plan yok:", pz); return
     bot = tg.Bot("plan"); dg = {"inline_keyboard": [[{"text": "📋 Planı aç", "url": tg.UYG + "#plan"}]]}
     os.makedirs(os.path.join(cikti, "ptg"), exist_ok=True)
+    if not zorla and (pz != "kripto" and (simdi.weekday() >= 5 or PL.tatil_mi(pz, simdi.date()))):
+        print("bugün", pz, "seansı yok (hafta sonu / resmî tatil): plan gönderilmez"); return
     isler = []
     if G.get(f"gun|{pz}") != bugun or zorla: isler.append("gunluk")
     for uf in ("haftalik", "aylik", "yillik"):   # yeni kurulan uzun vadeli liste bir kez duyurulur (pazartesi / ayın 1'i / 1 Ocak sabahı)
@@ -111,18 +125,25 @@ def gun(cikti, pz, zorla=False):
         if k and Dy.get(f"{uf}|{pz}") != k:
             if Dy.get(f"{uf}|{pz}") is None and not zorla: Dy[f"{uf}|{pz}"] = k; continue   # ilk çalıştırma: eskiyi duyurma, işaretle
             isler.append(uf)
-    for uf in isler:
+    if not isler: print("gönderilecek plan yok:", pz); bot.kaydet(); return
+    # birden çok vade aynı sabaha düşerse (ör. pazartesi + ayın 1'i) tek ALBÜM: Telegram'da tek mesaj grubu, her vade okunaklı kendi kartında
+    parca = []
+    for i, uf in enumerate(isler):
         u, B = plan_bolumleri(P, F, uf)
-        B.append(denetim_bolumu(P, F))
-        yol = os.path.join(cikti, "ptg", f"plan_{pz}_{uf}.png")
+        if i == 0: B.append(denetim_bolumu(P, F))
         alt = " · ".join(x for x in (u.get("gecerli"), u.get("yenileme")) if x)
+        yol = os.path.join(cikti, "ptg", f"plan_{pz}_{uf}.png")
         K.bildirim_karti(f"PLAN  ·  {PZ_AD[pz].upper()}  ·  {simdi:%d.%m}", UF_BASLIK[uf], f"{PZ_AD[pz]} · {alt}", B, yol,
                          not_="Model portföy ağırlıkları ve fırsatların giriş / stop seviyeleri; oto hesaplar bunlarla sanal işlem açar.")
-        cap = f"📋 <b>{UF_BASLIK[uf]} · {PZ_AD[pz]}</b>\n{alt}"
-        if bot.foto(yol, cap, f"plan_{uf}_{pz}", 24 * (1 if uf == "gunluk" else 7 if uf == "haftalik" else 31 if uf == "aylik" else 366), dugme=dg, sesli=False):
+        parca.append((yol, f"📋 <b>{UF_BASLIK[uf]} · {PZ_AD[pz]}</b>\n{alt}"))
+    omur = 24 * max({"gunluk": 1, "haftalik": 7, "aylik": 31, "yillik": 366}[uf] for uf in isler)
+    gitti = bot.foto(parca[0][0], parca[0][1], f"plan_{pz}_{simdi:%Y%m%d}", omur, dugme=dg, sesli=False) if len(parca) == 1 else \
+        bot.album(parca, f"plan_{pz}_{simdi:%Y%m%d}", omur, dugme=dg, sesli=False)
+    if gitti:
+        for uf in isler:
             if uf == "gunluk": G[f"gun|{pz}"] = bugun
             else: Dy[f"{uf}|{pz}"] = ((next(x for x in P["ufuklar"] if x["ufuk"] == uf).get("model") or {}).get("kurulus"))
-            print("gönderildi:", uf, pz)
+        print("gönderildi:", "+".join(isler), pz)
     bot.kaydet(); _durum_yaz(cikti, durum)
 
 

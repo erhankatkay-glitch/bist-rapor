@@ -978,3 +978,18 @@ def test_plan_gecerlilik():
     assert g == "Aralık 2026 için" and y == "1 Ocak'ta yenilenir"
     b, s, g, y = PL.gecerlilik("abd", "haftalik", "2026-12-06T20:40+03:00")     # pazar akşamı → yeni hafta
     assert b == dt.date(2026, 12, 7) and s == dt.date(2026, 12, 13)
+
+
+def test_toplam_fren():
+    """Para birimindeki strateji hesaplarının toplamı %15 düşünce 3 gün fren; aynı seviyede tekrar çekilmez, 5 puan derinleşince çekilir."""
+    import datetime as dt, strateji_yoneticisi as SY
+    t = dt.datetime(2026, 12, 6, tzinfo=dt.timezone.utc)
+    S = lambda v: {"baslangic": 1000.0, "egri": [["2026-12-01", 1000.0], ["2026-12-06", v]], "ozet": {"ozkaynak": v}}
+    F, ne = SY.fren_hesapla([S(800), S(900)], t, None)           # toplam 2000 → 1700: %15
+    assert ne and F["seviye"] == -0.15
+    F2, ne2 = SY.fren_hesapla([S(800), S(900)], t + dt.timedelta(days=4), F)   # fren bitti, aynı seviye → yeniden çekilmez
+    assert ne2 is None
+    F3, ne3 = SY.fren_hesapla([S(700), S(900)], t + dt.timedelta(days=4), F)   # %20 → yeniden
+    assert ne3
+    F4, ne4 = SY.fren_hesapla([S(1000), S(990)], t, None)
+    assert ne4 is None

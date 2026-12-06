@@ -37,6 +37,9 @@ jobs:
       - name: 📋 Plan (ne alacağım · ne denetleyeceğim · performans)
         continue-on-error: true
         run: python plan.py cikti
+      - name: 🎯 Seviyeye gelenler (giriş / stop yaklaşma bildirimi, sessiz)
+        continue-on-error: true
+        run: python yaklasma.py cikti
       - name: Performans raporu arşivi (her liste tarihli)
         continue-on-error: true
         run: python rapor_arsiv.py cikti
