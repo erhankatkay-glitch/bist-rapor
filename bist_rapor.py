@@ -2441,7 +2441,8 @@ def ozet_satir(m):
             "Reel büyüme": reel(m.get("ciro_b")), "Çeyrek büyüme (reel)": reel(m.get("ceyrek_ciro_b")),
             "Piyasa değeri": m.get("piy_deg"),
             "Piotroski": m.get("piotroski"), "Altman Z": round(m["altman"], 2) if m.get("altman") is not None else None, "Beneish M": m.get("beneish"),
-            "Beneish uyarı": bool(m.get("beneish") is not None and m["beneish"] > -1.78 and ((m.get("beneish_detay") or {}).get("TATA") or 0) > 0),
+            "Beneish uyarı": bool(m.get("beneish") is not None and m["beneish"] > -1.78 and ((m.get("beneish_detay") or {}).get("TATA") or 0) > 0
+                                  and not str(m["kod"]).upper().endswith("GYO")),   # GYO: değer artışı kârı nakitsizdir, model yanlış alarm verir
             "Büyüme adil değeri": (m.get("buyume") or {}).get("adil"), "Büyüme potansiyeli": (m.get("buyume") or {}).get("potansiyel"),
             "PEG (reel)": (m.get("buyume") or {}).get("peg"), "FD/Satış": m.get("fd_satis"),
             "Model güveni": (m.get("buyume") or {}).get("guven"),
