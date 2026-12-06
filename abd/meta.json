@@ -1,0 +1,104 @@
+{
+ "piyasa": "abd",
+ "baslik": "Kapanış Teknik Bülteni – ABD Borsaları",
+ "uretim": "05.12.2026 00:45",
+ "kapanis": "2026-12-04",
+ "adet": 1886,
+ "hata": 1,
+ "grafikler": [
+  {
+   "kod": "SP500",
+   "ad": "S&P 500",
+   "etiket": "NÖTR",
+   "puan": 47.3,
+   "dosya": "grafik/SP500.png",
+   "yorum": "S&P 500 teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Düşen kanal – YUKARI KIRILIM. En yakın destek 6.977,86, en yakın direnç 7.585,23."
+  },
+  {
+   "kod": "NVDA.US",
+   "ad": "NVIDIA Corporation",
+   "etiket": "GÜÇLÜ SAT",
+   "puan": 21.9,
+   "dosya": "grafik/NVDA.US.png",
+   "yorum": "NVIDIA Corporation teknik olarak kısa vadede (günlük) güçlü sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Ters omuz-baş-omuz (TOBO) – oluşumda; Ölüm kesişimi (SMA50 < SMA200). En yakın destek 134,60, en yakın direnç 141,92."
+  },
+  {
+   "kod": "AAPL.US",
+   "ad": "Apple Inc.",
+   "etiket": "AL",
+   "puan": 63.2,
+   "dosya": "grafik/AAPL.US.png",
+   "yorum": "Apple Inc. teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen kama – AŞAĞI KIRILIM; Yutan ayı. En yakın destek 338,86, en yakın direnç 351,31."
+  },
+  {
+   "kod": "MSFT.US",
+   "ad": "Microsoft Corporation",
+   "etiket": "SAT",
+   "puan": 27.7,
+   "dosya": "grafik/MSFT.US.png",
+   "yorum": "Microsoft Corporation teknik olarak kısa vadede (günlük) güçlü sat, orta vadede (haftalık) sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Yapı kırılımı aşağı (BOS); EMA20 EMA50'yi aşağı kesti. En yakın destek 435,07, en yakın direnç 465,91."
+  },
+  {
+   "kod": "TSLA.US",
+   "ad": "Tesla, Inc.",
+   "etiket": "AL",
+   "puan": 74.6,
+   "dosya": "grafik/TSLA.US.png",
+   "yorum": "Tesla, Inc. teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) al, uzun vadede (aylık) al görünümde. Öne çıkan: Simetrik üçgen – YUKARI KIRILIM; Altın kesişim (SMA50 > SMA200). En yakın destek 394,43, en yakın direnç 430,59."
+  },
+  {
+   "kod": "TGT.US",
+   "ad": "Target Corporation Common Stock",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 91.4,
+   "dosya": "grafik/TGT.US.png",
+   "yorum": "Target Corporation Common Stock teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen kanal – içinde; Yapı kırılımı yukarı (BOS). En yakın destek 171,91, en yakın direnç 180,86."
+  },
+  {
+   "kod": "ETON.US",
+   "ad": "Eton Pharmaceuticals, Inc.",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 89.7,
+   "dosya": "grafik/ETON.US.png",
+   "yorum": "Eton Pharmaceuticals, Inc. teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Simetrik üçgen – YUKARI KIRILIM. En yakın destek 70,07."
+  },
+  {
+   "kod": "MSA.US",
+   "ad": "MSA Safety Incorporated Common Stock",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 89.2,
+   "dosya": "grafik/MSA.US.png",
+   "yorum": "MSA Safety Incorporated Common Stock teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Yatay bant – YUKARI KIRILIM. En yakın destek 184,59, en yakın direnç 190,19."
+  },
+  {
+   "kod": "TENB.US",
+   "ad": "Tenable Holdings, Inc.",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 88.7,
+   "dosya": "grafik/TENB.US.png",
+   "yorum": "Tenable Holdings, Inc. teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yapı kırılımı yukarı (BOS); SuperTrend al sinyaline döndü. En yakın destek 53,22, en yakın direnç 57,45."
+  },
+  {
+   "kod": "KNTK.US",
+   "ad": "Kinetik Holdings Inc. Class A Common Stock",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 89.8,
+   "dosya": "grafik/KNTK.US.png",
+   "yorum": "Kinetik Holdings Inc. Class A Common Stock teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Pivot direnci kırılımı; Yükselen üçgen – içinde. En yakın destek 55,61, en yakın direnç 60,72."
+  }
+ ],
+ "raporlar": [
+  "rapor/NVDA.US_Teknik.pdf",
+  "rapor/AAPL.US_Teknik.pdf",
+  "rapor/MSFT.US_Teknik.pdf",
+  "rapor/TSLA.US_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "S&P 500",
+  "etiket": "NÖTR",
+  "puan": 47.3,
+  "fiyat": 7297.06982421875,
+  "degisim": -0.014705704921863294,
+  "para": ""
+ }
+}

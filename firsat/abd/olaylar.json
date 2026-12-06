@@ -1,0 +1,90 @@
+[
+{
+"zaman": "2026-11-30T18:36:21.044666+00:00",
+"id": "abd-ALC.US-4S-AL-202611240930",
+"metin": "↩️ <b>ALC</b> AL (4 saatlik) H1 sonrası girişte kapandı · sonuç +0,52R (+%0,9)",
+"kart": {
+"tur": "basabas",
+"sol": "ALC · AL · 4 saatlik",
+"sag": "+0,52R",
+"alt": "İlk hedef sonrası girişte kapandı · çıkış 76,43 · sonuç +%0,9"
+}
+},
+{
+"zaman": "2026-12-02T18:47:17.130831+00:00",
+"id": "abd-PSN.US-4S-AL-202611251330",
+"metin": "✅ <b>PSN (Parsons Corporation Common S)</b> AL (4 saatlik) H1 görüldü: 57,03 (+%7,1) → pozisyonun yarısını kapat, stopu girişe (53,26) çek",
+"kart": {
+"tur": "hedef",
+"sol": "PSN (Parsons Corporation Common S) · AL · 4 saatlik",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 57,03 (+%7,1) · pozisyonun yarısını kapat, stopu girişe (53,26) çek"
+}
+},
+{
+"zaman": "2026-12-03T18:49:04.621004+00:00",
+"id": "abd-BIIB.US-4S-AL-202611240930",
+"metin": "✅ <b>BIIB</b> AL (4 saatlik) H1 görüldü: 284,45 (+%6,0) → pozisyonun yarısını kapat, stopu girişe (268,28) çek",
+"kart": {
+"tur": "hedef",
+"sol": "BIIB · AL · 4 saatlik",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 284,45 (+%6,0) · pozisyonun yarısını kapat, stopu girişe (268,28) çek"
+}
+},
+{
+"zaman": "2026-12-03T18:49:04.628602+00:00",
+"id": "abd-EG.US-4S-AL-202611250930",
+"metin": "⛔ <b>EG (Everest Group, Ltd. Common S)</b> AL (4 saatlik) stop oldu: 414,63 · sonuç −1,00R (−%4,7)",
+"kart": {
+"tur": "stop",
+"sol": "EG (Everest Group, Ltd. Common S) · AL · 4 saatlik",
+"sag": "−1,00R",
+"alt": "Stop oldu · çıkış 414,63 · sonuç −%4,7"
+}
+},
+{
+"zaman": "2026-12-03T18:49:04.630093+00:00",
+"id": "abd-AXS.US-4S-AL-202611250930",
+"metin": "⛔ <b>AXS (Axis Capital Holdings Limite)</b> AL (4 saatlik) stop oldu: 104,35 · sonuç −1,02R (−%4,4)",
+"kart": {
+"tur": "stop",
+"sol": "AXS (Axis Capital Holdings Limite) · AL · 4 saatlik",
+"sag": "−1,02R",
+"alt": "Stop oldu · çıkış 104,35 · sonuç −%4,4"
+}
+},
+{
+"zaman": "2026-12-03T18:49:04.635606+00:00",
+"id": "abd-EG.US-G-AL-202611250000",
+"metin": "⛔ <b>EG (Everest Group, Ltd. Common S)</b> AL (günlük) stop oldu: 413,62 · sonuç −1,00R (−%4,6)",
+"kart": {
+"tur": "stop",
+"sol": "EG (Everest Group, Ltd. Common S) · AL · günlük",
+"sag": "−1,00R",
+"alt": "Stop oldu · çıkış 413,62 · sonuç −%4,6"
+}
+},
+{
+"zaman": "2026-12-03T22:07:55.349856+00:00",
+"id": "abd-BIIB.US-4S-AL-202611240930",
+"metin": "✅ <b>BIIB</b> AL (4 saatlik) H2 görüldü: 304,99 (+%13,7) → %30'unu kapat",
+"kart": {
+"tur": "hedef",
+"sol": "BIIB · AL · 4 saatlik",
+"sag": "H2 görüldü",
+"alt": "H2 seviyesi 304,99 (+%13,7) · pozisyonun %30'unu kapat"
+}
+},
+{
+"zaman": "2026-12-04T18:36:24.947615+00:00",
+"id": "abd-MBGL.US-4S-AL-202611251330",
+"metin": "✅ <b>MBGL (Mobility Global Inc. Common )</b> AL (4 saatlik) H1 görüldü: 24,80 (+%7,2) → pozisyonun yarısını kapat, stopu girişe (23,15) çek",
+"kart": {
+"tur": "hedef",
+"sol": "MBGL (Mobility Global Inc. Common ) · AL · 4 saatlik",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 24,80 (+%7,2) · pozisyonun yarısını kapat, stopu girişe (23,15) çek"
+}
+}
+]

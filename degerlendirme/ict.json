@@ -1,0 +1,3531 @@
+{
+ "zaman": "2026-12-05T22:13+00:00",
+ "kaynak": "İleri Seviye ICT Eğitimi (Ekin Yüzbaşıoğlu) Bölüm 1–18 + Universal Model",
+ "kurallar": "ICT (İleri Seviye ICT Eğitimi, Ekin Yüzbaşıoğlu, Bölüm 1–18 + Universal Model) kurallarının MEKANİK karşılığı.\nTest (ict_test.py) ve canlı tarayıcı (ict_canli.py) AYNI fonksiyonları kullanır.\n\nBütün kurallar UZUN yönde yazılır; KISA için fiyat ekseni aynalanır (majors_test.ayna: 1/fiyat, yüksek↔düşük) → aynı kural.\nOrtak çıkış (Bölüm 18 \"mekanik trade\"): 2R'de yarısı kapanır, stop girişe (başabaş) çekilir, kalanı 4R'de kapanır;\nsüre dolarsa kapanışta çıkılır. Aynı mumda hem stop hem hedef değerse STOP sayılır (temkinli varsayım).\n\nKurulumlar (videodaki karşılığı):\n  SWING4  (Bölüm 5)  : günlük 3 mumlu swing low, sell-side likiditeyi (20 günlük dip) almış ya da açık bir günlük FVG'ye değmiş;\n                       4. gün açılışında giriş, stop swing low'un altı.\n  TURTLE  (Bölüm 3 + Universal \"continuation purge\"): yapı yükselişte (son BOS yukarı), mum 10 mumluk dibin altına iğne atıp\n                       içeri kapanıyor (likidite alındı, high resistance oluştu); sonraki açılışta giriş, stop iğnenin altı.\n  FVG_OB  (Bölüm 6–8): yukarı BOS'u yapan yer değiştirme (displacement) mumunda boğa FVG'si; FVG'nin orta noktasına (CE)\n                       limit emir, stop FVG'den önceki son aşağı kapanış mumunun (order block) dibi; 10 mum içinde dolmazsa ya da\n                       fiyat önce 2R'ye giderse iptal.\n  PO3     (Bölüm 2, 4, 17): 1 saatlik, New York saati. Günlük yön (önceki gün kapanışındaki yapı) yükselişte; gün içinde fiyat\n                       00:00 gerçek gün açılışının (True Day Open) ALTINA inmiş (London manipülasyonu); 08:00–11:00 Killzone'da\n                       bir saatlik mum önceki mumun tepesinin üstünde kapanıyor (MSS) ve fiyat hâlâ önceki günün tepesinin (PDH)\n                       altında → sonraki açılışta giriş, stop günün o ana kadarki dibi, en geç 16:00'da çıkış.\n                       BIST uyarlaması (videoda yok): gün açılışı 10:00 seans açılışı, manipülasyon 10–12, giriş 12–15, çıkış 17:00 mumu.\n  SB      (Bölüm 14, 17, Universal killzone): 5 dakikalık Silver Bullet. Günlük yön yükselişte; 08:30–11:00 NY arasında\n                       oluşan ilk boğa FVG'si gerçek gün açılışının altında (discount); FVG'nin üst kenarına limit, stop FVG'nin\n                       ilk mumunun dibi (en az %0,15: Bölüm 18 \"küçücük stop atmayın\"); 11:00'e dek dolmazsa iptal, en geç 16:00'da çıkış.",
+ "sonuc": [
+  {
+   "model": "SWING4",
+   "ad": "3-4 günlük swing modeli (Bölüm 5)",
+   "pz": "bist",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 150,
+   "islem": 16190,
+   "maliyet": 0.004,
+   "ort_R": 0.087,
+   "t": 3.16,
+   "kazanma": 0.433,
+   "kar_faktoru": 1.15,
+   "rastgele_ort": 0.063,
+   "rastgele_esik95": 0.081,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 10153,
+    "ort_R": 0.122
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 6037,
+    "ort_R": 0.027
+   },
+   "ort_R_2x": -0.016,
+   "ortanca_stop": 0.0448,
+   "ort_sure_mum": 5.5,
+   "baslangic": "2017-01-10",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "AKBNK": [
+     177,
+     0.088
+    ],
+    "KRDMB": [
+     171,
+     0.02
+    ],
+    "CIMSA": [
+     171,
+     -0.058
+    ],
+    "TUPRS": [
+     168,
+     0.138
+    ],
+    "OTKAR": [
+     168,
+     0.066
+    ],
+    "TCELL": [
+     167,
+     0.01
+    ],
+    "TAVHL": [
+     167,
+     -0.053
+    ],
+    "AGHOL": [
+     165,
+     0.187
+    ],
+    "THYAO": [
+     164,
+     0.107
+    ],
+    "SISE": [
+     164,
+     0.034
+    ],
+    "ARCLK": [
+     164,
+     -0.06
+    ],
+    "TSKB": [
+     163,
+     -0.177
+    ]
+   },
+   "karar": "ileri test",
+   "neden": [
+    "2 kat maliyette eksi (-0.016R)"
+   ]
+  },
+  {
+   "model": "SWING4",
+   "ad": "3-4 günlük swing modeli (Bölüm 5)",
+   "pz": "bist",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 150,
+   "islem": 18142,
+   "maliyet": 0.004,
+   "ort_R": -0.159,
+   "t": -8.3,
+   "kazanma": 0.359,
+   "kar_faktoru": 0.76,
+   "rastgele_ort": -0.144,
+   "rastgele_esik95": -0.128,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 11331,
+    "ort_R": -0.2
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 6811,
+    "ort_R": -0.09
+   },
+   "ort_R_2x": -0.264,
+   "ortanca_stop": 0.0441,
+   "ort_sure_mum": 5.0,
+   "baslangic": "2017-01-10",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "GUBRF": [
+     192,
+     -0.12
+    ],
+    "DOHOL": [
+     192,
+     -0.274
+    ],
+    "ALARK": [
+     186,
+     -0.234
+    ],
+    "EKGYO": [
+     184,
+     -0.149
+    ],
+    "ENKAI": [
+     184,
+     -0.342
+    ],
+    "GARAN": [
+     182,
+     -0.213
+    ],
+    "VAKBN": [
+     180,
+     -0.243
+    ],
+    "TURSG": [
+     180,
+     -0.208
+    ],
+    "AKSA": [
+     180,
+     -0.322
+    ],
+    "BRSAN": [
+     179,
+     -0.348
+    ],
+    "CIMSA": [
+     177,
+     -0.255
+    ],
+    "SISE": [
+     176,
+     -0.205
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.159R ≤ -0.128R)",
+    "t -8.30 < 2,5",
+    "≤2023 eksi (-0.200R)",
+    "2024+ eksi (-0.090R)",
+    "2 kat maliyette eksi (-0.264R)"
+   ]
+  },
+  {
+   "model": "TURTLE",
+   "ad": "Turtle Soup / likidite süpürme (Bölüm 3, Universal)",
+   "pz": "bist",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 150,
+   "islem": 1446,
+   "maliyet": 0.004,
+   "ort_R": -0.03,
+   "t": -0.52,
+   "kazanma": 0.382,
+   "kar_faktoru": 0.96,
+   "rastgele_ort": 0.05,
+   "rastgele_esik95": 0.114,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 993,
+    "ort_R": -0.055
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 453,
+    "ort_R": 0.024
+   },
+   "ort_R_2x": -0.15,
+   "ortanca_stop": 0.0379,
+   "ort_sure_mum": 4.4,
+   "baslangic": "2016-12-29",
+   "bitis": "2026-12-02",
+   "varlik_R": {
+    "PRZMA": [
+     24,
+     -0.093
+    ],
+    "AEFES": [
+     22,
+     0.454
+    ],
+    "CCOLA": [
+     22,
+     0.069
+    ],
+    "IZFAS": [
+     22,
+     -0.242
+    ],
+    "BIMAS": [
+     21,
+     -0.19
+    ],
+    "ULKER": [
+     21,
+     -0.356
+    ],
+    "TCELL": [
+     20,
+     0.059
+    ],
+    "TRMET": [
+     20,
+     -0.058
+    ],
+    "ISMEN": [
+     20,
+     0.213
+    ],
+    "MAVI": [
+     19,
+     -0.418
+    ],
+    "TMPOL": [
+     19,
+     -0.383
+    ],
+    "TGSAS": [
+     19,
+     -0.394
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.030R ≤ +0.114R)",
+    "t -0.52 < 2,5",
+    "≤2023 eksi (-0.055R)",
+    "2 kat maliyette eksi (-0.150R)"
+   ]
+  },
+  {
+   "model": "TURTLE",
+   "ad": "Turtle Soup / likidite süpürme (Bölüm 3, Universal)",
+   "pz": "bist",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 150,
+   "islem": 1814,
+   "maliyet": 0.004,
+   "ort_R": -0.128,
+   "t": -3.11,
+   "kazanma": 0.362,
+   "kar_faktoru": 0.82,
+   "rastgele_ort": -0.17,
+   "rastgele_esik95": -0.116,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 1103,
+    "ort_R": -0.159
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 711,
+    "ort_R": -0.08
+   },
+   "ort_R_2x": -0.255,
+   "ortanca_stop": 0.0356,
+   "ort_sure_mum": 4.4,
+   "baslangic": "2016-12-22",
+   "bitis": "2026-12-01",
+   "varlik_R": {
+    "INFO": [
+     27,
+     0.107
+    ],
+    "TSPOR": [
+     27,
+     0.004
+    ],
+    "GEREL": [
+     23,
+     -0.494
+    ],
+    "ISMEN": [
+     23,
+     -0.04
+    ],
+    "AKCNS": [
+     23,
+     0.027
+    ],
+    "TKFEN": [
+     22,
+     -0.038
+    ],
+    "BTCIM": [
+     22,
+     -0.445
+    ],
+    "MRGYO": [
+     22,
+     0.308
+    ],
+    "ZOREN": [
+     22,
+     0.42
+    ],
+    "RYGYO": [
+     22,
+     0.151
+    ],
+    "DOAS": [
+     21,
+     0.224
+    ],
+    "VESTL": [
+     21,
+     -0.421
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.128R ≤ -0.116R)",
+    "t -3.11 < 2,5",
+    "≤2023 eksi (-0.159R)",
+    "2024+ eksi (-0.080R)",
+    "2 kat maliyette eksi (-0.255R)"
+   ]
+  },
+  {
+   "model": "FVG_OB",
+   "ad": "BOS + FVG/Order Block geri çekilmesi (Bölüm 6–8)",
+   "pz": "bist",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 150,
+   "islem": 1045,
+   "maliyet": 0.004,
+   "ort_R": 0.003,
+   "t": 0.07,
+   "kazanma": 0.411,
+   "kar_faktoru": 1.01,
+   "rastgele_ort": 0.064,
+   "rastgele_esik95": 0.136,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 599,
+    "ort_R": 0.052
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 446,
+    "ort_R": -0.062
+   },
+   "ort_R_2x": -0.1,
+   "ortanca_stop": 0.0428,
+   "ort_sure_mum": 5.7,
+   "baslangic": "2016-12-20",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "DOAS": [
+     21,
+     0.011
+    ],
+    "KRDMD": [
+     20,
+     0.03
+    ],
+    "THYAO": [
+     17,
+     0.462
+    ],
+    "TKFEN": [
+     16,
+     0.44
+    ],
+    "TAVHL": [
+     16,
+     0.237
+    ],
+    "ENKAI": [
+     16,
+     0.115
+    ],
+    "TRALT": [
+     15,
+     0.097
+    ],
+    "TCELL": [
+     15,
+     -0.268
+    ],
+    "ECILC": [
+     15,
+     0.1
+    ],
+    "VESTL": [
+     15,
+     0.286
+    ],
+    "YKBNK": [
+     14,
+     -0.025
+    ],
+    "GARAN": [
+     14,
+     0.507
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (+0.003R ≤ +0.136R)",
+    "t 0.07 < 2,5",
+    "2024+ eksi (-0.062R)",
+    "2 kat maliyette eksi (-0.100R)"
+   ]
+  },
+  {
+   "model": "FVG_OB",
+   "ad": "BOS + FVG/Order Block geri çekilmesi (Bölüm 6–8)",
+   "pz": "bist",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 150,
+   "islem": 1273,
+   "maliyet": 0.004,
+   "ort_R": -0.106,
+   "t": -2.36,
+   "kazanma": 0.375,
+   "kar_faktoru": 0.84,
+   "rastgele_ort": -0.141,
+   "rastgele_esik95": -0.081,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 798,
+    "ort_R": -0.154
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 475,
+    "ort_R": -0.026
+   },
+   "ort_R_2x": -0.205,
+   "ortanca_stop": 0.0471,
+   "ort_sure_mum": 5.2,
+   "baslangic": "2016-12-19",
+   "bitis": "2026-12-03",
+   "varlik_R": {
+    "KCHOL": [
+     23,
+     -0.602
+    ],
+    "EREGL": [
+     18,
+     0.156
+    ],
+    "AKSEN": [
+     17,
+     -0.525
+    ],
+    "TSKB": [
+     17,
+     0.562
+    ],
+    "SAHOL": [
+     16,
+     0.181
+    ],
+    "KRDMD": [
+     16,
+     0.236
+    ],
+    "ENJSA": [
+     16,
+     0.247
+    ],
+    "OYAKC": [
+     16,
+     -0.133
+    ],
+    "DOAS": [
+     16,
+     -0.514
+    ],
+    "TUPRS": [
+     15,
+     -0.254
+    ],
+    "SELEC": [
+     15,
+     0.02
+    ],
+    "TEHOL": [
+     15,
+     0.551
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.106R ≤ -0.081R)",
+    "t -2.36 < 2,5",
+    "≤2023 eksi (-0.154R)",
+    "2024+ eksi (-0.026R)",
+    "2 kat maliyette eksi (-0.205R)"
+   ]
+  },
+  {
+   "model": "SWING4",
+   "ad": "3-4 günlük swing modeli (Bölüm 5)",
+   "pz": "abd",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 197,
+   "islem": 31001,
+   "maliyet": 0.002,
+   "ort_R": 0.053,
+   "t": 2.26,
+   "kazanma": 0.444,
+   "kar_faktoru": 1.09,
+   "rastgele_ort": 0.021,
+   "rastgele_esik95": 0.033,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 21032,
+    "ort_R": 0.042
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 9969,
+    "ort_R": 0.078
+   },
+   "ort_R_2x": -0.025,
+   "ortanca_stop": 0.0302,
+   "ort_sure_mum": 5.5,
+   "baslangic": "2017-01-12",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "ASML": [
+     207,
+     0.174
+    ],
+    "UNP": [
+     191,
+     -0.006
+    ],
+    "AAL": [
+     191,
+     0.011
+    ],
+    "ROST": [
+     190,
+     -0.024
+    ],
+    "BA": [
+     188,
+     -0.076
+    ],
+    "META": [
+     187,
+     -0.031
+    ],
+    "COF": [
+     187,
+     0.035
+    ],
+    "TXN": [
+     186,
+     -0.015
+    ],
+    "IBM": [
+     186,
+     -0.04
+    ],
+    "BLK": [
+     186,
+     -0.108
+    ],
+    "TT": [
+     186,
+     -0.055
+    ],
+    "BAC": [
+     185,
+     -0.056
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "t 2.26 < 2,5",
+    "2 kat maliyette eksi (-0.025R)"
+   ]
+  },
+  {
+   "model": "SWING4",
+   "ad": "3-4 günlük swing modeli (Bölüm 5)",
+   "pz": "abd",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 197,
+   "islem": 32283,
+   "maliyet": 0.002,
+   "ort_R": -0.183,
+   "t": -9.5,
+   "kazanma": 0.344,
+   "kar_faktoru": 0.73,
+   "rastgele_ort": -0.166,
+   "rastgele_esik95": -0.153,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 22154,
+    "ort_R": -0.183
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 10129,
+    "ort_R": -0.183
+   },
+   "ort_R_2x": -0.269,
+   "ortanca_stop": 0.0275,
+   "ort_sure_mum": 5.0,
+   "baslangic": "2017-01-12",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "ACN": [
+     210,
+     -0.426
+    ],
+    "PG": [
+     208,
+     -0.371
+    ],
+    "LIN": [
+     208,
+     -0.368
+    ],
+    "ASML": [
+     204,
+     -0.312
+    ],
+    "JCI": [
+     202,
+     -0.447
+    ],
+    "UPS": [
+     201,
+     -0.228
+    ],
+    "CSCO": [
+     199,
+     -0.291
+    ],
+    "CVX": [
+     198,
+     -0.163
+    ],
+    "WMT": [
+     197,
+     -0.361
+    ],
+    "MSI": [
+     196,
+     -0.28
+    ],
+    "AAPL": [
+     195,
+     -0.36
+    ],
+    "MCD": [
+     194,
+     -0.353
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.183R ≤ -0.153R)",
+    "t -9.50 < 2,5",
+    "≤2023 eksi (-0.183R)",
+    "2024+ eksi (-0.183R)",
+    "2 kat maliyette eksi (-0.269R)"
+   ]
+  },
+  {
+   "model": "TURTLE",
+   "ad": "Turtle Soup / likidite süpürme (Bölüm 3, Universal)",
+   "pz": "abd",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 197,
+   "islem": 3145,
+   "maliyet": 0.002,
+   "ort_R": -0.027,
+   "t": -0.69,
+   "kazanma": 0.391,
+   "kar_faktoru": 0.96,
+   "rastgele_ort": -0.006,
+   "rastgele_esik95": 0.037,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 2144,
+    "ort_R": -0.044
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 1001,
+    "ort_R": 0.009
+   },
+   "ort_R_2x": -0.126,
+   "ortanca_stop": 0.0226,
+   "ort_sure_mum": 4.4,
+   "baslangic": "2017-01-03",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "TMO": [
+     34,
+     0.136
+    ],
+    "TT": [
+     29,
+     -0.174
+    ],
+    "SCHW": [
+     26,
+     -0.146
+    ],
+    "FTNT": [
+     26,
+     -0.142
+    ],
+    "DE": [
+     25,
+     -0.197
+    ],
+    "RTX": [
+     25,
+     0.162
+    ],
+    "SBUX": [
+     25,
+     0.063
+    ],
+    "SYK": [
+     25,
+     -0.329
+    ],
+    "MCK": [
+     25,
+     -0.443
+    ],
+    "MO": [
+     25,
+     -0.298
+    ],
+    "XOM": [
+     24,
+     -0.306
+    ],
+    "TXN": [
+     24,
+     0.026
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.027R ≤ +0.037R)",
+    "t -0.69 < 2,5",
+    "≤2023 eksi (-0.044R)",
+    "2 kat maliyette eksi (-0.126R)"
+   ]
+  },
+  {
+   "model": "TURTLE",
+   "ad": "Turtle Soup / likidite süpürme (Bölüm 3, Universal)",
+   "pz": "abd",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 197,
+   "islem": 2468,
+   "maliyet": 0.002,
+   "ort_R": -0.23,
+   "t": -6.61,
+   "kazanma": 0.326,
+   "kar_faktoru": 0.69,
+   "rastgele_ort": -0.182,
+   "rastgele_esik95": -0.135,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 1598,
+    "ort_R": -0.226
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 870,
+    "ort_R": -0.238
+   },
+   "ort_R_2x": -0.331,
+   "ortanca_stop": 0.0223,
+   "ort_sure_mum": 3.9,
+   "baslangic": "2016-12-22",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "WULF": [
+     30,
+     -0.182
+    ],
+    "KDP": [
+     24,
+     -0.585
+    ],
+    "GILD": [
+     23,
+     -0.687
+    ],
+    "REGN": [
+     23,
+     -0.13
+    ],
+    "UPS": [
+     23,
+     -0.151
+    ],
+    "MSI": [
+     23,
+     -0.679
+    ],
+    "VST": [
+     23,
+     -0.46
+    ],
+    "DVN": [
+     22,
+     0.08
+    ],
+    "CME": [
+     22,
+     -0.689
+    ],
+    "GS": [
+     21,
+     -0.318
+    ],
+    "FIX": [
+     21,
+     0.097
+    ],
+    "MDLZ": [
+     21,
+     0.257
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.230R ≤ -0.135R)",
+    "t -6.61 < 2,5",
+    "≤2023 eksi (-0.226R)",
+    "2024+ eksi (-0.238R)",
+    "2 kat maliyette eksi (-0.331R)"
+   ]
+  },
+  {
+   "model": "FVG_OB",
+   "ad": "BOS + FVG/Order Block geri çekilmesi (Bölüm 6–8)",
+   "pz": "abd",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 197,
+   "islem": 3256,
+   "maliyet": 0.002,
+   "ort_R": -0.003,
+   "t": -0.07,
+   "kazanma": 0.418,
+   "kar_faktoru": 1.0,
+   "rastgele_ort": 0.025,
+   "rastgele_esik95": 0.064,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 2216,
+    "ort_R": -0.002
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 1040,
+    "ort_R": -0.004
+   },
+   "ort_R_2x": -0.076,
+   "ortanca_stop": 0.0315,
+   "ort_sure_mum": 5.4,
+   "baslangic": "2016-12-16",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "CIEN": [
+     29,
+     0.311
+    ],
+    "UAL": [
+     29,
+     0.164
+    ],
+    "ASML": [
+     28,
+     -0.554
+    ],
+    "NXPI": [
+     28,
+     0.097
+    ],
+    "MS": [
+     28,
+     -0.281
+    ],
+    "FCX": [
+     28,
+     0.029
+    ],
+    "CRM": [
+     27,
+     0.375
+    ],
+    "SBUX": [
+     27,
+     0.076
+    ],
+    "MU": [
+     26,
+     -0.349
+    ],
+    "GS": [
+     26,
+     0.038
+    ],
+    "NOW": [
+     26,
+     0.118
+    ],
+    "APH": [
+     25,
+     -0.238
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.003R ≤ +0.064R)",
+    "t -0.07 < 2,5",
+    "≤2023 eksi (-0.002R)",
+    "2024+ eksi (-0.004R)",
+    "2 kat maliyette eksi (-0.076R)"
+   ]
+  },
+  {
+   "model": "FVG_OB",
+   "ad": "BOS + FVG/Order Block geri çekilmesi (Bölüm 6–8)",
+   "pz": "abd",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 197,
+   "islem": 2941,
+   "maliyet": 0.002,
+   "ort_R": -0.169,
+   "t": -4.91,
+   "kazanma": 0.35,
+   "kar_faktoru": 0.76,
+   "rastgele_ort": -0.154,
+   "rastgele_esik95": -0.113,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 1959,
+    "ort_R": -0.173
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 982,
+    "ort_R": -0.16
+   },
+   "ort_R_2x": -0.248,
+   "ortanca_stop": 0.0287,
+   "ort_sure_mum": 5.0,
+   "baslangic": "2016-12-21",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "ASML": [
+     41,
+     -0.263
+    ],
+    "MU": [
+     30,
+     -0.114
+    ],
+    "STX": [
+     27,
+     0.046
+    ],
+    "NXPI": [
+     27,
+     0.007
+    ],
+    "NEM": [
+     25,
+     0.114
+    ],
+    "BMY": [
+     25,
+     -0.014
+    ],
+    "HLT": [
+     25,
+     -0.653
+    ],
+    "WULF": [
+     25,
+     0.194
+    ],
+    "TSM": [
+     24,
+     -0.062
+    ],
+    "AMAT": [
+     24,
+     -0.14
+    ],
+    "AMZN": [
+     23,
+     -0.531
+    ],
+    "LRCX": [
+     23,
+     -0.421
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.169R ≤ -0.113R)",
+    "t -4.91 < 2,5",
+    "≤2023 eksi (-0.173R)",
+    "2024+ eksi (-0.160R)",
+    "2 kat maliyette eksi (-0.248R)"
+   ]
+  },
+  {
+   "model": "SWING4",
+   "ad": "3-4 günlük swing modeli (Bölüm 5)",
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 15,
+   "islem": 2646,
+   "maliyet": 0.002,
+   "ort_R": -0.003,
+   "t": -0.09,
+   "kazanma": 0.413,
+   "kar_faktoru": 1.0,
+   "rastgele_ort": -0.037,
+   "rastgele_esik95": 0.01,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 1858,
+    "ort_R": -0.027
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 788,
+    "ort_R": 0.053
+   },
+   "ort_R_2x": -0.096,
+   "ortanca_stop": 0.0254,
+   "ort_sure_mum": 5.4,
+   "baslangic": "2017-01-12",
+   "bitis": "2026-11-30",
+   "varlik_R": {
+    "PLATIN": [
+     215,
+     -0.157
+    ],
+    "GUMUS": [
+     207,
+     0.038
+    ],
+    "PALADYUM": [
+     207,
+     0.07
+    ],
+    "BAKIR": [
+     207,
+     -0.029
+    ],
+    "KAHVE": [
+     179,
+     -0.066
+    ],
+    "ALTIN": [
+     172,
+     0.14
+    ],
+    "BUGDAY": [
+     170,
+     -0.001
+    ],
+    "PAMUK": [
+     170,
+     0.002
+    ],
+    "KAKAO": [
+     168,
+     0.131
+    ],
+    "DOGALGAZ": [
+     167,
+     -0.042
+    ],
+    "MISIR": [
+     162,
+     -0.068
+    ],
+    "SEKER": [
+     159,
+     -0.03
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.003R ≤ +0.010R)",
+    "t -0.09 < 2,5",
+    "≤2023 eksi (-0.027R)",
+    "2 kat maliyette eksi (-0.096R)"
+   ]
+  },
+  {
+   "model": "SWING4",
+   "ad": "3-4 günlük swing modeli (Bölüm 5)",
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 15,
+   "islem": 2666,
+   "maliyet": 0.002,
+   "ort_R": -0.107,
+   "t": -3.41,
+   "kazanma": 0.39,
+   "kar_faktoru": 0.84,
+   "rastgele_ort": -0.135,
+   "rastgele_esik95": -0.089,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 1882,
+    "ort_R": -0.11
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 784,
+    "ort_R": -0.097
+   },
+   "ort_R_2x": -0.203,
+   "ortanca_stop": 0.0248,
+   "ort_sure_mum": 5.2,
+   "baslangic": "2017-01-17",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "PLATIN": [
+     215,
+     -0.09
+    ],
+    "PALADYUM": [
+     211,
+     -0.227
+    ],
+    "BAKIR": [
+     206,
+     -0.194
+    ],
+    "GUMUS": [
+     204,
+     -0.042
+    ],
+    "KAKAO": [
+     184,
+     -0.124
+    ],
+    "KAHVE": [
+     183,
+     0.032
+    ],
+    "PAMUK": [
+     181,
+     -0.145
+    ],
+    "ALTIN": [
+     174,
+     -0.256
+    ],
+    "MISIR": [
+     169,
+     -0.229
+    ],
+    "BRENT": [
+     165,
+     -0.076
+    ],
+    "SOYA": [
+     164,
+     -0.287
+    ],
+    "BUGDAY": [
+     161,
+     0.009
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.107R ≤ -0.089R)",
+    "t -3.41 < 2,5",
+    "≤2023 eksi (-0.110R)",
+    "2024+ eksi (-0.097R)",
+    "2 kat maliyette eksi (-0.203R)"
+   ]
+  },
+  {
+   "model": "TURTLE",
+   "ad": "Turtle Soup / likidite süpürme (Bölüm 3, Universal)",
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 15,
+   "islem": 153,
+   "maliyet": 0.002,
+   "ort_R": 0.112,
+   "t": 0.89,
+   "kazanma": 0.444,
+   "kar_faktoru": 1.18,
+   "rastgele_ort": -0.037,
+   "rastgele_esik95": 0.164,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 109,
+    "ort_R": 0.12
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 44,
+    "ort_R": 0.092
+   },
+   "ort_R_2x": -0.002,
+   "ortanca_stop": 0.0194,
+   "ort_sure_mum": 4.6,
+   "baslangic": "2017-02-01",
+   "bitis": "2026-09-03",
+   "varlik_R": {
+    "ALTIN": [
+     16,
+     -0.141
+    ],
+    "WTI": [
+     14,
+     -0.165
+    ],
+    "SEKER": [
+     14,
+     -0.338
+    ],
+    "PAMUK": [
+     14,
+     0.564
+    ],
+    "BRENT": [
+     13,
+     0.122
+    ],
+    "BAKIR": [
+     12,
+     0.083
+    ],
+    "KAHVE": [
+     11,
+     -0.044
+    ],
+    "GUMUS": [
+     10,
+     0.046
+    ],
+    "DOGALGAZ": [
+     10,
+     1.006
+    ],
+    "BUGDAY": [
+     10,
+     -0.314
+    ],
+    "SOYA": [
+     10,
+     0.288
+    ],
+    "MISIR": [
+     9,
+     -0.002
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (+0.112R ≤ +0.164R)",
+    "t 0.89 < 2,5",
+    "2 kat maliyette eksi (-0.002R)"
+   ]
+  },
+  {
+   "model": "TURTLE",
+   "ad": "Turtle Soup / likidite süpürme (Bölüm 3, Universal)",
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 15,
+   "islem": 151,
+   "maliyet": 0.002,
+   "ort_R": 0.076,
+   "t": 0.6,
+   "kazanma": 0.43,
+   "kar_faktoru": 1.12,
+   "rastgele_ort": -0.142,
+   "rastgele_esik95": 0.058,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 111,
+    "ort_R": 0.159
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 40,
+    "ort_R": -0.154
+   },
+   "ort_R_2x": -0.037,
+   "ortanca_stop": 0.0199,
+   "ort_sure_mum": 4.9,
+   "baslangic": "2017-01-03",
+   "bitis": "2026-11-23",
+   "varlik_R": {
+    "KAHVE": [
+     23,
+     -0.263
+    ],
+    "SOYA": [
+     16,
+     0.647
+    ],
+    "BUGDAY": [
+     14,
+     0.092
+    ],
+    "KAKAO": [
+     13,
+     0.026
+    ],
+    "MISIR": [
+     12,
+     0.846
+    ],
+    "ALTIN": [
+     11,
+     -0.599
+    ],
+    "BRENT": [
+     10,
+     0.113
+    ],
+    "SEKER": [
+     10,
+     0.588
+    ],
+    "BAKIR": [
+     8,
+     0.157
+    ],
+    "WTI": [
+     8,
+     -0.0
+    ],
+    "DOGALGAZ": [
+     8,
+     -0.923
+    ],
+    "PAMUK": [
+     7,
+     0.471
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "t 0.60 < 2,5",
+    "2024+ eksi (-0.154R)",
+    "2 kat maliyette eksi (-0.037R)"
+   ]
+  },
+  {
+   "model": "FVG_OB",
+   "ad": "BOS + FVG/Order Block geri çekilmesi (Bölüm 6–8)",
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 15,
+   "islem": 276,
+   "maliyet": 0.002,
+   "ort_R": 0.06,
+   "t": 0.61,
+   "kazanma": 0.464,
+   "kar_faktoru": 1.1,
+   "rastgele_ort": -0.046,
+   "rastgele_esik95": 0.106,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 192,
+    "ort_R": -0.013
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 84,
+    "ort_R": 0.227
+   },
+   "ort_R_2x": -0.043,
+   "ortanca_stop": 0.0239,
+   "ort_sure_mum": 5.6,
+   "baslangic": "2016-12-16",
+   "bitis": "2026-12-03",
+   "varlik_R": {
+    "GUMUS": [
+     31,
+     -0.535
+    ],
+    "PLATIN": [
+     28,
+     0.069
+    ],
+    "PALADYUM": [
+     24,
+     0.046
+    ],
+    "WTI": [
+     22,
+     0.216
+    ],
+    "ALTIN": [
+     21,
+     0.327
+    ],
+    "BAKIR": [
+     20,
+     -0.232
+    ],
+    "PAMUK": [
+     18,
+     0.031
+    ],
+    "DOGALGAZ": [
+     17,
+     0.001
+    ],
+    "KAKAO": [
+     17,
+     -0.162
+    ],
+    "BRENT": [
+     16,
+     0.428
+    ],
+    "SEKER": [
+     14,
+     0.2
+    ],
+    "SOYA": [
+     13,
+     0.648
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (+0.060R ≤ +0.106R)",
+    "t 0.61 < 2,5",
+    "≤2023 eksi (-0.013R)",
+    "2 kat maliyette eksi (-0.043R)"
+   ]
+  },
+  {
+   "model": "FVG_OB",
+   "ad": "BOS + FVG/Order Block geri çekilmesi (Bölüm 6–8)",
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 15,
+   "islem": 264,
+   "maliyet": 0.002,
+   "ort_R": -0.332,
+   "t": -3.61,
+   "kazanma": 0.314,
+   "kar_faktoru": 0.6,
+   "rastgele_ort": -0.178,
+   "rastgele_esik95": -0.023,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 180,
+    "ort_R": -0.462
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 84,
+    "ort_R": -0.053
+   },
+   "ort_R_2x": -0.437,
+   "ortanca_stop": 0.0224,
+   "ort_sure_mum": 4.8,
+   "baslangic": "2017-01-20",
+   "bitis": "2026-11-17",
+   "varlik_R": {
+    "PLATIN": [
+     37,
+     -0.541
+    ],
+    "GUMUS": [
+     29,
+     -0.475
+    ],
+    "PALADYUM": [
+     27,
+     -0.183
+    ],
+    "KAKAO": [
+     22,
+     -0.152
+    ],
+    "BAKIR": [
+     21,
+     -0.697
+    ],
+    "ALTIN": [
+     16,
+     -0.664
+    ],
+    "SOYA": [
+     16,
+     -0.288
+    ],
+    "WTI": [
+     14,
+     -0.546
+    ],
+    "MISIR": [
+     14,
+     -0.36
+    ],
+    "PAMUK": [
+     14,
+     0.646
+    ],
+    "BRENT": [
+     12,
+     -0.53
+    ],
+    "BUGDAY": [
+     12,
+     -0.5
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.332R ≤ -0.023R)",
+    "t -3.61 < 2,5",
+    "≤2023 eksi (-0.462R)",
+    "2024+ eksi (-0.053R)",
+    "2 kat maliyette eksi (-0.437R)"
+   ]
+  },
+  {
+   "model": "SWING4",
+   "ad": "3-4 günlük swing modeli (Bölüm 5)",
+   "pz": "kripto",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 60,
+   "islem": 5831,
+   "maliyet": 0.001,
+   "ort_R": 0.005,
+   "t": 0.12,
+   "kazanma": 0.395,
+   "kar_faktoru": 1.01,
+   "rastgele_ort": -0.029,
+   "rastgele_esik95": -0.001,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 2485,
+    "ort_R": 0.061
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 3346,
+    "ort_R": -0.036
+   },
+   "ort_R_2x": -0.017,
+   "ortanca_stop": 0.0752,
+   "ort_sure_mum": 5.4,
+   "baslangic": "2018-10-17",
+   "bitis": "2026-12-05",
+   "varlik_R": {
+    "ADA": [
+     182,
+     -0.016
+    ],
+    "XLM": [
+     181,
+     -0.128
+    ],
+    "XRP": [
+     180,
+     0.02
+    ],
+    "LTC": [
+     170,
+     0.087
+    ],
+    "DASH": [
+     163,
+     0.057
+    ],
+    "BNB": [
+     159,
+     0.108
+    ],
+    "LINK": [
+     159,
+     0.069
+    ],
+    "ETH": [
+     156,
+     0.014
+    ],
+    "DOGE": [
+     154,
+     -0.095
+    ],
+    "TRX": [
+     154,
+     0.222
+    ],
+    "ZEC": [
+     153,
+     0.167
+    ],
+    "ALGO": [
+     149,
+     0.073
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "t 0.12 < 2,5",
+    "2024+ eksi (-0.036R)",
+    "2 kat maliyette eksi (-0.017R)"
+   ]
+  },
+  {
+   "model": "SWING4",
+   "ad": "3-4 günlük swing modeli (Bölüm 5)",
+   "pz": "kripto",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 60,
+   "islem": 5694,
+   "maliyet": 0.001,
+   "ort_R": 0.15,
+   "t": 3.95,
+   "kazanma": 0.437,
+   "kar_faktoru": 1.29,
+   "rastgele_ort": 0.125,
+   "rastgele_esik95": 0.155,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 2631,
+    "ort_R": 0.076
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 3063,
+    "ort_R": 0.214
+   },
+   "ort_R_2x": 0.131,
+   "ortanca_stop": 0.0739,
+   "ort_sure_mum": 5.2,
+   "baslangic": "2018-10-17",
+   "bitis": "2026-12-05",
+   "varlik_R": {
+    "TRX": [
+     202,
+     -0.122
+    ],
+    "LTC": [
+     195,
+     0.214
+    ],
+    "BNB": [
+     176,
+     -0.063
+    ],
+    "XLM": [
+     176,
+     0.226
+    ],
+    "ETH": [
+     175,
+     0.103
+    ],
+    "BCH": [
+     166,
+     -0.007
+    ],
+    "ZEC": [
+     160,
+     0.159
+    ],
+    "PAXG": [
+     152,
+     -0.316
+    ],
+    "LINK": [
+     151,
+     0.169
+    ],
+    "XRP": [
+     149,
+     0.134
+    ],
+    "DOGE": [
+     148,
+     0.08
+    ],
+    "ADA": [
+     147,
+     0.243
+    ]
+   },
+   "karar": "ileri test",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (+0.150R ≤ +0.155R)"
+   ]
+  },
+  {
+   "model": "TURTLE",
+   "ad": "Turtle Soup / likidite süpürme (Bölüm 3, Universal)",
+   "pz": "kripto",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 60,
+   "islem": 672,
+   "maliyet": 0.001,
+   "ort_R": -0.083,
+   "t": -0.95,
+   "kazanma": 0.31,
+   "kar_faktoru": 0.87,
+   "rastgele_ort": -0.03,
+   "rastgele_esik95": 0.056,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 331,
+    "ort_R": 0.103
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 341,
+    "ort_R": -0.263
+   },
+   "ort_R_2x": -0.107,
+   "ortanca_stop": 0.0609,
+   "ort_sure_mum": 4.1,
+   "baslangic": "2018-11-15",
+   "bitis": "2026-12-05",
+   "varlik_R": {
+    "XRP": [
+     29,
+     -0.307
+    ],
+    "LTC": [
+     27,
+     -0.287
+    ],
+    "TRX": [
+     23,
+     0.6
+    ],
+    "LINK": [
+     23,
+     -0.128
+    ],
+    "XLM": [
+     23,
+     -0.477
+    ],
+    "ETH": [
+     20,
+     0.375
+    ],
+    "ZEC": [
+     20,
+     0.198
+    ],
+    "UNI": [
+     20,
+     0.558
+    ],
+    "BNB": [
+     19,
+     0.249
+    ],
+    "ADA": [
+     19,
+     -0.021
+    ],
+    "AAVE": [
+     19,
+     0.175
+    ],
+    "FIL": [
+     19,
+     -0.228
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.083R ≤ +0.056R)",
+    "t -0.95 < 2,5",
+    "2024+ eksi (-0.263R)",
+    "2 kat maliyette eksi (-0.107R)"
+   ]
+  },
+  {
+   "model": "TURTLE",
+   "ad": "Turtle Soup / likidite süpürme (Bölüm 3, Universal)",
+   "pz": "kripto",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 60,
+   "islem": 601,
+   "maliyet": 0.001,
+   "ort_R": 0.092,
+   "t": 1.28,
+   "kazanma": 0.423,
+   "kar_faktoru": 1.16,
+   "rastgele_ort": 0.106,
+   "rastgele_esik95": 0.204,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 282,
+    "ort_R": -0.012
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 319,
+    "ort_R": 0.184
+   },
+   "ort_R_2x": 0.055,
+   "ortanca_stop": 0.057,
+   "ort_sure_mum": 4.3,
+   "baslangic": "2018-10-16",
+   "bitis": "2026-12-05",
+   "varlik_R": {
+    "CKB": [
+     25,
+     0.099
+    ],
+    "XLM": [
+     23,
+     0.282
+    ],
+    "JST": [
+     22,
+     0.338
+    ],
+    "TRX": [
+     20,
+     0.204
+    ],
+    "DOGE": [
+     17,
+     -0.262
+    ],
+    "SHIB": [
+     17,
+     0.042
+    ],
+    "XRP": [
+     16,
+     0.573
+    ],
+    "ZEC": [
+     16,
+     0.224
+    ],
+    "FET": [
+     16,
+     0.226
+    ],
+    "ADA": [
+     15,
+     0.721
+    ],
+    "PAXG": [
+     15,
+     0.228
+    ],
+    "HBAR": [
+     15,
+     0.148
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (+0.092R ≤ +0.204R)",
+    "t 1.28 < 2,5",
+    "≤2023 eksi (-0.012R)"
+   ]
+  },
+  {
+   "model": "FVG_OB",
+   "ad": "BOS + FVG/Order Block geri çekilmesi (Bölüm 6–8)",
+   "pz": "kripto",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 60,
+   "islem": 337,
+   "maliyet": 0.001,
+   "ort_R": 0.013,
+   "t": 0.13,
+   "kazanma": 0.377,
+   "kar_faktoru": 1.02,
+   "rastgele_ort": -0.018,
+   "rastgele_esik95": 0.101,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 141,
+    "ort_R": 0.1
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 196,
+    "ort_R": -0.051
+   },
+   "ort_R_2x": -0.004,
+   "ortanca_stop": 0.0766,
+   "ort_sure_mum": 5.8,
+   "baslangic": "2018-10-01",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "DASH": [
+     18,
+     -0.505
+    ],
+    "BCH": [
+     15,
+     -0.102
+    ],
+    "DOT": [
+     15,
+     -0.477
+    ],
+    "LINK": [
+     14,
+     0.111
+    ],
+    "ALGO": [
+     14,
+     -0.124
+    ],
+    "AVAX": [
+     14,
+     -0.544
+    ],
+    "AAVE": [
+     13,
+     -0.305
+    ],
+    "XRP": [
+     11,
+     0.305
+    ],
+    "NEAR": [
+     11,
+     -0.101
+    ],
+    "XLM": [
+     11,
+     0.653
+    ],
+    "BNB": [
+     10,
+     0.092
+    ],
+    "JST": [
+     10,
+     0.115
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (+0.013R ≤ +0.101R)",
+    "t 0.13 < 2,5",
+    "2024+ eksi (-0.051R)",
+    "2 kat maliyette eksi (-0.004R)"
+   ]
+  },
+  {
+   "model": "FVG_OB",
+   "ad": "BOS + FVG/Order Block geri çekilmesi (Bölüm 6–8)",
+   "pz": "kripto",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 60,
+   "islem": 298,
+   "maliyet": 0.001,
+   "ort_R": 0.048,
+   "t": 0.61,
+   "kazanma": 0.426,
+   "kar_faktoru": 1.09,
+   "rastgele_ort": 0.149,
+   "rastgele_esik95": 0.281,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 102,
+    "ort_R": 0.053
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 196,
+    "ort_R": 0.046
+   },
+   "ort_R_2x": 0.032,
+   "ortanca_stop": 0.0776,
+   "ort_sure_mum": 5.8,
+   "baslangic": "2018-10-08",
+   "bitis": "2026-10-27",
+   "varlik_R": {
+    "LINK": [
+     12,
+     -0.033
+    ],
+    "ALGO": [
+     11,
+     0.054
+    ],
+    "AAVE": [
+     11,
+     -0.471
+    ],
+    "CKB": [
+     10,
+     -0.23
+    ],
+    "FET": [
+     10,
+     -0.275
+    ],
+    "DASH": [
+     10,
+     0.35
+    ],
+    "LTC": [
+     8,
+     -0.95
+    ],
+    "XLM": [
+     8,
+     -0.352
+    ],
+    "INJ": [
+     8,
+     -0.305
+    ],
+    "ZRO": [
+     8,
+     0.18
+    ],
+    "FIL": [
+     8,
+     1.477
+    ],
+    "ICP": [
+     8,
+     0.763
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (+0.048R ≤ +0.281R)",
+    "t 0.61 < 2,5"
+   ]
+  },
+  {
+   "model": "SWING4",
+   "ad": "3-4 günlük swing modeli (Bölüm 5)",
+   "pz": "kripto",
+   "tf": "4S",
+   "yon": "uzun",
+   "varlik": 12,
+   "islem": 11440,
+   "maliyet": 0.001,
+   "ort_R": -0.029,
+   "t": -1.2,
+   "kazanma": 0.4,
+   "kar_faktoru": 0.95,
+   "rastgele_ort": -0.063,
+   "rastgele_esik95": -0.044,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 6219,
+    "ort_R": 0.021
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 5221,
+    "ort_R": -0.088
+   },
+   "ort_R_2x": -0.081,
+   "ortanca_stop": 0.0241,
+   "ort_sure_mum": 5.3,
+   "baslangic": "2020-01-05",
+   "bitis": "2026-12-05",
+   "varlik_R": {
+    "BTC": [
+     1038,
+     -0.103
+    ],
+    "ADA": [
+     997,
+     -0.098
+    ],
+    "ETH": [
+     976,
+     0.014
+    ],
+    "BNB": [
+     969,
+     -0.016
+    ],
+    "LTC": [
+     968,
+     0.019
+    ],
+    "LINK": [
+     966,
+     -0.056
+    ],
+    "TRX": [
+     950,
+     0.062
+    ],
+    "BCH": [
+     936,
+     -0.004
+    ],
+    "XRP": [
+     933,
+     -0.094
+    ],
+    "DOGE": [
+     922,
+     -0.054
+    ],
+    "SOL": [
+     903,
+     0.013
+    ],
+    "AVAX": [
+     882,
+     -0.02
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "t -1.20 < 2,5",
+    "2024+ eksi (-0.088R)",
+    "2 kat maliyette eksi (-0.081R)"
+   ]
+  },
+  {
+   "model": "SWING4",
+   "ad": "3-4 günlük swing modeli (Bölüm 5)",
+   "pz": "kripto",
+   "tf": "4S",
+   "yon": "kisa",
+   "varlik": 12,
+   "islem": 11075,
+   "maliyet": 0.001,
+   "ort_R": 0.024,
+   "t": 1.05,
+   "kazanma": 0.403,
+   "kar_faktoru": 1.04,
+   "rastgele_ort": -0.018,
+   "rastgele_esik95": 0.003,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 6334,
+    "ort_R": 0.018
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 4741,
+    "ort_R": 0.031
+   },
+   "ort_R_2x": -0.031,
+   "ortanca_stop": 0.0224,
+   "ort_sure_mum": 5.2,
+   "baslangic": "2020-01-05",
+   "bitis": "2026-12-05",
+   "varlik_R": {
+    "TRX": [
+     992,
+     -0.086
+    ],
+    "BCH": [
+     981,
+     -0.013
+    ],
+    "LTC": [
+     979,
+     0.05
+    ],
+    "BTC": [
+     973,
+     -0.038
+    ],
+    "ETH": [
+     969,
+     -0.011
+    ],
+    "BNB": [
+     961,
+     -0.021
+    ],
+    "LINK": [
+     952,
+     0.014
+    ],
+    "ADA": [
+     879,
+     0.076
+    ],
+    "XRP": [
+     872,
+     0.119
+    ],
+    "DOGE": [
+     864,
+     0.045
+    ],
+    "SOL": [
+     832,
+     0.131
+    ],
+    "AVAX": [
+     821,
+     0.058
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "t 1.05 < 2,5",
+    "2 kat maliyette eksi (-0.031R)"
+   ]
+  },
+  {
+   "model": "TURTLE",
+   "ad": "Turtle Soup / likidite süpürme (Bölüm 3, Universal)",
+   "pz": "kripto",
+   "tf": "4S",
+   "yon": "uzun",
+   "varlik": 12,
+   "islem": 1400,
+   "maliyet": 0.001,
+   "ort_R": -0.008,
+   "t": -0.16,
+   "kazanma": 0.374,
+   "kar_faktoru": 0.99,
+   "rastgele_ort": -0.085,
+   "rastgele_esik95": -0.027,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 812,
+    "ort_R": 0.04
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 588,
+    "ort_R": -0.074
+   },
+   "ort_R_2x": -0.071,
+   "ortanca_stop": 0.0186,
+   "ort_sure_mum": 4.4,
+   "baslangic": "2020-01-07",
+   "bitis": "2026-12-03",
+   "varlik_R": {
+    "ETH": [
+     134,
+     0.084
+    ],
+    "XRP": [
+     133,
+     -0.113
+    ],
+    "LTC": [
+     129,
+     0.004
+    ],
+    "BNB": [
+     127,
+     0.004
+    ],
+    "BCH": [
+     126,
+     0.059
+    ],
+    "BTC": [
+     121,
+     -0.03
+    ],
+    "DOGE": [
+     117,
+     -0.219
+    ],
+    "LINK": [
+     112,
+     -0.281
+    ],
+    "ADA": [
+     110,
+     -0.016
+    ],
+    "TRX": [
+     109,
+     0.15
+    ],
+    "SOL": [
+     91,
+     0.078
+    ],
+    "AVAX": [
+     91,
+     0.253
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "t -0.16 < 2,5",
+    "2024+ eksi (-0.074R)",
+    "2 kat maliyette eksi (-0.071R)"
+   ]
+  },
+  {
+   "model": "TURTLE",
+   "ad": "Turtle Soup / likidite süpürme (Bölüm 3, Universal)",
+   "pz": "kripto",
+   "tf": "4S",
+   "yon": "kisa",
+   "varlik": 12,
+   "islem": 1131,
+   "maliyet": 0.001,
+   "ort_R": -0.035,
+   "t": -0.69,
+   "kazanma": 0.375,
+   "kar_faktoru": 0.94,
+   "rastgele_ort": -0.032,
+   "rastgele_esik95": 0.036,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 653,
+    "ort_R": -0.048
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 478,
+    "ort_R": -0.017
+   },
+   "ort_R_2x": -0.102,
+   "ortanca_stop": 0.0174,
+   "ort_sure_mum": 4.4,
+   "baslangic": "2020-01-06",
+   "bitis": "2026-11-26",
+   "varlik_R": {
+    "BCH": [
+     115,
+     -0.141
+    ],
+    "DOGE": [
+     110,
+     0.056
+    ],
+    "ETH": [
+     108,
+     -0.033
+    ],
+    "BNB": [
+     103,
+     -0.105
+    ],
+    "ADA": [
+     94,
+     -0.136
+    ],
+    "AVAX": [
+     92,
+     0.316
+    ],
+    "BTC": [
+     89,
+     0.074
+    ],
+    "LINK": [
+     86,
+     -0.122
+    ],
+    "LTC": [
+     86,
+     -0.054
+    ],
+    "TRX": [
+     86,
+     0.038
+    ],
+    "SOL": [
+     85,
+     -0.35
+    ],
+    "XRP": [
+     77,
+     0.046
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.035R ≤ +0.036R)",
+    "t -0.69 < 2,5",
+    "≤2023 eksi (-0.048R)",
+    "2024+ eksi (-0.017R)",
+    "2 kat maliyette eksi (-0.102R)"
+   ]
+  },
+  {
+   "model": "FVG_OB",
+   "ad": "BOS + FVG/Order Block geri çekilmesi (Bölüm 6–8)",
+   "pz": "kripto",
+   "tf": "4S",
+   "yon": "uzun",
+   "varlik": 12,
+   "islem": 566,
+   "maliyet": 0.001,
+   "ort_R": 0.036,
+   "t": 0.58,
+   "kazanma": 0.417,
+   "kar_faktoru": 1.07,
+   "rastgele_ort": -0.046,
+   "rastgele_esik95": 0.04,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 308,
+    "ort_R": 0.023
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 258,
+    "ort_R": 0.052
+   },
+   "ort_R_2x": -0.011,
+   "ortanca_stop": 0.0267,
+   "ort_sure_mum": 5.8,
+   "baslangic": "2020-01-04",
+   "bitis": "2026-12-02",
+   "varlik_R": {
+    "TRX": [
+     57,
+     0.164
+    ],
+    "LINK": [
+     55,
+     0.049
+    ],
+    "BNB": [
+     54,
+     -0.031
+    ],
+    "LTC": [
+     52,
+     -0.029
+    ],
+    "BCH": [
+     47,
+     -0.12
+    ],
+    "ETH": [
+     46,
+     0.088
+    ],
+    "SOL": [
+     46,
+     0.207
+    ],
+    "ADA": [
+     46,
+     0.017
+    ],
+    "AVAX": [
+     45,
+     0.321
+    ],
+    "XRP": [
+     44,
+     -0.048
+    ],
+    "DOGE": [
+     42,
+     -0.117
+    ],
+    "BTC": [
+     32,
+     -0.138
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (+0.036R ≤ +0.040R)",
+    "t 0.58 < 2,5",
+    "2 kat maliyette eksi (-0.011R)"
+   ]
+  },
+  {
+   "model": "FVG_OB",
+   "ad": "BOS + FVG/Order Block geri çekilmesi (Bölüm 6–8)",
+   "pz": "kripto",
+   "tf": "4S",
+   "yon": "kisa",
+   "varlik": 12,
+   "islem": 512,
+   "maliyet": 0.001,
+   "ort_R": -0.043,
+   "t": -0.67,
+   "kazanma": 0.389,
+   "kar_faktoru": 0.92,
+   "rastgele_ort": -0.017,
+   "rastgele_esik95": 0.078,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 262,
+    "ort_R": -0.076
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 250,
+    "ort_R": -0.009
+   },
+   "ort_R_2x": -0.096,
+   "ortanca_stop": 0.0233,
+   "ort_sure_mum": 5.3,
+   "baslangic": "2020-01-07",
+   "bitis": "2026-11-28",
+   "varlik_R": {
+    "TRX": [
+     56,
+     -0.143
+    ],
+    "LTC": [
+     51,
+     0.098
+    ],
+    "BCH": [
+     50,
+     0.02
+    ],
+    "BNB": [
+     47,
+     -0.072
+    ],
+    "ADA": [
+     45,
+     -0.155
+    ],
+    "DOGE": [
+     43,
+     0.054
+    ],
+    "LINK": [
+     43,
+     0.155
+    ],
+    "ETH": [
+     40,
+     -0.305
+    ],
+    "BTC": [
+     39,
+     -0.166
+    ],
+    "XRP": [
+     35,
+     0.311
+    ],
+    "SOL": [
+     32,
+     -0.357
+    ],
+    "AVAX": [
+     31,
+     0.017
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.043R ≤ +0.078R)",
+    "t -0.67 < 2,5",
+    "≤2023 eksi (-0.076R)",
+    "2024+ eksi (-0.009R)",
+    "2 kat maliyette eksi (-0.096R)"
+   ]
+  },
+  {
+   "model": "PO3",
+   "ad": "Power of 3 · London manipülasyonu, NY girişi (Bölüm 2, 4, 17)",
+   "pz": "abd",
+   "tf": "1S",
+   "yon": "uzun",
+   "varlik": 4,
+   "islem": 452,
+   "maliyet": 0.002,
+   "ort_R": -0.587,
+   "t": -8.61,
+   "kazanma": 0.294,
+   "kar_faktoru": 0.28,
+   "rastgele_ort": -0.5,
+   "rastgele_esik95": -0.423,
+   "donem1": {
+    "ad": "ilk yarı",
+    "n": 224,
+    "ort_R": -0.518
+   },
+   "donem2": {
+    "ad": "ikinci yarı",
+    "n": 228,
+    "ort_R": -0.655
+   },
+   "ort_R_2x": -1.086,
+   "ortanca_stop": 0.0049,
+   "ort_sure_mum": 3.4,
+   "baslangic": "2024-07-30",
+   "bitis": "2026-12-03",
+   "varlik_R": {
+    "ES=F": [
+     120,
+     -0.691
+    ],
+    "NQ=F": [
+     117,
+     -0.432
+    ],
+    "YM=F": [
+     113,
+     -0.708
+    ],
+    "RTY=F": [
+     102,
+     -0.509
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.587R ≤ -0.423R)",
+    "t -8.61 < 2,5",
+    "ilk yarı eksi (-0.518R)",
+    "ikinci yarı eksi (-0.655R)",
+    "2 kat maliyette eksi (-1.086R)"
+   ],
+   "ort_R_vadeli_maliyet": -0.163
+  },
+  {
+   "model": "PO3",
+   "ad": "Power of 3 · London manipülasyonu, NY girişi (Bölüm 2, 4, 17)",
+   "pz": "abd",
+   "tf": "1S",
+   "yon": "kisa",
+   "varlik": 4,
+   "islem": 439,
+   "maliyet": 0.002,
+   "ort_R": -0.39,
+   "t": -4.92,
+   "kazanma": 0.33,
+   "kar_faktoru": 0.47,
+   "rastgele_ort": -0.42,
+   "rastgele_esik95": -0.346,
+   "donem1": {
+    "ad": "ilk yarı",
+    "n": 218,
+    "ort_R": -0.393
+   },
+   "donem2": {
+    "ad": "ikinci yarı",
+    "n": 221,
+    "ort_R": -0.388
+   },
+   "ort_R_2x": -0.804,
+   "ortanca_stop": 0.006,
+   "ort_sure_mum": 3.3,
+   "baslangic": "2024-07-26",
+   "bitis": "2026-12-01",
+   "varlik_R": {
+    "RTY=F": [
+     133,
+     -0.2
+    ],
+    "ES=F": [
+     102,
+     -0.61
+    ],
+    "NQ=F": [
+     102,
+     -0.317
+    ],
+    "YM=F": [
+     102,
+     -0.492
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.390R ≤ -0.346R)",
+    "t -4.92 < 2,5",
+    "ilk yarı eksi (-0.393R)",
+    "ikinci yarı eksi (-0.388R)",
+    "2 kat maliyette eksi (-0.804R)"
+   ],
+   "ort_R_vadeli_maliyet": -0.039
+  },
+  {
+   "model": "PO3",
+   "ad": "Power of 3 · London manipülasyonu, NY girişi (Bölüm 2, 4, 17)",
+   "pz": "emtia",
+   "tf": "1S",
+   "yon": "uzun",
+   "varlik": 7,
+   "islem": 716,
+   "maliyet": 0.002,
+   "ort_R": -0.189,
+   "t": -4.87,
+   "kazanma": 0.416,
+   "kar_faktoru": 0.58,
+   "rastgele_ort": -0.193,
+   "rastgele_esik95": -0.139,
+   "donem1": {
+    "ad": "ilk yarı",
+    "n": 358,
+    "ort_R": -0.197
+   },
+   "donem2": {
+    "ad": "ikinci yarı",
+    "n": 358,
+    "ort_R": -0.18
+   },
+   "ort_R_2x": -0.375,
+   "ortanca_stop": 0.0129,
+   "ort_sure_mum": 4.2,
+   "baslangic": "2024-08-01",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "GC=F": [
+     120,
+     -0.261
+    ],
+    "BZ=F": [
+     113,
+     -0.157
+    ],
+    "HG=F": [
+     112,
+     -0.27
+    ],
+    "CL=F": [
+     109,
+     -0.21
+    ],
+    "SI=F": [
+     107,
+     -0.173
+    ],
+    "PL=F": [
+     89,
+     -0.146
+    ],
+    "NG=F": [
+     66,
+     -0.022
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.189R ≤ -0.139R)",
+    "t -4.87 < 2,5",
+    "ilk yarı eksi (-0.197R)",
+    "ikinci yarı eksi (-0.180R)",
+    "2 kat maliyette eksi (-0.375R)"
+   ],
+   "ort_R_vadeli_maliyet": -0.031
+  },
+  {
+   "model": "PO3",
+   "ad": "Power of 3 · London manipülasyonu, NY girişi (Bölüm 2, 4, 17)",
+   "pz": "emtia",
+   "tf": "1S",
+   "yon": "kisa",
+   "varlik": 7,
+   "islem": 654,
+   "maliyet": 0.002,
+   "ort_R": -0.23,
+   "t": -5.34,
+   "kazanma": 0.373,
+   "kar_faktoru": 0.54,
+   "rastgele_ort": -0.195,
+   "rastgele_esik95": -0.135,
+   "donem1": {
+    "ad": "ilk yarı",
+    "n": 327,
+    "ort_R": -0.268
+   },
+   "donem2": {
+    "ad": "ikinci yarı",
+    "n": 327,
+    "ort_R": -0.193
+   },
+   "ort_R_2x": -0.428,
+   "ortanca_stop": 0.0117,
+   "ort_sure_mum": 4.0,
+   "baslangic": "2024-07-23",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "SI=F": [
+     115,
+     -0.132
+    ],
+    "CL=F": [
+     101,
+     -0.401
+    ],
+    "PL=F": [
+     100,
+     -0.089
+    ],
+    "BZ=F": [
+     89,
+     -0.268
+    ],
+    "HG=F": [
+     87,
+     -0.263
+    ],
+    "NG=F": [
+     83,
+     -0.06
+    ],
+    "GC=F": [
+     79,
+     -0.435
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.230R ≤ -0.135R)",
+    "t -5.34 < 2,5",
+    "ilk yarı eksi (-0.268R)",
+    "ikinci yarı eksi (-0.193R)",
+    "2 kat maliyette eksi (-0.428R)"
+   ],
+   "ort_R_vadeli_maliyet": -0.062
+  },
+  {
+   "model": "PO3",
+   "ad": "Power of 3 · London manipülasyonu, NY girişi (Bölüm 2, 4, 17)",
+   "pz": "bist",
+   "tf": "1S",
+   "yon": "uzun",
+   "varlik": 30,
+   "islem": 2602,
+   "maliyet": 0.004,
+   "ort_R": -0.396,
+   "t": -11.74,
+   "kazanma": 0.281,
+   "kar_faktoru": 0.31,
+   "rastgele_ort": -0.365,
+   "rastgele_esik95": -0.334,
+   "donem1": {
+    "ad": "ilk yarı",
+    "n": 1299,
+    "ort_R": -0.368
+   },
+   "donem2": {
+    "ad": "ikinci yarı",
+    "n": 1303,
+    "ort_R": -0.425
+   },
+   "ort_R_2x": -0.756,
+   "ortanca_stop": 0.0124,
+   "ort_sure_mum": 1.8,
+   "baslangic": "2024-01-17",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "GARAN.IS": [
+     108,
+     -0.505
+    ],
+    "ISCTR.IS": [
+     105,
+     -0.458
+    ],
+    "AKBNK.IS": [
+     104,
+     -0.458
+    ],
+    "EKGYO.IS": [
+     104,
+     -0.225
+    ],
+    "MGROS.IS": [
+     102,
+     -0.324
+    ],
+    "TUPRS.IS": [
+     98,
+     -0.348
+    ],
+    "XU100.IS": [
+     97,
+     -0.867
+    ],
+    "ASELS.IS": [
+     96,
+     -0.304
+    ],
+    "SAHOL.IS": [
+     95,
+     -0.371
+    ],
+    "VAKBN.IS": [
+     95,
+     -0.343
+    ],
+    "YKBNK.IS": [
+     93,
+     -0.374
+    ],
+    "KRDMD.IS": [
+     92,
+     -0.341
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.396R ≤ -0.334R)",
+    "t -11.74 < 2,5",
+    "ilk yarı eksi (-0.368R)",
+    "ikinci yarı eksi (-0.425R)",
+    "2 kat maliyette eksi (-0.756R)"
+   ]
+  },
+  {
+   "model": "PO3",
+   "ad": "Power of 3 · London manipülasyonu, NY girişi (Bölüm 2, 4, 17)",
+   "pz": "bist",
+   "tf": "1S",
+   "yon": "kisa",
+   "varlik": 30,
+   "islem": 3121,
+   "maliyet": 0.004,
+   "ort_R": -0.239,
+   "t": -8.23,
+   "kazanma": 0.352,
+   "kar_faktoru": 0.45,
+   "rastgele_ort": -0.303,
+   "rastgele_esik95": -0.277,
+   "donem1": {
+    "ad": "ilk yarı",
+    "n": 1560,
+    "ort_R": -0.236
+   },
+   "donem2": {
+    "ad": "ikinci yarı",
+    "n": 1561,
+    "ort_R": -0.242
+   },
+   "ort_R_2x": -0.557,
+   "ortanca_stop": 0.0141,
+   "ort_sure_mum": 1.9,
+   "baslangic": "2024-01-18",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "PGSUS.IS": [
+     138,
+     -0.232
+    ],
+    "ARCLK.IS": [
+     131,
+     -0.251
+    ],
+    "TCELL.IS": [
+     127,
+     -0.256
+    ],
+    "HALKB.IS": [
+     126,
+     -0.083
+    ],
+    "SISE.IS": [
+     123,
+     -0.226
+    ],
+    "FROTO.IS": [
+     121,
+     -0.238
+    ],
+    "BIMAS.IS": [
+     120,
+     -0.281
+    ],
+    "XU100.IS": [
+     111,
+     -0.402
+    ],
+    "KCHOL.IS": [
+     108,
+     -0.292
+    ],
+    "THYAO.IS": [
+     107,
+     -0.205
+    ],
+    "YKBNK.IS": [
+     106,
+     -0.296
+    ],
+    "VAKBN.IS": [
+     106,
+     -0.165
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "t -8.23 < 2,5",
+    "ilk yarı eksi (-0.236R)",
+    "ikinci yarı eksi (-0.242R)",
+    "2 kat maliyette eksi (-0.557R)"
+   ]
+  },
+  {
+   "model": "SB",
+   "ad": "Silver Bullet 08:30–11:00 NY (Bölüm 14, 17)",
+   "pz": "abd",
+   "tf": "5D",
+   "yon": "uzun",
+   "varlik": 4,
+   "islem": 5,
+   "maliyet": 0.002,
+   "karar": "az işlem",
+   "neden": [
+    "yalnız 5 işlem"
+   ]
+  },
+  {
+   "model": "SB",
+   "ad": "Silver Bullet 08:30–11:00 NY (Bölüm 14, 17)",
+   "pz": "abd",
+   "tf": "5D",
+   "yon": "kisa",
+   "varlik": 4,
+   "islem": 11,
+   "maliyet": 0.002,
+   "karar": "az işlem",
+   "neden": [
+    "yalnız 11 işlem"
+   ]
+  },
+  {
+   "model": "SB",
+   "ad": "Silver Bullet 08:30–11:00 NY (Bölüm 14, 17)",
+   "pz": "emtia",
+   "tf": "5D",
+   "yon": "uzun",
+   "varlik": 3,
+   "islem": 17,
+   "maliyet": 0.002,
+   "karar": "az işlem",
+   "neden": [
+    "yalnız 17 işlem"
+   ]
+  },
+  {
+   "model": "SB",
+   "ad": "Silver Bullet 08:30–11:00 NY (Bölüm 14, 17)",
+   "pz": "emtia",
+   "tf": "5D",
+   "yon": "kisa",
+   "varlik": 3,
+   "islem": 14,
+   "maliyet": 0.002,
+   "karar": "az işlem",
+   "neden": [
+    "yalnız 14 işlem"
+   ]
+  },
+  {
+   "model": "PO3",
+   "ad": "Power of 3 · London manipülasyonu, NY girişi (Bölüm 2, 4, 17)",
+   "pz": "kripto",
+   "tf": "1S",
+   "yon": "uzun",
+   "varlik": 12,
+   "islem": 4267,
+   "maliyet": 0.001,
+   "ort_R": -0.127,
+   "t": -4.44,
+   "kazanma": 0.39,
+   "kar_faktoru": 0.73,
+   "rastgele_ort": -0.092,
+   "rastgele_esik95": -0.068,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 1677,
+    "ort_R": -0.124
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 2590,
+    "ort_R": -0.129
+   },
+   "ort_R_2x": -0.209,
+   "ortanca_stop": 0.016,
+   "ort_sure_mum": 3.9,
+   "baslangic": "2022-01-09",
+   "bitis": "2026-12-03",
+   "varlik_R": {
+    "BTC": [
+     419,
+     -0.107
+    ],
+    "BNB": [
+     377,
+     -0.18
+    ],
+    "ETH": [
+     376,
+     -0.111
+    ],
+    "SOL": [
+     368,
+     -0.101
+    ],
+    "LINK": [
+     364,
+     -0.168
+    ],
+    "LTC": [
+     364,
+     -0.16
+    ],
+    "TRX": [
+     363,
+     -0.059
+    ],
+    "XRP": [
+     355,
+     -0.076
+    ],
+    "DOGE": [
+     349,
+     -0.16
+    ],
+    "AVAX": [
+     324,
+     -0.156
+    ],
+    "ADA": [
+     316,
+     -0.124
+    ],
+    "BCH": [
+     292,
+     -0.132
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.127R ≤ -0.068R)",
+    "t -4.44 < 2,5",
+    "≤2023 eksi (-0.124R)",
+    "2024+ eksi (-0.129R)",
+    "2 kat maliyette eksi (-0.209R)"
+   ]
+  },
+  {
+   "model": "PO3",
+   "ad": "Power of 3 · London manipülasyonu, NY girişi (Bölüm 2, 4, 17)",
+   "pz": "kripto",
+   "tf": "1S",
+   "yon": "kisa",
+   "varlik": 12,
+   "islem": 4718,
+   "maliyet": 0.001,
+   "ort_R": -0.006,
+   "t": -0.18,
+   "kazanma": 0.439,
+   "kar_faktoru": 0.99,
+   "rastgele_ort": -0.052,
+   "rastgele_esik95": -0.028,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 2003,
+    "ort_R": -0.036
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 2715,
+    "ort_R": 0.016
+   },
+   "ort_R_2x": -0.085,
+   "ortanca_stop": 0.0161,
+   "ort_sure_mum": 4.1,
+   "baslangic": "2022-01-07",
+   "bitis": "2026-12-05",
+   "varlik_R": {
+    "BCH": [
+     435,
+     -0.011
+    ],
+    "ETH": [
+     424,
+     0.04
+    ],
+    "ADA": [
+     416,
+     0.023
+    ],
+    "DOGE": [
+     409,
+     0.042
+    ],
+    "AVAX": [
+     409,
+     0.074
+    ],
+    "LINK": [
+     405,
+     0.02
+    ],
+    "BNB": [
+     401,
+     -0.043
+    ],
+    "SOL": [
+     394,
+     0.104
+    ],
+    "BTC": [
+     387,
+     -0.029
+    ],
+    "XRP": [
+     378,
+     -0.131
+    ],
+    "LTC": [
+     353,
+     -0.103
+    ],
+    "TRX": [
+     307,
+     -0.106
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "t -0.18 < 2,5",
+    "≤2023 eksi (-0.036R)",
+    "2 kat maliyette eksi (-0.085R)"
+   ]
+  },
+  {
+   "model": "SB",
+   "ad": "Silver Bullet 08:30–11:00 NY (Bölüm 14, 17)",
+   "pz": "kripto",
+   "tf": "5D",
+   "yon": "uzun",
+   "varlik": 5,
+   "islem": 999,
+   "maliyet": 0.001,
+   "ort_R": -0.462,
+   "t": -7.88,
+   "kazanma": 0.303,
+   "kar_faktoru": 0.5,
+   "rastgele_ort": -0.354,
+   "rastgele_esik95": -0.279,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 0,
+    "ort_R": null
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 999,
+    "ort_R": -0.462
+   },
+   "ort_R_2x": -0.802,
+   "ortanca_stop": 0.003,
+   "ort_sure_mum": 14.0,
+   "baslangic": "2024-01-13",
+   "bitis": "2026-11-06",
+   "varlik_R": {
+    "SOL": [
+     224,
+     -0.269
+    ],
+    "ETH": [
+     209,
+     -0.456
+    ],
+    "BNB": [
+     203,
+     -0.47
+    ],
+    "BTC": [
+     183,
+     -0.67
+    ],
+    "XRP": [
+     180,
+     -0.487
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.462R ≤ -0.279R)",
+    "t -7.88 < 2,5",
+    "2024+ eksi (-0.462R)",
+    "2 kat maliyette eksi (-0.802R)",
+    "dönemlerden birinde 10'dan az işlem"
+   ]
+  },
+  {
+   "model": "SB",
+   "ad": "Silver Bullet 08:30–11:00 NY (Bölüm 14, 17)",
+   "pz": "kripto",
+   "tf": "5D",
+   "yon": "kisa",
+   "varlik": 5,
+   "islem": 851,
+   "maliyet": 0.001,
+   "ort_R": -0.113,
+   "t": -1.49,
+   "kazanma": 0.391,
+   "kar_faktoru": 0.86,
+   "rastgele_ort": -0.281,
+   "rastgele_esik95": -0.197,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 0,
+    "ort_R": null
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 851,
+    "ort_R": -0.113
+   },
+   "ort_R_2x": -0.437,
+   "ortanca_stop": 0.0034,
+   "ort_sure_mum": 14.0,
+   "baslangic": "2024-01-13",
+   "bitis": "2026-12-04",
+   "varlik_R": {
+    "XRP": [
+     183,
+     -0.109
+    ],
+    "SOL": [
+     175,
+     -0.212
+    ],
+    "ETH": [
+     169,
+     0.023
+    ],
+    "BTC": [
+     166,
+     0.046
+    ],
+    "BNB": [
+     158,
+     -0.319
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "t -1.49 < 2,5",
+    "2024+ eksi (-0.113R)",
+    "2 kat maliyette eksi (-0.437R)",
+    "dönemlerden birinde 10'dan az işlem"
+   ]
+  }
+ ],
+ "gozlem": {
+  "haftalik_bist": {
+   "varlik": "XU100",
+   "hafta": 505,
+   "tepe": {
+    "Pzt": 0.244,
+    "Sal": 0.133,
+    "Çar": 0.119,
+    "Per": 0.178,
+    "Cum": 0.327
+   },
+   "dip": {
+    "Pzt": 0.333,
+    "Sal": 0.156,
+    "Çar": 0.166,
+    "Per": 0.119,
+    "Cum": 0.226
+   }
+  },
+  "haftalik_abd": {
+   "varlik": "SPX",
+   "hafta": 522,
+   "tepe": {
+    "Pzt": 0.157,
+    "Sal": 0.146,
+    "Çar": 0.148,
+    "Per": 0.17,
+    "Cum": 0.379
+   },
+   "dip": {
+    "Pzt": 0.303,
+    "Sal": 0.161,
+    "Çar": 0.132,
+    "Per": 0.163,
+    "Cum": 0.241
+   }
+  },
+  "haftalik_kripto": {
+   "varlik": "BTC",
+   "hafta": 428,
+   "tepe": {
+    "Pzt": 0.32,
+    "Sal": 0.145,
+    "Çar": 0.143,
+    "Per": 0.138,
+    "Cum": 0.255
+   },
+   "dip": {
+    "Pzt": 0.374,
+    "Sal": 0.11,
+    "Çar": 0.112,
+    "Per": 0.154,
+    "Cum": 0.25
+   }
+  },
+  "mevsim_dxy": {
+   "Ocak": {
+    "n": 37,
+    "ort": 0.0067,
+    "artı_oran": 0.568,
+    "t": 1.74
+   },
+   "Şubat": {
+    "n": 37,
+    "ort": 0.0041,
+    "artı_oran": 0.622,
+    "t": 1.65
+   },
+   "Nisan": {
+    "n": 37,
+    "ort": -0.0049,
+    "artı_oran": 0.324,
+    "t": -1.34
+   },
+   "Mayıs": {
+    "n": 37,
+    "ort": 0.0033,
+    "artı_oran": 0.541,
+    "t": 0.83
+   },
+   "Aralık": {
+    "n": 37,
+    "ort": -0.0074,
+    "artı_oran": 0.378,
+    "t": -2.0
+   }
+  },
+  "haftalik_kripto_btc": {
+   "varlik": "BTC",
+   "hafta": 257,
+   "tepe": {
+    "Pzt": 0.323,
+    "Sal": 0.144,
+    "Çar": 0.175,
+    "Per": 0.117,
+    "Cum": 0.241
+   },
+   "dip": {
+    "Pzt": 0.346,
+    "Sal": 0.14,
+    "Çar": 0.101,
+    "Per": 0.156,
+    "Cum": 0.257
+   }
+  }
+ }
+}

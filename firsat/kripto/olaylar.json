@@ -1,0 +1,112 @@
+[
+{
+"zaman": "2026-12-01T17:11:12.123051+00:00",
+"id": "kripto-TRUMP/USDT-4S-SAT-202611262000",
+"metin": "↩️ <b>TRUMP/USDT</b> SAT (4 saatlik) H1 sonrası girişte kapandı · sonuç +1,28R (+%5,3)",
+"kart": {
+"tur": "basabas",
+"sol": "TRUMP/USDT · SAT · 4 saatlik",
+"sag": "+1,28R",
+"alt": "İlk hedef sonrası girişte kapandı · çıkış 0,8650 · sonuç +%5,3"
+}
+},
+{
+"zaman": "2026-12-03T12:02:11.928812+00:00",
+"id": "kripto-XAUT/USDT-G-SAT-202611300000",
+"metin": "⛔ <b>XAUT/USDT</b> SAT (günlük) stop oldu: 3.719,94 · sonuç −1,00R (−%2,9)",
+"kart": {
+"tur": "stop",
+"sol": "XAUT/USDT · SAT · günlük",
+"sag": "−1,00R",
+"alt": "Stop oldu · çıkış 3.719,94 · sonuç −%2,9"
+}
+},
+{
+"zaman": "2026-12-03T12:02:13.477336+00:00",
+"id": "kripto-ENSO/USDT-4S-SAT-202612020800",
+"metin": "✅ <b>ENSO/USDT</b> SAT (4 saatlik) H1 görüldü: 0,3355 (+%9,3) → pozisyonun yarısını kapat, stopu girişe (0,3700) çek",
+"kart": {
+"tur": "hedef",
+"sol": "ENSO/USDT · SAT · 4 saatlik",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 0,3355 (+%9,3) · pozisyonun yarısını kapat, stopu girişe (0,3700) çek"
+}
+},
+{
+"zaman": "2026-12-03T13:32:41.679986+00:00",
+"id": "kripto-WBTC/USDT-G-SAT-202612010000",
+"metin": "✅ <b>WBTC/USDT</b> SAT (günlük) H1 görüldü: 50.872,25 (+%14,8) → pozisyonun yarısını kapat, stopu girişe (59.718,06) çek",
+"kart": {
+"tur": "hedef",
+"sol": "WBTC/USDT · SAT · günlük",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 50.872,25 (+%14,8) · pozisyonun yarısını kapat, stopu girişe (59.718,06) çek"
+}
+},
+{
+"zaman": "2026-12-05T00:02:10.989007+00:00",
+"id": "kripto-WBTC/USDT-G-SAT-202612010000",
+"metin": "✅ <b>WBTC/USDT</b> SAT (günlük) H2 görüldü: 46.630,67 (+%21,9) → %30'unu kapat",
+"kart": {
+"tur": "hedef",
+"sol": "WBTC/USDT · SAT · günlük",
+"sag": "H2 görüldü",
+"alt": "H2 seviyesi 46.630,67 (+%21,9) · pozisyonun %30'unu kapat"
+}
+},
+{
+"zaman": "2026-12-05T00:02:11.995337+00:00",
+"id": "kripto-ENSO/USDT-4S-SAT-202612020800",
+"metin": "✅ <b>ENSO/USDT</b> SAT (4 saatlik) H2 görüldü: 0,2769 (+%25,2) → %30'unu kapat",
+"kart": {
+"tur": "hedef",
+"sol": "ENSO/USDT · SAT · 4 saatlik",
+"sag": "H2 görüldü",
+"alt": "H2 seviyesi 0,2769 (+%25,2) · pozisyonun %30'unu kapat"
+}
+},
+{
+"zaman": "2026-12-05T00:02:15.231589+00:00",
+"id": "kripto-OKB/USDT@OKX-G-SAT-202612030000",
+"metin": "✅ <b>OKB/USDT@OKX</b> SAT (günlük) H1 görüldü: 73,49 (+%11,1) → pozisyonun yarısını kapat, stopu girişe (82,62) çek",
+"kart": {
+"tur": "hedef",
+"sol": "OKB/USDT@OKX · SAT · günlük",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 73,49 (+%11,1) · pozisyonun yarısını kapat, stopu girişe (82,62) çek"
+}
+},
+{
+"zaman": "2026-12-05T00:02:15.231614+00:00",
+"id": "kripto-OKB/USDT@OKX-G-SAT-202612030000",
+"metin": "✅ <b>OKB/USDT@OKX</b> SAT (günlük) H2 görüldü: 68,16 (+%17,5) → %30'unu kapat",
+"kart": {
+"tur": "hedef",
+"sol": "OKB/USDT@OKX · SAT · günlük",
+"sag": "H2 görüldü",
+"alt": "H2 seviyesi 68,16 (+%17,5) · pozisyonun %30'unu kapat"
+}
+},
+{
+"zaman": "2026-12-05T00:02:16.252160+00:00",
+"id": "kripto-SUI/USDT-G-SAT-202612030000",
+"metin": "✅ <b>SUI/USDT</b> SAT (günlük) H1 görüldü: 0,5932 (+%8,8) → pozisyonun yarısını kapat, stopu girişe (0,6504) çek",
+"kart": {
+"tur": "hedef",
+"sol": "SUI/USDT · SAT · günlük",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 0,5932 (+%8,8) · pozisyonun yarısını kapat, stopu girişe (0,6504) çek"
+}
+},
+{
+"zaman": "2026-12-05T00:02:16.252187+00:00",
+"id": "kripto-SUI/USDT-G-SAT-202612030000",
+"metin": "✅ <b>SUI/USDT</b> SAT (günlük) H2 görüldü: 0,5283 (+%18,8) → %30'unu kapat",
+"kart": {
+"tur": "hedef",
+"sol": "SUI/USDT · SAT · günlük",
+"sag": "H2 görüldü",
+"alt": "H2 seviyesi 0,5283 (+%18,8) · pozisyonun %30'unu kapat"
+}
+}
+]

@@ -1,0 +1,78 @@
+{
+ "piyasa": "kripto_tl",
+ "baslik": "Kapanış Teknik Bülteni – Kripto TL Pariteleri",
+ "uretim": "06.12.2026 03:44",
+ "kapanis": "2026-12-05",
+ "adet": 332,
+ "hata": 0,
+ "grafikler": [
+  {
+   "kod": "BTC/TRY",
+   "ad": "Bitcoin (BTC/TRY, Binance)",
+   "etiket": "GÜÇLÜ SAT",
+   "puan": 24.7,
+   "dosya": "grafik/BTC-TRY.png",
+   "yorum": "Bitcoin (BTC/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) sat görünümde. Öne çıkan: İkili tepe – TEYİT (boyun çizgisi kırıldı); Düşen kanal – AŞAĞI KIRILIM. En yakın destek 2.100.259, en yakın direnç 2.725.586."
+  },
+  {
+   "kod": "ETH/TRY",
+   "ad": "Ethereum (ETH/TRY, Binance)",
+   "etiket": "GÜÇLÜ SAT",
+   "puan": 22.8,
+   "dosya": "grafik/ETH-TRY.png",
+   "yorum": "Ethereum (ETH/TRY, Binance) teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) güçlü sat görünümde. Öne çıkan: İkili tepe – TEYİT (boyun çizgisi kırıldı); Yüzde stop aşağı kesişim. En yakın destek 63.988,00, en yakın direnç 69.977,00."
+  },
+  {
+   "kod": "ALGO/TRY",
+   "ad": "ALGO (ALGO/TRY, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 87.6,
+   "dosya": "grafik/ALGO-TRY.png",
+   "yorum": "ALGO (ALGO/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen kama – YUKARI KIRILIM; İtki tutunması. En yakın destek 6,53, en yakın direnç 6,94."
+  },
+  {
+   "kod": "U/TRY",
+   "ad": "U (U/TRY, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 80.8,
+   "dosya": "grafik/U-TRY.png",
+   "yorum": "U (U/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); İtki tutunması. En yakın destek 51,02, en yakın direnç 51,66."
+  },
+  {
+   "kod": "MERL/TRY@OKX",
+   "ad": "MERL (MERL/TRY, OKX)",
+   "etiket": "AL",
+   "puan": 68.6,
+   "dosya": "grafik/MERL-TRY_OKX.png",
+   "yorum": "MERL (MERL/TRY, OKX) teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) al görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; İtki tutunması. En yakın destek 1,46, en yakın direnç 1,54."
+  },
+  {
+   "kod": "CT/TRY@OKX",
+   "ad": "CT (CT/TRY, OKX)",
+   "etiket": "AL",
+   "puan": 61.8,
+   "dosya": "grafik/CT-TRY_OKX.png",
+   "yorum": "CT (CT/TRY, OKX) teknik olarak kısa vadede (günlük) al görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; Yüzde stop aşağı kesişim. En yakın destek 5,21, en yakın direnç 7,76."
+  },
+  {
+   "kod": "ESP/TRY",
+   "ad": "ESP (ESP/TRY, Binance)",
+   "etiket": "AL",
+   "puan": 68.3,
+   "dosya": "grafik/ESP-TRY.png",
+   "yorum": "ESP (ESP/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) al görünümde. Öne çıkan: Yüzde stop aşağı kesişim; Akşam yıldızı. En yakın destek 3,81, en yakın direnç 4,40."
+  }
+ ],
+ "raporlar": [
+  "rapor/BTC-TRY_Teknik.pdf",
+  "rapor/ETH-TRY_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "Bitcoin (BTC/TRY, Binance)",
+  "etiket": "GÜÇLÜ SAT",
+  "puan": 24.7,
+  "fiyat": 2213671.0,
+  "degisim": -0.051679577707645086,
+  "para": "₺"
+ }
+}

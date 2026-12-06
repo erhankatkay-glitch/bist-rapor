@@ -1,0 +1,48 @@
+{
+"4S": {
+"zaman": "2026-12-05T00:12:06.703725+00:00",
+"mum": null,
+"taranan": 17,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+},
+"G": {
+"zaman": "2026-12-04T22:12:39.800931+00:00",
+"mum": "2026-12-04T00:00:00",
+"taranan": 17,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "MISIR",
+"yon": 1,
+"kurulum": "İkili dip – teyit + SuperTrend al dönüşü",
+"puan": 33.5
+}
+],
+"grafik": {}
+},
+"H": {
+"zaman": "2026-12-04T22:12:40.396157+00:00",
+"mum": "2026-12-04T00:00:00",
+"taranan": 17,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "PAMUK",
+"yon": 1,
+"kurulum": "İkili dip – teyit",
+"puan": 69.5
+}
+],
+"grafik": {}
+},
+"A": {
+"zaman": "2026-11-30T22:30:55.293118+00:00",
+"mum": null,
+"taranan": 16,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+}
+}

@@ -1,0 +1,57 @@
+[
+{
+"zaman": "2026-11-30T11:42:35.275023+00:00",
+"id": "bist-AKSA-G-AL-202611260000",
+"metin": "⛔ <b>AKSA</b> AL (günlük) stop oldu: 11,10 · sonuç −1,00R (−%3,5)",
+"kart": {
+"tur": "stop",
+"sol": "AKSA · AL · günlük",
+"sag": "−1,00R",
+"alt": "Stop oldu · çıkış 11,10 · sonuç −%3,5"
+}
+},
+{
+"zaman": "2026-12-02T12:46:36.146427+00:00",
+"id": "bist-HDFGS-4S-AL-202612011000",
+"metin": "✅ <b>HDFGS</b> AL (4 saatlik) H1 görüldü: 1,38 (+%6,2) → pozisyonun yarısını kapat, stopu girişe (1,30) çek",
+"kart": {
+"tur": "hedef",
+"sol": "HDFGS · AL · 4 saatlik",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 1,38 (+%6,2) · pozisyonun yarısını kapat, stopu girişe (1,30) çek"
+}
+},
+{
+"zaman": "2026-12-02T16:48:37.674069+00:00",
+"id": "bist-DMRGD-4S-AL-202611261000",
+"metin": "⛔ <b>DMRGD</b> AL (4 saatlik) stop oldu: 6,71 · sonuç −1,00R (−%6,7)",
+"kart": {
+"tur": "stop",
+"sol": "DMRGD · AL · 4 saatlik",
+"sag": "−1,00R",
+"alt": "Stop oldu · çıkış 6,71 · sonuç −%6,7"
+}
+},
+{
+"zaman": "2026-12-02T16:48:37.675064+00:00",
+"id": "bist-HDFGS-4S-AL-202612011000",
+"metin": "↩️ <b>HDFGS</b> AL (4 saatlik) H1 sonrası girişte kapandı · sonuç +0,57R (+%3,1)",
+"kart": {
+"tur": "basabas",
+"sol": "HDFGS · AL · 4 saatlik",
+"sag": "+0,57R",
+"alt": "İlk hedef sonrası girişte kapandı · çıkış 1,30 · sonuç +%3,1"
+}
+},
+{
+"zaman": "2026-12-03T16:50:16.217124+00:00",
+"id": "bist-SMART-G-AL-202612020000",
+"metin": "⛔ <b>SMART</b> AL (günlük) stop oldu: 18,49 · sonuç −1,00R (−%9,7)",
+"kart": {
+"tur": "stop",
+"sol": "SMART · AL · günlük",
+"sag": "−1,00R",
+"alt": "Stop oldu · çıkış 18,49 · sonuç −%9,7"
+}
+}
+]
