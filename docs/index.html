@@ -613,7 +613,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v142";
+const SAYFA_SURUM = "v143";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1700,6 +1700,14 @@ async function temelAl(pz) { if (!(pz in TEMEL)) TEMEL[pz] = (await al(`temel/${
 const gorusSinif = g => /ALTINDA|UCUZ|İSKONTO/.test(g || "") ? "al" : /ÜZERİNDE|PAHALI/.test(g || "") ? "sat" : "n";
 const yzD = (x, nd = 1) => x == null ? "–" : yz(x, nd);
 const tlK = x => x == null ? "–" : Math.abs(x) >= 1e12 ? tr(x / 1e12, 2) + " tn" : Math.abs(x) >= 1e9 ? tr(x / 1e9, 1) + " mr" : Math.abs(x) >= 1e6 ? tr(x / 1e6, 0) + " mn" : tr(x, 0);
+function besSoru(t) {   // "Beş soruda şirket" (bist_rapor.bes_soru: temel verilerden, adil değer kullanılmadan)
+  const B = t["Beş soru"]; if (!B || !B.length) return "";
+  const R = {iyi: ["#22C55E", "✓"], orta: ["#E8B84A", "≈"], kotu: ["#EF4444", "✕"], yok: ["#71717A", "–"]};
+  return `<div class="kart" style="margin-top:8px"><b style="font-size:13px">Beş soruda şirket</b>${B.map(x => { const [c, i] = R[x.r] || R.yok;
+    return `<div style="padding:7px 0;border-bottom:1px solid #222327"><div class="satir"><span style="flex:1;font-weight:700;font-size:13px">${esc(x.s)}</span><b style="color:${c};font-size:13px">${i} ${esc(x.c)}</b></div>
+      <div class="not" style="font-size:11px;margin-top:2px">${esc(x.a)}</div></div>`; }).join("")}
+    <div class="not" style="font-size:10.5px;margin-top:6px">Cevaplar bilanço, gelir tablosu ve nakit akışından otomatik çıkar; değerleme sektör emsallerinin çarpanlarıyla karşılaştırılır.</div></div>`;
+}
 function skorKarti(t) {   // muhasebe kalitesi ve sağlamlık: Piotroski F (0–9), Altman Z'' (gelişmekte olan piyasa), Beneish M (kâr makyajı)
   const pf = t["Piotroski"], az = t["Altman Z"], bm = t["Beneish M"], bu = !!t["Beneish uyarı"];
   if (pf == null && az == null && bm == null) return "";
@@ -1725,7 +1733,7 @@ function temelHtml(t, para) {
       ${m("Piyasa değeri", tlK(t["Piyasa değeri"]), para === "$" ? "dolar" : "TL")}
       ${m("F/K", t["F/K"] == null ? "–" : tr(t["F/K"], 1))}${m("PD/DD", t["PD/DD"] == null ? "–" : tr(t["PD/DD"], 2))}${m("ROE", t.ROE == null ? "–" : "%" + tr(t.ROE * 100, 1), "", rk(t.ROE))}
       ${m("Temettü", t["Temettü verimi"] == null ? "–" : "%" + tr(t["Temettü verimi"] * 100, 1))}${m("FD/Satış", t["FD/Satış"] == null ? "–" : tr(t["FD/Satış"], 2))}${m("PEG (reel)", t["PEG (reel)"] == null ? "–" : tr(t["PEG (reel)"], 2))}</div>
-    ${skorKarti(t)}
+    ${besSoru(t)}${skorKarti(t)}
     <div class="kart" style="margin-top:8px"><table class="tablo">
       <tr><td>Büyüme modeline göre adil değer</td><td>${para}${fy(t["Büyüme adil değeri"])} <span class="${rk(t["Büyüme potansiyeli"])}">${yzD(t["Büyüme potansiyeli"], 0)}</span></td></tr>
       <tr><td>Reel ciro büyümesi (yıllık / çeyrek)</td><td><span class="${rk(t["Reel büyüme"])}">${yzD(t["Reel büyüme"])}</span> / <span class="${rk(t["Çeyrek büyüme (reel)"])}">${yzD(t["Çeyrek büyüme (reel)"])}</span></td></tr>

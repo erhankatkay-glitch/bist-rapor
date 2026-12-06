@@ -872,6 +872,66 @@ def metrikler(d, endeks=None):
     m["analist_sayi"] = info.get("numberOfAnalystOpinions")
     return m
 
+def bes_soru(m):
+    """"Beş soruda şirket": temel verilerden otomatik, kısa cevaplar (adil değer kullanılmaz; değerleme emsal çarpanlarıyla).
+    → [{"s": soru, "c": cevap, "r": iyi|orta|kotu|yok, "a": açıklama}]. Eşikler önceden yazılıdır; BIST'te enflasyona göre reel bakılır."""
+    enf = PARAM["ENFLASYON"]; fin = m.get("finansal"); es = m.get("emsal_stat") or {}
+    g = lambda k: sayi(m.get(k))
+    out = []
+    def ek(s, c, r, a): out.append({"s": s, "c": c, "r": r, "a": a})
+    # 1) Büyüyor mu?
+    rc, rq, nb = reel(g("ciro_b")), reel(g("ceyrek_ciro_b")), g("net_b")
+    if rc is None and rq is None: ek("Büyüyor mu?", "Veri yok", "yok", "hasılat serisi yetersiz")
+    else:
+        x = rc if rc is not None else rq
+        a = f"reel hasılat yıllık {yz(rc)}" + (f", son çeyrek {yz(rq)}" if rq is not None else "") + (f"; net kâr {yz(nb)}" if nb is not None else "")
+        if x > 0.05 and (nb is None or nb > 0): ek("Büyüyor mu?", "Evet", "iyi", a)
+        elif x < -0.05 or (nb is not None and nb < -0.2): ek("Büyüyor mu?", "Hayır", "kotu", a)
+        else: ek("Büyüyor mu?", "Yatay", "orta", a)
+    # 2) Kârlı mı?
+    roe, nm, pf = g("roe"), g("net_marj"), g("piotroski")
+    esik = enf if PIYASA == "bist" else 0.10
+    if roe is None and nm is None: ek("Kârlı mı?", "Veri yok", "yok", "kâr verisi yetersiz")
+    else:
+        a = f"ROE {yz(roe)}" + (f" (enflasyon %{ond(enf * 100, 0)})" if PIYASA == "bist" else "") + (f", net marj {yz(nm)}" if nm is not None else "") + (f", Piotroski {ond(pf, 0)}/9" if pf is not None else "")
+        if (nm is not None and nm < 0) or (roe is not None and roe < 0): ek("Kârlı mı?", "Hayır", "kotu", a)
+        elif (roe is None or roe > esik) and (nm is None or nm > 0.05): ek("Kârlı mı?", "Evet", "iyi", a)
+        else: ek("Kârlı mı?", "Kısmen", "orta", a)
+    # 3) Borcu taşınabilir mi?
+    if fin: ek("Borcu taşınabilir mi?", "Uygulanmaz", "yok", "banka / finans şirketi: borç yapısı farklı (sermaye yeterliliğine bakılır)")
+    else:
+        nbf, fk_, az, nborc = g("nb_favok"), g("faiz_karsilama"), sayi(m.get("altman")), g("net_borc")
+        a = ("net nakit (borcundan fazla nakdi var)" if nborc is not None and nborc < 0 else f"net borç / FAVÖK {kat(nbf)}") + \
+            (f", faiz karşılama {kat(fk_)}" if fk_ is not None else "") + (f", Altman Z'' {ond(az, 2)}" if az is not None else "")
+        if (az is not None and az < 1.1) or (nbf is not None and nbf > 3.5) or (fk_ is not None and fk_ < 1.5): ek("Borcu taşınabilir mi?", "Zor", "kotu", a)
+        elif (nborc is not None and nborc < 0) or (nbf is not None and nbf <= 1.5 and (az is None or az >= 1.1)): ek("Borcu taşınabilir mi?", "Evet", "iyi", a)
+        elif nbf is None and az is None: ek("Borcu taşınabilir mi?", "Veri yok", "yok", "borç verisi yetersiz")
+        else: ek("Borcu taşınabilir mi?", "Sınırda", "orta", a)
+    # 4) Nakit üretiyor mu?
+    if fin: ek("Nakit üretiyor mu?", "Uygulanmaz", "yok", "banka / finans şirketinde işletme nakit akışı farklı okunur")
+    else:
+        nk, sm, bm = g("na_kalite"), g("sna_marj"), sayi(m.get("beneish"))
+        bu = bm is not None and bm > -1.78 and ((m.get("beneish_detay") or {}).get("TATA") or 0) > 0 and not str(m.get("kod", "")).upper().endswith("GYO")
+        a = (f"işletme nakdi net kârın {ond(nk, 1)} katı" if nk is not None else "işletme nakdi / kâr hesaplanamadı") + (f", serbest nakit marjı {yz(sm)}" if sm is not None else "") + \
+            (f"; Beneish M {ond(bm, 2)}{' (kâr makyajı şüphesi)' if bu else ''}" if bm is not None else "")
+        if nk is None and sm is None: ek("Nakit üretiyor mu?", "Veri yok", "yok", "nakit akışı verisi yetersiz")
+        elif bu or (sm is not None and sm < 0 and (nk is None or nk < 0.5)): ek("Nakit üretiyor mu?", "Hayır", "kotu", a)
+        elif (nk is None or nk >= 0.8) and (sm is None or sm > 0): ek("Nakit üretiyor mu?", "Evet", "iyi", a)
+        else: ek("Nakit üretiyor mu?", "Kısmen", "orta", a)
+    # 5) Ucuz mu pahalı mı? (sektör emsallerinin medyan çarpanlarına göre; adil değer modeli kullanılmaz)
+    oran, parca = [], []
+    for k, ad in (("fk", "F/K"), ("pddd", "PD/DD"), ("fd_favok", "FD/FAVÖK")):
+        v, e = g(k), (es.get(k) or {}).get("med")
+        if v and v > 0 and e: oran.append(v / e); parca.append(f"{ad} {kat(v)} (emsal {kat(e)})")
+    if not oran: ek("Ucuz mu, pahalı mı?", "Veri yok", "yok", "emsal karşılaştırması yapılamadı")
+    else:
+        r = sorted(oran)[len(oran) // 2]; a = ", ".join(parca)
+        if r < 0.8: ek("Ucuz mu, pahalı mı?", "Ucuz", "iyi", a + " — emsallerden iskontolu")
+        elif r > 1.25: ek("Ucuz mu, pahalı mı?", "Pahalı", "kotu", a + " — emsallere göre primli")
+        else: ek("Ucuz mu, pahalı mı?", "Makul", "orta", a + " — emsallere yakın")
+    return out
+
+
 def beneish(A, B, N):
     """Beneish (1999) M-skoru: M = −4,84 + 0,92·DSRI + 0,528·GMI + 0,404·AQI + 0,892·SGI + 0,115·DEPI − 0,172·SGAI + 4,679·TATA − 0,327·LVGI.
     M > −1,78: kâr makyajı olasılığı yüksek bölge. Hızlı büyüyen şirketleri (SGI) gereğinden çok işaretlediği için UYARI ayrıca tahakkukun
@@ -1377,6 +1437,8 @@ def ipuclari(m):
     if m["altman"] is not None:
         if m["altman"] > 2.6: g.append(f"Altman Z'' skoru ({ond(m['altman'], 2)}) güvenli bölgede.")
         elif m["altman"] < 1.1: z.append(f"Altman Z'' skoru ({ond(m['altman'], 2)}) finansal sıkıntı bölgesinde.")
+    if m.get("beneish") is not None and m["beneish"] > -1.78 and ((m.get("beneish_detay") or {}).get("TATA") or 0) > 0 and not str(m.get("kod", "")).upper().endswith("GYO"):
+        z.append(f"Beneish M-skoru {ond(m['beneish'], 2)} (−1,78 üstü) ve kâr işletme nakdinden büyük: kâr makyajı şüphesi, bilanço dipnotlarına bakılmalı.")
     if m["piotroski"] is not None:
         if m["piotroski"] >= 7: g.append(f"Piotroski F-skoru yüksek ({_tr(str(m['piotroski']))}/9); temeller iyileşiyor.")
         elif m["piotroski"] <= 3: z.append(f"Piotroski F-skoru düşük ({_tr(str(m['piotroski']))}/9); temellerde bozulma sinyali.")
@@ -1602,8 +1664,13 @@ def genel_degerlendirme(m):
         t = (f"Genel sağlık skoru {ond(m['genel_skor'], 2)}/5 ({kucuk(m['skor_etiket'])}). En güçlü alan {kucuk(sr[-1][0])} "
              f"({ond(sr[-1][1], 1)}), en zayıf alan {kucuk(sr[0][0])} ({ond(sr[0][1], 1)}). ")
         if m.get("piotroski") is not None: t += f"Piotroski F-skoru {ond(m['piotroski'], 1)}/9. "
-        if m.get("altman") is not None: t += f"Altman Z'' {ond(m['altman'], 2)} ({'güvenli' if m['altman'] > 2.6 else 'gri' if m['altman'] > 1.1 else 'riskli'} bölge)."
+        if m.get("altman") is not None: t += f"Altman Z'' {ond(m['altman'], 2)} ({'güvenli' if m['altman'] > 2.6 else 'gri' if m['altman'] > 1.1 else 'riskli'} bölge). "
+        if m.get("beneish") is not None: t += f"Beneish M {ond(m['beneish'], 2)} ({'kâr makyajı şüphesi' if m['beneish'] > -1.78 and ((m.get('beneish_detay') or {}).get('TATA') or 0) > 0 else 'olağan'})."
         B.append(("Finansal sağlık", t))
+    try:
+        B.append(("Beş soruda şirket", " ".join(f"{x['s']} {x['c']}: {x['a']}." for x in bes_soru(m))))
+    except Exception:
+        pass
     # Kârlılık ve büyüme
     t = ""
     if m.get("roe") is not None:
@@ -2033,6 +2100,10 @@ def pdf_olustur(d, m, emsaller, endeks, dosya):
     if m["altman"] is not None:
         dup += [["", ""], ["Altman Z'' (imalat dışı, 4 değişkenli)", ond(m["altman"], 2)],
                 ["Bölge", "Güvenli (>2,6)" if m["altman"] > 2.6 else "Gri (1,1–2,6)" if m["altman"] > 1.1 else "Sıkıntı (<1,1)"]]
+    if m.get("beneish") is not None:
+        _bu = m["beneish"] > -1.78 and ((m.get("beneish_detay") or {}).get("TATA") or 0) > 0 and not str(m.get("kod", "")).upper().endswith("GYO")
+        dup += [["", ""], ["Beneish M (8 değişkenli)", ond(m["beneish"], 2)],
+                ["Değerlendirme", "Kâr makyajı şüphesi" if _bu else "Yüksek (büyümeden), nakit destekli" if m["beneish"] > -1.78 else "Olağan (< −1,78)"]]
     dupont = tablo(dup, [W * .32, W * .16], font=7.2)
     if pk:
         v = [["Piotroski F-Skoru Kriteri", "Sonuç"]] + [[a, "Evet" if r is True else "Hayır" if r is False else "veri yok"] for a, r in pk]
@@ -2044,6 +2115,15 @@ def pdf_olustur(d, m, emsaller, endeks, dosya):
         t2 = Table([[dupont]], colWidths=[W]); 
     t2.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0)])); t2.hAlign = "LEFT"
     E.append(KeepTogether([Paragraph("Kalite Skorları", ST["h2"]), t2]))
+    try:   # Beş soruda şirket
+        bs = bes_soru(m)
+        v = [["Beş soruda şirket", "Cevap", "Neden"]] + [[x["s"], x["c"], x["a"] if len(x["a"]) >= 60 else x["a"] + " " * (60 - len(x["a"]))] for x in bs]
+        t5 = tablo(v, [W * .22, W * .12, W * .66], font=7.2)
+        renk = {"iyi": YESIL, "kotu": KIRMIZI}
+        t5.setStyle(TableStyle([("TEXTCOLOR", (1, i + 1), (1, i + 1), renk[x["r"]]) for i, x in enumerate(bs) if x["r"] in renk] + [("VALIGN", (0, 0), (-1, -1), "TOP")]))
+        E.append(KeepTogether([Paragraph("Beş Soruda Şirket", ST["h2"]), t5]))
+    except Exception as ex:
+        print("beş soru PDF tablosu eklenemedi:", ex)
     bk = m.get("banka")
     if bk:
         v = [["Banka Göstergesi", "Değer", "Açıklama"],
@@ -2443,6 +2523,7 @@ def ozet_satir(m):
             "Piotroski": m.get("piotroski"), "Altman Z": round(m["altman"], 2) if m.get("altman") is not None else None, "Beneish M": m.get("beneish"),
             "Beneish uyarı": bool(m.get("beneish") is not None and m["beneish"] > -1.78 and ((m.get("beneish_detay") or {}).get("TATA") or 0) > 0
                                   and not str(m["kod"]).upper().endswith("GYO")),   # GYO: değer artışı kârı nakitsizdir, model yanlış alarm verir
+            "Beş soru": bes_soru(m),
             "Büyüme adil değeri": (m.get("buyume") or {}).get("adil"), "Büyüme potansiyeli": (m.get("buyume") or {}).get("potansiyel"),
             "PEG (reel)": (m.get("buyume") or {}).get("peg"), "FD/Satış": m.get("fd_satis"),
             "Model güveni": (m.get("buyume") or {}).get("guven"),

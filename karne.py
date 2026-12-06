@@ -77,9 +77,16 @@ def grafik(a, n=160):
 
 
 def ek_veri(pz):
-    """Araştırma ekibi için piyasa bağlamı (bulten dalından): fırsat istatistikleri, rejim, kripto opsiyon."""
+    """Araştırma ekibi için piyasa bağlamı (bulten dalından): fırsat istatistikleri, rejim, kripto opsiyon, temel satırlar (BIST / ABD:
+    sağlık, Piotroski, Altman, Beneish, beş soru — ekip raporunun boğa / ayı maddelerine girer)."""
     return {"ist": bulten(f"firsat/{pz}/istatistik.json"), "rejim": bulten(f"rejim/{pz}.json") if pz in ("bist", "abd") else None,
-            "opsiyon": bulten("opsiyon/ozet.json") if pz == "kripto" else None}
+            "opsiyon": bulten("opsiyon/ozet.json") if pz == "kripto" else None,
+            "temel": ((bulten(f"temel/{pz}.json") or {}).get("satirlar") or {}) if pz in ("bist", "abd") else {}}
+
+
+def temel_satir(ek, kod):
+    T = ek.get("temel") or {}
+    return T.get(kod) or T.get(str(kod) + ".US") or T.get(str(kod).replace(".US", ""))
 
 
 def karne(s, ek):
@@ -90,7 +97,7 @@ def karne(s, ek):
     if not g: return None
     pz = TUR_PZ.get(s.get("tur"), "bist")
     op = ((ek.get("opsiyon") or {}).get("paralar") or {}).get(str(s["kod"]).split("/")[0]) if pz == "kripto" else None
-    try: e = EK.rapor(s, None, ek.get("ist"), ek.get("rejim"), op)
+    try: e = EK.rapor(s, temel_satir(ek, s["kod"]), ek.get("ist"), ek.get("rejim"), op)
     except Exception: e = None
     return _j({"kod": s["kod"], "ad": s["ad"], "tur": s.get("tur"), "pz": pz, "para": s["para"],
                "zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "fiyat_zamani": str(s.get("fiyat_zamani"))[:16],

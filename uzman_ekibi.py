@@ -209,6 +209,10 @@ def u_temel(r, t=None, bo=None, **_):
         if az is not None:
             if az < 1.1: p -= 0.6; g.append(f"Altman Z'' {az:.2f}: finansal sıkıntı bölgesi".replace(".", ","))
             elif az > 2.6: p += 0.2; g.append(f"Altman Z'' {az:.2f}: güvenli bölge".replace(".", ","))
+        bs = t.get("Beş soru") or []   # beş soruda şirket: çoğu iyi / çoğu kötü
+        iyi, kotu = sum(1 for x in bs if x.get("r") == "iyi"), sum(1 for x in bs if x.get("r") == "kotu")
+        if iyi >= 4: p += 0.4; g.append(f"beş sorunun {iyi}'ü olumlu")
+        elif kotu >= 3: p -= 0.4; g.append(f"beş sorunun {kotu}'ü olumsuz")
         if bm is not None and t.get("Beneish uyarı"): p -= 0.6; g.append(f"Beneish M {bm:.2f}: kâr makyajı şüphesi (−1,78 üstü ve kâr nakitten büyük)".replace(".", ","))
     if bo:
         if bo.get("net_yoy") is not None:

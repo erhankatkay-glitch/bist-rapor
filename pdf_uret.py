@@ -40,12 +40,22 @@ def hedefler(tur):
     return list(dict.fromkeys(BIST30 + abd[:60] + ["SP500", "NASDAQ"] + kripto + emtia + takip))
 
 
+_TEMEL = {}
+
+
 def teknik_pdf(kod, klasor):
     import arastirma_ekibi as EK
     import bist_teknik as T
     import bist_teknik_rapor as TKR
     s = T.analiz(kod)
-    try: e = EK.rapor(s, None, None, None, None)
+    try:
+        import karne as KR
+        pz = KR.TUR_PZ.get(s.get("tur"), "bist")
+        if pz not in _TEMEL: _TEMEL[pz] = KR.ek_veri(pz)
+        tm = KR.temel_satir(_TEMEL[pz], s["kod"])
+    except Exception:
+        tm = None
+    try: e = EK.rapor(s, tm, None, None, None)
     except Exception: e = None
     yol = os.path.join(klasor, f"{dosya_adi(s['kod'])}_Teknik.pdf")
     TKR.teknik_pdf(s, yol, ekip=e)

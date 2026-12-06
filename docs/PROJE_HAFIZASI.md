@@ -542,3 +542,7 @@
   "Piotroski", "Altman Z", "Beneish M" sütunları. Sağlık skoru / fırsat skoru hesabı DEĞİŞMEDİ (yalnız ek sütun). Uzman ekibinin temel uzmanı
   bu skorları görüşe katar; Plan / Telegram plan kartında Altman Z'' < 1,1 ya da Beneish M > −1,78 olan varlık "temel risk" işaretli;
   hisse sayfasında "Muhasebe kalitesi ve sağlamlık" kartı. (WallFacts fikri; veri ve içerik bizim kaynaklarımızdan.)
+- **06.12 Beş soruda şirket:** bist_rapor.bes_soru(m) — Büyüyor mu? Kârlı mı? Borcu taşınabilir mi? Nakit üretiyor mu? Ucuz mu pahalı mı?
+  (değerleme sektör emsal çarpanlarıyla; adil değer kullanılmaz). temel satırında "Beş soru"; hisse sayfası kartı; araştırma PDF'inde tablo
+  + Beneish satırı; rapor metninde; uzman ekibi (4+ olumlu +0,4 / 3+ olumsuz −0,4); araştırma ekibi (karne ekip raporu, teknik PDF) artık
+  temel satırını alır: Altman / Piotroski / Beneish / beş soru boğa-ayı maddelerine girer (sağlık skoru 0–5 ölçeği düzeltildi).

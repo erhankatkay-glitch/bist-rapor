@@ -100,10 +100,23 @@ def rapor(s, temel=None, piyasa_ist=None, rejim=None, opsiyon=None, sermaye=10_0
     if temel:
         if temel.get("Potansiyel") is not None: (boga if temel["Potansiyel"] > 0.15 else ayi if temel["Potansiyel"] < -0.1 else []).append(
             f"Temel değerleme potansiyeli {_y(temel['Potansiyel'], 0)} (adil değer {_tl(temel.get('Adil değer'))} {sym})")
-        if temel.get("Sağlık skoru") is not None: (boga if temel["Sağlık skoru"] >= 65 else ayi if temel["Sağlık skoru"] < 45 else []).append(
-            f"Finansal sağlık skoru {temel['Sağlık skoru']:.0f}/100")
+        sk = temel.get("Sağlık skoru")
+        if sk is not None:   # temel satırında 0–5 ölçeğinde (bist_rapor.genel_skor); 100'lük ölçeğe çevrilir
+            sk100 = sk * 20 if sk <= 5 else sk
+            (boga if sk100 >= 65 else ayi if sk100 < 45 else []).append(f"Finansal sağlık skoru {sk:.1f}/5".replace(".", ",") if sk <= 5 else f"Finansal sağlık skoru {sk:.0f}/100")
         if temel.get("Reel büyüme") is not None: (boga if temel["Reel büyüme"] > 0.05 else ayi if temel["Reel büyüme"] < 0 else []).append(
             f"Reel satış büyümesi {_y(temel['Reel büyüme'], 0)}")
+        # muhasebe kalitesi / sağlamlık skorları ve beş soruda şirket (bist_rapor; adil değer kullanılmaz)
+        if temel.get("Altman Z") is not None:
+            if temel["Altman Z"] < 1.1: ayi.append(f"Altman Z'' {temel['Altman Z']:.2f}: finansal sıkıntı bölgesi".replace(".", ","))
+            elif temel["Altman Z"] > 2.6: boga.append(f"Altman Z'' {temel['Altman Z']:.2f}: güvenli bölge".replace(".", ","))
+        if temel.get("Piotroski") is not None:
+            if temel["Piotroski"] >= 7: boga.append(f"Piotroski F {temel['Piotroski']:.0f}/9: temeller iyileşiyor")
+            elif temel["Piotroski"] <= 2: ayi.append(f"Piotroski F {temel['Piotroski']:.0f}/9: temellerde bozulma")
+        if temel.get("Beneish uyarı"): ayi.append(f"Beneish M {temel.get('Beneish M', 0):.2f}: kâr makyajı şüphesi (kâr nakitten büyük)".replace(".", ","))
+        for x in temel.get("Beş soru") or []:
+            if x.get("r") == "iyi": boga.append(f"{x['s']} {x['c']} ({x['a']})")
+            elif x.get("r") == "kotu": ayi.append(f"{x['s']} {x['c']} ({x['a']})")
     if not boga: boga.append("Belirgin yükseliş sinyali yok")
     if not ayi: ayi.append("Belirgin düşüş sinyali yok")
     R["arastirmaci"] += [f"Ufuk: {ufuk}.", "Boğa tezi: " + "; ".join(boga) + ".", "Ayı tezi: " + "; ".join(ayi) + "."]
@@ -176,7 +189,8 @@ def rapor(s, temel=None, piyasa_ist=None, rejim=None, opsiyon=None, sermaye=10_0
     yon = lambda e: 1 if "AL" in e else -1 if "SAT" in e else 0
     if len({yon(e) for e in etk if yon(e) != 0}) > 1: cel.append(f"Zaman dilimleri çelişiyor ({' / '.join(etk)}).")
     if rejim and g["puan"] >= 58 and rejim.get("durum") in ("duzeltme", "ralli"): cel.append(f"Teknik görünüm AL ama piyasa rejimi '{rejim.get('durum_ad')}'.")
-    if temel and g["puan"] >= 58 and (temel.get("Sağlık skoru") or 50) < 45: cel.append("Teknik AL, temel sağlık zayıf.")
+    _sk = (temel or {}).get("Sağlık skoru"); _sk = None if _sk is None else (_sk * 20 if _sk <= 5 else _sk)
+    if temel and g["puan"] >= 58 and (_sk if _sk is not None else 50) < 45: cel.append("Teknik AL, temel sağlık zayıf.")
     if temel and g["puan"] <= 42 and (temel.get("Potansiyel") or 0) > 0.3: cel.append("Teknik SAT, temel değerleme belirgin ucuz.")
     try:
         rsi = float(g["G"]["RSI"].iloc[-1])
