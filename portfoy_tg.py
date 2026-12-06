@@ -75,13 +75,13 @@ def pazarlar(simdi):
 
 
 def cikis_plan(uf, kurulus):
-    """Listenin planlanan çıkışı: model portföy her akşam 20:40 TSİ'de çalışır ve dönemi biten listeyi yeniler
-    (günlük: ertesi gün, haftalık: yeni haftanın pazartesi, aylık: yeni ayın 1'i, yıllık: 1 Ocak)."""
-    k = dt.datetime.fromisoformat(kurulus).date()
-    if uf == "gunluk": c = k + dt.timedelta(days=1)
-    elif uf == "haftalik": c = k + dt.timedelta(days=7 - k.weekday())
-    elif uf == "aylik": c = (k.replace(day=1) + dt.timedelta(days=32)).replace(day=1)
-    else: c = dt.date(k.year + 1, 1, 1)
+    """Listenin planlanan çıkışı (yenilendiği akşam, 20:40 TSİ): günlük ertesi akşam, haftalık o haftanın pazar akşamı,
+    aylık ayın son günü, yıllık 31 Aralık (model_portfoy.yenile_mi: yeni dönemin listesi bir önceki akşam kurulur)."""
+    k = dt.datetime.fromisoformat(kurulus).date(); k1 = k + dt.timedelta(days=1)   # liste ertesi günün dönemine ait
+    if uf == "gunluk": c = k1
+    elif uf == "haftalik": c = k1 + dt.timedelta(days=6 - k1.weekday())                       # o haftanın pazarı
+    elif uf == "aylik": c = (k1.replace(day=1) + dt.timedelta(days=32)).replace(day=1) - dt.timedelta(days=1)   # ayın son günü
+    else: c = dt.date(k1.year, 12, 31)
     return c
 
 

@@ -939,3 +939,14 @@ def test_gec_giris_kademeli_kar_fiyatla_esitlenir():
     assert abs(p["R_gercek"] - 0.5) < 1e-6
     q = {"kod": "Y", "yon": -1, "giris": 95.0, "risk_yuzde": 15 / 95, "kaynak_giris": 100.0, "kaynak_risk": 0.10, "kalan": 1.0, "R_gercek": 0.0}
     assert abs(O._kaynak_R(q, 0.5, {}) - 0.0) < 1e-9           # SAT: kaynak +0,5R = fiyat 95 = hesabın girişi → 0R
+
+
+def test_model_hesap_yerel_para():
+    """ABD/emtia USD, kripto USDT: kur değişimi yapay kâr yazmaz; TL hesapta kur etkisi yok."""
+    import oto_sanal as o
+    o._CANLI.clear(); o._CANLI.update({"usdtry": 44.0, "bist": {}, "abd": {}, "emtia": {}, "kripto": {}, "karne": {}})
+    p = {"giris_tl": 400.0, "son_tl": 440.0, "kur0": 40.0, "tutar": 200.0}   # USD fiyat 10 → 10 (sabit), TL %10 arttı (yalnız kur)
+    assert abs(o._oran(p, "USD") - 1.0) < 1e-12
+    assert abs(o._oran(p, "TL") - 1.1) < 1e-12
+    assert o.PARA["abd"][0] == "USD" and o.PARA["kripto"][0] == "USDT" and o.PARA["bist"][0] == "TL"
+    o._CANLI.clear()

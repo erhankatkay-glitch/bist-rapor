@@ -607,7 +607,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v135";
+const SAYFA_SURUM = "v136";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1202,15 +1202,15 @@ async function pfOtoModel(fibo) {
   const D = await Promise.all(P.map(z => al(`oto/${fibo ? "fibomodel" : "model"}_${z}_${u}.json`)));
   let h = `<div class="cip">${OTO_KAYNAK.map(([k, a]) => `<button data-ok="${k}" class="${k === (fibo ? "fibomodel" : "model") ? "s" : ""}">${a}</button>`).join("")}</div>
     <div class="cip">${Object.entries(UFUK_AD).map(([k, a]) => `<button data-mou="${k}" class="${k === u ? "s" : ""}">${a}</button>`).join("")}</div>
-    <div class="not" style="font-size:11px;margin:-2px 2px 8px">Her piyasanın ${UFUK_AD[u].toLowerCase()} ${fibo ? "FiboAyna " : ""}model portföyü yenilendiğinde ağırlığı en yüksek 5 varlık eşit tutarla (20.000 TL) otomatik alınır; bir sonraki yenilemede kapatılıp yeni 5'li alınır. Ölçüm TL bazlı, komisyon %0,2. Gerçek para ve emir yok.</div>`;
+    <div class="not" style="font-size:11px;margin:-2px 2px 8px">Her piyasanın ${UFUK_AD[u].toLowerCase()} ${fibo ? "FiboAyna " : ""}model portföyü yenilendiğinde ağırlığı en yüksek 5 varlık eşit tutarla otomatik alınır; bir sonraki yenilemede kapatılıp yeni 5'li alınır. Her hesap kendi para biriminde: BIST ve karma ₺100.000 (varlık başı ₺20.000), ABD ve emtia $1.000 (varlık başı $200), kripto 1.000 USDT (varlık başı 200). Komisyon %0,2. Gerçek para ve emir yok.</div>`;
   P.forEach((z, i) => { const S = D[i]; if (!S) { h += `<div class="kart"><b>${MOTO_AD[z]} · ${UFUK_AD[u]}</b><div class="not">Henüz başlamadı.</div></div>`; return; }
-    const o = S.ozet || {};
-    h += `<details class="kart"${i === 0 ? " open" : ""}><summary><b>${MOTO_AD[z]} · ${UFUK_AD[u]}</b> · <span class="${rk(o.getiri)}">${yz(o.getiri, 1)}</span></summary>
-      <div class="izgara" style="margin-top:8px">${[["Özkaynak", "₺" + tr(o.ozkaynak, 0)], ["Kapanan", `${o.kapanan} · %${o.kazanma == null ? "–" : tr(o.kazanma * 100, 0)}`], ["En büyük düşüş", yz(o.en_buyuk_dusus, 1)], ["Kâr faktörü", o.kar_faktoru == null ? "–" : tr(o.kar_faktoru, 2)]]
+    const o = S.ozet || {}, pr = OTO_PARA[S.para || "TL"] || "₺";
+    h += `<details class="kart"${i === 0 ? " open" : ""}><summary><b>${MOTO_AD[z]} · ${UFUK_AD[u]}</b> · <span class="${rk(o.getiri)}">${yz(o.getiri, 1)}</span> <span class="not" style="font-size:11px">${pr}${tr(S.baslangic || 0, 0)} ile</span></summary>
+      <div class="izgara" style="margin-top:8px">${[["Özkaynak", pr + tr(o.ozkaynak, S.para === "TL" ? 0 : 2)], ["Kapanan", `${o.kapanan} · %${o.kazanma == null ? "–" : tr(o.kazanma * 100, 0)}`], ["En büyük düşüş", yz(o.en_buyuk_dusus, 1)], ["Kâr faktörü", o.kar_faktoru == null ? "–" : tr(o.kar_faktoru, 2)]]
         .map(([a, b]) => `<div class="mini"><small>${a}</small><b>${b}</b></div>`).join("")}</div>${ozkEgri(S.egri)}
       <div class="not" style="font-size:10.5px">${S.kurulus ? "Portföy kuruluşu " + tarih(S.kurulus) : ""}${S.zaman ? " · son ölçüm " + tarih(S.zaman) : ""}</div>
-      ${(S.acik || []).map(p => { const bz = p.pz === "bist" || (p.pz === "karma" && !/[./]/.test(p.kod)); return brokerPoz(p, fiboVKod(p.pz === "karma" ? "bist" : p.pz, p.kod), "₺", bz, 0.002, bz ? "bist" : "model"); }).join("") || "<div class='not' style='margin-top:6px'>Portföy şu an nakitte.</div>"}
-      ${(S.kapali || []).length ? `<div class="not" style="margin-top:8px;font-size:11px">Son kapananlar</div>` + S.kapali.slice(-8).reverse().map(x => `<div class="satir" style="font-size:12px;padding:4px 0"><span>${esc(String(x.kod).split("/")[0])} · ${esc(x.sebep || "")}</span><b class="${rk(x.kar)}">${x.kar >= 0 ? "+" : ""}₺${tr(x.kar, 0)}</b></div>`).join("") : ""}
+      ${(S.acik || []).map(p => { const bz = p.pz === "bist" || (p.pz === "karma" && !/[./]/.test(p.kod)); return brokerPoz(yerelPoz(p, S.para), fiboVKod(p.pz === "karma" ? "bist" : p.pz, p.kod), pr, bz, 0.002, bz ? "bist" : "model"); }).join("") || "<div class='not' style='margin-top:6px'>Portföy şu an nakitte.</div>"}
+      ${(S.kapali || []).length ? `<div class="not" style="margin-top:8px;font-size:11px">Son kapananlar</div>` + S.kapali.slice(-8).reverse().map(x => `<div class="satir" style="font-size:12px;padding:4px 0"><span>${esc(String(x.kod).split("/")[0])} · ${esc(x.sebep || "")}</span><b class="${rk(x.kar)}">${x.kar >= 0 ? "+" : ""}${pr}${tr(x.kar, x.kar && Math.abs(x.kar) < 100 ? 2 : 0)}</b></div>`).join("") : ""}
     </details>`; });
   ic().innerHTML = (fibo ? fiboKilitHtml() : "") + h; canliPozBasla();
   ic().querySelectorAll("[data-ok]").forEach(b => b.onclick = () => { LS.set("kk_oto_kaynak", b.dataset.ok); pfOto(); });
@@ -1222,6 +1222,10 @@ function tarihSaat(z) {   // ISO → "05.12 14:30" (TSİ)
 }
 function sureYaz(saat) { if (saat == null || isNaN(saat)) return ""; const g = Math.floor(saat / 24), s = Math.floor(saat % 24); return g ? `${g} gün ${s} sa` : `${s} sa ${Math.round((saat % 1) * 60)} dk`; }
 function acilisSure(z) { if (!z) return ""; const h = (Date.now() - new Date(z)) / 3.6e6; return `açılış ${tarihSaat(z)} · süre ${sureYaz(h)}`; }
+function yerelPoz(p, para) {   // TL izlenen model/havuz pozisyonunu hesabın para birimine çevirir (USD/USDT hesaplar)
+  if (!para || para === "TL" || !p.kur0 || !p.giris_tl) return p;
+  const g = p.giris_tl / p.kur0; return {...p, giris: g, giris_tl: g, son_tl: p.tutar ? g * (p.deger ?? p.tutar) / p.tutar : g};
+}
 function brokerPoz(p, vk, pr, lot, kom, pz) {   // aracı kurum portföy satırı görünümü (sanal): adet, ortalama maliyet, son fiyat, piyasa değeri, K/Z
   const g = p.giris ?? p.giris_tl, y = p.yon < 0 ? -1 : 1;
   const son = p.son_tl ?? p.fiyat ?? (p.R_simdi != null && p.risk_yuzde ? g * (1 + y * p.R_simdi * p.risk_yuzde) : g * (1 + (p.tutar ? (p.kar_simdi || 0) / p.tutar : 0)));
@@ -2609,11 +2613,11 @@ async function havuzBolum(el) {
   if (!R.some(Boolean)) { el.innerHTML = "<div class='bos'>Strateji havuzu her ayın 1'inde çalışır; ilk rapor birazdan oluşacak.</div>"; return; }
   let h = `<h2>Strateji havuzu</h2><div class="not" style="font-size:11px;margin:-2px 2px 8px">Dış kaynaklardaki strateji fikirleri (151 Trading Strategies, QuantConnect Lean örnekleri, akademik literatür) kendi kodumuzla yazılıp aynı sınamadan geçirilir: kıyasa göre anlamlı fazla getiri (t ≥ 2), rastgele seçilmiş 200 portföyün %95'ini geçmek, maliyet iki katında da kazanmak, üç dönemin hepsinde önde olmak, düzeltilmiş Sharpe ≥ 0,5. Geçmeyen "denendi" olarak arşivde kalır.</div>`;
   const OT = {}; await Promise.all(pzl.flatMap((p, i) => ((R[i] || {}).stratejiler || []).filter(HV_GEC).map(async s => { OT[p + "_" + s.ad] = await al(`oto/havuz_${p}_${s.ad}.json`); })));
-  const otoKart = (p, s) => { const o = OT[p + "_" + s.ad]; if (!o || !o.ozet) return `<div class="not" style="font-size:11.5px;margin-top:6px">🤖 Oto hesap ilk turda açılacak (₺100.000).</div>`;
-    const z = o.ozet, A = (o.acik || []).slice().sort((a, b) => (b.kar_simdi / b.tutar) - (a.kar_simdi / a.tutar));
-    return `<div class="kart" style="margin:8px 0 0;padding:10px;border-color:var(--a)"><div class="satir"><div class="a"><b>🤖 Oto hesap · ₺${tr(z.ozkaynak, 0)}</b><span>₺100.000 ile ${esc((o.baslama || "").split("-").reverse().join("."))} başladı · ${z.acik} varlık · liste ${esc((o.kurulus || "").split("-").reverse().join("."))}</span></div>
+  const otoKart = (p, s) => { const o = OT[p + "_" + s.ad]; if (!o || !o.ozet) return `<div class="not" style="font-size:11.5px;margin-top:6px">🤖 Oto hesap ilk turda açılacak.</div>`;
+    const pr = OTO_PARA[o.para || "TL"] || "₺", z = o.ozet, A = (o.acik || []).map(x => yerelPoz(x, o.para)).sort((a, b) => (b.kar_simdi / b.tutar) - (a.kar_simdi / a.tutar));
+    return `<div class="kart" style="margin:8px 0 0;padding:10px;border-color:var(--a)"><div class="satir"><div class="a"><b>🤖 Oto hesap · ${pr}${tr(z.ozkaynak, o.para === "TL" || !o.para ? 0 : 2)}</b><span>${pr}${tr(o.baslangic || 100000, 0)} ile ${esc((o.baslama || "").split("-").reverse().join("."))} başladı · ${z.acik} varlık · liste ${esc((o.kurulus || "").split("-").reverse().join("."))}</span></div>
       <div class="f"><b class="${rk(z.getiri)}">${yz(z.getiri, 2)}</b><span class="not">bu liste ${z.donem_getiri == null ? "–" : yz(z.donem_getiri, 2)}</span></div></div>
-      <details style="margin-top:4px"><summary class="not" style="font-size:11.5px">Varlıklar (giriş → şimdi)</summary><table class="tablo" style="margin-top:4px">${A.map(x => `<tr><td><a href="#g/${encodeURIComponent(x.kod)}" style="color:inherit"><b>${esc(String(x.kod).replace(".US", "").split("/")[0])}</b></a> <span class="not">%${tr(x.agirlik * 100, 1)}</span></td><td>₺${fy(x.giris_tl)} → ₺${fy(x.son_tl)}</td><td class="${rk(x.kar_simdi)}">${yz(x.kar_simdi / x.tutar, 1)}</td></tr>`).join("")}</table></details>
+      <details style="margin-top:4px"><summary class="not" style="font-size:11.5px">Varlıklar (giriş → şimdi)</summary><table class="tablo" style="margin-top:4px">${A.map(x => `<tr><td><a href="#g/${encodeURIComponent(x.kod)}" style="color:inherit"><b>${esc(String(x.kod).replace(".US", "").split("/")[0])}</b></a> <span class="not">%${tr(x.agirlik * 100, 1)}</span></td><td>${pr}${fy(x.giris_tl)} → ${pr}${fy(x.son_tl)}</td><td class="${rk(x.kar_simdi)}">${yz(x.kar_simdi / x.tutar, 1)}</td></tr>`).join("")}</table></details>
       ${(o.donemler || []).length ? `<div class="not" style="font-size:11px;margin-top:4px">Biten listeler: ${o.donemler.slice(-6).map(d => `${esc(d.kurulus.slice(5).split("-").reverse().join("."))} ${yz(d.getiri, 1)}`).join(" · ")}</div>` : ""}</div>`; };
   pzl.forEach((p, i) => { const r = R[i]; if (!r) return; const g = r.stratejiler.filter(s => s.karar === "geçti");
     const it = r.stratejiler.filter(s => s.karar === "ileri test").length;

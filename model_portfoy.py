@@ -588,12 +588,15 @@ def kur(ad, D, onceki):
 
 
 def yenile_mi(ad, P, simdi):
+    """Liste, kurulduğu akşamın ERTESİ gününün dönemine aittir. Yeni dönemin listesi bir önceki akşam (20:40) kurulur ki
+    sabah piyasa açılmadan hazır olsun: haftalık pazar akşamı, aylık ayın son günü, yıllık 31 Aralık akşamı."""
     if not P or not P.get("kurulus"): return True
     k = dt.datetime.fromisoformat(P["kurulus"]).date(); b = simdi.date()
     if ad == "gunluk": return b > k
-    if ad == "haftalik": return b.isocalendar()[:2] != k.isocalendar()[:2]
-    if ad == "aylik": return (b.year, b.month) != (k.year, k.month)
-    return b.year != k.year
+    k1, b1 = k + dt.timedelta(days=1), b + dt.timedelta(days=1)
+    if ad == "haftalik": return b1.isocalendar()[:2] != k1.isocalendar()[:2]
+    if ad == "aylik": return (b1.year, b1.month) != (k1.year, k1.month)
+    return b1.year != k1.year
 
 
 PAZARLAR = ("karma", "bist", "abd", "kripto", "emtia")
