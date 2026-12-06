@@ -34,6 +34,9 @@ jobs:
       - run: pip install -r requirements.txt cryptography
       - run: git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
       - run: python oto_sanal.py cikti
+      - name: 📋 Plan (ne alacağım · ne denetleyeceğim · performans)
+        continue-on-error: true
+        run: python plan.py cikti
       - name: Performans raporu arşivi (her liste tarihli)
         continue-on-error: true
         run: python rapor_arsiv.py cikti
