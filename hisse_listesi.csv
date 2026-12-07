@@ -1,630 +1,630 @@
 Kod,Ad,Sektör,PD mn,Halka açıklık %,XHARZ
-A1CAP,A1 Capital,Aracı Kurumlar,1795.5,27.5,False
-A1YEN,A1 Yenilenebilir Enerji A.Ş.,Elektrik Üretim,750.0,74.7,False
-AAGYO,Ağaoğlu GYO,GYO,4864.9,23.2,True
-ACSEL,Acıselsan Acıpayam Selüloz,Kimyasal Ürün,814.8,48.3,False
-ADEL,Adel Kalemcilik,Kırtasiye,4706.3,27.6,False
-ADESE,Adese AVM,GYO,2268.0,92.3,False
-ADGYO,Adra GYO,GYO,25436.8,6.8,False
-AEFES,Anadolu Efes,Meşrubat / İçecek,89822.4,32.1,False
-AFYON,Afyon Çimento,Çimento,4180.0,49.0,False
-AGESA,Agesa Hayat ve Emeklilik,Sigorta,37080.0,18.3,False
+A1CAP,A1 Capital,Aracı Kurumlar,1660.5,27.8,False
+A1YEN,A1 Yenilenebilir Enerji A.Ş.,Elektrik Üretim,744.0,74.7,False
+AAGYO,Ağaoğlu GYO,GYO,4794.8,23.2,True
+ACSEL,Acıselsan Acıpayam Selüloz,Kimyasal Ürün,896.3,48.3,False
+ADEL,Adel Kalemcilik,Kırtasiye,4646.6,27.6,False
+ADESE,Adese AVM,GYO,2217.6,92.3,False
+ADGYO,Adra GYO,GYO,25611.5,6.8,False
+AEFES,Anadolu Efes,Meşrubat / İçecek,90118.4,32.1,False
+AFYON,Afyon Çimento,Çimento,4192.0,49.0,False
+AGESA,Agesa Hayat ve Emeklilik,Sigorta,37062.0,18.3,False
 AGHOL,Anadolu Grubu Holding,Holdingler,58302.2,29.6,False
-AGROT,Agrotech Yüksek Teknoloji,Diğer,2496.0,46.5,False
-AGYO,Atakule GYO,GYO,1453.6,18.3,False
-AHGAZ,Ahlatçı Doğalgaz,Elektrik - Doğalgaz Dağıtım,120224.0,11.0,False
-AHSGY,Ahes GYO,GYO,5281.4,11.8,False
-AKBNK,Akbank,Bankacılık,307840.0,52.9,False
-AKCNS,Akçansa,Çimento,31588.8,4.9,False
-AKENR,Akenerji,Elektrik Üretim,4870.8,25.1,False
-AKFGY,Akfen GYO,GYO,7800.0,38.8,False
-AKFIS,Akfen İnşaat,İnşaat- Taahhüt,62143.3,9.9,True
-AKFYE,Akfen Yenilenebilir Enerji,Elektrik Üretim,19678.1,22.5,False
-AKGRT,Aksigorta,Sigorta,6834.9,28.0,False
-AKHAN,Akhan Un,Gıda,7511.7,18.9,True
-AKMGY,Akmerkez GYO,GYO,6647.9,9.1,False
-AKSA,Aksa,Endüstriyel Tekstil,40015.5,29.4,False
-AKSEN,Aksa Enerji,Elektrik Üretim,74009.5,19.1,False
-AKSGY,Akis GYO,GYO,20117.0,49.2,False
-AKSUE,Aksu Enerji,Elektrik Üretim,766.9,80.3,False
-AKYHO,Akdeniz Yatırım Holding,Holdingler,382.2,74.0,False
-ALARK,Alarko Holding,Holdingler,44952.6,33.2,False
-ALBRK,Albaraka Türk,Bankacılık,18400.0,38.9,False
-ALBTN,Albayrak Hazır Beton,Çimento,4982.5,24.0,True
-ALCAR,Alarko Carrier,Dayanıklı Tüketim,5875.2,15.9,False
-ALCTL,Alcatel Teletaş,İletişim Cihazları,2422.7,34.4,False
-ALFAS,Alfa Solar,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,8081.3,22.4,False
-ALGYO,Alarko GYO,GYO,5172.9,43.5,False
-ALKA,Alkim Kağıt,Kağıt Ürünleri,3219.3,19.0,False
+AGROT,Agrotech Yüksek Teknoloji,Diğer,2448.0,46.5,False
+AGYO,Atakule GYO,GYO,1448.4,18.3,False
+AHGAZ,Ahlatçı Doğalgaz,Elektrik - Doğalgaz Dağıtım,121732.0,11.0,False
+AHSGY,Ahes GYO,GYO,5216.4,11.8,False
+AKBNK,Akbank,Bankacılık,301340.0,52.9,False
+AKCNS,Akçansa,Çimento,30842.1,4.9,False
+AKENR,Akenerji,Elektrik Üretim,5352.1,25.1,False
+AKFGY,Akfen GYO,GYO,7605.0,38.8,False
+AKFIS,Akfen İnşaat,İnşaat- Taahhüt,65810.1,9.9,True
+AKFYE,Akfen Yenilenebilir Enerji,Elektrik Üretim,19103.5,22.5,False
+AKGRT,Aksigorta,Sigorta,6754.3,28.0,False
+AKHAN,Akhan Un,Gıda,6992.3,18.9,True
+AKMGY,Akmerkez GYO,GYO,6670.3,9.1,False
+AKSA,Aksa,Endüstriyel Tekstil,39627.0,29.4,False
+AKSEN,Aksa Enerji,Elektrik Üretim,76278.2,19.1,False
+AKSGY,Akis GYO,GYO,19972.1,49.2,False
+AKSUE,Aksu Enerji,Elektrik Üretim,770.9,80.3,False
+AKYHO,Akdeniz Yatırım Holding,Holdingler,377.2,74.0,False
+ALARK,Alarko Holding,Holdingler,45619.8,33.2,False
+ALBRK,Albaraka Türk,Bankacılık,17725.0,38.9,False
+ALBTN,Albayrak Hazır Beton,Çimento,4995.0,24.0,True
+ALCAR,Alarko Carrier,Dayanıklı Tüketim,6188.4,15.9,False
+ALCTL,Alcatel Teletaş,İletişim Cihazları,2385.9,34.4,False
+ALFAS,Alfa Solar,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,7993.0,22.4,False
+ALGYO,Alarko GYO,GYO,5132.4,43.5,False
+ALKA,Alkim Kağıt,Kağıt Ürünleri,3189.9,19.0,False
 ALKIM,Alkim,Kimyasal Ürün,3273.0,45.9,False
-ALKLC,Altınkılıç Gıda,Gıda,3348.8,36.8,False
-ALTNY,Altınay Savunma,Savunma,10320.0,36.6,False
+ALKLC,Altınkılıç Gıda,Gıda,3223.4,36.8,False
+ALTNY,Altınay Savunma,Savunma,10630.0,36.6,False
 ALVES,Alves Kablo,Kablo,704.0,84.9,False
-ANELE,Anel Elektrik,İnşaat Malzemeleri,2658.0,20.8,False
-ANGEN,Anatolia Biyoteknoloji,Sağlık ve İlaç,1293.6,36.4,False
-ANHYT,Anadolu Hayat Emeklilik A.Ş.,Sigorta,35260.0,15.0,False
-ANSGR,Anadolu Sigorta,Sigorta,40680.0,34.7,False
-ARASE,Doğu Aras Enerji,Elektrik - Doğalgaz Dağıtım,12962.5,17.2,False
-ARCLK,Arçelik,Dayanıklı Tüketim,41084.3,17.5,False
-ARDYZ,ARD Grup Bilişim,Teknoloji,13774.0,37.5,False
-ARENA,Arena Bilgisayar,Bilgisayar Toptancılığı,1055.0,50.3,False
-ARFYE,Arf Bio Enerji,Elektrik Üretim,2210.5,25.6,True
-ARMGD,Armada Gıda,Gıda,18795.4,11.7,True
-ARSAN,Arsan Holding,Tekstil Entegre,5444.6,27.0,False
-ARTMS,Artemis Halı,Tekstil Entegre,1680.0,28.3,False
-ARZUM,Arzum Ev Aletleri,Dayanıklı Tüketim,516.0,66.4,False
-ASELS,Aselsan,Savunma,1501380.0,25.8,False
-ASGYO,Asce GYO,GYO,5654.2,20.8,False
-ASTOR,Astor Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,159280.8,42.5,False
-ASUZU,Anadolu Isuzu,Otomotiv,10024.6,14.5,False
-ATAGY,Ata GYO,GYO,305.0,50.8,False
-ATAKP,Atakey Patates,Gıda,4490.5,18.3,False
-ATATP,ATP Bilgisayar,Teknoloji,16096.9,19.0,False
-ATATR,Ata Turizm,Turizm,3460.3,34.3,True
-ATEKS,Akın Tekstil,Tekstil Entegre,1582.6,21.4,False
-ATLAS,Atlas YO,Yatırım Ortaklıkları,246.6,98.3,False
-ATSYH,Atlantis YO,Holdingler,480.0,97.6,False
-AVGYO,Avrasya YO,GYO,1675.1,60.9,False
-AVHOL,Avrupa Yatırım Holding,Holdingler,800.9,66.8,False
-AVOD,Avod Kurutulmuş Gıda,Gıda,445.5,93.8,False
-AVPGY,Avrupakent GYO,GYO,19000.0,19.9,False
-AVTUR,Avrasya Petrol&Turistik Tesis,Turizm,353.3,69.5,False
-AYCES,Altınyunus Çesme,Turizm,7218.8,9.2,False
-AYDEM,Aydem Enerji,Elektrik Üretim,12365.7,16.7,False
-AYEN,Ayen Enerji,Elektrik Üretim,5994.0,15.8,False
-AYES,Ayes Çelik Hasır & Çit,İnşaat Malzemeleri,3300.0,45.2,False
-AYGAZ,Aygaz,Petrol,54071.0,23.6,False
+ANELE,Anel Elektrik,İnşaat Malzemeleri,2923.0,20.8,False
+ANGEN,Anatolia Biyoteknoloji,Sağlık ve İlaç,1256.2,36.4,False
+ANHYT,Anadolu Hayat Emeklilik A.Ş.,Sigorta,35324.5,15.0,False
+ANSGR,Anadolu Sigorta,Sigorta,40760.0,34.7,False
+ARASE,Doğu Aras Enerji,Elektrik - Doğalgaz Dağıtım,12775.0,17.2,False
+ARCLK,Arçelik,Dayanıklı Tüketim,40746.4,17.5,False
+ARDYZ,ARD Grup Bilişim,Teknoloji,13367.9,37.5,False
+ARENA,Arena Bilgisayar,Bilgisayar Toptancılığı,1025.0,50.3,False
+ARFYE,Arf Bio Enerji,Elektrik Üretim,2283.6,25.6,True
+ARMGD,Armada Gıda,Gıda,17554.7,11.7,True
+ARSAN,Arsan Holding,Tekstil Entegre,5391.7,27.0,False
+ARTMS,Artemis Halı,Tekstil Entegre,1636.6,28.3,False
+ARZUM,Arzum Ev Aletleri,Dayanıklı Tüketim,510.0,66.4,False
+ASELS,Aselsan,Savunma,1531020.0,25.8,False
+ASGYO,Asce GYO,GYO,5733.3,20.8,False
+ASTOR,Astor Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,161576.2,42.6,False
+ASUZU,Anadolu Isuzu,Otomotiv,10412.6,14.5,False
+ATAGY,Ata GYO,GYO,289.8,50.8,False
+ATAKP,Atakey Patates,Gıda,4401.7,18.3,False
+ATATP,ATP Bilgisayar,Teknoloji,16265.6,19.0,False
+ATATR,Ata Turizm,Turizm,3404.1,34.3,True
+ATEKS,Akın Tekstil,Tekstil Entegre,1600.2,21.4,False
+ATLAS,Atlas YO,Yatırım Ortaklıkları,241.2,98.3,False
+ATSYH,Atlantis YO,Holdingler,512.0,97.6,False
+AVGYO,Avrasya YO,GYO,1634.9,60.9,False
+AVHOL,Avrupa Yatırım Holding,Holdingler,736.4,66.8,False
+AVOD,Avod Kurutulmuş Gıda,Gıda,423.9,93.8,False
+AVPGY,Avrupakent GYO,GYO,19800.0,19.9,False
+AVTUR,Avrasya Petrol&Turistik Tesis,Turizm,349.7,69.5,False
+AYCES,Altınyunus Çesme,Turizm,7193.8,9.2,False
+AYDEM,Aydem Enerji,Elektrik Üretim,12231.8,16.7,False
+AYEN,Ayen Enerji,Elektrik Üretim,6082.8,15.8,False
+AYES,Ayes Çelik Hasır & Çit,İnşaat Malzemeleri,3275.0,45.1,False
+AYGAZ,Aygaz,Petrol,54400.7,23.6,False
 AZTEK,Aztek Teknoloji,Teknoloji,2020.0,23.3,False
-BAGFS,Bandırma Gübre Fabrikaları A.Ş,Tarım Kimyasalları,1867.1,61.2,False
-BAHKM,Bahadır Kimya,Kimyasal Ürün,11588.5,25.3,False
-BAKAB,Bak Ambalaj,Kağıt Ürünleri,1742.4,16.0,False
-BALAT,Balatacılar Balatacılık,Otomotiv Parçası,638.4,95.8,False
-BALSU,Balsu Gıda,Gıda,6638.6,41.3,True
-BANVT,Banvit,Hayvancılık,10002.4,8.3,False
-BARMA,Barem Ambalaj,Kağıt Ürünleri,1141.9,35.5,False
-BASCM,Baştaş Başkent Çimento Sanayi,Çimento,6435.0,7.5,False
-BASGZ,Başkent Doğalgaz,Elektrik - Doğalgaz Dağıtım,23450.0,25.0,False
-BAYRK,Bayrak EBT Taban,Tekstil Entegre,655.0,72.5,False
-BEGYO,Batı Ege GYO,GYO,2102.7,30.2,False
-BERA,Bera Holding,Holdingler,6517.7,67.1,False
-BESLR,Besler Gıda,Gıda,6011.0,23.6,False
-BESTE,Best Brands Grup,Elektrik Üretim,2721.4,29.0,True
-BETAE,Beta Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,17196.3,13.3,True
-BEYAZ,Beyaz Filo,Ulaştırma-Lojistik,1238.1,24.5,False
-BFREN,Bosch Fren,Otomotiv Parçası,11425.3,15.5,False
-BIENY,Bien Yapı,Seramik,5270.6,22.4,False
-BIGCH,BigChefs,Gıda,1166.3,48.7,False
-BIGEN,Birleşim Grup Enerji,Elektrik Üretim,11909.3,21.3,True
-BIGTK,Big Medya,Medya,1409.9,31.0,False
-BIMAS,Bim Birleşik Mağazalar A.Ş,Perakande - Ticaret,438900.0,67.5,False
-BINBN,BinBin,Ulaştırma-Lojistik,3841.6,10.9,False
-BINHO,1000 Yatırımlar,Holdingler,4399.4,37.2,False
-BIOEN,Biotrend Enerji,Elektrik Üretim,6625.0,48.0,False
-BIZIM,Bizim Toptan,Perakande - Ticaret,1067.1,30.8,False
-BJKAS,Beşiktaş,Spor,4539.2,39.8,False
-BKRGY,Bakırcı GYO,GYO,2458.2,21.1,True
-BLCYT,Bilici Yatırım,Tekstil Entegre,1420.0,31.3,False
-BLUME,Blume Metal Kimya,Turizm,5206.4,54.6,False
-BMSCH,BMS Çelik Hasır,Demir-Çelik Döküm,740.0,59.2,False
-BMSTL,BMS Birleşik Metal,Demir-Çelik Döküm,8976.0,50.5,False
-BNTAS,Bantaş Bandırma Ambalaj,Kimyasal Ürün,1202.1,58.3,False
-BOBET,Boğaziçi Beton,Çimento,5426.4,23.7,False
-BORLS,Borlease Otomotiv,Ulaştırma-Lojistik,1022.0,54.0,False
-BORSK,Bor Şeker,Gıda,4435.2,28.1,False
-BOSSA,Bossa,Tekstil Entegre,6123.0,8.2,False
-BRISA,Brisa,Otomotiv Lastiği,21602.3,9.8,False
-BRKO,Birko Mensucat,Tekstil Entegre,918.4,84.9,False
-BRKSN,Berkosan Yalıtım,İnşaat Malzemeleri,470.8,66.7,False
-BRKVY,Birikim Varlık,Varlık Yönetim,1544.5,24.2,False
-BRLSM,Birlesim Mühendislik,İnşaat Malzemeleri,1787.5,48.2,False
-BRMEN,Birlik Mensucat,Tekstil Entegre,442.7,70.1,False
-BRSAN,Borusan Birleşik Boru Fab.,Demir-Çelik Temel,94632.5,20.9,False
-BRYAT,Borusan Yatırım,Holdingler,32006.3,11.3,False
-BSOKE,Batıçim Çimento,Çimento,9344.0,24.7,False
-BTCIM,Batıçim,Çimento,9151.2,58.9,False
-BUCIM,Bursa Çimento,Çimento,6045.0,49.5,False
-BULGS,Bulls GSYO,Yatırım Ortaklıkları,1608.0,25.6,True
-BURCE,Burçelik,Demir-Çelik Döküm,1381.5,50.4,False
-BURVA,Burçelik Vana Sanayii,İnşaat Malzemeleri,1536.4,37.5,False
-BVSAN,Bülbüloğlu Vinç,İnşaat Malzemeleri,1985.3,36.1,False
-BYDNR,Baydöner,Gıda,1179.4,20.0,False
-CANTE,Çan2 Termik A.S,Elektrik Üretim,8700.0,69.2,False
-CASA,Casa Emtia Petrol Kim.Tür.AŞ,Perakande - Ticaret,194.4,99.3,False
-CATES,Çates Elektrik,Elektrik Üretim,3918.5,19.1,False
-CCOLA,Coca-Cola İçecek A.Ş,Meşrubat / İçecek,231820.8,29.3,False
-CELHA,Çelik Halat,Demir-Çelik Temel,12066.1,16.9,False
-CEMAS,Çemaş Döküm,Demir-Çelik Döküm,1495.0,81.4,False
-CEMTS,Çemtas,Demir-Çelik Temel,2895.0,40.4,False
-CEMZY,Cem Zeytin,Gıda,16330.0,8.7,False
-CEOEM,CEO Event Medya,Medya,702.2,50.5,False
-CGCAM,Çağdaş Cam,Cam,3696.0,25.4,True
-CIMSA,Çimsa,Çimento,36216.1,36.1,False
-CITAS,Çitlekçi Gıda,Gıda,20322.0,7.8,True
-CLEBI,Çelebi,Havayolları ve Hizm.,29767.5,9.5,False
-CMBTN,Çimbeton,Çimento,1633.7,48.2,False
+BAGFS,Bandırma Gübre Fabrikaları A.Ş,Tarım Kimyasalları,1852.2,61.2,False
+BAHKM,Bahadır Kimya,Kimyasal Ürün,10752.5,25.3,False
+BAKAB,Bak Ambalaj,Kağıt Ürünleri,1794.2,16.0,False
+BALAT,Balatacılar Balatacılık,Otomotiv Parçası,637.3,95.8,False
+BALSU,Balsu Gıda,Gıda,6560.8,41.3,True
+BANVT,Banvit,Hayvancılık,9987.4,8.3,False
+BARMA,Barem Ambalaj,Kağıt Ürünleri,1102.5,35.5,False
+BASCM,Baştaş Başkent Çimento Sanayi,Çimento,6177.6,7.5,False
+BASGZ,Başkent Doğalgaz,Elektrik - Doğalgaz Dağıtım,22904.0,25.0,False
+BAYRK,Bayrak EBT Taban,Tekstil Entegre,650.0,72.5,False
+BEGYO,Batı Ege GYO,GYO,2070.1,30.2,False
+BERA,Bera Holding,Holdingler,6463.1,67.1,False
+BESLR,Besler Gıda,Gıda,5924.9,23.6,False
+BESTE,Best Brands Grup,Elektrik Üretim,2659.3,29.0,True
+BETAE,Beta Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,17301.6,13.3,True
+BEYAZ,Beyaz Filo,Ulaştırma-Lojistik,1268.0,24.5,False
+BFREN,Bosch Fren,Otomotiv Parçası,11339.5,15.5,False
+BIENY,Bien Yapı,Seramik,4869.9,22.4,False
+BIGCH,BigChefs,Gıda,1118.2,48.7,False
+BIGEN,Birleşim Grup Enerji,Elektrik Üretim,13097.9,21.3,True
+BIGTK,Big Medya,Medya,1311.9,31.0,False
+BIMAS,Bim Birleşik Mağazalar A.Ş,Perakande - Ticaret,447600.0,67.5,False
+BINBN,BinBin,Ulaştırma-Lojistik,3561.6,10.9,False
+BINHO,1000 Yatırımlar,Holdingler,3960.8,37.2,False
+BIOEN,Biotrend Enerji,Elektrik Üretim,6445.0,47.9,False
+BIZIM,Bizim Toptan,Perakande - Ticaret,1055.8,30.8,False
+BJKAS,Beşiktaş,Spor,4451.9,39.8,False
+BKRGY,Bakırcı GYO,GYO,2411.5,21.1,True
+BLCYT,Bilici Yatırım,Tekstil Entegre,1410.0,31.3,False
+BLUME,Blume Metal Kimya,Turizm,5346.1,54.6,False
+BMSCH,BMS Çelik Hasır,Demir-Çelik Döküm,730.0,59.2,False
+BMSTL,BMS Birleşik Metal,Demir-Çelik Döküm,9282.0,50.2,False
+BNTAS,Bantaş Bandırma Ambalaj,Kimyasal Ürün,1197.3,58.3,False
+BOBET,Boğaziçi Beton,Çimento,5487.2,23.7,False
+BORLS,Borlease Otomotiv,Ulaştırma-Lojistik,1001.0,54.0,False
+BORSK,Bor Şeker,Gıda,4387.2,28.1,False
+BOSSA,Bossa,Tekstil Entegre,6214.0,8.2,False
+BRISA,Brisa,Otomotiv Lastiği,22014.2,9.8,False
+BRKO,Birko Mensucat,Tekstil Entegre,910.0,84.9,False
+BRKSN,Berkosan Yalıtım,İnşaat Malzemeleri,471.7,66.7,False
+BRKVY,Birikim Varlık,Varlık Yönetim,1493.0,24.2,False
+BRLSM,Birlesim Mühendislik,İnşaat Malzemeleri,1742.7,48.2,False
+BRMEN,Birlik Mensucat,Tekstil Entegre,451.6,70.1,False
+BRSAN,Borusan Birleşik Boru Fab.,Demir-Çelik Temel,94561.6,20.9,False
+BRYAT,Borusan Yatırım,Holdingler,31893.8,11.3,False
+BSOKE,Batıçim Çimento,Çimento,8656.0,24.7,False
+BTCIM,Batıçim,Çimento,8872.2,58.9,False
+BUCIM,Bursa Çimento,Çimento,5955.0,49.5,False
+BULGS,Bulls GSYO,Yatırım Ortaklıkları,1457.9,25.6,True
+BURCE,Burçelik,Demir-Çelik Döküm,1334.4,50.4,False
+BURVA,Burçelik Vana Sanayii,İnşaat Malzemeleri,1469.5,37.5,False
+BVSAN,Bülbüloğlu Vinç,İnşaat Malzemeleri,1987.2,36.1,False
+BYDNR,Baydöner,Gıda,1162.6,20.0,False
+CANTE,Çan2 Termik A.S,Elektrik Üretim,8500.0,69.2,False
+CASA,Casa Emtia Petrol Kim.Tür.AŞ,Perakande - Ticaret,186.3,99.3,False
+CATES,Çates Elektrik,Elektrik Üretim,4106.9,19.1,False
+CCOLA,Coca-Cola İçecek A.Ş,Meşrubat / İçecek,227343.9,29.3,False
+CELHA,Çelik Halat,Demir-Çelik Temel,12112.4,16.9,False
+CEMAS,Çemaş Döküm,Demir-Çelik Döküm,1518.7,81.4,False
+CEMTS,Çemtas,Demir-Çelik Temel,2890.0,40.4,False
+CEMZY,Cem Zeytin,Gıda,16077.0,8.7,False
+CEOEM,CEO Event Medya,Medya,683.8,50.5,False
+CGCAM,Çağdaş Cam,Cam,3706.1,25.4,True
+CIMSA,Çimsa,Çimento,36424.2,36.1,False
+CITAS,Çitlekçi Gıda,Gıda,19584.0,7.8,True
+CLEBI,Çelebi,Havayolları ve Hizm.,29694.6,9.5,False
+CMBTN,Çimbeton,Çimento,1624.9,48.2,False
 CMENT,Çimentaş,Çimento,19460.9,2.6,False
-CONSE,Consus Enerji,Elektrik Üretim,986.9,48.7,False
-COSMO,Cosmos Yatırım Holding,Holdingler,454.5,65.6,False
-CRDFA,Creditwest Faktoring,Fin.Kiralama ve Faktoring,2067.0,52.2,False
-CRFSA,Carrefoursa,Perakande - Ticaret,17747.8,10.7,False
-CUSAN,Çuhadaroğlu Metal,Demir-Çelik Döküm,1033.1,25.4,False
+CONSE,Consus Enerji,Elektrik Üretim,940.6,48.7,False
+COSMO,Cosmos Yatırım Holding,Holdingler,456.6,65.6,False
+CRDFA,Creditwest Faktoring,Fin.Kiralama ve Faktoring,2034.0,52.2,False
+CRFSA,Carrefoursa,Perakande - Ticaret,17364.5,10.7,False
+CUSAN,Çuhadaroğlu Metal,Demir-Çelik Döküm,1011.8,25.4,False
 CVKMD,Cvk Maden,Madencilik,44490.6,28.3,False
-CWENE,Cw Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,20552.2,38.2,False
-DAGI,Dagi Giyim,Tekstil Entegre,2108.0,29.2,False
-DAPGM,Dap Gayrimenkul,GYO,6466.0,31.4,False
+CWENE,Cw Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,20099.3,38.2,False
+DAGI,Dagi Giyim,Tekstil Entegre,2052.0,29.1,False
+DAPGM,Dap Gayrimenkul,GYO,6227.5,31.4,False
 DARDL,Dardanel,Gıda,1992.7,31.3,False
-DCTTR,Dct Trading,Diğer,1197.3,36.8,False
-DENGE,Denge Holding,Holdingler,756.0,87.5,False
+DCTTR,Dct Trading,Diğer,1220.7,36.9,False
+DENGE,Denge Holding,Holdingler,726.0,87.4,False
 DERHL,Derlüks Yatırım Holding,Deri Giyim,989.2,58.4,False
-DERIM,Derimod,Deri Giyim,1031.9,27.0,False
-DESA,Desa Deri Sanayii,Deri Giyim,3283.0,16.2,False
-DESPC,Despec Bilgisayar,Bilgisayar Toptancılığı,465.5,49.8,False
-DEVA,Deva Holding,Sağlık ve İlaç,13631.3,17.4,False
-DGATE,Datagate,Bilgisayar Toptancılığı,1110.0,39.7,False
-DGGYO,Doğuş GYO,GYO,7012.0,5.6,False
-DGNMO,Doğanlar Mobilya,Mobilya,1925.0,36.2,False
-DIRIT,Diriteks Diriliş Tekstil,Tekstil Entegre,165.3,95.2,False
-DITAS,Ditaş BDY,Otomotiv Parçası,1059.1,31.2,False
-DMRGD,DMR Unlu Mamüller,Gıda,8894.4,58.9,False
-DMSAS,Demisaş,Demir-Çelik Döküm,1238.0,51.2,False
+DERIM,Derimod,Deri Giyim,1035.7,27.0,False
+DESA,Desa Deri Sanayii,Deri Giyim,3258.5,16.2,False
+DESPC,Despec Bilgisayar,Bilgisayar Toptancılığı,463.2,49.8,False
+DEVA,Deva Holding,Sağlık ve İlaç,13341.3,17.4,False
+DGATE,Datagate,Bilgisayar Toptancılığı,1066.8,39.7,False
+DGGYO,Doğuş GYO,GYO,7038.6,5.6,False
+DGNMO,Doğanlar Mobilya,Mobilya,1848.0,36.2,False
+DIRIT,Diriteks Diriliş Tekstil,Tekstil Entegre,171.5,95.2,False
+DITAS,Ditaş BDY,Otomotiv Parçası,1037.0,31.2,False
+DMRGD,DMR Unlu Mamüller,Gıda,9635.6,58.9,False
+DMSAS,Demisaş,Demir-Çelik Döküm,1260.0,51.2,False
 DNISI,Dinamik Isı Yalıtım,İnşaat Malzemeleri,1804.4,44.3,False
-DOAS,Doğuş Otomotiv,Otomotiv,24464.0,39.4,False
-DOCO,DO & CO Aktiengesellschaft,Ulaştırma-Lojistik,138830.9,72.2,False
-DOFER,Dofer Yapı,Demir-Çelik Temel,991.8,33.9,False
-DOFRB,Dof Robotik,Teknoloji,7458.6,28.4,True
-DOGUB,Doğusan,İnşaat Malzemeleri,1443.0,43.8,False
-DOHOL,Doğan Holding,Holdingler,39804.5,34.0,False
-DOKTA,Döktaş Dökümcülük,Otomotiv Parçası,4374.0,9.7,False
-DSTKF,Destek Finans Faktoring,Fin.Kiralama ve Faktoring,33700.0,14.1,True
-DUNYH,Dünya Holding,Gıda,625.2,62.6,False
-DURDO,Duran Doğan Basım,Kağıt Ürünleri,2720.0,27.2,False
+DOAS,Doğuş Otomotiv,Otomotiv,24376.0,39.4,False
+DOCO,DO & CO Aktiengesellschaft,Ulaştırma-Lojistik,141796.4,72.0,False
+DOFER,Dofer Yapı,Demir-Çelik Temel,989.0,33.9,False
+DOFRB,Dof Robotik,Teknoloji,7427.6,28.4,True
+DOGUB,Doğusan,İnşaat Malzemeleri,1361.9,43.8,False
+DOHOL,Doğan Holding,Holdingler,39438.1,34.0,False
+DOKTA,Döktaş Dökümcülük,Otomotiv Parçası,4545.7,9.7,False
+DSTKF,Destek Finans Faktoring,Fin.Kiralama ve Faktoring,30333.3,14.1,True
+DUNYH,Dünya Holding,Gıda,562.7,62.6,False
+DURDO,Duran Doğan Basım,Kağıt Ürünleri,2715.0,27.2,False
 DURKN,Durukan Şekerleme,Gıda,887.8,32.0,False
-DYOBY,DYO Boya,Boya,2337.0,25.3,False
-DZGYO,Deniz GYO,GYO,2956.0,26.9,False
-EBEBK,Ebebek,Perakande - Ticaret,10152.0,28.3,False
-ECILC,Eczacıbaşı İlaç,Sağlık ve İlaç,31727.5,18.7,False
-ECOGR,Ecogreen,Elektrik Üretim,8472.6,13.9,True
-ECZYT,Eczacıbaşı Yatırım,Holdingler,14553.0,17.3,False
-EDATA,E-Data Teknoloji,Teknoloji,1415.6,29.9,False
-EDIP,Edip Gayrimenkul Yat. San.,GYO,1367.6,47.8,False
-EFOR,Efor Yat. San.,Gıda,26092.4,26.0,False
-EGEEN,Ege Endüstri,Otomotiv Parçası,13340.3,35.9,False
-EGEGY,Egeyapı GYO,GYO,3690.0,28.2,True
-EGEPO,Egepol Hastanesi,Sağlık ve İlaç,1995.0,21.9,False
-EGGUB,Ege Gübre,Tarım Kimyasalları,8125.0,45.4,False
-EGPRO,Ege Profil,İnşaat Malzemeleri,16949.5,13.1,False
-EGSER,Ege Seramik,Seramik,1252.8,34.3,False
-EKDMR,Ekinciler,Demir-Çelik Temel,6457.6,12.6,True
-EKGYO,Emlak Konut GYO,GYO,58558.0,48.1,False
-EKIM,Ekim Turizm,Ulaştırma-Lojistik,12055.7,12.6,True
-EKIZ,Ekiz Yağ ve Sabun,Gıda,334.2,63.7,False
-EKOS,Ekos Teknoloji,Endüstriyel Makine -Teçhizat Üretim,2542.4,27.3,False
-EKSUN,Eksun Gıda,Gıda,2316.0,23.3,False
-ELITE,Elite Organik Gıda,Gıda,2102.1,31.3,False
-EMKEL,Emek Elektrik,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,775.5,79.5,False
-EMNIS,Eminiş Ambalaj,Boya,824.6,29.8,False
-EMPAE,Empa Elektronik,Teknoloji,5378.8,22.3,True
-ENDAE,Enda Enerji,Elektrik Üretim,3217.8,26.3,True
-ENERY,Enerya Enerji,Elektrik - Doğalgaz Dağıtım,135450.0,17.3,False
-ENJSA,Enerjisa Enerji,Elektrik - Doğalgaz Dağıtım,128146.0,20.0,False
-ENKAI,Enka İnşaat,İnşaat- Taahhüt,480000.0,8.0,False
-ENPRA,Enpara,Bankacılık,475308.5,0.1,False
-ENSRI,Ensari Deri,Deri Giyim,1179.4,46.1,False
-ENTRA,Ic Enterra Yenilenebilir,Elektrik Üretim,18546.1,19.8,False
-EPLAS,Egeplast,İnşaat Malzemeleri,1038.9,71.6,False
-ERBOS,Erbosan,Demir-Çelik Döküm,1697.0,70.3,False
-ERCB,Erciyas Çelik Boru,Demir-Çelik Temel,2188.5,40.6,False
-EREGL,Ereğli Demir Çelik,Demir-Çelik Temel,211120.0,45.4,False
-ERSU,Ersu Gıda,Meşrubat / İçecek,536.4,64.3,False
-ESCAR,Escar Filo,Ulaştırma-Lojistik,5050.0,14.7,False
-ESCOM,Escort Teknoloji,Teknoloji,2178.0,65.7,False
-ESEN,Esenboğa Elektrik,Elektrik Üretim,3166.8,44.9,False
-ETILR,Etiler Gıda,Gıda,1356.6,53.5,False
-ETYAT,Euro Trend Yatırım,Yatırım Ortaklıkları,546.6,92.4,False
-EUHOL,Euro Yatırım,Holdingler,738.0,88.4,False
-EUKYO,Euro Kapital Yatırım Ortaklığı,Yatırım Ortaklıkları,521.4,99.3,False
-EUPWR,Europower Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,21093.6,37.8,False
-EUREN,Europen Endüstri,Demir-Çelik Döküm,4641.0,48.3,False
+DYOBY,DYO Boya,Boya,2271.0,25.3,False
+DZGYO,Deniz GYO,GYO,3000.0,26.9,False
+EBEBK,Ebebek,Perakande - Ticaret,10344.0,28.3,False
+ECILC,Eczacıbaşı İlaç,Sağlık ve İlaç,31535.7,18.7,False
+ECOGR,Ecogreen,Elektrik Üretim,8434.8,13.9,True
+ECZYT,Eczacıbaşı Yatırım,Holdingler,14490.0,17.2,False
+EDATA,E-Data Teknoloji,Teknoloji,1423.7,29.9,False
+EDIP,Edip Gayrimenkul Yat. San.,GYO,1383.2,47.8,False
+EFOR,Efor Yat. San.,Gıda,25068.8,26.0,False
+EGEEN,Ege Endüstri,Otomotiv Parçası,13119.8,35.9,False
+EGEGY,Egeyapı GYO,GYO,3760.0,28.2,True
+EGEPO,Egepol Hastanesi,Sağlık ve İlaç,1930.0,21.9,False
+EGGUB,Ege Gübre,Tarım Kimyasalları,8140.0,45.4,False
+EGPRO,Ege Profil,İnşaat Malzemeleri,16895.0,13.1,False
+EGSER,Ege Seramik,Seramik,1224.0,34.3,False
+EKDMR,Ekinciler,Demir-Çelik Temel,6451.2,12.6,True
+EKGYO,Emlak Konut GYO,GYO,58330.0,48.1,False
+EKIM,Ekim Turizm,Ulaştırma-Lojistik,11972.5,12.5,True
+EKIZ,Ekiz Yağ ve Sabun,Gıda,328.9,63.7,False
+EKOS,Ekos Teknoloji,Endüstriyel Makine -Teçhizat Üretim,2520.0,27.3,False
+EKSUN,Eksun Gıda,Gıda,2262.0,23.3,False
+ELITE,Elite Organik Gıda,Gıda,2104.7,31.3,False
+EMKEL,Emek Elektrik,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,747.0,79.5,False
+EMNIS,Eminiş Ambalaj,Boya,796.7,29.8,False
+EMPAE,Empa Elektronik,Teknoloji,5348.2,22.3,True
+ENDAE,Enda Enerji,Elektrik Üretim,3134.7,26.3,True
+ENERY,Enerya Enerji,Elektrik - Doğalgaz Dağıtım,136620.0,17.3,False
+ENJSA,Enerjisa Enerji,Elektrik - Doğalgaz Dağıtım,130390.0,20.0,False
+ENKAI,Enka İnşaat,İnşaat- Taahhüt,482700.0,8.0,False
+ENPRA,Enpara,Bankacılık,499011.6,0.1,False
+ENSRI,Ensari Deri,Deri Giyim,1152.1,46.1,False
+ENTRA,Ic Enterra Yenilenebilir,Elektrik Üretim,18344.1,19.8,False
+EPLAS,Egeplast,İnşaat Malzemeleri,935.9,71.6,False
+ERBOS,Erbosan,Demir-Çelik Döküm,1706.0,70.3,False
+ERCB,Erciyas Çelik Boru,Demir-Çelik Temel,2109.1,40.6,False
+EREGL,Ereğli Demir Çelik,Demir-Çelik Temel,211680.0,45.4,False
+ERSU,Ersu Gıda,Meşrubat / İçecek,530.3,64.3,False
+ESCAR,Escar Filo,Ulaştırma-Lojistik,5375.0,14.7,False
+ESCOM,Escort Teknoloji,Teknoloji,2142.7,65.7,False
+ESEN,Esenboğa Elektrik,Elektrik Üretim,3148.6,44.9,False
+ETILR,Etiler Gıda,Gıda,1274.0,53.5,False
+ETYAT,Euro Trend Yatırım,Yatırım Ortaklıkları,519.0,92.4,False
+EUHOL,Euro Yatırım,Holdingler,750.0,88.5,False
+EUKYO,Euro Kapital Yatırım Ortaklığı,Yatırım Ortaklıkları,558.0,99.3,False
+EUPWR,Europower Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,21450.0,37.8,False
+EUREN,Europen Endüstri,Demir-Çelik Döküm,4599.0,48.3,False
 EUYO,Euro Menkul,Yatırım Ortaklıkları,175.8,95.1,False
-EYGYO,EYG Gayrimenkul,GYO,1204.0,35.5,False
-FADE,Fade Gıda Yatırım,Gıda,755.1,49.1,False
-FENER,Fenerbahce Futbol A.Ş.,Spor,11250.0,37.7,False
-FLAP,Flap Kongre Hiz.Oto.Tur.A.Ş,Diğer,844.0,71.0,False
-FMIZP,F-M İzmit Piston,Otomotiv Parçası,2886.8,22.2,False
-FONET,Fonet Bilgi Teknolojileri,Teknoloji,3463.2,60.4,False
+EYGYO,EYG Gayrimenkul,GYO,1197.0,35.5,False
+FADE,Fade Gıda Yatırım,Gıda,734.9,49.1,False
+FENER,Fenerbahce Futbol A.Ş.,Spor,11187.5,37.7,False
+FLAP,Flap Kongre Hiz.Oto.Tur.A.Ş,Diğer,928.0,71.0,False
+FMIZP,F-M İzmit Piston,Otomotiv Parçası,2862.5,22.2,False
+FONET,Fonet Bilgi Teknolojileri,Teknoloji,3528.7,60.4,False
 FORMT,Formet Metal ve Cam Sanayii,İnşaat Malzemeleri,923.9,88.3,False
 FORTE,Forte Bilgi İletişim,Teknoloji,5272.9,37.3,False
-FRIGO,Frigo Pak Gıda,Gıda,2031.5,82.3,False
-FRMPL,Formül Plastik,Kimyasal Ürün,2697.6,25.0,True
-FROTO,Ford Otosan,Otomotiv,232828.8,17.5,False
-FZLGY,Fuzul Gayrimenkul,GYO,8775.0,14.1,False
-GARAN,Garanti Bankası,Bankacılık,588000.0,13.1,False
-GARFA,Garanti BBVA Faktoring,Fin.Kiralama ve Faktoring,7946.0,8.4,False
-GATEG,Gate Group,Medya,950.9,68.0,False
+FRIGO,Frigo Pak Gıda,Gıda,1887.0,82.3,False
+FRMPL,Formül Plastik,Kimyasal Ürün,2585.6,25.0,True
+FROTO,Ford Otosan,Otomotiv,234407.9,17.5,False
+FZLGY,Fuzul Gayrimenkul,GYO,8737.5,14.1,False
+GARAN,Garanti Bankası,Bankacılık,585900.0,13.1,False
+GARFA,Garanti BBVA Faktoring,Fin.Kiralama ve Faktoring,7771.1,8.4,False
+GATEG,Gate Group,Medya,939.0,68.0,False
 GEDIK,Gedik Yatırım,Aracı Kurumlar,9000.0,5.1,False
-GEDZA,Gediz Ambalaj Sanayi,Kimyasal Ürün,808.1,51.8,False
-GENIL,Gen İlaç,Sağlık ve İlaç,19575.0,22.6,False
-GENKM,Gentaş Kimya,Kimyasal Ürün,3373.9,19.5,True
-GENTS,Gentaş,Mobilya,2070.0,71.4,False
-GEREL,Gersan Elektrik,Kablo,7643.2,50.8,False
-GESAN,Girişim Elektrik,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,14149.6,35.6,False
-GIPTA,Gıpta,Kırtasiye,2893.4,42.1,False
-GLBMD,Global Menkul Değerler,Aracı Kurumlar,722.2,24.3,False
-GLCVY,Gelecek Varlık Yön.,Varlık Yönetim,4481.6,18.8,False
-GLRMK,Gülermak Ağır Sanayi,İnşaat- Taahhüt,36776.4,24.9,True
-GLRYH,Güler Yatırım Holding,Holdingler,648.0,70.7,False
-GLYHO,Global Yatırım Holding,Holdingler,27885.0,58.6,False
-GMTAS,Gimat Mağazacılık,Perakande - Ticaret,14100.0,74.4,False
-GOKNR,Göknur Gıda,Gıda,3822.0,46.4,False
-GOLDA,Golda Gıda,Gıda,1387.5,33.1,True
-GOLTS,Göltaş Çimento,Çimento,3756.6,67.6,False
+GEDZA,Gediz Ambalaj Sanayi,Kimyasal Ürün,788.5,51.8,False
+GENIL,Gen İlaç,Sağlık ve İlaç,18945.0,22.6,False
+GENKM,Gentaş Kimya,Kimyasal Ürün,3380.0,19.6,True
+GENTS,Gentaş,Mobilya,2055.0,71.4,False
+GEREL,Gersan Elektrik,Kablo,7367.6,50.8,False
+GESAN,Girişim Elektrik,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,14241.6,35.6,False
+GIPTA,Gıpta,Kırtasiye,2824.8,42.1,False
+GLBMD,Global Menkul Değerler,Aracı Kurumlar,679.7,24.3,False
+GLCVY,Gelecek Varlık Yön.,Varlık Yönetim,4456.4,18.8,False
+GLRMK,Gülermak Ağır Sanayi,İnşaat- Taahhüt,36260.2,24.9,True
+GLRYH,Güler Yatırım Holding,Holdingler,630.0,70.7,False
+GLYHO,Global Yatırım Holding,Holdingler,27787.5,58.5,False
+GMTAS,Gimat Mağazacılık,Perakande - Ticaret,14208.0,74.3,False
+GOKNR,Göknur Gıda,Gıda,3843.0,46.3,False
+GOLDA,Golda Gıda,Gıda,1267.5,33.1,True
+GOLTS,Göltaş Çimento,Çimento,3807.0,67.6,False
 GOODY,Goodyear,Otomotiv Lastiği,2538.4,25.2,False
-GOZDE,Gözde Girisim Sermayesi,Yatırım Ortaklıkları,5470.9,23.0,False
-GRNYO,Garanti YO,Yatırım Ortaklıkları,236.6,86.8,False
-GRSEL,Gürsel Taşımacılık,Ulaştırma-Lojistik,22297.2,22.2,False
-GRTHO,GrainTurk Tarım,Perakande - Ticaret,7562.5,25.1,False
-GSDDE,GSD Denizcilik Gayrimenkul İnş,Ulaştırma-Lojistik,1389.0,28.8,False
-GSDHO,GSD Holding A.Ş.,Holdingler,3860.0,49.1,False
-GSRAY,Galatasaray Sportif A.Ş,Spor,9045.0,39.0,False
-GUBRF,Gübre Fabrikaları,Tarım Kimyasalları,96192.0,19.4,False
-GUNDG,Gündoğdu Gıda,Gıda,3139.5,15.3,False
-GWIND,Galata Wind Enerji,Elektrik Üretim,9423.0,29.6,False
-GZNMI,Gezinomi Seyahat,Turizm,1570.4,44.5,False
-HALKB,Halkbank,Bankacılık,267848.5,5.8,False
-HATEK,Hateks Hatay Tekstil,Tekstil Entegre,375.5,71.3,False
-HATSN,Hat-San,Ulaştırma-Lojistik,4704.7,19.7,False
-HDFGS,Hedef Girişim Sermayesi,Yatırım Ortaklıkları,1378.6,76.7,False
-HEDEF,Hedef Holding,Holdingler,14430.0,18.6,False
-HEKTS,Hektaş,Tarım Kimyasalları,13241.5,48.7,False
-HKTM,Hidropar,Endüstriyel Makine -Teçhizat Üretim,1310.4,72.3,False
-HLGYO,Halk GYO,GYO,12288.0,18.4,False
-HOROZ,Horoz Lojistik,Ulaştırma-Lojistik,2922.8,19.2,False
-HRKET,Hareket Proje,Endüstriyel Makine -Teçhizat Üretim,12305.7,27.2,False
-HTTBT,Hitit Bilgisayar,Teknoloji,7974.0,27.6,False
-HUBVC,Hub Girişim Ser. Y.O.,Yatırım Ortaklıkları,590.8,82.7,False
-HUNER,Hun Enerji,Elektrik Üretim,3890.0,69.2,False
-HURGZ,Hürriyet,Medya,2012.8,18.0,False
-ICBCT,ICBC Turkey Bank,Bankacılık,9331.0,7.1,False
-ICUGS,Icu Girişim Ser. Y.O.,Yatırım Ortaklıkları,413.5,93.9,False
-IDGYO,İdealist GYO,GYO,352.5,79.1,False
-IEYHO,Işıklar Enerji ve Yapı Holding,Holdingler,5354.4,29.6,False
-IHAAS,İhlas Haber Ajansı,Medya,1540.4,28.3,False
-IHEVA,İhlas Ev Aletleri,Dayanıklı Tüketim,585.3,72.0,False
-IHGZT,İhlas Gazetecilik,Medya,640.0,58.6,False
-IHLAS,İhlas Holding,Holdingler,2190.0,83.7,False
-IHLGM,İhlas Gayrimenkul,GYO,1150.0,73.6,False
+GOZDE,Gözde Girisim Sermayesi,Yatırım Ortaklıkları,5467.0,23.0,False
+GRNYO,Garanti YO,Yatırım Ortaklıkları,246.8,88.1,False
+GRSEL,Gürsel Taşımacılık,Ulaştırma-Lojistik,22358.4,22.2,False
+GRTHO,GrainTurk Tarım,Perakande - Ticaret,7750.0,25.0,False
+GSDDE,GSD Denizcilik Gayrimenkul İnş,Ulaştırma-Lojistik,1390.5,28.8,False
+GSDHO,GSD Holding A.Ş.,Holdingler,3790.0,49.1,False
+GSRAY,Galatasaray Sportif A.Ş,Spor,8910.0,39.0,False
+GUBRF,Gübre Fabrikaları,Tarım Kimyasalları,96275.5,19.4,False
+GUNDG,Gündoğdu Gıda,Gıda,2825.6,15.3,False
+GWIND,Galata Wind Enerji,Elektrik Üretim,9428.4,29.6,False
+GZNMI,Gezinomi Seyahat,Turizm,1441.7,44.5,False
+HALKB,Halkbank,Bankacılık,268279.6,5.8,False
+HATEK,Hateks Hatay Tekstil,Tekstil Entegre,367.9,71.3,False
+HATSN,Hat-San,Ulaştırma-Lojistik,4611.6,19.7,False
+HDFGS,Hedef Girişim Sermayesi,Yatırım Ortaklıkları,1299.5,76.7,False
+HEDEF,Hedef Holding,Holdingler,12990.0,18.6,False
+HEKTS,Hektaş,Tarım Kimyasalları,13241.5,48.5,False
+HKTM,Hidropar,Endüstriyel Makine -Teçhizat Üretim,1344.0,71.7,False
+HLGYO,Halk GYO,GYO,12172.8,18.4,False
+HOROZ,Horoz Lojistik,Ulaştırma-Lojistik,2846.8,19.2,False
+HRKET,Hareket Proje,Endüstriyel Makine -Teçhizat Üretim,11886.3,27.2,False
+HTTBT,Hitit Bilgisayar,Teknoloji,7842.0,27.6,False
+HUBVC,Hub Girişim Ser. Y.O.,Yatırım Ortaklıkları,582.4,82.7,False
+HUNER,Hun Enerji,Elektrik Üretim,3700.0,69.2,False
+HURGZ,Hürriyet,Medya,1989.1,18.0,False
+ICBCT,ICBC Turkey Bank,Bankacılık,9210.6,7.1,False
+ICUGS,Icu Girişim Ser. Y.O.,Yatırım Ortaklıkları,406.6,93.9,False
+IDGYO,İdealist GYO,GYO,318.0,79.1,False
+IEYHO,Işıklar Enerji ve Yapı Holding,Holdingler,4821.7,29.6,False
+IHAAS,İhlas Haber Ajansı,Medya,1499.6,28.3,False
+IHEVA,İhlas Ev Aletleri,Dayanıklı Tüketim,595.9,72.0,False
+IHGZT,İhlas Gazetecilik,Medya,632.0,58.6,False
+IHLAS,İhlas Holding,Holdingler,2160.0,83.7,False
+IHLGM,İhlas Gayrimenkul,GYO,1120.0,73.6,False
 IHYAY,İhlas Yayın Holding,Medya,360.0,72.4,False
-IMASM,İmaş Makine,Endüstriyel Makine -Teçhizat Üretim,1248.8,70.2,False
-INDES,İndeks Bilgisayar,Bilgisayar Toptancılığı,6052.5,55.7,False
-INFO,İnfo Yatırım,Aracı Kurumlar,1632.6,55.3,False
-INGRM,İngram Bilişim,Bilgisayar Toptancılığı,4507.2,8.4,False
-INTEK,Innosa Teknoloji,Teknoloji,1080.0,24.8,False
-INTEM,İntema,İnşaat Malzemeleri,2958.8,12.7,False
-INTET,Intetra Teknoloji,Teknoloji,5299.2,20.4,True
-INVEO,İnveo Yatırım Holding,Holdingler,3430.0,15.8,False
-INVES,Investco Holding,Holdingler,123937.5,18.3,False
+IMASM,İmaş Makine,Endüstriyel Makine -Teçhizat Üretim,1248.8,70.1,False
+INDES,İndeks Bilgisayar,Bilgisayar Toptancılığı,5887.5,55.7,False
+INFO,İnfo Yatırım,Aracı Kurumlar,1555.7,55.3,False
+INGRM,İngram Bilişim,Bilgisayar Toptancılığı,4692.0,8.4,False
+INTEK,Innosa Teknoloji,Teknoloji,1188.0,24.8,False
+INTEM,İntema,İnşaat Malzemeleri,2871.3,12.7,False
+INTET,Intetra Teknoloji,Teknoloji,5091.2,20.4,True
+INVEO,İnveo Yatırım Holding,Holdingler,3390.0,15.8,False
+INVES,Investco Holding,Holdingler,136312.5,18.3,False
 ISATR,İş Bankası (A),Bankacılık,4950.0,23.5,False
 ISBIR,İşbir Holding,Holdingler,1424.4,42.2,False
 ISBTR,İş Bankası (B),Bankacılık,10642.9,25.5,False
-ISCTR,İş Bankası (C),Bankacılık,298999.6,29.2,False
-ISDMR,İskenderun Demir Çelik,Demir-Çelik Temel,136706.0,5.0,False
-ISFIN,İş Finansal Kiralama,Fin.Kiralama ve Faktoring,9643.8,39.0,False
-ISGSY,İş Girişim,Yatırım Ortaklıkları,5465.0,36.8,False
-ISGYO,İş GYO,GYO,15857.7,37.7,False
-ISKPL,Işıklar Plastik,Kimyasal Ürün,4065.0,33.4,False
+ISCTR,İş Bankası (C),Bankacılık,290749.7,29.1,False
+ISDMR,İskenderun Demir Çelik,Demir-Çelik Temel,139780.0,5.0,False
+ISFIN,İş Finansal Kiralama,Fin.Kiralama ve Faktoring,9456.1,39.0,False
+ISGSY,İş Girişim,Yatırım Ortaklıkları,5490.0,37.1,False
+ISGYO,İş GYO,GYO,15503.0,37.7,False
+ISKPL,Işıklar Plastik,Kimyasal Ürün,4035.0,33.4,False
 ISKUR,İş Bankası Kurucu,Bankacılık,0.0,28.0,False
-ISMEN,İş Yatırım,Aracı Kurumlar,36720.0,29.2,False
-ISSEN,İşbir Sentetik,Tekstil Entegre,1901.3,19.4,False
-ISVEA,İsvea Seramik,Seramik,6568.8,22.7,True
-ISYAT,İs YO,Yatırım Ortaklıkları,878.5,63.1,False
-IZENR,İzdemir Enerji,Elektrik Üretim,8699.8,23.0,False
-IZFAS,İzmir Fırça,Boya,1817.9,53.6,False
-IZINV,İz Yatırım Holding,Gıda,420.3,69.9,False
-IZMDC,İzmir Demir Çelik,Demir-Çelik Temel,10080.0,19.1,False
-JANTS,Jantsa Jant,Otomotiv Parçası,7049.0,16.9,False
-KAPLM,Kaplamin,Kağıt Ürünleri,1960.0,28.1,False
-KARCL,Kardemir Çelik Sanayi,Demir-Çelik Temel,34959.6,13.4,True
-KAREL,Karel Elektronik,İletişim Cihazları,3207.4,38.3,False
-KARSN,Karsan Otomotiv,Otomotiv,6129.0,38.8,False
-KARTN,Kartonsan,Kağıt Ürünleri,6840.0,31.8,False
-KATMR,Katmerciler Araç Üstü Ekipman,Otomotiv Parçası,2476.2,79.6,False
-KAYSE,Kayseri Şeker,Gıda,6360.0,23.5,False
-KBORU,Kuzey Boru,İnşaat Malzemeleri,6150.0,21.0,False
-KCAER,Kocaer Çelik Sanayi,Demir-Çelik Temel,18862.8,25.8,False
-KCHOL,Koç Holding,Holdingler,474212.9,26.2,False
-KENT,Kent Gıda,Gıda,75900.0,0.5,False
+ISMEN,İş Yatırım,Aracı Kurumlar,37020.0,29.2,False
+ISSEN,İşbir Sentetik,Tekstil Entegre,1744.3,19.4,False
+ISVEA,İsvea Seramik,Seramik,6036.8,22.7,True
+ISYAT,İs YO,Yatırım Ortaklıkları,867.2,63.1,False
+IZENR,İzdemir Enerji,Elektrik Üretim,8406.5,23.0,False
+IZFAS,İzmir Fırça,Boya,1807.3,53.6,False
+IZINV,İz Yatırım Holding,Gıda,408.0,69.9,False
+IZMDC,İzmir Demir Çelik,Demir-Çelik Temel,10005.0,19.1,False
+JANTS,Jantsa Jant,Otomotiv Parçası,7084.0,16.9,False
+KAPLM,Kaplamin,Kağıt Ürünleri,2002.0,28.1,False
+KARCL,Kardemir Çelik Sanayi,Demir-Çelik Temel,33615.0,13.4,True
+KAREL,Karel Elektronik,İletişim Cihazları,3151.0,38.3,False
+KARSN,Karsan Otomotiv,Otomotiv,6057.0,38.8,False
+KARTN,Kartonsan,Kağıt Ürünleri,6637.5,31.8,False
+KATMR,Katmerciler Araç Üstü Ekipman,Otomotiv Parçası,2454.7,79.6,False
+KAYSE,Kayseri Şeker,Gıda,6150.0,23.5,False
+KBORU,Kuzey Boru,İnşaat Malzemeleri,6120.0,21.0,False
+KCAER,Kocaer Çelik Sanayi,Demir-Çelik Temel,19303.2,25.8,False
+KCHOL,Koç Holding,Holdingler,478016.8,26.2,False
+KENT,Kent Gıda,Gıda,77682.0,0.5,False
 KERVN,Kervansaray Yat. Holding,Holdingler,3648.7,36.5,False
-KFEIN,Kafein Yazılım,Teknoloji,942.1,71.3,False
-KGYO,Koray GYO,GYO,6530.0,27.8,False
-KIMMR,Ersan Alışveriş Hizmetleri,Perakande - Ticaret,2402.4,24.3,False
-KLGYO,Kiler GYO,GYO,4561.7,39.0,False
-KLKIM,Kalekim Kimyevi Maddeler,Seramik,8206.4,25.3,False
-KLMSN,Klimasan,Dayanıklı Tüketim,1255.3,32.6,False
-KLNMA,T. Kalkınma Bankası,Bankacılık,68000.0,0.9,False
-KLRHO,Kiler Holding,Holdingler,28840.5,12.0,False
-KLSER,Kaleseramik,Seramik,7618.7,21.3,False
-KLSYN,Koleksiyon Mobilya,Mobilya,5655.9,21.0,False
-KLYPV,Kalyon Güneş Teknolojileri,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,21439.7,6.4,True
-KMPUR,Kimteks Poliüretan,Kimyasal Ürün,5105.1,24.2,False
-KNFRT,Konfrut Gıda,Meşrubat / İçecek,2217.6,21.9,False
-KOCMT,Koç Metalurji,Demir-Çelik Temel,5575.0,21.9,False
+KFEIN,Kafein Yazılım,Teknoloji,904.6,71.3,False
+KGYO,Koray GYO,GYO,6380.0,28.0,False
+KIMMR,Ersan Alışveriş Hizmetleri,Perakande - Ticaret,2421.6,24.3,False
+KLGYO,Kiler GYO,GYO,4575.6,39.0,False
+KLKIM,Kalekim Kimyevi Maddeler,Seramik,8257.0,25.3,False
+KLMSN,Klimasan,Dayanıklı Tüketim,1204.6,32.6,False
+KLNMA,T. Kalkınma Bankası,Bankacılık,66900.0,0.9,False
+KLRHO,Kiler Holding,Holdingler,28080.0,12.0,False
+KLSER,Kaleseramik,Seramik,7443.7,21.3,False
+KLSYN,Koleksiyon Mobilya,Mobilya,5651.6,21.0,False
+KLYPV,Kalyon Güneş Teknolojileri,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,21356.8,6.4,True
+KMPUR,Kimteks Poliüretan,Kimyasal Ürün,5411.4,24.1,False
+KNFRT,Konfrut Gıda,Meşrubat / İçecek,2238.7,21.9,False
+KOCMT,Koç Metalurji,Demir-Çelik Temel,5600.0,21.9,False
 KONKA,Konya Kağıt,Kağıt Ürünleri,2347.8,17.3,False
-KONTR,Kontrolmatik Teknoloji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,2509.0,88.0,False
-KONYA,Konya Çimento,Çimento,13584.7,16.6,False
+KONTR,Kontrolmatik Teknoloji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,2444.0,88.0,False
+KONYA,Konya Çimento,Çimento,13475.1,16.6,False
 KOPOL,Koza Polyester,Endüstriyel Tekstil,3436.9,21.5,False
-KORDS,Kordsa Teknik Tekstil,Endüstriyel Tekstil,8352.6,27.6,False
-KOTON,Koton,Tekstil Entegre,6504.5,13.1,False
-KPEKS,Kapeks Kimya,Kimyasal Ürün,5764.6,17.2,True
+KORDS,Kordsa Teknik Tekstil,Endüstriyel Tekstil,8315.7,27.6,False
+KOTON,Koton,Tekstil Entegre,6463.0,13.1,False
+KPEKS,Kapeks Kimya,Kimyasal Ürün,5632.0,17.2,True
 KRDMA,Kardemir (A),Demir-Çelik Temel,7204.3,98.1,False
-KRDMB,Kardemir (B),Demir-Çelik Temel,5137.2,91.6,False
-KRDMD,Kardemir (D),Demir-Çelik Temel,27900.9,91.7,False
+KRDMB,Kardemir (B),Demir-Çelik Temel,4919.8,91.6,False
+KRDMD,Kardemir (D),Demir-Çelik Temel,27963.3,91.7,False
 KRGYO,Korfez GYO,GYO,3276.9,25.8,False
-KRONT,Kron Teknoloji,Teknoloji,2445.1,65.2,False
-KRPLS,Koroplast Temizlik Ambalaj,Kağıt Ürünleri,1938.1,44.9,False
-KRSTL,Kristal Kola,Meşrubat / İçecek,1048.3,80.7,False
-KRTEK,Karsu Tekstil,Tekstil Entegre,630.6,50.3,False
-KRVGD,Kervan Gıda,Gıda,3585.6,24.4,False
-KSTUR,Kuştur Turizm,Turizm,5700.5,12.0,False
-KTLEV,Katılımevim,Diğer,64050.0,30.3,False
-KTSKR,Kütahya Şeker,Gıda,2151.0,31.8,False
-KUTPO,Kütahya Porselen,Seramik,2157.5,25.5,False
-KUVVA,Kuvva Gıda,Gıda,1550.9,82.4,False
-KUYAS,Kuyas Yatırım AŞ,İnşaat- Taahhüt,3976.0,75.1,False
-KZBGY,Kızılbük GYO,GYO,4280.0,34.8,False
-KZGYO,Kuzugrup GYO,GYO,2896.0,22.6,False
-LIDER,Lider Turizm,Ulaştırma-Lojistik,4471.5,16.7,False
-LIDFA,Lider Faktoring,Fin.Kiralama ve Faktoring,2425.5,41.1,False
-LILAK,Lila Kağıt,Kağıt Ürünleri,10218.8,17.0,False
-LINK,Link Bilgisayar,Teknoloji,2193.7,58.9,False
-LKMNH,Lokman Hekim Engurusag,Sağlık ve İlaç,1857.6,59.6,False
-LMKDC,Limak Doğu Anadolu Çimento,Çimento,10426.8,26.1,False
-LOGO,Logo Yazılım,Teknoloji,11875.0,61.1,False
-LRSHO,Loras Holding,Holdingler,1098.2,82.9,False
-LUKSK,Lüks Kadife,Tekstil Entegre,1324.4,17.0,False
-LXGYO,Luxera GYO,GYO,1570.8,30.8,True
-LYDHO,Lydia Holding,Holdingler,4523.1,13.5,False
-LYDYE,Lydia Yeşil Enerji,Gıda,4451.6,19.1,False
-MAALT,Marmaris Altınyunus,Turizm,6285.6,18.9,False
-MACKO,Maçkolik,Eğlence Hizmetleri,2098.0,29.7,False
-MAGEN,Margün Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,9204.0,13.7,False
-MAKIM,Makim Makina,Endüstriyel Makine -Teçhizat Üretim,1265.6,34.7,False
-MAKTK,Makina Takım,İnşaat Malzemeleri,1060.0,52.3,False
-MANAS,Manas Enerji Yönetimi,Teknoloji,1218.3,63.6,False
-MARBL,Tureks Turunç,Madencilik,1730.5,26.8,False
-MARMR,Marmara Holding,Kimyasal Ürün,3197.3,28.8,False
-MARTI,Martı Otel İşletmeleri,Turizm,1470.0,79.3,False
-MASFN,Masfen Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,16483.5,11.2,True
-MAVI,Mavi Giyim Sanayi Tic.A.S,Tekstil Entegre,24073.7,69.3,False
-MCARD,MetropolCard,Teknoloji,9880.4,16.3,True
-MEDTR,Meditera Tıbbi Malzeme,Sağlık ve İlaç,2068.2,20.2,False
+KRONT,Kron Teknoloji,Teknoloji,2463.9,65.2,False
+KRPLS,Koroplast Temizlik Ambalaj,Kağıt Ürünleri,1962.5,44.9,False
+KRSTL,Kristal Kola,Meşrubat / İçecek,1031.0,80.6,False
+KRTEK,Karsu Tekstil,Tekstil Entegre,568.5,50.3,False
+KRVGD,Kervan Gıda,Gıda,3499.2,24.4,False
+KSTUR,Kuştur Turizm,Turizm,5687.7,12.0,False
+KTLEV,Katılımevim,Diğer,70420.0,30.3,False
+KTSKR,Kütahya Şeker,Gıda,2146.4,31.8,False
+KUTPO,Kütahya Porselen,Seramik,2173.5,25.5,False
+KUVVA,Kuvva Gıda,Gıda,1516.7,82.4,False
+KUYAS,Kuyas Yatırım AŞ,İnşaat- Taahhüt,3964.0,75.1,False
+KZBGY,Kızılbük GYO,GYO,4160.0,34.8,False
+KZGYO,Kuzugrup GYO,GYO,3112.0,22.6,False
+LIDER,Lider Turizm,Ulaştırma-Lojistik,4149.8,16.7,False
+LIDFA,Lider Faktoring,Fin.Kiralama ve Faktoring,2392.5,41.1,False
+LILAK,Lila Kağıt,Kağıt Ürünleri,10071.3,17.0,False
+LINK,Link Bilgisayar,Teknoloji,2149.1,58.9,False
+LKMNH,Lokman Hekim Engurusag,Sağlık ve İlaç,1805.8,59.6,False
+LMKDC,Limak Doğu Anadolu Çimento,Çimento,10266.8,26.1,False
+LOGO,Logo Yazılım,Teknoloji,11694.5,61.1,False
+LRSHO,Loras Holding,Holdingler,1082.9,82.9,False
+LUKSK,Lüks Kadife,Tekstil Entegre,1293.0,17.0,False
+LXGYO,Luxera GYO,GYO,1504.8,30.8,True
+LYDHO,Lydia Holding,Holdingler,4223.9,15.0,False
+LYDYE,Lydia Yeşil Enerji,Gıda,4328.7,19.1,False
+MAALT,Marmaris Altınyunus,Turizm,6160.4,18.9,False
+MACKO,Maçkolik,Eğlence Hizmetleri,2176.0,29.7,False
+MAGEN,Margün Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,8791.0,14.0,False
+MAKIM,Makim Makina,Endüstriyel Makine -Teçhizat Üretim,1323.8,34.7,False
+MAKTK,Makina Takım,İnşaat Malzemeleri,1166.0,52.3,False
+MANAS,Manas Enerji Yönetimi,Teknoloji,1138.8,63.6,False
+MARBL,Tureks Turunç,Madencilik,1783.1,26.8,False
+MARMR,Marmara Holding,Kimyasal Ürün,3106.8,28.8,False
+MARTI,Martı Otel İşletmeleri,Turizm,1455.0,79.3,False
+MASFN,Masfen Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,16239.3,11.2,True
+MAVI,Mavi Giyim Sanayi Tic.A.S,Tekstil Entegre,24296.2,69.3,False
+MCARD,MetropolCard,Teknoloji,9519.3,16.3,True
+MEDTR,Meditera Tıbbi Malzeme,Sağlık ve İlaç,2045.6,20.2,False
 MEGAP,Mega Polietilen Köpük,Tekstil Entegre,231.0,84.5,False
-MEGMT,Mega Metal,İnşaat Malzemeleri,8395.2,31.2,False
-MEKAG,Meka Beton,İnşaat Malzemeleri,1056.0,37.0,False
-MEPET,MEPET Metro,Petrol,1042.8,46.7,False
-MERCN,Mercan Kimya,Kimyasal Ürün,1799.0,35.5,False
-MERIT,Merit Turizm Yatırım,Turizm,3497.3,26.4,False
+MEGMT,Mega Metal,İnşaat Malzemeleri,8242.6,31.2,False
+MEKAG,Meka Beton,İnşaat Malzemeleri,1024.0,37.0,False
+MEPET,MEPET Metro,Petrol,1021.0,46.7,False
+MERCN,Mercan Kimya,Kimyasal Ürün,1747.6,35.5,False
+MERIT,Merit Turizm Yatırım,Turizm,3386.2,26.4,False
 MERKO,Merko Gıda,Gıda,705.5,81.3,False
 METEN,Metgün Enerji,Elektrik Üretim,12700.0,12.9,True
-METRO,Metro Tic. Mali Yat.,Holdingler,4611.6,56.5,False
-MEYSU,Meysu Gıda,Gıda,6003.0,18.1,True
-MGROS,Migros,Perakande - Ticaret,73236.4,49.0,False
-MHRGY,Mhr GYO,GYO,3814.5,15.9,False
-MIATK,Mia Teknoloji,Teknoloji,20223.5,33.0,False
-MMCAS,MMC San.ve Tic. Yatırımlar A.Ş,Holdingler,165.0,84.7,False
-MNDRS,Menderes Tekstil,Tekstil Entegre,2287.7,45.9,False
-MNDTR,Mondi Tire,Kağıt Ürünleri,3031.7,15.3,False
-MOBTL,Mobitel İletişim,İletişim,9091.8,18.9,False
-MOGAN,Mogan Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,18471.6,10.5,False
-MOPAS,Mopaş,Perakande - Ticaret,3857.5,19.8,True
-MPARK,MLP Sağlık Hizmetleri,Sağlık ve İlaç,80989.2,39.6,False
-MRGYO,Martı GYO,GYO,2304.1,70.5,False
-MRSHL,Marshall,Boya,11477.9,6.4,False
-MSGYO,Mistral GYO,GYO,1879.1,27.8,False
-MTRKS,Matriks Finansal Teknolojiler,Teknoloji,1219.1,40.5,False
-MTRYO,Metro YO,Yatırım Ortaklıkları,252.0,92.6,False
-MZHLD,Mazhar Zorlu Holding,İnşaat Malzemeleri,397.3,66.4,False
-NATEN,Naturel Yenilenebilir Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,2112.0,45.0,False
-NETAS,Netaş,İletişim Cihazları,2854.1,32.8,False
-NETCD,Netcad Yazılım,Teknoloji,10432.6,28.3,True
-NETGL,Net Global,Kimyasal Ürün,3937.5,22.1,True
-NIBAS,Niğde Beton Sanayi,Çimento,696.6,82.4,False
-NTGAZ,Naturel Gaz,Petrol,5630.4,38.2,False
-NTHOL,Net Holding,Holdingler,15740.0,18.0,False
-NUGYO,Nurol GYO,GYO,1958.4,50.1,False
-NUHCM,Nuh Çimento,Çimento,25896.8,17.2,False
-OBAMS,Oba Makarnacılık,Gıda,8773.4,25.6,False
-OBASE,Obase Bilgisayar Danışmanlık,Teknoloji,775.8,34.3,False
-ODAS,Odaş Elektrik Üretim,Elektrik Üretim,5390.0,75.0,False
-ODINE,Odine Solutions,Teknoloji,7580.3,30.4,False
-OFSYM,Ofis Yem,Gıda,5583.8,14.2,False
-ONCSM,Oncosem,Sağlık ve İlaç,2195.4,42.3,False
-ONRYT,Onur Yüksek Teknoloji,Savunma,1759.2,35.4,False
+METRO,Metro Tic. Mali Yat.,Holdingler,4698.0,56.5,False
+MEYSU,Meysu Gıda,Gıda,5976.9,18.1,True
+MGROS,Migros,Perakande - Ticaret,72964.9,49.0,False
+MHRGY,Mhr GYO,GYO,4075.0,15.7,False
+MIATK,Mia Teknoloji,Teknoloji,19927.6,33.0,False
+MMCAS,MMC San.ve Tic. Yatırımlar A.Ş,Holdingler,153.4,84.7,False
+MNDRS,Menderes Tekstil,Tekstil Entegre,2248.8,45.8,False
+MNDTR,Mondi Tire,Kağıt Ürünleri,3010.7,14.6,False
+MOBTL,Mobitel İletişim,İletişim,9040.5,18.9,False
+MOGAN,Mogan Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,18325.2,10.5,False
+MOPAS,Mopaş,Perakande - Ticaret,3783.8,19.8,True
+MPARK,MLP Sağlık Hizmetleri,Sağlık ve İlaç,82135.2,39.6,False
+MRGYO,Martı GYO,GYO,2256.1,70.5,False
+MRSHL,Marshall,Boya,11488.9,6.4,False
+MSGYO,Mistral GYO,GYO,1883.8,27.8,False
+MTRKS,Matriks Finansal Teknolojiler,Teknoloji,1239.2,40.5,False
+MTRYO,Metro YO,Yatırım Ortaklıkları,251.6,92.6,False
+MZHLD,Mazhar Zorlu Holding,İnşaat Malzemeleri,388.6,66.4,False
+NATEN,Naturel Yenilenebilir Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,2103.8,45.0,False
+NETAS,Netaş,İletişim Cihazları,2869.6,32.8,False
+NETCD,Netcad Yazılım,Teknoloji,9864.0,28.2,True
+NETGL,Net Global,Kimyasal Ürün,3625.0,22.1,True
+NIBAS,Niğde Beton Sanayi,Çimento,680.4,82.4,False
+NTGAZ,Naturel Gaz,Petrol,5782.2,38.2,False
+NTHOL,Net Holding,Holdingler,14960.0,18.0,False
+NUGYO,Nurol GYO,GYO,1938.3,50.1,False
+NUHCM,Nuh Çimento,Çimento,26362.5,17.2,False
+OBAMS,Oba Makarnacılık,Gıda,8543.3,25.6,False
+OBASE,Obase Bilgisayar Danışmanlık,Teknoloji,773.5,34.3,False
+ODAS,Odaş Elektrik Üretim,Elektrik Üretim,5208.0,75.0,False
+ODINE,Odine Solutions,Teknoloji,7392.5,30.4,False
+OFSYM,Ofis Yem,Gıda,5484.4,14.2,False
+ONCSM,Oncosem,Sağlık ve İlaç,2173.9,42.3,False
+ONRYT,Onur Yüksek Teknoloji,Savunma,1817.0,35.4,False
 ORCAY,Ortaköy Çay Sanayi,Meşrubat / İçecek,396.0,61.6,False
-ORGE,ORGE Enerji Elektrik,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,6616.0,47.2,False
+ORGE,ORGE Enerji Elektrik,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,6692.0,47.2,False
 ORMA,Orma Orman Mahsulleri,Kağıt Ürünleri,3076.3,13.3,False
-ORZAX,Orzaks İlaç,Sağlık ve İlaç,20750.1,12.7,True
-OSMEN,Osmanlı Menkul Değ.,Aracı Kurumlar,1665.9,33.2,False
-OSTIM,Ostim Endüst. Yatırımlar,Diğer,708.9,84.8,False
-OTKAR,Otokar,Otomotiv,35880.0,26.0,False
-OTTO,Otto Holding,Gıda,641.4,74.3,False
-OYAKC,Oyak Çimento,Çimento,87461.2,19.3,False
-OYAYO,Oyak Yatırım Ortaklığı,Yatırım Ortaklıkları,558.0,52.9,False
-OYLUM,Oylum Sınai Yatırımlar,Gıda,556.8,70.6,False
-OYYAT,Oyak Yatırım,Aracı Kurumlar,6300.0,6.4,False
-OZATD,Özata Denizcilik,Endüstriyel Makine -Teçhizat Üretim,7020.8,15.7,False
+ORZAX,Orzaks İlaç,Sağlık ve İlaç,20987.0,12.7,True
+OSMEN,Osmanlı Menkul Değ.,Aracı Kurumlar,1714.0,33.2,False
+OSTIM,Ostim Endüst. Yatırımlar,Diğer,700.9,84.8,False
+OTKAR,Otokar,Otomotiv,36210.0,26.0,False
+OTTO,Otto Holding,Gıda,607.0,74.3,False
+OYAKC,Oyak Çimento,Çimento,86731.9,19.3,False
+OYAYO,Oyak Yatırım Ortaklığı,Yatırım Ortaklıkları,541.6,52.9,False
+OYLUM,Oylum Sınai Yatırımlar,Gıda,556.8,70.5,False
+OYYAT,Oyak Yatırım,Aracı Kurumlar,6180.0,6.5,False
+OZATD,Özata Denizcilik,Endüstriyel Makine -Teçhizat Üretim,7124.3,16.4,False
 OZGYO,Özderici GYO,GYO,1370.0,32.2,False
-OZKGY,Özak GYO,GYO,16103.4,17.4,False
-OZRDN,Özerden Plastik,Kimyasal Ürün,904.1,45.8,False
-OZSUB,Özsu Balık,Hayvancılık,3333.6,38.3,False
-OZYSR,Özyaşar Tel,Demir-Çelik Temel,6207.2,25.2,False
-PAGYO,Panora GYO,GYO,8847.9,39.9,False
-PAHOL,Pasifik Holding,Holdingler,14400.0,19.2,True
-PAMEL,Pamel Yenilenebilir Elekt.,Elektrik Üretim,1126.3,23.9,False
-PAPIL,Papilon Savunma,Teknoloji,1111.7,98.2,False
-PARSN,Parsan,Otomotiv Parçası,3922.9,28.2,False
-PASEU,Pasifik Eurasia,Ulaştırma-Lojistik,18990.7,12.1,False
-PATEK,Pasifik Teknoloji,Teknoloji,5332.0,42.7,False
-PCILT,PC İletişim ve Medya,Medya,3025.0,29.0,False
-PEKGY,Peker GYO,GYO,5350.0,49.3,False
-PENGD,Penguen Gıda,Gıda,988.8,69.9,False
-PENTA,Penta Teknoloji,Bilgisayar Toptancılığı,3392.1,39.4,False
-PETKM,Petkim,Petrol,37509.1,48.4,False
-PETUN,Pınar Et ve Un,Gıda,2593.6,30.8,False
-PGSUS,Pegasus Hava Taşımacılığı,Havayolları ve Hizm.,75650.0,46.1,False
-PINSU,Pınar Su,Meşrubat / İçecek,1776.8,34.6,False
-PKART,Plastikkart A.Ş,Teknoloji,1515.0,33.8,False
-PKENT,Petrokent,Turizm,2836.7,32.7,False
-PLTUR,Platform Turizm,Ulaştırma-Lojistik,3284.5,20.2,False
-PNLSN,Panelsan Çatı Cephe,İnşaat Malzemeleri,2136.0,25.1,False
-PNSUT,Pınar Süt,Meşrubat / İçecek,2567.6,37.3,False
-POLHO,Polisan Holding,Holdingler,12909.7,21.0,False
-POLTK,Politeknik Metal,Kimyasal Ürün,8362.5,13.2,False
-PRDGS,Pardus Girişim,Yatırım Ortaklıkları,750.7,56.0,False
-PRKAB,Prysmian Kablo,Kablo,4011.7,15.7,False
-PRKME,Park Elek. Madencilik,Madencilik,1539.3,30.2,False
-PRZMA,Prizma Pres Matbaacılık,Kağıt Ürünleri,439.1,69.8,False
-PSDTC,Pergamon Status,Perakande - Ticaret,473.0,74.9,False
-PSGYO,Pasifik GYO,GYO,8626.1,36.4,False
-QNBFK,QNB Finans Fin. Kir.,Fin.Kiralama ve Faktoring,78450.0,0.6,False
-QNBTR,QNB Bank,Bankacılık,719400.0,0.1,False
-QUAGR,QUA Granite,İnşaat Malzemeleri,4672.8,46.8,False
-QUICK,Quick Sigorta,Sigorta,22635.8,7.4,True
-RALYH,Ral Yatırım Holding,Tekstil Entegre,1558.4,35.4,False
-RAYSG,Ray Sigorta,Sigorta,14521.4,5.7,False
+OZKGY,Özak GYO,GYO,15943.2,17.4,False
+OZRDN,Özerden Plastik,Kimyasal Ürün,848.2,45.8,False
+OZSUB,Özsu Balık,Hayvancılık,3237.6,38.3,False
+OZYSR,Özyaşar Tel,Demir-Çelik Temel,6257.9,25.2,False
+PAGYO,Panora GYO,GYO,8961.0,39.9,False
+PAHOL,Pasifik Holding,Holdingler,14000.0,19.2,True
+PAMEL,Pamel Yenilenebilir Elekt.,Elektrik Üretim,1238.8,23.9,False
+PAPIL,Papilon Savunma,Teknoloji,1093.1,98.2,False
+PARSN,Parsan,Otomotiv Parçası,3945.4,28.2,False
+PASEU,Pasifik Eurasia,Ulaştırma-Lojistik,17095.7,12.1,False
+PATEK,Pasifik Teknoloji,Teknoloji,5075.5,42.7,False
+PCILT,PC İletişim ve Medya,Medya,3055.8,29.0,False
+PEKGY,Peker GYO,GYO,4850.0,49.7,False
+PENGD,Penguen Gıda,Gıda,973.0,69.9,False
+PENTA,Penta Teknoloji,Bilgisayar Toptancılığı,3376.4,39.4,False
+PETKM,Petkim,Petrol,37458.4,48.4,False
+PETUN,Pınar Et ve Un,Gıda,2572.4,30.8,False
+PGSUS,Pegasus Hava Taşımacılığı,Havayolları ve Hizm.,75050.0,46.1,False
+PINSU,Pınar Su,Meşrubat / İçecek,1756.9,34.6,False
+PKART,Plastikkart A.Ş,Teknoloji,1665.0,33.8,False
+PKENT,Petrokent,Turizm,2727.2,32.7,False
+PLTUR,Platform Turizm,Ulaştırma-Lojistik,3255.2,20.2,False
+PNLSN,Panelsan Çatı Cephe,İnşaat Malzemeleri,2170.5,25.1,False
+PNSUT,Pınar Süt,Meşrubat / İçecek,2580.2,37.3,False
+POLHO,Polisan Holding,Holdingler,12105.7,21.0,False
+POLTK,Politeknik Metal,Kimyasal Ürün,8456.3,13.2,False
+PRDGS,Pardus Girişim,Yatırım Ortaklıkları,715.4,56.0,False
+PRKAB,Prysmian Kablo,Kablo,4412.7,15.7,False
+PRKME,Park Elek. Madencilik,Madencilik,1525.9,30.2,False
+PRZMA,Prizma Pres Matbaacılık,Kağıt Ürünleri,395.8,69.8,False
+PSDTC,Pergamon Status,Perakande - Ticaret,458.9,74.9,False
+PSGYO,Pasifik GYO,GYO,8281.0,36.5,False
+QNBFK,QNB Finans Fin. Kir.,Fin.Kiralama ve Faktoring,77550.0,0.6,False
+QNBTR,QNB Bank,Bankacılık,769450.0,0.1,False
+QUAGR,QUA Granite,İnşaat Malzemeleri,4329.6,46.8,False
+QUICK,Quick Sigorta,Sigorta,23599.0,7.3,True
+RALYH,Ral Yatırım Holding,Tekstil Entegre,1495.2,35.4,False
+RAYSG,Ray Sigorta,Sigorta,14333.8,5.7,False
 REEDR,Reeder,İletişim Cihazları,1985.5,69.8,False
-RGYAS,Rönesans Gayrimenkul,GYO,50312.0,24.5,False
-RNPOL,Rainbow Polikarbonat,Kimyasal Ürün,1416.0,50.2,False
-RODRG,Rodrigo Tekstil,Tekstil Entegre,295.3,51.2,False
-RTALB,RTA laboratuvarlari,Sağlık ve İlaç,920.0,84.5,False
-RUBNS,Rubenis Tekstil,Tekstil Entegre,949.0,51.4,False
-RUZYE,Ruzy Madencilik ve Enerji,Madencilik,1122.0,66.4,False
-RYGYO,Reysaş GYO,GYO,80800.0,24.5,False
-RYSAS,Reysaş Taşımacılık,Ulaştırma-Lojistik,43800.0,30.6,False
-SAFKR,Safkar Ege Soğutmacılık,Dayanıklı Tüketim,2476.0,69.5,False
-SAHOL,Sabancı Holding,Holdingler,162359.1,51.0,False
-SAMAT,Saray Matbaacılık,Kağıt Ürünleri,360.8,78.9,False
-SANEL,San-El Muhendislik,Endüstriyel Makine -Teçhizat Üretim,467.7,79.5,False
-SANFM,Sanifoam Sünger Sanayi,Kimyasal Ürün,2092.5,48.9,False
-SANKO,Sanko Pazarlama,Pazarlama,3045.0,11.6,False
-SARAE,Şa-Ra Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,14090.7,16.7,True
-SARKY,Sarkuysan,İnşaat Malzemeleri,13710.0,70.7,False
+RGYAS,Rönesans Gayrimenkul,GYO,50245.8,24.5,False
+RNPOL,Rainbow Polikarbonat,Kimyasal Ürün,1458.0,50.0,False
+RODRG,Rodrigo Tekstil,Tekstil Entegre,312.3,51.2,False
+RTALB,RTA laboratuvarlari,Sağlık ve İlaç,895.0,84.5,False
+RUBNS,Rubenis Tekstil,Tekstil Entegre,930.1,51.4,False
+RUZYE,Ruzy Madencilik ve Enerji,Madencilik,1072.5,66.0,False
+RYGYO,Reysaş GYO,GYO,81160.0,24.5,False
+RYSAS,Reysaş Taşımacılık,Ulaştırma-Lojistik,44480.0,30.6,False
+SAFKR,Safkar Ege Soğutmacılık,Dayanıklı Tüketim,2514.0,69.5,False
+SAHOL,Sabancı Holding,Holdingler,160468.7,51.0,False
+SAMAT,Saray Matbaacılık,Kağıt Ürünleri,356.3,78.9,False
+SANEL,San-El Muhendislik,Endüstriyel Makine -Teçhizat Üretim,472.8,79.5,False
+SANFM,Sanifoam Sünger Sanayi,Kimyasal Ürün,2025.0,48.9,False
+SANKO,Sanko Pazarlama,Pazarlama,2964.0,11.6,False
+SARAE,Şa-Ra Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,15495.3,16.7,True
+SARKY,Sarkuysan,İnşaat Malzemeleri,14140.0,70.7,False
 SASA,Sasa Polyester Sanayi A.Ş.,Endüstriyel Tekstil,71927.6,45.2,False
-SAYAS,Say Yenilenebilir Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,2944.8,54.3,False
-SDTTR,SDT Uzay,Savunma,6112.0,23.7,False
-SEGMN,Seğmen Gıda,Gıda,2903.4,20.3,False
-SEGYO,Şeker GYO,GYO,2042.0,24.6,False
-SEKFK,Şeker Finansal Kiralama A.Ş,Fin.Kiralama ve Faktoring,530.0,47.7,False
-SEKUR,Sekuro Plastik,Kimyasal Ürün,450.3,70.4,False
-SELEC,Selçuk Ecza Deposu,Sağlık ve İlaç,49307.4,12.3,False
-SELVA,Selva Gıda,Gıda,895.1,72.7,False
-SERNT,Seranit Granit,İnşaat Malzemeleri,1994.8,27.4,True
-SEYKM,Seyitler Kimya,Kimyasal Ürün,464.0,78.0,False
-SILVR,Silverline,Endüstriyel Makine -Teçhizat Üretim,455.0,57.3,False
-SISE,Şişecam,Cam,96246.2,43.3,False
-SKBNK,Şekerbank,Bankacılık,11060.0,49.1,False
-SKTAS,Söktaş,Tekstil Entegre,570.0,60.1,False
-SKYLP,Skyalp Fin. Tek.ve Danışmanlık,Diğer,457.9,63.0,False
-SKYMD,Şeker Yatırım,Aracı Kurumlar,1491.1,33.8,False
-SMART,Smartiks Yazılım,Teknoloji,587.5,93.2,False
-SMRTG,Smart Güneş Enerjisi,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,6888.9,35.0,False
-SMRVA,Sümer Varlık Yönetim,Varlık Yönetim,2436.0,26.6,True
+SAYAS,Say Yenilenebilir Enerji,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,2975.7,54.3,False
+SDTTR,SDT Uzay,Savunma,6061.0,23.7,False
+SEGMN,Seğmen Gıda,Gıda,2865.8,20.3,False
+SEGYO,Şeker GYO,GYO,1985.1,24.6,False
+SEKFK,Şeker Finansal Kiralama A.Ş,Fin.Kiralama ve Faktoring,522.0,47.7,False
+SEKUR,Sekuro Plastik,Kimyasal Ürün,437.2,70.4,False
+SELEC,Selçuk Ecza Deposu,Sağlık ve İlaç,48903.8,12.3,False
+SELVA,Selva Gıda,Gıda,884.5,72.7,False
+SERNT,Seranit Granit,İnşaat Malzemeleri,2081.5,27.4,True
+SEYKM,Seyitler Kimya,Kimyasal Ürün,472.0,78.0,False
+SILVR,Silverline,Endüstriyel Makine -Teçhizat Üretim,451.5,57.3,False
+SISE,Şişecam,Cam,95694.8,43.3,False
+SKBNK,Şekerbank,Bankacılık,10815.0,49.1,False
+SKTAS,Söktaş,Tekstil Entegre,555.0,60.1,False
+SKYLP,Skyalp Fin. Tek.ve Danışmanlık,Diğer,444.6,63.0,False
+SKYMD,Şeker Yatırım,Aracı Kurumlar,1444.6,33.8,False
+SMART,Smartiks Yazılım,Teknoloji,564.3,93.2,False
+SMRTG,Smart Güneş Enerjisi,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,6907.0,35.0,False
+SMRVA,Sümer Varlık Yönetim,Varlık Yönetim,2370.0,26.6,True
 SNGYO,Sinpas GYO,GYO,8600.0,55.2,False
-SNICA,Sanica Isı Sanayi,Dayanıklı Tüketim,1098.0,53.1,False
-SNPAM,Sönmez Pamuklu,Tekstil Entegre,5846.1,4.1,False
-SODSN,Sodaş Sodyum Sanayii,Kimyasal Ürün,741.6,35.1,False
-SOHOE,Soho Giyim,Tekstil Entegre,1322.1,31.0,True
-SOKE,Söke Değirmencilik,Gıda,2435.0,21.7,False
-SOKM,Şok Marketler,Perakande - Ticaret,21809.3,51.0,False
-SONME,Sönmez Filament,Tekstil Entegre,6685.9,5.7,False
-SRVGY,Servet GYO,GYO,5265.0,24.4,False
-SSAAT,Saat ve Saat,Perakande - Ticaret,14066.3,7.0,True
-SUMAS,Sumas Mobilya,Mobilya,955.4,22.1,False
-SUNTK,Sun Tekstil,Tekstil Entegre,6236.2,23.5,False
-SURGY,Sur GYO,GYO,2405.3,29.3,False
-SUWEN,Suwen Tekstil,Tekstil Entegre,2514.4,48.7,False
-SVGYO,Savur GYO,GYO,3151.5,12.2,True
-TABGD,Tab Gıda,Gıda,44419.6,31.5,False
-TARKM,Tarkim,Tarım Kimyasalları,6247.5,23.6,False
-TATEN,Tatlıpınar Enerji,Elektrik Üretim,3758.7,27.2,False
-TATGD,Tat Gıda,Gıda,3424.8,43.6,False
-TAVHL,TAV Holding,Havayolları ve Hizm.,106441.4,49.3,False
-TBORG,Tuborg,Meşrubat / İçecek,36346.7,4.5,False
-TCELL,Turkcell,İletişim,190300.0,35.9,False
-TCKRC,Kıraç Galvaniz,Diğer,19754.0,32.5,False
-TDGYO,Trend GYO,GYO,342.9,84.6,False
-TEHOL,Tera Holding,Holdingler,4051.6,48.9,False
-TEKTU,Tek-Art Turizm,Turizm,1050.0,62.5,False
-TEZOL,Europap Tezol,Kağıt Ürünleri,3080.0,22.8,False
-TGSAS,TGS Dış Ticaret,Pazarlama,1545.0,68.4,False
-THYAO,Türk Hava Yolları,Havayolları ve Hizm.,440220.0,49.1,False
-TKFEN,Tekfen Holding,İnşaat- Taahhüt,71484.0,19.0,False
-TKNKA,Teknika Plastik,Petrol,4600.0,13.9,True
-TKNSA,Teknosa İç ve Dış Tic.,Perakande - Ticaret,2305.5,50.0,False
-TLMAN,Trabzon Liman İşletmeciliği,Ulaştırma-Lojistik,952.6,39.5,False
-TMPOL,TE-MAPOL Polimer Plastik,Kimyasal Ürün,979.5,63.6,False
-TMSN,Tümosan Motor ve Traktör,Otomotiv,5175.0,28.6,False
-TNZTP,Tapdi Oksijen,Sağlık ve İlaç,7836.0,19.0,False
-TOASO,Tofaş Fabrika,Otomotiv,120850.0,24.0,False
-TRALT,Türk Altın,Madencilik,113752.8,24.4,False
-TRCAS,Turcas Holding,Petrol,9022.7,23.1,False
-TRENJ,TR Doğal Enerji Kaynakları,Elektrik Üretim,18691.6,32.9,False
-TRGYO,Torunlar GYO,GYO,80800.0,12.9,False
+SNICA,Sanica Isı Sanayi,Dayanıklı Tüketim,1086.0,53.1,False
+SNPAM,Sönmez Pamuklu,Tekstil Entegre,5697.9,4.1,False
+SODSN,Sodaş Sodyum Sanayii,Kimyasal Ürün,756.0,35.1,False
+SOHOE,Soho Giyim,Tekstil Entegre,1227.0,31.0,True
+SOKE,Söke Değirmencilik,Gıda,2454.3,21.7,False
+SOKM,Şok Marketler,Perakande - Ticaret,21477.1,51.0,False
+SONME,Sönmez Filament,Tekstil Entegre,6645.2,5.7,False
+SRVGY,Servet GYO,GYO,5200.0,24.4,False
+SSAAT,Saat ve Saat,Perakande - Ticaret,13894.6,7.0,True
+SUMAS,Sumas Mobilya,Mobilya,946.1,22.1,False
+SUNTK,Sun Tekstil,Tekstil Entegre,6250.5,23.5,False
+SURGY,Sur GYO,GYO,2311.5,29.3,False
+SUWEN,Suwen Tekstil,Tekstil Entegre,2464.0,48.7,False
+SVGYO,Savur GYO,GYO,3010.7,12.2,True
+TABGD,Tab Gıda,Gıda,45438.7,31.5,False
+TARKM,Tarkim,Tarım Kimyasalları,6231.8,23.6,False
+TATEN,Tatlıpınar Enerji,Elektrik Üretim,3736.3,27.2,False
+TATGD,Tat Gıda,Gıda,3449.2,43.6,False
+TAVHL,TAV Holding,Havayolları ve Hizm.,104806.6,49.3,False
+TBORG,Tuborg,Meşrubat / İçecek,36282.2,4.5,False
+TCELL,Turkcell,İletişim,187440.0,35.8,False
+TCKRC,Kıraç Galvaniz,Diğer,20655.0,32.5,False
+TDGYO,Trend GYO,GYO,332.6,84.6,False
+TEHOL,Tera Holding,Holdingler,3652.4,48.9,False
+TEKTU,Tek-Art Turizm,Turizm,1017.0,62.5,False
+TEZOL,Europap Tezol,Kağıt Ürünleri,3115.0,22.8,False
+TGSAS,TGS Dış Ticaret,Pazarlama,1665.0,68.4,False
+THYAO,Türk Hava Yolları,Havayolları ve Hizm.,437805.0,49.1,False
+TKFEN,Tekfen Holding,İnşaat- Taahhüt,71077.0,19.0,False
+TKNKA,Teknika Plastik,Petrol,4250.0,13.9,True
+TKNSA,Teknosa İç ve Dış Tic.,Perakande - Ticaret,2323.6,50.0,False
+TLMAN,Trabzon Liman İşletmeciliği,Ulaştırma-Lojistik,953.8,39.5,False
+TMPOL,TE-MAPOL Polimer Plastik,Kimyasal Ürün,933.4,63.6,False
+TMSN,Tümosan Motor ve Traktör,Otomotiv,5402.7,28.6,False
+TNZTP,Tapdi Oksijen,Sağlık ve İlaç,7700.0,19.0,False
+TOASO,Tofaş Fabrika,Otomotiv,124450.0,24.0,False
+TRALT,Türk Altın,Madencilik,114969.8,24.5,False
+TRCAS,Turcas Holding,Petrol,8946.0,23.1,False
+TRENJ,TR Doğal Enerji Kaynakları,Elektrik Üretim,19107.2,32.9,False
+TRGYO,Torunlar GYO,GYO,81200.0,12.9,False
 TRHOL,Tera Finansal Yat. Holding,Holdingler,1969.5,26.9,False
 TRILC,Turk İlaç ve Serum Sanayi,Sağlık ve İlaç,653.3,73.2,False
-TRMET,TR Anadolu Metal,Madencilik,41097.7,40.6,False
-TSGYO,TSKB GYO,GYO,2658.5,11.4,False
-TSKB,TSKB,Bankacılık,25620.0,40.3,False
-TSPOR,Trabzonspor A.Ş,Spor,5400.0,48.8,False
-TTKOM,Türk Telekom,İletişim,157010.0,13.1,False
-TTRAK,Türk Traktör,Otomotiv,30195.2,24.1,False
-TUCLK,Tuğçelik Alüminyum ve Metal,Otomotiv Parçası,450.0,79.0,False
-TUKAS,Tukaş,Gıda,8370.0,48.6,False
-TUPRS,Tüpraş,Petrol,629098.8,49.0,False
+TRMET,TR Anadolu Metal,Madencilik,41524.6,40.6,False
+TSGYO,TSKB GYO,GYO,2626.0,11.4,False
+TSKB,TSKB,Bankacılık,25032.0,40.3,False
+TSPOR,Trabzonspor A.Ş,Spor,5325.0,48.8,False
+TTKOM,Türk Telekom,İletişim,154700.0,13.1,False
+TTRAK,Türk Traktör,Otomotiv,31220.9,24.1,False
+TUCLK,Tuğçelik Alüminyum ve Metal,Otomotiv Parçası,406.8,79.0,False
+TUKAS,Tukaş,Gıda,8460.0,48.4,False
+TUPRS,Tüpraş,Petrol,644994.8,49.0,False
 TUREX,Tureks Tur.Taşımacılık,Ulaştırma-Lojistik,4536.0,36.5,False
-TURGG,Türker Proje Gay.Gel.,GYO,2773.7,23.3,False
-TURSG,Türkiye Sigorta,Sigorta,54400.0,21.5,False
-UCAYM,Üçay Mühendislik,Diğer,2259.0,26.7,True
-UFUK,Ufuk Yat.Yön.ve Gay. AŞ.,Fin.Kiralama ve Faktoring,4576.9,20.3,False
-ULAS,Ulaşlar Turizm Yatırımları,Turizm,260.4,87.3,False
-ULKER,Ülker Bisküvi,Gıda,23153.6,44.0,False
-ULUFA,Ulusal Faktoring,Fin.Kiralama ve Faktoring,1522.8,48.6,False
-ULUSE,Ulusoy Elektrik,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,9624.0,5.7,False
-ULUUN,Ulusoy Un,Gıda,3997.5,28.5,False
-UNLU,Ünlü Yatırım Holding,Aracı Kurumlar,1513.1,32.2,False
+TURGG,Türker Proje Gay.Gel.,GYO,2748.0,23.3,False
+TURSG,Türkiye Sigorta,Sigorta,54200.0,21.5,False
+UCAYM,Üçay Mühendislik,Diğer,2207.3,26.7,True
+UFUK,Ufuk Yat.Yön.ve Gay. AŞ.,Fin.Kiralama ve Faktoring,5031.4,21.0,False
+ULAS,Ulaşlar Turizm Yatırımları,Turizm,256.6,87.3,False
+ULKER,Ülker Bisküvi,Gıda,22895.1,44.0,False
+ULUFA,Ulusal Faktoring,Fin.Kiralama ve Faktoring,1479.6,48.6,False
+ULUSE,Ulusoy Elektrik,Elektrik Enerji Ürt.Teçh/Tesis Kurulum,9704.0,5.7,False
+ULUUN,Ulusoy Un,Gıda,3937.5,28.5,False
+UNLU,Ünlü Yatırım Holding,Aracı Kurumlar,1495.5,32.2,False
 USAK,Uşak Seramik,Seramik,906.5,81.5,False
-USHOL,Marka Yatırım Holding,Holdingler,967.2,99.2,False
-VAKBN,Vakıfbank,Bankacılık,300650.7,5.8,False
-VAKFA,Vakıf Faktoring,Fin.Kiralama ve Faktoring,7344.0,23.0,True
-VAKFN,Vakıf Fin. Kir.,Fin.Kiralama ve Faktoring,4800.0,34.4,False
-VAKKO,Vakko Tekstil,Perakande - Ticaret,7062.4,11.1,False
-VANGD,Vanet Gıda Sanayi,Gıda,1112.5,97.4,False
-VBTYZ,VBT Yazılım,Teknoloji,2092.0,45.6,False
-VERTU,Verusatürk Girişim Sermayesi,Yatırım Ortaklıkları,1363.4,33.8,False
-VERUS,Verusa Holding,Holdingler,32270.0,9.3,False
-VESBE,Vestel Beyaz Esya,Dayanıklı Tüketim,5216.0,22.6,False
-VESTL,Vestel Elektronik,Dayanıklı Tüketim,4159.7,47.2,False
-VEYAS,Vangölü Enerj,Elektrik - Doğalgaz Dağıtım,40586.8,2.3,True
-VKFYO,Vakıf YO,Yatırım Ortaklıkları,440.1,48.3,False
-VKGYO,Vakıf GYO,GYO,6248.0,26.3,False
-VKING,Viking Kağıt,Kağıt Ürünleri,468.3,41.1,False
+USHOL,Marka Yatırım Holding,Holdingler,968.5,99.2,False
+VAKBN,Vakıfbank,Bankacılık,296486.1,5.8,False
+VAKFA,Vakıf Faktoring,Fin.Kiralama ve Faktoring,7272.0,23.0,True
+VAKFN,Vakıf Fin. Kir.,Fin.Kiralama ve Faktoring,4860.0,34.4,False
+VAKKO,Vakko Tekstil,Perakande - Ticaret,6771.2,11.1,False
+VANGD,Vanet Gıda Sanayi,Gıda,1105.0,97.2,False
+VBTYZ,VBT Yazılım,Teknoloji,2115.4,45.6,False
+VERTU,Verusatürk Girişim Sermayesi,Yatırım Ortaklıkları,1499.7,33.8,False
+VERUS,Verusa Holding,Holdingler,35490.0,9.3,False
+VESBE,Vestel Beyaz Esya,Dayanıklı Tüketim,5152.0,22.6,False
+VESTL,Vestel Elektronik,Dayanıklı Tüketim,4042.2,47.2,False
+VEYAS,Vangölü Enerj,Elektrik - Doğalgaz Dağıtım,42939.2,2.3,True
+VKFYO,Vakıf YO,Yatırım Ortaklıkları,424.5,48.3,False
+VKGYO,Vakıf GYO,GYO,6204.0,26.3,False
+VKING,Viking Kağıt,Kağıt Ürünleri,457.4,41.1,False
 VRGYO,Vera GYO,GYO,656.0,72.2,False
-VSNMD,Vişne Madencilik,Madencilik,3380.4,21.3,True
-YAPRK,Yaprak Süt & Besi Çiftlikleri,Gıda,2018.8,28.1,False
-YATAS,Yataş Yatak,Mobilya,2678.4,46.1,False
-YAYLA,Yayla Enerji Uretim Turizm,Elektrik Üretim,450.4,74.1,False
+VSNMD,Vişne Madencilik,Madencilik,3302.4,21.3,True
+YAPRK,Yaprak Süt & Besi Çiftlikleri,Gıda,1995.0,28.1,False
+YATAS,Yataş Yatak,Mobilya,2651.4,46.1,False
+YAYLA,Yayla Enerji Uretim Turizm,Elektrik Üretim,465.3,74.1,False
 YBTAS,Yibitaş İnş. Malzemeleri,İnşaat Malzemeleri,2805.0,9.2,False
-YEOTK,YEO Teknoloji,İnşaat- Taahhüt,20600.6,36.2,False
-YESIL,Yeşil Yatırım Holding,Holdingler,419.3,91.0,False
-YGGYO,Yeni Gimat GYO,GYO,43303.7,73.7,False
-YIGIT,Yiğit Akü,Otomotiv Parçası,3807.3,28.6,False
-YKBNK,Yapı Kredi Bankası,Bankacılık,276387.5,38.5,False
-YKSLN,Yükselen Çelik,Demir-Çelik Temel,830.0,35.2,False
-YONGA,Yonga Mobilya Sanayi,Mobilya,400.2,39.5,False
-YUNSA,Yünsa,Tekstil Entegre,2827.2,40.5,False
-YYAPI,Yesil Yapi,İnşaat- Taahhüt,750.2,83.2,False
-YYLGD,Yayla Agro Gıda,Gıda,6445.8,22.3,False
-ZEDUR,Zedur Enerji,Elektrik Üretim,730.5,39.9,False
-ZERGY,Zeray GYO,GYO,2535.3,24.4,True
-ZGYO,Z GYO,GYO,2873.2,23.6,True
-ZOREN,Zorlu Enerji,Elektrik Üretim,6200.0,37.3,False
-ZRGYO,Ziraat GYO,GYO,84626.0,5.0,False
+YEOTK,YEO Teknoloji,İnşaat- Taahhüt,20550.8,36.2,False
+YESIL,Yeşil Yatırım Holding,Holdingler,425.7,91.0,False
+YGGYO,Yeni Gimat GYO,GYO,44368.1,73.7,False
+YIGIT,Yiğit Akü,Otomotiv Parçası,3771.3,28.6,False
+YKBNK,Yapı Kredi Bankası,Bankacılık,267264.7,38.5,False
+YKSLN,Yükselen Çelik,Demir-Çelik Temel,820.0,35.2,False
+YONGA,Yonga Mobilya Sanayi,Mobilya,401.9,39.5,False
+YUNSA,Yünsa,Tekstil Entegre,2865.6,40.5,False
+YYAPI,Yesil Yapi,İnşaat- Taahhüt,733.2,83.2,False
+YYLGD,Yayla Agro Gıda,Gıda,6304.5,22.3,False
+ZEDUR,Zedur Enerji,Elektrik Üretim,723.5,39.9,False
+ZERGY,Zeray GYO,GYO,2335.0,24.4,True
+ZGYO,Z GYO,GYO,2778.5,23.6,True
+ZOREN,Zorlu Enerji,Elektrik Üretim,6050.0,37.3,False
+ZRGYO,Ziraat GYO,GYO,84766.8,4.9,False
