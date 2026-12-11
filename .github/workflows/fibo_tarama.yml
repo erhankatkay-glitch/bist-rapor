@@ -66,7 +66,7 @@ jobs:
     needs: hazirla
     if: needs.hazirla.outputs.liste != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 240   # ABD ~1.900 hisse
     strategy:
       fail-fast: false
       matrix:
@@ -92,7 +92,7 @@ jobs:
           rm -rf gelen
       - name: Tara
         run: |
-          python -u fibo_yukle.py fibo_tarama tara3 cikti ${{ matrix.piyasa }} 700
+          python -u fibo_yukle.py fibo_tarama tara3 cikti ${{ matrix.piyasa }} 3000   # bütün varlıklar (kullanıcı kararı: FiboAyna her şeye çizilir)
           python -c "import json,datetime as d; json.dump({'gun': (d.datetime.utcnow()+d.timedelta(hours=3)).date().isoformat()}, open('cikti/fibo/son_${{ matrix.piyasa }}.json','w'))"
       - name: Formasyon özeti (Telegram, günde bir)
         if: ${{ inputs.tg != '0' }}

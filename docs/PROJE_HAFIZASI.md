@@ -570,3 +570,10 @@
 - Değişiklikler (02.12 sürümüne göre): (1) "yavaş tepki" kuralı f_struct BÜYÜK TEPKİ ↗ dalında: 0'dan tepeye ≥15 bar (kripto ×1,4) ve tepeden sonraki dip tepkinin ≥ yarısını geri vermişse 0.618 altına inmeden ↗ GZ (MOBTL) → .ozel/fibo_cekirdek.py + ozel/fibo.enc güncellendi (kullanıcı onayıyla). (2) H34/H55 saatlik EMA çizgileri → h_ema.py (fibo/h_<pz>.json) + PWA FiboKatman. (3) scanBars / calc_bars_count yalnız TradingView performansı (Python'da karşılığı yok).
 - BIST tarama/puanlama ve adil değer KULLANILMAZ (kullanıcı kararı).
 - Sentetik 500 karşılaştırmada yapıların %2'si değişti (beklenen). Sonra fibo_tarama + fibo_fabrika + uzman_egitim yeniden çalıştırıldı.
+
+## 11.12.2026 · FiboAyna bütün varlıklara
+- Kullanıcı kararı: FiboAyna yapısı bütün sektörlere / bütün varlıklara çizilir; çizim ve sinyal KURALLARI DEĞİŞMEZ. Değişen yalnız tarama evreni:
+  fibo_arastirma.veri(min_bar, tokenler) — tarama 60 mum (yeni halka arzlar), Binance hisse tokenleri dahil, gram altın / gümüş TL kendi serisiyle;
+  fibo_tarama.tara3 adet 3000 (ABD ~1.900 hisse), iş süresi 240 dk; kısa geçmişte sinyal özellikleri hesaplanamazsa yalnız çizim.
+  Araştırma / fabrika eskisi gibi ≥600 mum ister (istatistik için).
+- H34/H55 yapı bulunamayan grafikte de çizilir (FiboKatman sadeceH).

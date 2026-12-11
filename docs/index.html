@@ -614,7 +614,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v148";
+const SAYFA_SURUM = "v149";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -750,12 +750,12 @@ class FiboKatman {
   attached({chart, series}) { this.ch = chart; this.se = series; }
   detached() {}
   updateAllViews() {}
-  autoscaleInfo() { return this.o.oto ? {priceRange: {minValue: this.o.oto[0], maxValue: this.o.oto[1]}} : null; }
+  autoscaleInfo() { return this.o.oto && !this.o.sadeceH ? {priceRange: {minValue: this.o.oto[0], maxValue: this.o.oto[1]}} : null; }
   paneViews() { return [{zOrder: () => "bottom", renderer: () => ({draw: t => this.alt(t)})}, {zOrder: () => "normal", renderer: () => ({draw: t => this.ust(t)})}]; }
   _x(t) { const x = this.ch.timeScale().timeToCoordinate(t); return x == null ? null : x; }
   _sag() { const ts = this.ch.timeScale(), n = this.o.n; return ts.logicalToCoordinate(n - 1 + this.o.uzat); }
   _y(p) { return p == null ? null : this.se.priceToCoordinate(p); }
-  alt(target) { const o = this.o; target.useBitmapCoordinateSpace(sc => { const c = sc.context, r = sc.horizontalPixelRatio, v = sc.verticalPixelRatio;
+  alt(target) { const o = this.o; if (o.sadeceH) return; target.useBitmapCoordinateSpace(sc => { const c = sc.context, r = sc.horizontalPixelRatio, v = sc.verticalPixelRatio;
     // VIDYA bulutu
     if (o.bulut) { const B = o.bulut, P = B.map(b => [this._x(b.t), this._y(b.a), this._y(b.b), this._y(b.c)]).filter(q => q[0] != null && q.every(z => z != null));
       const dolgu = (i1, i2, renk) => { if (P.length < 2) return; c.beginPath(); P.forEach((q, k) => k ? c.lineTo(q[0] * r, q[i1] * v) : c.moveTo(q[0] * r, q[i1] * v));
@@ -768,7 +768,19 @@ class FiboKatman {
       c.setLineDash([4 * r, 3 * r]); c.strokeStyle = k.cerceve; c.lineWidth = r; c.strokeRect(x0 * r, Math.min(y1, y2) * v, (xs - x0) * r, Math.abs(y2 - y1) * v); c.setLineDash([]);
       c.font = `${12 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; c.fillStyle = o.yazi; c.textBaseline = "middle"; c.fillText(k.ad, (x0 + 6) * r, (y1 + y2) / 2 * v); });
   }); }
+  hCiz(c, r, v, xs) { const o = this.o;
+    // H34 / H55: son mumdan sağa kısa çizgi (gerçek değerde); etiketler fib yazılarının solunda, birbirine yakınsa aralanır
+    if (o.h) { const ts = this.ch.timeScale(), xa = ts.logicalToCoordinate(o.n - 1), L = [[o.h[1], "#2962FF", "H55"], [o.h[0], "#8E1B1B", "H34"]].filter(z => z[0] != null);
+      let ys = L.map(z => this._y(z[0]));
+      if (ys.length === 2 && ys[0] != null && ys[1] != null && Math.abs(ys[0] - ys[1]) < 15) { const m = (ys[0] + ys[1]) / 2, s_ = ys[0] <= ys[1] ? -1 : 1; ys = [m + s_ * 7.5, m - s_ * 7.5]; }
+      c.font = `600 ${10 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; c.textBaseline = "middle";
+      L.forEach((z, i) => { const y = this._y(z[0]); if (y == null || xa == null || ys[i] == null) return; const t = `${z[2]} (${fy(z[0])})`, w = c.measureText(t).width / r + 8, xe = xs - 2 - w;
+        c.strokeStyle = z[1]; c.lineWidth = 2 * r; c.beginPath(); c.moveTo(xa * r, y * v); c.lineTo(Math.max(xa + 8, xe) * r, y * v); c.stroke();
+        c.fillStyle = z[1]; c.fillRect(xe * r, (ys[i] - 8) * v, w * r, 16 * v); c.fillStyle = "#fff"; c.textAlign = "left"; c.fillText(t, (xe + 4) * r, ys[i] * v); });
+      c.font = `${10.5 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; }
+  }
   ust(target) { const o = this.o; target.useBitmapCoordinateSpace(sc => { const c = sc.context, r = sc.horizontalPixelRatio, v = sc.verticalPixelRatio;
+    if (o.sadeceH) { const xs = this._sag(); if (xs == null) return; this.hCiz(c, r, v, xs); return; }
     const x1 = this._x(o.t1), x0 = this._x(o.t0), xs = this._sag(); if (xs == null) return;
     const bas = x1 == null ? 0 : x1, H = sc.bitmapSize.height / v;
     c.font = `${10.5 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; c.textBaseline = "middle";
@@ -801,15 +813,7 @@ class FiboKatman {
         const t = `${f.ad} hedef ${fy(f.hedef)}${f.ihtimal != null ? " · %" + f.ihtimal : ""}${f.hedef_tarih ? " · " + f.hedef_tarih.split("-").reverse().join(".") : ""}`;
         c.font = `${10.5 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; const w = c.measureText(t).width / r + 8; c.fillStyle = f.ucgen ? "rgba(251,140,0,.15)" : f.yukselis ? "rgba(46,125,50,.13)" : "rgba(198,40,40,.13)";
         c.fillRect((x8 - w - 4) * r, (yh - 9) * v, w * r, 18 * v); c.fillStyle = renk; c.fillText(t, (x8 - w) * r, yh * v); } }
-    // H34 / H55: son mumdan sağa kısa çizgi (gerçek değerde); etiketler fib yazılarının solunda, birbirine yakınsa aralanır
-    if (o.h) { const ts = this.ch.timeScale(), xa = ts.logicalToCoordinate(o.n - 1), L = [[o.h[1], "#2962FF", "H55"], [o.h[0], "#8E1B1B", "H34"]].filter(z => z[0] != null);
-      let ys = L.map(z => this._y(z[0]));
-      if (ys.length === 2 && ys[0] != null && ys[1] != null && Math.abs(ys[0] - ys[1]) < 15) { const m = (ys[0] + ys[1]) / 2, s_ = ys[0] <= ys[1] ? -1 : 1; ys = [m + s_ * 7.5, m - s_ * 7.5]; }
-      c.font = `600 ${10 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; c.textBaseline = "middle";
-      L.forEach((z, i) => { const y = this._y(z[0]); if (y == null || xa == null || ys[i] == null) return; const t = `${z[2]} (${fy(z[0])})`, w = c.measureText(t).width / r + 8, xe = xs - 2 - w;
-        c.strokeStyle = z[1]; c.lineWidth = 2 * r; c.beginPath(); c.moveTo(xa * r, y * v); c.lineTo(Math.max(xa + 8, xe) * r, y * v); c.stroke();
-        c.fillStyle = z[1]; c.fillRect(xe * r, (ys[i] - 8) * v, w * r, 16 * v); c.fillStyle = "#fff"; c.textAlign = "left"; c.fillText(t, (xe + 4) * r, ys[i] * v); });
-      c.font = `${10.5 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; }
+    this.hCiz(c, r, v, xs);
     // Tepki Zirvesi
     if (o.tepki) { const x = this._x(o.tepki.t), y = this._y(o.tepki.p); if (x != null && y != null) { const t = `Tepki Zirvesi: ${fy(o.tepki.p)}`;
       c.font = `600 ${11 * r}px -apple-system,Segoe UI,Roboto,sans-serif`; const w = c.measureText(t).width / r + 12;
@@ -863,6 +867,10 @@ async function grafikCiz() {
   if (kat.sma && !G.replay) { cizgi(T, _sma(C, 20), "#60A5FA", 1); cizgi(T, _sma(C, 50), "#E8B84A", 1); cizgi(T, _sma(C, 200), "#C084FC", 2); }
   const cz = (fiyat, renk, ad, stil = 2, kalin = 1, eks = true) => fiyat != null && ana.createPriceLine({price: fiyat, color: renk, lineWidth: kalin, lineStyle: stil, axisLabelVisible: eks, title: ad});
   const fv = G.fv;
+  // H34 / H55 (FiboAyna v152): saatlik EMA 34 / 55, son mumdan kısa çizgi + etiket (yalnız çizim; yapı bulunamasa da çizilir)
+  let hv = null; if (!G.replay) { try { const HK = (G.k.fkod || fiboKod(G.k.fpz || G.k.pz, G.k.kod)).replace("/", "-").replace(/\./g, "_");
+    const HD = await Promise.race([al(`fibo/h_${G.k.fpz || G.k.pz}.json`), new Promise(r => setTimeout(() => r(null), 2500))]); hv = HD && HD.deger && HD.deger[HK] || null; } catch (e) {} }
+  let hCizildi = false;
   if (fiboTV && fv.S != null && fv.E != null) {
     const n = B.length, ix = k => k == null ? null : T[Math.max(0, n - 1 - Math.round(k))];
     const t1 = ix(fv.b1), t0 = ix(fv.b0), gz = fv.tip === "gz", bant = fv.tip === "bant";
@@ -872,10 +880,7 @@ async function grafikCiz() {
     let tepki = null; if (!gz && fv.R != null && t1) { let en = 1e9; for (let i = Math.max(0, n - 1 - Math.round(fv.b1)); i < n; i++) { const d = Math.abs(B[i].high - fv.R); if (d < en) { en = d; tepki = {t: T[i], p: fv.R}; } } }
     const S_ = G.S, bulut = S_ && S_.t && kat.bulut ? S_.t.map((t, i) => ({t, a: S_.v5[i], b: S_.v8[i], c: S_.v14[i]})).filter(z => z.t <= son && z.a != null && z.b != null && z.c != null) : null;
     const pz = [fv.S, fv.E, fv.stop, ...(fv.p1 || []), ...(fv.p2 || [])].filter(x => x != null);
-    // H34 / H55 (FiboAyna v152): saatlik EMA 34 / 55, son mumdan kısa çizgi + etiket (yalnız çizim)
-    let hv = null; if (!G.replay) { try { const HK = (G.k.fkod || fiboKod(G.k.fpz || G.k.pz, G.k.kod)).replace("/", "-").replace(/\./g, "_");
-      const HD = await Promise.race([al(`fibo/h_${G.k.fpz || G.k.pz}.json`), new Promise(r => setTimeout(() => r(null), 2500))]); hv = HD && HD.deger && HD.deger[HK] || null; } catch (e) {} }
-    ana.attachPrimitive(new FiboKatman({h: hv, S: fv.S, E: fv.E, t1, t0: t0 || t1, n, uzat: 5, kutular, stop: gz || bant ? null : fv.stop, boga: fv.boga, tepki, bulut, fm: kat.fm === false ? null : fv.fm,
+    hCizildi = !!hv; ana.attachPrimitive(new FiboKatman({h: hv, S: fv.S, E: fv.E, t1, t0: t0 || t1, n, uzat: 5, kutular, stop: gz || bant ? null : fv.stop, boga: fv.boga, tepki, bulut, fm: kat.fm === false ? null : fv.fm,
       yazi: TM.yazi, soluk: TM.soluk, sifir: gz ? "#283593" : "#880E4F", oto: [Math.min(...pz), Math.max(...pz)]}));
     if (bulut) { cizgi(T, S_.v5, acik ? "#000000" : "#F4F4F5", 2, 1, 0, "VIDYA 5"); cizgi(T, S_.v8, "#4CAF50", 2, 2, 0, "VIDYA 8"); cizgi(T, S_.v14, "#1B5E20", 2, 0, 0, "VIDYA 14"); }
     if ((fv.sin || []).length) Ser.createSeriesMarkers(ana, (fv.sin || []).map(s => s.yon === "sat" ? {time: s.tarih, position: "aboveBar", color: "#F23645", shape: "arrowDown", text: "SAT"}
@@ -884,6 +889,8 @@ async function grafikCiz() {
     etk.textContent = `FiboAyna | Yön: ${yon}${fv.bas ? " · " + fv.bas : ""}`; kutu.appendChild(etk);
     if (kat.ho && fv.ho) hoTablo(fv.ho, B[n - 1].close, kutu);
   }
+  if (hv && !hCizildi) ana.attachPrimitive(new FiboKatman({h: hv, S: null, E: null, t1: null, t0: null, n: B.length, uzat: 5, kutular: [], yazi: TM.yazi, soluk: TM.soluk, sifir: "#880E4F", sadeceH: true}));
+
   if (G.fv && gunluk && !G.replay) {
     // (grafik üstündeki göz listesi kaldırıldı: aynı aç / kapa düğmeleri grafiğin üstündeki çubukta var)
   } else if (fv && kat.fibo && !G.replay) {
