@@ -23,6 +23,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # bitince uzman eğitimi yeniden tetiklenir
 
 concurrency:
   group: fibo-fabrika
@@ -152,3 +153,10 @@ jobs:
               except Exception as x: print(pz, "bölge raporu yok", type(x).__name__)
           PY
           python yayinla.py acik "FiboAyna bölge raporu $(date -u +%FT%H%M)"
+      - name: Uzmanlar FiboAyna değişikliklerini yeniden değerlendirsin (uzman eğitimi + masa testi)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run uzman_egitim.yml --ref main -R ${{ github.repository }} || true
+          gh workflow run strateji_test.yml --ref main -R ${{ github.repository }} -f ad=kv_masa || true
