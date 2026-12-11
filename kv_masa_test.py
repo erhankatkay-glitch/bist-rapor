@@ -87,9 +87,10 @@ def ogren(X, y):
     w = np.zeros(k + 1); lr = 0.02
     rng = np.random.default_rng(7); H = 6; W1 = rng.normal(0, 0.3, (H, k + 1)); W2 = rng.normal(0, 0.3, H + 1); lr2 = 0.01
     sig = lambda z: 1 / (1 + math.exp(-max(-30, min(30, z))))
+    PR = np.zeros(n)
     for i in range(n):
         x = np.r_[1.0, Z[i]]; t = y[i]
-        p0 = a / (a + b_); p1 = sig(float(w @ x))
+        p0 = a / (a + b_); p1 = sig(float(w @ x)); PR[i] = p1
         hdn = np.tanh(W1 @ x); hx = np.r_[1.0, hdn]; p2 = sig(float(W2 @ hx))
         for ad, p in (("taban", p0), ("lojistik", p1), ("sinir_agi", p2)):
             p = min(1 - eps, max(eps, p)); L[ad][i] = -(t * math.log(p) + (1 - t) * math.log(1 - p))
@@ -103,6 +104,7 @@ def ogren(X, y):
     t = float(fark.mean() / (fark.std(ddof=1) / math.sqrt(len(fark)))) if len(fark) > 10 and fark.std() > 0 else 0.0
     out.update({"kazanan": kaz, "tabana_fark_t": round(t, 2), "karar": "geçti" if t >= 2 and fark.mean() > 0 else "kaldı",
                 "olcek": {"mu": mu.round(6).tolist(), "sd": sd.round(6).tolist()}, "lojistik_w": w.round(5).tolist()})
+    out["_p"] = PR
     return out
 
 
@@ -156,6 +158,7 @@ def calistir(cikti):
         q90, q80 = np.quantile(P, 0.9), np.quantile(P, 0.8)
         out["cikis"][k_] = {"hepsi": ist(R), "ust_yuzde10": ist(R[P >= q90]), "ust_yuzde20": ist(R[P >= q80]), "puan_R_spearman": round(float(sp), 3),
                             "esik_ust10": round(float(q90), 1)}
+    out["yon"] = {("LONG" if y_ > 0 else "SHORT"): ist([x["R"]["MOTOR"] for x in K if x["yon"] == y_]) for y_ in (1, -1)}
     # uzman katkısı: uzman yüksekken (payının yarısı üstü) R
     out["uzman"] = {}
     for u, w in M.AGIRLIK.items():
@@ -164,8 +167,19 @@ def calistir(cikti):
     # öğrenen katman
     X = np.array([[x["uz"][u] for u in M.AGIRLIK] + [x["yon"], x["rsi"], x["adx"], x["atr"], x["stop"]] for x in K], float)
     y = np.array([1.0 if x["R"]["MOTOR"] > 0 else 0.0 for x in K])
-    try: out["ogrenen"] = {**ogren(X, y), "ozellik": list(M.AGIRLIK) + ["yon", "rsi", "adx", "atr", "stop"], "hedef": "MOTOR çıkışıyla işlem artıda kapanır"}
+    try:
+        og = ogren(X, y); PR = og.pop("_p")
+        out["ogrenen"] = {**og, "ozellik": list(M.AGIRLIK) + ["yon", "rsi", "adx", "atr", "stop"], "hedef": "MOTOR çıkışıyla işlem artıda kapanır"}
+        # örnek dışı (önce tahmin, sonra öğren) olasılığa göre ikinci yarıda işlem sonucu: filtre olarak işe yarıyor mu?
+        yari = len(K) // 2; Rm = np.array([x["R"]["MOTOR"] for x in K]); P2, R2 = PR[yari:], Rm[yari:]
+        esikler = {}
+        for q in (0.5, 0.7, 0.8, 0.9, 0.95):
+            e = float(np.quantile(P2, q)); esikler[f"ust_{int(round((1 - q) * 100))}"] = {"p_esik": round(e, 4), **ist(R2[P2 >= e])}
+        out["ogrenen"]["filtre"] = esikler
+        iyi = [v for v in esikler.values() if (v["n"] or 0) >= 100 and (v["ort_R"] or 0) > 0 and (v["t"] or 0) >= 2]
+        out["ogrenen"]["filtre_esik"] = min((v["p_esik"] for v in iyi), default=None)   # artıda ve anlamlı olan en geniş dilim
     except Exception as ex: out["ogrenen"] = {"hata": str(ex)[:120]}
+    # ICT kural sinyali + masa puanı birlikte (yalnız bilgi): masa puanı yüksekken ICT'nin geçen kurallarıyla aynı yönde mi?
     os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
     json.dump(out, open(os.path.join(cikti, "degerlendirme", "kv_masa.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
     log(json.dumps({k_: out[k_] for k_ in ("dilim", "cikis")}, ensure_ascii=False)[:3000])
