@@ -277,7 +277,12 @@ def telegram(ol, D):
 
 
 def calistir(cikti):
-    key, gizli = os.environ.get("BINANCE_KEY", "").strip(), os.environ.get("BINANCE_SECRET", "").strip()
+    import re
+    # telefondan kopyalanan anahtarda görünmeyen karakter / boşluk / satır sonu kalabiliyor: yalnız yazdırılabilir ASCII tutulur
+    temiz = lambda v: re.sub(r"[^\x21-\x7e]", "", v or "")
+    key, gizli = temiz(os.environ.get("BINANCE_KEY")), temiz(os.environ.get("BINANCE_SECRET"))
+    if len(key) != len((os.environ.get("BINANCE_KEY") or "").strip()) or len(gizli) != len((os.environ.get("BINANCE_SECRET") or "").strip()):
+        print("Binance anahtarında görünmeyen karakter vardı, temizlendi (uzunluklar:", len(key), len(gizli), ")")
     if not key or not gizli: print("Binance anahtarı tanımlı değil: gerçek hesap aynalaması kapalı."); return
     if not __import__("sifre").sifre():
         print("FIBO_SIFRE yok: gerçek hesap defteri şifrelenemez, açık depoya yazılmasın diye çalışılmadı."); return
