@@ -63,10 +63,26 @@ def binance(baz):
 def calistir(cikti, pzler):
     os.makedirs(os.path.join(cikti, "fibo"), exist_ok=True)
     for pz in pzler:
-        try: K = kodlar(pz)
+        try: K = kodlar(pz) if pz != "ana" else []
         except Exception as ex: print("liste", pz, ex); continue
         deger = {}
-        if pz == "kripto":
+        if pz == "ana":   # ana göstergeler (ana_grafik.LISTE): endeksler, $ / TL dönüşümlü olanlar
+            import ana_grafik as AG
+            es = {}
+            for k, v in AG.LISTE.items():
+                kay = v[4]; s_ = kay[1] if kay[0] == "yahoo" else EMTIA.get(kay[1]) or {"GRAMALTIN": "GC=F", "GRAMGUMUS": "SI=F"}.get(kay[1])
+                es[k] = (s_, v[5] or ("gram" if kay[1] in ("GRAMALTIN", "GRAMGUMUS") else None))
+            Y = yahoo(sorted({x[0] for x in es.values() if x[0]} | {"USDTRY=X"}))
+            kur = Y.get("USDTRY=X")
+            for k, (s_, dn) in es.items():
+                if not s_ or s_ not in Y: continue
+                c = Y[s_]
+                if dn and kur is not None:
+                    kr = kur.reindex(c.index, method="ffill")
+                    c = c / kr if dn == "usd" else c * kr / (ONS_GRAM if dn == "gram" else 1.0)
+                v = _ema(c)
+                if v: deger[k] = v
+        elif pz == "kripto":
             for k in K:
                 b = k.split("-")[0].replace("_OKX", "")
                 c = binance(b); v = _ema(c) if c is not None else None
@@ -89,4 +105,4 @@ def calistir(cikti, pzler):
 
 
 if __name__ == "__main__":
-    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti", sys.argv[2:] or ["bist", "abd", "emtia", "kripto"])
+    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti", sys.argv[2:] or ["ana", "bist", "abd", "emtia", "kripto"])
