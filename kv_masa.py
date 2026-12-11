@@ -469,14 +469,16 @@ def calistir(cikti):
         return fiyatlar[kod]
     yonet_hesap(S, fiyat, sz, kalkan, mum_b)
     # 2) tarama
-    adaylar, izleme = [], []
-    for b in evren(al):
+    adaylar, izleme, hepsi = [], [], []; EV = evren(al); taranan = 0
+    log("evren", len(EV), EV[:12])
+    for b in EV:
         kod = f"{b}/USDT"
         try:
             if b in OS.VADELISIZ or not OS.vadeli_var(kod): continue
             V = {"4h": mumlar(b, "4h"), "1h": mumlar(b, "1h"), "15m": mumlar(b, "15m"), "btc1": btc1}
             tam = all(v is not None and len(v) > 120 for v in V.values())
-            if not tam: continue
+            if not tam: log("veri eksik", b, {a_: (None if v is None else len(v)) for a_, v in V.items()}); continue
+            taranan += 1
             fibo = al(f"fibo/s_kripto/{b}-USDT.json")
             fibo = {k: (fibo[k][-1] if isinstance(fibo.get(k), list) and fibo[k] else None) for k in ("wt1", "wt2", "srK", "srD", "v14")} if fibo else {}
             hb = (radar.get("radar") or {}).get(kod) or {}
@@ -489,7 +491,7 @@ def calistir(cikti):
                 tutar, L, ned = OS.vadeli_boyut(sy, KOM, TUTAR_MAKS)
                 if tutar:   # masanın riski: stopta ≈8 $ (mutlak 10 $)
                     oran = RISK_USD / OS.VADELI_RISK_USD; tutar = round(tutar * oran, 2)
-                kayit = {"kod": kod, "yon": yon, "puan": puan, "uzman": uz, "stop_yuzde": round(sy, 4), "gerekce": ger}
+                kayit = {"kod": kod, "yon": yon, "puan": puan, "uzman": uz, "stop_yuzde": round(sy, 4), "gerekce": ger}; hepsi.append(kayit)
                 if puan >= ESIK_ISLEM:
                     veto = cro(S, kod, yon, sy, L, simdi, takvim, kalkan, tam)
                     kayit["veto"] = veto
@@ -512,6 +514,8 @@ def calistir(cikti):
         S["nakit"] -= tutar; S["acik"].append(p); S["alinan"].append(p["id"])
         log("AÇ", k["kod"], "LONG" if k["yon"] > 0 else "SHORT", puan, f"{L}x", tutar)
     S["izleme"] = sorted(izleme, key=lambda x: -x["puan"])[:20]
+    S["en_iyi"] = sorted(hepsi, key=lambda x: -x["puan"])[:10]; S["taranan"] = taranan
+    log("taranan", taranan, "en iyi:", [(x["kod"], x["yon"], x["puan"]) for x in S["en_iyi"][:6]])
     S["rejim"] = u_rejim(btc4, btc4)
     S["kapali"] = S["kapali"][-500:]; S["alinan"] = S["alinan"][-800:]
     gun = sz[:10]; S["ozet"] = _ozet(S); oz = S["ozet"]["ozkaynak"]

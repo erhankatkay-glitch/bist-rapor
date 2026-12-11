@@ -240,6 +240,8 @@ def canli(cikti):
             R0 = abs(g - st)
             if __import__("strateji_yoneticisi").durum(ad + "_kripto_vadeli") in ("kapalı", "askıda"):   # strateji yöneticisi yeni işleme izin vermiyor
                 S["atlanan"] = (S["atlanan"] + [{"id": key, "kod": k["kod"], "neden": "strateji yöneticisi: hesap " + __import__("strateji_yoneticisi").durum(ad + "_kripto_vadeli")}])[-60:]; continue
+            ce = __import__("oto_sanal").cro_engel(S, S["baslangic"], sz)
+            if ce: S["atlanan"] = (S["atlanan"] + [{"id": key, "kod": k["kod"], "neden": ce}])[-60:]; continue
             ozk = S["nakit"] + sum(p["tutar"] + (p.get("kar_simdi") or 0) for p in S["acik"])
             tutar, L, ned = __import__("oto_sanal").vadeli_boyut(sy, 0.0007, 200.0, ozk)     # stopta ≈10 $ (hesabın en çok %2'si), canlıda 15 $ tavan
             if tutar is None:

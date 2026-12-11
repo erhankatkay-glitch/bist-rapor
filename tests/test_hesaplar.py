@@ -1122,3 +1122,13 @@ def test_fibo_kar_koruma():
     O._kar_koru(p); assert abs(p["stop_guncel"] - 100.1) < 1e-9
     p["kar_simdi"] = 12; O._kar_koru(p); assert p["stop_guncel"] > 102
     p["kar_simdi"] = 6; s0 = p["stop_guncel"]; O._kar_koru(p); assert p["stop_guncel"] == s0                     # gevşemez
+
+
+def test_cro_engel_butun_hesaplar():
+    import oto_sanal as O
+    S = {"kapali": [{"kar": -8, "kapanis": "2026-12-11T08:00+00:00"}, {"kar": -9, "kapanis": "2026-12-11T09:00+00:00"}, {"kar": -4, "kapanis": "2026-12-11T09:30+00:00"}]}
+    assert "günlük" in O.cro_engel(S, 1000, "2026-12-11T10:00+00:00")
+    S["kapali"][0]["kar"] = 5; S["kapali"].append({"kar": -1, "kapanis": "2026-12-11T09:40+00:00"})
+    assert "mola" in O.cro_engel(S, 100000, "2026-12-11T10:00+00:00") and O.cro_engel(S, 100000, "2026-12-12T10:00+00:00") is None
+    p = {"yon": 1, "giris": 100, "stop": 92, "risk_yuzde": 0.08, "tutar": 20000, "kar_simdi": 600}   # BIST: %3 kârda başabaş
+    O._kar_koru(p, vadeli=False); assert abs(p["stop_guncel"] - 100.1) < 1e-9

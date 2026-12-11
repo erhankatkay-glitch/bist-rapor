@@ -329,17 +329,39 @@ def anlik_fiyat(kod, pz, vadeli):
     v = (C.get("fiyat") or {}).get(kod); return float(v[0]) if v else None
 
 
-def _kar_koru(p):
-    """Pozisyon yönetim motorunun kâr koruması (FiboAyna kripto vadeli hesabı; FiboAyna'nın sinyal kuralları değişmez, yalnız hesabın
-    stopu sıkılaşır): +5 $ kârda stop başabaşa, +10 $ ve üstünde stop kârın yarısını kilitler. Stop asla gevşemez."""
-    k = p.get("kar_simdi") or 0; y = p["yon"]; g = p["giris"]; L = p.get("kaldirac") or 1
-    st = p.get("stop_guncel") or p.get("stop") or g * (1 - y * p["risk_yuzde"]); yeni = None
-    if k >= 10:
-        f = g * (1 + y * (k / (p["tutar"] * L)))           # yaklaşık o anki fiyat
+def _kar_koru(p, vadeli=True):
+    """Pozisyon yönetim motorunun kâr koruması (kullanıcı kararı 11.12.2026: bütün oto hesaplarda; stratejilerin sinyal kuralları
+    değişmez, yalnız hesabın stopu sıkılaşır). Vadeli: +5 $ kârda stop başabaşa, +10 $ ve üstünde kârın yarısı kilitli.
+    Spot / BIST: pozisyonun %2,5'i kârda başabaş, %5'i ve üstünde kârın yarısı kilitli. Kilit asla gevşemez (p["kilit"])."""
+    k = p.get("kar_simdi") or 0; y = p["yon"]; g = p["giris"]; L = p.get("kaldirac") or 1; kl = p.get("kalan", 1.0) or 1.0
+    e1, e2 = (5.0, 10.0) if vadeli else (0.025 * p["tutar"], 0.05 * p["tutar"])
+    yeni = None
+    if k >= e2:
+        f = g * (1 + y * (k / (p["tutar"] * L * kl)))       # yaklaşık o anki fiyat
         yeni = g + (f - g) * 0.5
-    elif k >= 5: yeni = g * (1 + y * 0.001)
-    if yeni is not None and (yeni - st) * y > 0:
-        p["stop_guncel"] = round(yeni, 10); p["korundu"] = True
+    elif k >= e1: yeni = g * (1 + y * 0.001)
+    if yeni is not None and (p.get("kilit") is None or (yeni - p["kilit"]) * y > 0): p["kilit"] = round(yeni, 10)
+    if p.get("kilit") is not None:
+        st = p.get("stop_guncel") or p.get("stop") or g * (1 - y * p["risk_yuzde"])
+        if (p["kilit"] - st) * y > 0: p["stop_guncel"] = p["kilit"]; p["korundu"] = True
+
+
+GUNLUK_ZARAR = 0.02   # bir günde kapanan işlemlerin zararı başlangıç sermayesinin %2'sini geçerse o gün yeni işlem yok (vadeli 20 $, BIST 2.000 TL)
+ARD_KAYIP, MOLA_SAAT = 3, 12
+
+
+def cro_engel(S, baslangic, simdi_iso):
+    """Baş Risk Sorumlusu kuralları (masa ile aynı; bütün oto hesaplar): günlük zarar sınırı, art arda kayıpta mola. → neden ya da None"""
+    bugun = simdi_iso[:10]; kp = S.get("kapali") or []
+    gz = sum(p.get("kar") or 0 for p in kp if str(p.get("kapanis", ""))[:10] == bugun)
+    if gz <= -GUNLUK_ZARAR * baslangic: return f"günlük zarar sınırı doldu ({gz:,.0f}; sınır sermayenin %{GUNLUK_ZARAR * 100:.0f}'si)"
+    son = kp[-ARD_KAYIP:]
+    if len(son) == ARD_KAYIP and all((p.get("kar") or 0) < 0 for p in son):
+        try:
+            t = dt.datetime.fromisoformat(str(son[-1]["kapanis"]))
+            if (dt.datetime.fromisoformat(simdi_iso) - t).total_seconds() < MOLA_SAAT * 3600: return f"art arda {ARD_KAYIP} kayıp: {MOLA_SAAT} saat mola"
+        except Exception: pass
+    return None
 
 
 YON = {}   # strateji yöneticisinin kararları (strateji_yoneticisi.py): {hesap: {durum, neden, engelli_kurulum}}
@@ -403,7 +425,7 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
             if "kalan" in x and "kaynak_giris" not in p:   # kaynak kademeli kâr aldıysa hesap da aynı payları kapatmış sayılır
                 p.update({"kalan": x["kalan"], "R_gercek": x["R_gercek"], "asama": x["asama"], "stop_guncel": x["stop_guncel"], "hedefler": x["hedefler"]})
             p["R_simdi"] = x["R_simdi"]; p["kar_simdi"] = round(_pnl(p, x["R_simdi"], H) - (_fon(p, x["R_simdi"]) if H["vadeli"] else 0), 2)
-            if kaynak == "fibo" and H["vadeli"]: _kar_koru(p)    # kullanıcı kararı: masanın kâr merdiveni FiboAyna vadeli hesabında da
+            _kar_koru(p, H["vadeli"])    # kullanıcı kararı: masanın kâr koruması bütün oto hesaplarda
             kalan.append(p)
     S["acik"] = kalan
     # 2) yeni girişler: kaynakta açık, hesaba daha önce alınmamış, en yüksek puanlı; boş yer ve nakit kadar
@@ -420,6 +442,8 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
     S["fren"] = None
     if dd0 <= FREN_2: aday = []; S["fren"] = f"Hesap tepeden %{-dd0 * 100:.0f} düştü: toparlanana dek yeni işlem açılmıyor."
     elif dd0 <= FREN_1: aday = [x for x in aday if float(x["puan"]) >= 75]; S["fren"] = f"Hesap tepeden %{-dd0 * 100:.0f} düştü: yalnız 75+ puanlı sinyaller."
+    S["cro"] = cro_engel(S, H["baslangic"], simdi)
+    if S["cro"]: aday = []
     aday.sort(key=lambda x: -(x["puan"] or 0))
     for x in aday:
         if len(S["acik"]) >= H["maks"] or S["nakit"] < H["tutar"]:   # şartları geçti ama yer yok: sonra eski fiyatla girilmesin diye atlanır
@@ -691,6 +715,10 @@ def canli_bolge(S, ad, simdi):
         elif (f - p["stop"]) * y <= 0: kapat = (p["stop"], ("stop" if not p.get("h1") else "giriş (stop girişe çekilmişti)") + " · canlı fiyat")
         elif tavan_asildi(p, f, {"vadeli": vadeli, "piyasa": pz, "kom": p.get("kom", 0.0005)}): kapat = (f, tavan_asildi(p, f, {"vadeli": vadeli, "piyasa": pz, "kom": p.get("kom", 0.0005)}))
         else:
+            kk = {**p, "kar_simdi": (p.get("kar_alinan") or 0) + BR._kar(p, f, 0.5 if p.get("h1") else 1.0), "kalan": 0.5 if p.get("h1") else 1.0,
+                  "stop_guncel": p["stop"], "risk_yuzde": p.get("risk_yuzde") or abs(p["giris"] - p["stop0"]) / p["giris"]}
+            _kar_koru(kk, vadeli)
+            if kk.get("kilit") is not None and (kk["kilit"] - p["stop"]) * y > 0: p["stop"] = kk["kilit"]; p["kilit"] = kk["kilit"]; degisti = True
             if not p.get("h1") and (f - p["hedef"][0]) * y >= 0:
                 p["h1"] = True; p["kar_alinan"] = round(BR._kar(p, p["hedef"][0], 0.5), 2); p["stop"] = p["giris"]; degisti = True
             if p.get("h1") and len(p["hedef"]) > 1 and (f - p["hedef"][1]) * y >= 0: kapat = (p["hedef"][1], "hedef-2 · canlı fiyat")
