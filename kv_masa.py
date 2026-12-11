@@ -42,7 +42,7 @@ GUNLUK_ZARAR_USD = 20.0
 ARD_KAYIP, MOLA_SAAT = 3, 12
 MAKS, TUTAR_MAKS, KOM = 5, 200.0, 0.0005
 HESAP = "kvmasa_kripto_vadeli"
-EVREN_MAKS = 40
+EVREN_MAKS = 300   # Binance USDT paritelerinin hepsi (hacim ve vadeli sözleşme süzgecinden sonra; genelde 150–250 coin)
 MIN_STOP = 0.015
 
 
@@ -550,7 +550,27 @@ def _ozet(S):
             "en_uzun_kayip": max([0] + [len(g) for g in "".join("k" if x["kar"] < 0 else "-" for x in kp).split("-")])}
 
 
+HACIM_MIN = 3e6          # 24 saatlik en az 3 milyon $ işlem hacmi (altı: kayma / veri kalitesi yetersiz)
+STABIL = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "EURI", "AEUR", "USD1", "BFUSD", "XUSD", "RLUSD", "USDE", "PAXG"}
+
+
 def evren(al):
+    """Binance'teki BÜTÜN USDT paritelerinden: 24 saatlik hacmi ≥ 3 milyon $, stabil / kaldıraçlı token olmayan ve sürekli vadeli
+    sözleşmesi olan (OKX / Hyperliquid) coinler, hacme göre. Liste alınamazsa radar + canlı fiyat listesine döner."""
+    import bist_kripto as KR
+    try:
+        T = requests.get(f"{KR.BINANCE}/ticker/24hr", timeout=30).json()
+        L = []
+        for x in T:
+            sm = x.get("symbol", "")
+            if not sm.endswith("USDT"): continue
+            b = sm[:-4]
+            if not b.isalnum() or b in STABIL or b.endswith(("UP", "DOWN", "BULL", "BEAR")) or float(x.get("quoteVolume") or 0) < HACIM_MIN: continue
+            if int(x.get("count") or 0) == 0: continue
+            L.append((float(x["quoteVolume"]), b))
+        tek = [b for _, b in sorted(L, reverse=True)]
+        if len(tek) >= 20: return tek[:EVREN_MAKS]
+    except Exception as ex: log("Binance 24 saat listesi alınamadı:", str(ex)[:80])
     C = al("canli/kripto.json") or {}; R = al("radar/kripto.json") or {}
     adaylar = [k.split("/")[0] for k in (R.get("radar") or {}) if "@" not in k] + list((C.get("fiyat") or {}).keys())
     tek = []
@@ -618,23 +638,35 @@ def calistir(cikti):
     yonet_hesap(S, fiyat, sz, kalkan, mum_b)
     # 2) tarama
     adaylar, izleme, hepsi = [], [], []; EV = evren(al); taranan = 0
-    log("evren", len(EV), EV[:12])
+    EV = [b for b in EV if b not in OS.VADELISIZ and OS.vadeli_var(f"{b}/USDT")]
+    log("evren (Binance USDT, hacim ≥ 3 milyon $, vadelisi olan)", len(EV), EV[:12])
+    from concurrent.futures import ThreadPoolExecutor
+
+    def _veri(b):   # ağ işleri paralel (6 iş parçacığı): mumlar, fonlama, açık pozisyon, FiboAyna serisi
+        try:
+            return b, {"4h": mumlar(b, "4h"), "1h": mumlar(b, "1h"), "15m": mumlar(b, "15m")}, fonlama(b), acik_pozisyon(b), al(f"fibo/s_kripto/{b}-USDT.json")
+        except Exception as ex:
+            return b, None, None, None, None
+    t_v = time.time()
+    with ThreadPoolExecutor(6) as ex_: VERI = {x[0]: x[1:] for x in ex_.map(_veri, EV)}
+    log("veri", len(VERI), "coin", round(time.time() - t_v), "sn")
     for b in EV:
         kod = f"{b}/USDT"
         try:
-            if b in OS.VADELISIZ or not OS.vadeli_var(kod): continue
-            V = {"4h": mumlar(b, "4h"), "1h": mumlar(b, "1h"), "15m": mumlar(b, "15m"), "btc1": btc1}
+            M_, fon_b, oi_b, fibo_s = VERI.get(b) or (None, None, None, None)
+            if not M_: continue
+            V = {**M_, "btc1": btc1}
             tam = all(v is not None and len(v) > 120 for v in V.values())
             if not tam: log("veri eksik", b, {a_: (None if v is None else len(v)) for a_, v in V.items()}); continue
             taranan += 1
             fva = FVK.get(kod) or FVK.get(b) or FVK.get(f"{b}-USDT")
-            fibo = al(f"fibo/s_kripto/{b}-USDT.json")
+            fibo = fibo_s
             fibo = {k: (fibo[k][-1] if isinstance(fibo.get(k), list) and fibo[k] else None) for k in ("wt1", "wt2", "srK", "srD", "v14")} if fibo else {}
             hb = (radar.get("radar") or {}).get(kod) or {}
             bolge = {}
             for e in hb.get("olaylar") or []: bolge[-1 if e.get("sat") else 1] = f"{e.get('bolge', '')} · {e.get('olay', '')}"
             L_ = lik.get(f"{b}USDT")
-            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "oi": acik_pozisyon(b), "akilli": AKL.get(b), "stable": (SV.get("stablecoin") or None), "alfa": alfa, "fibo": fibo, "fiboayna": fva, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}}
+            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fon_b, "oi": oi_b, "akilli": AKL.get(b), "stable": (SV.get("stablecoin") or None), "alfa": alfa, "fibo": fibo, "fiboayna": fva, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}}
             for yon in (1, -1):
                 puan, uz, sy, ger = degerlendir(b + "/USDT", V, ek, yon, simdi)
                 c1 = V["1h"]["Close"].to_numpy(); atr_p = float(atr(V["1h"])[-1] / c1[-1])
