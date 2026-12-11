@@ -582,3 +582,17 @@
 - kv_masa_test: 600 gün (boğa + ayı), öğrenen filtre dilimlerinde güne göre kümelenmiş t + 6 pencere + yön ayrımı; ayar_arastir: stop (yapı / 1,5 ATR / 2 ATR / yapı+½ATR) × giriş (piyasa / %30 geri çekilme limiti) × çıkış (motor / sabit 2R-4R / avize 3 ATR / 48 saat) × sert oynaklık filtresi; ilk 2/3'te seçilir, son 1/3'te varsayılanı geçmezse kullanılmaz.
 - kv_masa: AYAR (geçerliyse) uygulanır; bekleyen limit girişler oto_sanal turunda dolar; çıkış modları yonet içinde. Öğrenen eşiği t_kume ≥ 2,5 ve wf ≥ 5 ister.
 - 6 klasik bot: klasik_canli.py (BIST EMA/MACD/Donchian/izleyen stop, ABD EMA/Bollinger), oto kaynağı "klasik". Akıllı cüzdan: akilli_cuzdan.py (Hyperliquid).
+
+## 11.12.2026 (akşam) — kalan 7 iş
+- VIDYA 5-8-14 bulutu ve çizgileri artık her grafikte tarayıcıda grafiğin kendi mumlarından (FiboAyna f_vidya formülü) hesaplanıyor (v154): her piyasa, her zaman dilimi, son muma kadar.
+- ICT yeni kurallar (ict_kural): IDM, QML, BPR, EQL (aynada EQH), VI, SMT (gösterge: XU100 / S&P 500 / BTC, BTC için ETH; IK.REF + d.attrs["ref"]),
+  MAKRO (5 dk, NY makro pencereleri), GUNYON (mum çifti günlük yön), ERL çıkışlı sürümler (*_ERL: hedef son 20 mumun tepesi, tamamı orada; braket(hedef=)).
+  Model listeleri ict_test.MOD_G/MOD_4S/MOD_1S/MOD_5D; ict_canli bunları kullanır. DENEME 700.
+- ICT öğrenen katmanı canlıda: ict_test her kural için ogrenen.canli {esik, w, olcek, acik}; acik yalnız ikinci yarıda süzülenler hepsinden iyi ve artıysa.
+  ict_canli: eşik altı sinyal oto=False, elendi=…; masa da elenenleri almaz.
+- ogrenen_katman.py: formasyon kırılımlarının (fırsat FORM) olasılık modeli → degerlendirme/ogrenen.json; firsat.degerlendir FORM için süzgeç. Aylık iş ogrenen_katman.yml.
+- FiboAyna öğrenen katmanı (.ozel/fibo_fabrika.olasilik_modeli → model3 "olasilik"); fibo_tarama.varlik3 sinyale olasilik/elendi yazar, kayit3 elenenleri deftere almaz.
+- serbest_veri.py: DefiLlama stablecoin arzı (u_hacim ±0,1) + Forex Factory yüksek etkili USD (CRO: 2 saat önce – 30 dk sonra veto) → turev/serbest.json.
+- tahmin_modeli_test.py: TimesFM 2.5 (transformers) sıfır atış sınaması (strateji_test "tahmin"). Kronos dış depo kodu çalıştırmayı gerektirdiği için kullanıcı onayı bekliyor.
+- klasik_canli: "ileri test" stratejiler de (ileri=True), kripto (00:23 UTC) ve emtia (ABD kapanışında); oto klasik kaynağı emtia + kripto_spot.
+- fibo_cekirdek.bolunme_duzelt: kalıcı >2,5x seviye değişimi = düzeltilmemiş bölünme/bedelsiz → önceki mumlar ölçeklenir (PKART 27.11 82→5,83).
