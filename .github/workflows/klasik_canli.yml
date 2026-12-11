@@ -4,7 +4,8 @@ name: Klasik botlar (sanal, günlük kapanış)
 on:
   schedule:
     - cron: "43 15 * * 1-5"    # BIST kapanışı sonrası (18:43 TSİ)
-    - cron: "37 21 * * 1-5"    # ABD kapanışı sonrası
+    - cron: "37 21 * * 1-5"    # ABD kapanışı sonrası (+ emtia)
+    - cron: "23 0 * * *"       # kripto günlük mum kapanışı sonrası (UTC 00:00)
   workflow_dispatch: {}
 
 permissions:
@@ -28,7 +29,7 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python -u klasik_canli.py cikti ${{ github.event.schedule == '37 21 * * 1-5' && 'abd' || (github.event_name == 'schedule' && 'bist' || 'bist abd') }}
+      - run: python -u klasik_canli.py cikti ${{ github.event.schedule == '37 21 * * 1-5' && 'abd emtia' || (github.event.schedule == '23 0 * * *' && 'kripto' || (github.event_name == 'schedule' && 'bist' || 'bist abd emtia kripto')) }}
       - run: python yayinla.py cikti "Klasik botlar $(date -u +%FT%H%M)"
       - name: Oto hesapları güncelle
         continue-on-error: true

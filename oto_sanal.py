@@ -811,7 +811,7 @@ def calistir(cikti):
             json.dump(S, open(os.path.join(cikti, "oto", f"{kaynak}_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
             print(kaynak, ad, S["ozet"])
     for kaynak, hesaplar in (("ejmaG", ("bist", "kripto_spot")), ("ejma4S", ("bist", "kripto_spot")), ("majorG", ("kripto_vadeli",)),
-                             ("ict", ("bist", "abd", "emtia", "kripto_spot", "kripto_vadeli")), ("klasik", ("bist", "abd"))):
+                             ("ict", ("bist", "abd", "emtia", "kripto_spot", "kripto_vadeli")), ("klasik", ("bist", "abd", "emtia", "kripto_spot"))):
         onb = {}
         for ad in hesaplar:
             H = HESAP[ad]; pz = H["piyasa"]

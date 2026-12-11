@@ -29,8 +29,13 @@ def _al(yol):
 
 def gecenler(pz):
     D = _al("degerlendirme/klasik6.json") or {}
-    return [s["strateji"] for s in D.get("sonuc", []) if s.get("pz") == pz and s.get("karar_sik") == "geçti" and s.get("yon") == "uzun"
+    return [s["strateji"] for s in D.get("sonuc", []) if s.get("pz") == pz and s.get("karar_sik") in ("geçti", "ileri test") and s.get("yon") == "uzun"
             and s.get("strateji") in ST.K6 and s["strateji"] != "k6_bosluk"]
+
+
+def ileri(pz):
+    D = _al("degerlendirme/klasik6.json") or {}
+    return {s["strateji"] for s in D.get("sonuc", []) if s.get("pz") == pz and s.get("karar_sik") == "ileri test"}
 
 
 def calistir(cikti, pzler):
@@ -42,7 +47,11 @@ def calistir(cikti, pzler):
         onceki = _al(f"klasik/kayit_{pz}.json") or {"acik": [], "kapali": []}
         if not G:
             print(pz, "sıkı sınamayı geçen klasik strateji yok"); continue
-        V, onder = FF.veri(pz, "G")
+        V, onder = FF.veri(pz, "G"); IL = ileri(pz)
+        if pz == "kripto":   # Binance günlük: bugünün (UTC) oluşan mumu atılır, yalnız kapanmış mumlar
+            bugun = pd.Timestamp(dt.datetime.now(dt.timezone.utc).date())
+            V = {(k if k == onder else k + "/USDT"): v[v.index.tz_localize(None).normalize() < bugun] if v.index.tz is not None else v[v.index.normalize() < bugun]
+                 for k, v in V.items()}
         acik = {x["id"]: x for x in onceki.get("acik", [])}; kapali = onceki.get("kapali", [])
         for st in G:
             fn, ad = ST.K6[st]
@@ -66,15 +75,16 @@ def calistir(cikti, pzler):
                         risk = 0.08 if st == "k6_iz_stop" else max(0.01, 2 * atr / c[-1])
                         p = {"id": f"{anahtar}-{tarih}", "kod": kod, "yon": 1, "giris": float(c[-1]), "giris_mum": tarih, "acilis": simdi,
                              "stop": float(c[-1] * (1 - risk)), "risk_yuzde": round(risk, 5), "puan": 70, "R": 0.0, "son_fiyat": float(c[-1]),
-                             "durum": "açık", "ad": f"{ad} (günlük)", "son_mum": tarih, "strateji": st}
+                             "durum": "açık", "ad": f"{ad} (günlük{', ileri test' if st in IL else ''})", "son_mum": tarih, "strateji": st,
+                             "ileri": st in IL}
                         acik[p["id"]] = p
                 except Exception as x:
                     print("klasik", pz, st, kod, str(x)[:60])
         out = {"zaman": simdi, "pz": pz, "tf": "G", "stratejiler": G, "acik": list(acik.values()), "kapali": kapali[-1000:],
-               "kural": {st: ST.K6[st][1] for st in G}, "not": "Yalnız sıkı sınamayı geçen strateji × piyasa; sanal."}
+               "kural": {st: ST.K6[st][1] for st in G}, "ileri_test": sorted(IL), "not": "Sıkı sınamayı geçen ya da ileri testteki strateji × piyasa; sanal."}
         json.dump(out, open(os.path.join(cikti, "klasik", f"kayit_{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), default=float)
         print(pz, G, "açık", len(out["acik"]), "kapalı", len(out["kapali"]))
 
 
 if __name__ == "__main__":
-    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti", sys.argv[2:] or ["bist", "abd"])
+    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti", sys.argv[2:] or ["bist", "abd", "emtia", "kripto"])
