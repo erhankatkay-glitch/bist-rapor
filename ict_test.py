@@ -87,7 +87,12 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
         except Exception as x:
             log("model", model, kod, str(x)[:80]); continue
         if not L: continue
-        for x in L: x["kod"] = kod; T.append(x)
+        cc = d["Close"].to_numpy(float); e50 = pd.Series(cc).ewm(span=50, adjust=False).mean().to_numpy()
+        dd = pd.Series(cc).diff(); up = dd.clip(lower=0).ewm(alpha=1 / 14).mean(); dn = (-dd.clip(upper=0)).ewm(alpha=1 / 14).mean()
+        rs = (100 - 100 / (1 + up / dn.replace(0, np.nan))).fillna(50).to_numpy(); A = IK.atr(d)
+        for x in L:
+            k_ = x["k"]; x["oz"] = [x["risk"], rs[k_] / 100, cc[k_] / e50[k_] - 1, A[k_] / cc[k_], float(pd.Timestamp(x["t"]).dayofweek) / 6]
+            x["kod"] = kod; T.append(x)
         P.append((d, L))
     # rastgele kıyas: her işlem için aynı varlıkta rastgele mumda aynı stop %, aynı çıkış kuralı ve süre (işlem başı `kat` deneme)
     kat = int(min(200, max(8, 300_000 // max(1, len(T))))); rast = []
@@ -140,6 +145,13 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
     sonuc["roan_neden"] = roan
     if sonuc["karar"] == "geçti" and roan: sonuc["karar"] = "ileri test"   # temel sınamayı geçti, ek kapılarda eksik: canlıda izlenir
     if ileri_mi(sonuc): sonuc["karar"] = "ileri test"
+    if len(T) >= 200:   # öğrenen katman (Sabancı yöntemi): bağlamdan "işlem artıda kapanır mı" — şansı geçiyor mu?
+        try:
+            import kv_masa_test as KT
+            sira_ = np.argsort(zaman); X = np.array([T[i]["oz"] for i in sira_], float); yy = (net[sira_] > 0).astype(float)
+            og = KT.ogren(X, yy); sonuc["ogrenen"] = {k_: og[k_] for k_ in ("ornek", "artı_oran", "kazanan", "tabana_fark_t", "karar")}
+            sonuc["ogrenen"]["ozellik"] = ["stop %", "RSI", "EMA50 uzaklığı", "ATR %", "haftanın günü"]
+        except Exception as x_: log("öğrenen", model, str(x_)[:80])
     if vadeli_mal is not None:
         sonuc["ort_R_vadeli_maliyet"] = round(float((r - vadeli_mal / risk).mean()), 3)
     return sonuc
