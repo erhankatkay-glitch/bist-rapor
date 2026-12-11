@@ -98,7 +98,8 @@ def gunluk(H, simdi):
             B.append(bulgu("uyarı", "hesap", f"{h['etiket']}: para birimi {S['para']}", f"beklenen {PARA_BEK[h['pz']]}; hesap bir sonraki turda yeniden kurulur", ad))
         kismi = any((p.get("kalan") or 1) < 1 or p.get("h1") or p.get("kar_alinan") for p in acik) or any(p.get("kar_alinan") for p in kap)
         if bas and "nakit" in S and not kismi:
-            bek = bas + sum(p.get("kar") or 0 for p in kap) - sum(p.get("tutar") or 0 for p in acik)
+            # masa (kv_masa) kısmi kapanışta marjinin o payını ve realize kârı nakde katar: açık pozisyon için tutar × kalan − realize
+            bek = bas + sum(p.get("kar") or 0 for p in kap) - sum((p.get("tutar") or 0) * (p.get("kalan", 1.0) if "realize" in p else 1.0) - (p.get("realize") or 0) for p in acik)
             fark = S["nakit"] - bek
             if abs(fark) > max(0.01 * bas, 1):
                 B.append(bulgu("kritik", "defter", f"{h['etiket']}: nakit tutmuyor", f"defterde {S['nakit']:.2f}, işlemlerden hesaplanan {bek:.2f} (fark {fark:+.2f})", ad))
