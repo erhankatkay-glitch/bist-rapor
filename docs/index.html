@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v152";
+const SAYFA_SURUM = "v153";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -893,7 +893,9 @@ async function grafikCiz() {
     const pz = [fv.S, fv.E, fv.stop, ...(fv.p1 || []), ...(fv.p2 || [])].filter(x => x != null);
     hCizildi = !!hv; ana.attachPrimitive(new FiboKatman({h: hv, S: fv.S, E: fv.E, t1, t0: t0 || t1, n, uzat: 5, kutular, stop: gz || bant ? null : fv.stop, boga: fv.boga, tepki, bulut, fm: kat.fm === false ? null : fv.fm,
       yazi: TM.yazi, soluk: TM.soluk, sifir: gz ? "#283593" : "#880E4F", oto: [Math.min(...pz), Math.max(...pz)]}));
-    if (bulut) { cizgi(T, S_.v5, acik ? "#000000" : "#F4F4F5", 2, 1, 0, "VIDYA 5"); cizgi(T, S_.v8, "#4CAF50", 2, 2, 0, "VIDYA 8"); cizgi(T, S_.v14, "#1B5E20", 2, 0, 0, "VIDYA 14"); }
+    // VIDYA çizgileri kendi tarihleriyle (S_.t): kriptoda mumlar Binance'ten geldiği için sayısı / başlangıcı sunucu serisinden farklı;
+    // grafiğin mum dizisiyle (T) eşlenince çizgiler yanlış tarihlere kayıyor ve görünmüyordu
+    if (bulut) { cizgi(S_.t, S_.v5, acik ? "#000000" : "#F4F4F5", 2, 1, 0, "VIDYA 5"); cizgi(S_.t, S_.v8, "#4CAF50", 2, 2, 0, "VIDYA 8"); cizgi(S_.t, S_.v14, "#1B5E20", 2, 0, 0, "VIDYA 14"); }
     if ((fv.sin || []).length) Ser.createSeriesMarkers(ana, (fv.sin || []).map(s => s.yon === "sat" ? {time: s.tarih, position: "aboveBar", color: "#F23645", shape: "arrowDown", text: "SAT"}
       : {time: s.tarih, position: "belowBar", color: "#089981", shape: "arrowUp", text: "AL"}).sort((a, b) => a.time < b.time ? -1 : 1));
     const yon = gz ? "↗" : bant ? "↔" : "↘", etk = document.createElement("div"); etk.className = "fa-etiket";
