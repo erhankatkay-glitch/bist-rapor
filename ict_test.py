@@ -130,10 +130,36 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
              "baslangic": str(min(x["t"] for x in T))[:10], "bitis": str(max(x["t"] for x in T))[:10],
              "varlik_R": {k: [len(v), round(float(np.mean(v)), 3)] for k, v in sorted(kv.items(), key=lambda z: -len(z[1]))[:12]},
              "karar": "geçti" if not neden else "kaldı", "neden": neden}
+    # Roan kapıları (ek): ileriye yürüyen 6 pencerenin en az 5'i artı · çoklu denemeye göre düzeltilmiş Sharpe (DSR) ≥ 0,95
+    sira = np.argsort(zaman); pen = [float(x.mean()) for x in np.array_split(net[sira], 6) if len(x)]
+    wf = sum(1 for x in pen if x > 0); dsr = dsr_hesap(net, DENEME)
+    sonuc.update({"wf_artı": wf, "wf_pencere": [round(x, 3) for x in pen], "dsr": round(dsr, 3)})
+    roan = []
+    if wf < 5: roan.append(f"ileriye yürüyen 6 pencerenin yalnız {wf}'i artı (en az 5)")
+    if dsr < 0.95: roan.append(f"çoklu denemeye göre düzeltilmiş Sharpe olasılığı {dsr:.2f} < 0,95")
+    sonuc["roan_neden"] = roan
+    if sonuc["karar"] == "geçti" and roan: sonuc["karar"] = "ileri test"   # temel sınamayı geçti, ek kapılarda eksik: canlıda izlenir
     if ileri_mi(sonuc): sonuc["karar"] = "ileri test"
     if vadeli_mal is not None:
         sonuc["ort_R_vadeli_maliyet"] = round(float((r - vadeli_mal / risk).mean()), 3)
     return sonuc
+
+
+DENEME = int(os.environ.get("ICT_DENEME", "400"))   # sınanan model × piyasa × zaman dilimi × yön sayısı (yaklaşık; çoklu deneme düzeltmesi)
+
+
+def dsr_hesap(r, N):
+    """Deflated Sharpe Ratio (Bailey & López de Prado 2014): işlem başı Sharpe'ın, N bağımsız denemenin en iyisinin şansla ulaşacağı
+    Sharpe'ı (SR0) aşma olasılığı; çarpıklık ve basıklık düzeltmeli."""
+    from statistics import NormalDist
+    r = np.asarray(r, float); T = len(r)
+    if T < 10 or r.std(ddof=1) == 0: return 0.0
+    sr = r.mean() / r.std(ddof=1); z = (r - r.mean()) / r.std(ddof=0)
+    sk, ku = float((z ** 3).mean()), float((z ** 4).mean())
+    g = 0.5772156649; F = NormalDist().inv_cdf
+    sr0 = math.sqrt(1.0 / T) * ((1 - g) * F(1 - 1.0 / N) + g * F(1 - 1.0 / (N * math.e))) if N > 1 else 0.0
+    pay = 1 - sk * sr + (ku - 1) / 4 * sr ** 2
+    return float(NormalDist().cdf((sr - sr0) * math.sqrt(T - 1) / math.sqrt(max(pay, 1e-9))))
 
 
 def ileri_mi(x):
@@ -206,7 +232,7 @@ def calistir(cikti):
                 try: G[f"haftalik_{pz}"] = {"varlik": onder, **haftalik_profil(V[onder])}
                 except Exception: pass
             V = {k: v[["Open", "High", "Low", "Close"]].dropna() for k, v in V.items() if k != onder}
-            log(pz, "G varlık", len(V)); kos(V, ("SWING4", "TURTLE", "FVG_OB"), pz, "G", "yil")
+            log(pz, "G varlık", len(V)); kos(V, ("SWING4", "TURTLE", "FVG_OB", "CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND"), pz, "G", "yil")
         except Exception as x:
             log("günlük veri", pz, x)
     # 2) kripto 4 saatlik
@@ -215,7 +241,7 @@ def calistir(cikti):
         for b in KRIPTO_1S:
             try: V[b] = binance(b, "4h", "2020-01-01")
             except Exception as x: log("veri", b, x)
-        kos(V, ("SWING4", "TURTLE", "FVG_OB"), "kripto", "4S", "yil")
+        kos(V, ("SWING4", "TURTLE", "FVG_OB", "CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND"), "kripto", "4S", "yil")
     # 3) 1 saatlik Power of 3 (New York saati; BIST yerel uyarlama)
     if ist("kripto", "1S"):
         V = {}
@@ -225,7 +251,7 @@ def calistir(cikti):
         if "BTC" in V:
             try: G["haftalik_kripto_btc"] = {"varlik": "BTC", **haftalik_profil(IK.gunluk(V["BTC"]))}
             except Exception: pass
-        kos(V, ("PO3",), "kripto", "1S", "yil")
+        kos(V, ("PO3", "ASYA", "CISD", "SWEEP_MSS_FVG"), "kripto", "1S", "yil")
     if ist("abd", "1S"): kos(yf_ici(ABD_VAD, "1h", "730d", NY), ("PO3",), "abd", "1S", "yarı", vm=VADELI_MAL)
     if ist("emtia", "1S"): kos(yf_ici(EMTIA_VAD, "1h", "730d", NY), ("PO3",), "emtia", "1S", "yarı", vm=VADELI_MAL)
     if ist("bist", "1S"): kos(yf_ici([k + ".IS" for k in BIST_1S], "1h", "730d", "Europe/Istanbul"), ("PO3",), "bist", "1S", "yarı", saat=IK.SAAT_BIST)

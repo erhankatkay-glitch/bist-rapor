@@ -244,7 +244,135 @@ def sb(d, min_stop=0.0015):
     return K
 
 
-MODELLER = {"SWING4": swing4, "TURTLE": turtle, "FVG_OB": fvg_ob, "PO3": po3, "SB": sb}
+# ------------------------------------------------------------------ SMC / ICT kurulumları (Mehmet Said İNAL paylaşımları, 10.12.2026)
+# Görsellerdeki kurulumların OHLC ile yazılabilen mekanik karşılıkları. Hepsi aynı ortak çıkışla (2R'de yarısı + başabaş, 4R) ve aynı
+# sınamayla (rastgele kıyas, t ≥ 2,5, iki dönem, 2 kat maliyet) değerlendirilir; geçmeyen canlıya alınmaz.
+LIK = 20   # likidite: son 20 mumun dibi (sell-side) / tepesi (buy-side)
+
+
+def _supurme(l, i, n=LIK):
+    return i >= n and l[i] < l[i - n:i].min()
+
+
+def cisd(d):
+    """CISD (Change in State of Delivery): ≥2 ardışık düşüş mumu serisi likiditeyi aldı (son 20 mumun dibinin altı); ardından bir mum
+    GÖVDESİYLE serinin ilk mumunun açılışının üstünde kapanır → sonraki açılışta giriş, stop serinin dibi."""
+    o, h, l, c = diziler(d); n = len(o); K = []
+    for i in range(LIK + 3, n):
+        j = i - 1; bas = j
+        while bas - 1 >= 0 and c[bas - 1] < o[bas - 1]: bas -= 1
+        if not (c[j] < o[j]) or j - bas + 1 < 2: continue
+        dip = l[bas:i].min(); k_dip = bas + int(np.argmin(l[bas:i]))
+        if not _supurme(l, k_dip): continue
+        if c[i] > o[bas] and c[i] > o[i]:
+            K.append({"k": i, "tip": "acilis", "S": dip, "tut": 9, "ad": "CISD"})
+    return K
+
+
+def sweep_mss_fvg(d):
+    """Likidite süpürme + MSS + FVG: mum son 20 mumun dibinin altına iner (sell-side alındı); 10 mum içinde kapanış süpürmeden önceki
+    son 5 mumun tepesini aşar (MSS, yer değiştirme) ve bu hareket bir boğa FVG'si bırakır → FVG orta noktasına limit, stop süpürme dibi."""
+    o, h, l, c = diziler(d); n = len(o); K = []; son_s = -99
+    for s_ in range(LIK, n - 2):
+        if not _supurme(l, s_) or s_ - son_s < 3: continue
+        son_s = s_; tepe = h[max(0, s_ - 5):s_].max(); dip = l[s_:s_ + 1].min()
+        for i in range(s_ + 1, min(n, s_ + 11)):
+            dip = min(dip, l[i])
+            if c[i] > tepe:
+                k = next((k for k in range(i, max(s_ + 1, i - 3), -1) if k >= 2 and l[k] > h[k - 2]), None)
+                if k is not None:
+                    E = (l[k] + h[k - 2]) / 2
+                    if E > dip: K.append({"k": i, "tip": "limit", "E": E, "S": dip, "gec_n": 10, "tut": 12, "ad": "SWEEP_MSS_FVG"})
+                break
+    return K
+
+
+def ifvg(d):
+    """Inversion FVG: ayı FVG'si (h[k] < l[k−2]) 20 mum içinde gövde kapanışıyla yukarı kırılır (destek oldu) → FVG'nin üst kenarına
+    limit (yeniden test), stop FVG oluştuktan sonraki en düşük seviye."""
+    o, h, l, c = diziler(d); n = len(o); K = []; kul = set()
+    for k in range(2, n - 1):
+        if not h[k] < l[k - 2]: continue
+        ust = l[k - 2]
+        for i in range(k + 1, min(n, k + 21)):
+            if c[i] > ust and o[i] < c[i]:
+                if i in kul: break
+                S = l[k:i + 1].min()
+                if ust > S: K.append({"k": i, "tip": "limit", "E": ust, "S": S, "gec_n": 10, "tut": 9, "ad": "IFVG"}); kul.add(i)
+                break
+    return K
+
+
+def ote79(d, st=None):
+    """Talep → CHoCH → BOS → 0,79 geri çekilme: yapı yukarı döner (BOS) ve itki ayağı son 20 mumun dibinden o ana kadarki tepeye;
+    ayağın %79'u kadar geri çekilmeye limit (OTE), stop ayağın dibi."""
+    o, h, l, c = diziler(d); n = len(o); st = yapi(h, l, c) if st is None else st; K = []
+    for i in range(LIK + 1, n):
+        if not (st[i] == 1 and st[i - 1] != 1): continue
+        L = l[i - LIK:i + 1].min(); H = h[i - LIK:i + 1].max()
+        if not H > L: continue
+        E = H - 0.79 * (H - L)
+        if E > L and E < c[i]: K.append({"k": i, "tip": "limit", "E": E, "S": L, "gec_n": 15, "tut": 12, "ad": "OTE79"})
+    return K
+
+
+def breaker(d):
+    """Breaker block: süpürmeden (son 20 mumun dibinin altı) önceki son yükseliş mumu; 10 mum içinde kapanış o mumun tepesini aşarsa
+    (MSS) blok kırılmış destek olur → bloğun tepesine limit (geri test), stop süpürme dibi."""
+    o, h, l, c = diziler(d); n = len(o); K = []; son_s = -99
+    for s_ in range(LIK, n - 2):
+        if not _supurme(l, s_) or s_ - son_s < 3: continue
+        son_s = s_
+        b = next((j for j in range(s_ - 1, max(0, s_ - 11), -1) if c[j] > o[j]), None)
+        if b is None: continue
+        dip = l[s_]
+        for i in range(s_ + 1, min(n, s_ + 11)):
+            dip = min(dip, l[i])
+            if c[i] > h[b]:
+                if h[b] > dip: K.append({"k": i, "tip": "limit", "E": h[b], "S": dip, "gec_n": 10, "tut": 9, "ad": "BREAKER"})
+                break
+    return K
+
+
+def fvg_ob_ind(d, st=None):
+    """FVG_OB + Premium/Discount: yalnız giriş, son 40 mumluk işlem aralığının (dealing range) alt yarısında (indirim bölgesi) ise."""
+    o, h, l, c = diziler(d); K = []
+    for k in fvg_ob(d, st):
+        i = k["k"]; lo, hi = l[max(0, i - 40):i + 1].min(), h[max(0, i - 40):i + 1].max()
+        if k["E"] <= (lo + hi) / 2: K.append({**k, "ad": "FVG_OB_IND"})
+    return K
+
+
+def asya(d):
+    """London Open / Asya aralığı süpürmesi (1 saatlik, New York saati): Asya aralığı 20:00–00:00 (önceki akşam); 02:00–05:00 arasında
+    fiyat Asya dibinin altına iner, sonra bir mum Asya dibinin ve önceki mumun tepesinin üstünde kapanır (CISD) → sonraki açılışta giriş,
+    stop süpürmenin dibi, en geç 11:00'de çıkış. Günlük yön yükselişte olmalı (önceki gün yapısı)."""
+    o, h, l, c = diziler(d); ix = d.index; hr = ix.hour.to_numpy()
+    D = gunluk(d); st = yapi(*[D[x].to_numpy(float) for x in ("High", "Low", "Close")])
+    gun, bas, bit = _gun_dilim(d); K = []
+    for di in range(1, len(gun)):
+        if st[di - 1] != 1: continue
+        pa, pb = bas[di - 1], bit[di - 1]
+        asy = [j for j in range(pa, pb) if hr[j] >= 20]
+        if len(asy) < 3: continue
+        a_lo = l[asy].min(); a, b = bas[di], bit[di]; supurdu = False; dip = np.inf
+        son_t = pd.Timestamp(gun[di]) + pd.Timedelta(hours=11)
+        for j in range(a, b):
+            if hr[j] > 5: break
+            if 2 <= hr[j] <= 5:
+                dip = min(dip, l[j])
+                if l[j] < a_lo: supurdu = True
+                if supurdu and j - 1 >= a and c[j] > a_lo and c[j] > h[j - 1]:
+                    K.append({"k": j, "tip": "acilis", "S": dip, "son_t": son_t, "ad": "ASYA"}); break
+    return K
+
+
+MODELLER = {"SWING4": swing4, "TURTLE": turtle, "FVG_OB": fvg_ob, "PO3": po3, "SB": sb,
+            "CISD": cisd, "SWEEP_MSS_FVG": sweep_mss_fvg, "IFVG": ifvg, "OTE79": ote79, "BREAKER": breaker, "FVG_OB_IND": fvg_ob_ind, "ASYA": asya}
 AD = {"SWING4": "3-4 günlük swing modeli (Bölüm 5)", "TURTLE": "Turtle Soup / likidite süpürme (Bölüm 3, Universal)",
       "FVG_OB": "BOS + FVG/Order Block geri çekilmesi (Bölüm 6–8)", "PO3": "Power of 3 · London manipülasyonu, NY girişi (Bölüm 2, 4, 17)",
-      "SB": "Silver Bullet 08:30–11:00 NY (Bölüm 14, 17)"}
+      "SB": "Silver Bullet 08:30–11:00 NY (Bölüm 14, 17)",
+      "CISD": "CISD: likidite alındı + gövde kapanışıyla serinin açılışı aşıldı (İNAL)", "SWEEP_MSS_FVG": "Likidite süpürme + MSS + FVG (İNAL)",
+      "IFVG": "Inversion FVG yeniden testi (İNAL)", "OTE79": "Talep → CHoCH → BOS → 0,79 geri çekilme (İNAL)",
+      "BREAKER": "Süpürme → MSS → Breaker Block yeniden testi (İNAL)", "FVG_OB_IND": "BOS + FVG/OB, yalnız indirim bölgesinde (Premium/Discount, İNAL)",
+      "ASYA": "London Open: Asya aralığı süpürmesi + CISD (İNAL)"}

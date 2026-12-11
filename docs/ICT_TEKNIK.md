@@ -289,3 +289,30 @@ Ocak–Şubat yükseliş ve Nisan düşüş eğilimi yönde doğru ama istatisti
 - Çirkin price action'da işlem yapılmaz.
 - Hacimsiz altcoinlerde uygulanmaz.
 - Önce backtest ve forward test yapılır.
+
+## 10. SMC / ICT kurulumları (Mehmet Said İNAL paylaşımları, 10.12.2026) ve Top-Down modeli
+
+Ekiplerin eğitim kaynağı. Mekanik olarak yazılabilenler `ict_kural.py`'de kural oldu ve 4 piyasada **aynı sınamadan** geçer
+(rastgele kıyas, t ≥ 2,5, iki dönem, 2 kat maliyet + Roan kapıları: ileriye yürüyen 6 pencerenin ≥5'i artı, DSR ≥ 0,95).
+Geçen "geçti", yalnız ek kapılarda eksik kalan "ileri test" olur; ikisi de oto ICT hesaplarında izlenir, kalan canlıya alınmaz.
+
+| Kural | Görseldeki kurulum | Mekanik karşılık | Zaman dilimi / piyasa |
+|---|---|---|---|
+| CISD | CISD (gövde, karşı serinin açılışının ötesinde kapanır) + likidite | ≥2 düşüş mumu serisi son 20 mumun dibini alır; mum gövdesiyle serinin ilk açılışının üstünde kapanır → açılışta giriş, stop serinin dibi | G, 4S, 1S · 4 piyasa |
+| SWEEP_MSS_FVG | HTF Liquidity Grab + MSS + FVG (1:2); SSL + MSS + FVG; 4H sweep + LTF shift + FVG | dip süpürülür, 10 mumda kapanış süpürme öncesi tepeyi aşar ve FVG bırakır → FVG orta noktasına limit, stop süpürme dibi | G, 4S, 1S |
+| IFVG | Inversion FVG; London Open IFVG | ayı FVG'si gövde kapanışıyla yukarı kırılır → üst kenarın yeniden testine limit | G, 4S |
+| OTE79 | Demand → CHoCH → BOS → 0,79 retest | BOS'tan sonra itki ayağının %79 geri çekilmesine limit, stop ayağın dibi | G, 4S |
+| BREAKER | BSL → SMS → Breaker Block; FVG + Breaker CE | süpürmeden önceki son yükseliş mumu, MSS ile kırılınca tepesinin testine limit | G, 4S |
+| FVG_OB_IND | Order Block + FVG; Dealing range premium/discount; BOS + IDM + OB | BOS + FVG/OB (FVG_OB) ama yalnız 40 mumluk işlem aralığının alt yarısında | G, 4S |
+| ASYA | London Open (Asya aralığı TS, CISD) | NY 02–05 arası Asya (20–00) dibi süpürülür, sonra CISD kapanışı → giriş, en geç 11:00 çıkış | 1S kripto |
+
+Henüz kural olmayanlar (ekiplere bağlam, mekaniği belirsiz ya da tek başına sinyal değil):
+- **Günlük bias mum çifti kuralları, haftalık → günlük bias:** yön filtresi olarak kullanılır (bütün gün içi kurallarda önceki günün yapısı zaten şart).
+- **PD array'ler (IRL → ERL):** hedef seçimi: iç likiditeden (FVG) dış likiditeye (önceki tepe/dip). Ortak çıkış 2R/4R; ERL hedefli çıkış ayrıca sınanacak.
+- **AMD / Power of 3:** PO3 kuralı (Bölüm 2, 4, 17) ile aynı fikir.
+- **IDM (inducement), EQH/EQL, QML (Quasimodo), BPR, Volume Imbalance, SMT diverjansı, ICT makroları (NY saatleri):** sırayla kurala çevrilecek; SMT için iki ilişkili varlık (BTC–ETH, ES–NQ) gerekir.
+- **NY killzone, 4H bias + LTF FVG:** PO3 ve Silver Bullet kurallarının içinde.
+
+**Top-Down modeli (ekip özeti):** HTF (haftalık/günlük) yön → MTF (4S/1S) ilgi alanı (FVG, OB, Breaker) → killzone saatinde
+LTF (15D/5D) MSS + yer değiştirme → giriş FVG/OB'de → stop yapının ötesinde → hedef karşı likidite (ERL). Stop dar olmamalı
+(en az 0,5 × ATR); her işlem riskle sınırlı (kripto vadelide stopta ≈10 $, BIST'te %5 tavan).

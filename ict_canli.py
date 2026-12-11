@@ -23,7 +23,7 @@ import ict_kural as IK
 HAM = "https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/"
 KLON = os.environ.get("DURUM_KLON", "onceki")
 NY = "America/New_York"
-TF_MODEL = {"G": ("SWING4", "TURTLE", "FVG_OB"), "4S": ("SWING4", "TURTLE", "FVG_OB"), "1S": ("PO3",), "5D": ("SB",)}
+TF_MODEL = {"G": ("SWING4", "TURTLE", "FVG_OB", "CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND"), "4S": ("SWING4", "TURTLE", "FVG_OB", "CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND"), "1S": ("PO3", "ASYA", "CISD", "SWEEP_MSS_FVG"), "5D": ("SB",)}
 TF_AD = {"G": "günlük", "4S": "4 saatlik", "1S": "1 saatlik", "5D": "5 dakikalık"}
 
 

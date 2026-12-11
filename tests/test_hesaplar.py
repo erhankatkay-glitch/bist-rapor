@@ -1082,3 +1082,15 @@ def test_riskli_tutar():
     assert abs(t - 58.82) < 0.01 and n is None and abs(t * 2 * 0.17 - 20) < 0.01
     assert OS.riskli_tutar(200.0, 1000.0, 0.02, 1) == (200.0, None)        # dar stop: tam tutar
     assert OS.riskli_tutar(200.0, 1000.0, 0.9, 5)[0] is None                # anlamsız küçük
+
+
+def test_smc_kurulumlari_gelecege_bakmaz():
+    import numpy as np, pandas as pd, ict_kural as IK, ict_test as T
+    rng = np.random.default_rng(3); n = 1500
+    c = 100 * np.exp(rng.normal(0, 0.02, n).cumsum()); o = np.r_[c[0], c[:-1]]
+    h = np.maximum(o, c) * (1 + abs(rng.normal(0, 0.008, n))); l = np.minimum(o, c) * (1 - abs(rng.normal(0, 0.008, n)))
+    d = pd.DataFrame({"Open": o, "High": h, "Low": l, "Close": c}, index=pd.date_range("2018-01-01", periods=n, freq="D"))
+    for m in ("CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND"):
+        tam = [k for k in IK.MODELLER[m](d) if k["k"] < 1000]; kes = IK.MODELLER[m](d.iloc[:1000])
+        assert [(k["k"], round(k.get("E", 0), 8), round(k["S"], 8)) for k in tam] == [(k["k"], round(k.get("E", 0), 8), round(k["S"], 8)) for k in kes], m
+    assert T.dsr_hesap(rng.normal(0, 1, 500), 400) < 0.05 and T.dsr_hesap(rng.normal(0.4, 1, 500), 400) > 0.95
