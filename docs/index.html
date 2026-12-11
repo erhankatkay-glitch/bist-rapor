@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v161";
+const SAYFA_SURUM = "v162";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -939,7 +939,8 @@ async function grafikCiz() {
     (G.tfk.destek || []).slice(0, 2).forEach(x => cz(x[0], yesil, "destek")); (G.tfk.direnc || []).slice(0, 2).forEach(x => cz(x[0], kirmizi, "direnç"));
   }
   // VIDYA 5-8-14 bulutu ve çizgileri: bütün piyasalarda, günlük grafikte (FiboAyna yapısı olsun olmasın), son muma kadar
-  if (kat.bulut && gunluk && B.length > 15) {   // FiboAyna: VIDYA bandı yalnız günlük grafikte (Pine ribOk = timeframe.isdaily) const v5 = _vidya(C, 5), v8 = _vidya(C, 8), v14 = _vidya(C, 14);
+  // FiboAyna: VIDYA bandı yalnız günlük grafikte (Pine ribOk = timeframe.isdaily)
+  if (kat.bulut && gunluk && B.length > 15) { const v5 = _vidya(C, 5), v8 = _vidya(C, 8), v14 = _vidya(C, 14);
     ana.attachPrimitive(new BulutKatman(T.map((t, i) => ({t, a: v5[i], b: v8[i], c: v14[i]})).slice(10)));
     cizgi(T, v5, acik ? "#000000" : "#F4F4F5", 2, 1, 0, "VIDYA 5"); cizgi(T, v8, "#4CAF50", 2, 2, 0, "VIDYA 8"); cizgi(T, v14, "#1B5E20", 2, 0, 0, "VIDYA 14"); }
   // alt paneller (TradingView gibi aynı grafikte, aynı zaman ekseni): WaveTrend, Stokastik RSI, RSI, MACD
