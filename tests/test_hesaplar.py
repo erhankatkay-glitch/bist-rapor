@@ -1094,3 +1094,31 @@ def test_smc_kurulumlari_gelecege_bakmaz():
         tam = [k for k in IK.MODELLER[m](d) if k["k"] < 1000]; kes = IK.MODELLER[m](d.iloc[:1000])
         assert [(k["k"], round(k.get("E", 0), 8), round(k["S"], 8)) for k in tam] == [(k["k"], round(k.get("E", 0), 8), round(k["S"], 8)) for k in kes], m
     assert T.dsr_hesap(rng.normal(0, 1, 500), 400) < 0.05 and T.dsr_hesap(rng.normal(0.4, 1, 500), 400) > 0.95
+
+
+def test_vadeli_masasi_yonetim():
+    import kv_masa as M
+    p = {"kod": "X/USDT", "yon": 1, "giris": 100, "stop": 98, "tutar": 50, "kaldirac": 5, "kalan": 1.0}
+    assert M.yonet(p, 100.5, "t")[0] == "HOLD"
+    assert M.yonet(p, 102.2, "t")[0] == "PROTECT" and p["stop_guncel"] > 100          # +5 $: başabaş
+    assert M.yonet(p, 103.4, "t")[:2] == ("TAKE PROFIT", 0.3)                         # +8 $: %30
+    assert M.yonet(p, 99.9, "t")[0] == "CLOSE"                                        # başabaş stop
+    q = {"kod": "Y/USDT", "yon": -1, "giris": 100, "stop": 103, "tutar": 50, "kaldirac": 5, "kalan": 1.0}
+    assert M.yonet(q, 104.2, "t")[0] == "CLOSE"                                       # stop (short)
+    q = {"kod": "Y/USDT", "yon": -1, "giris": 100, "stop": 110, "tutar": 50, "kaldirac": 5, "kalan": 1.0}
+    assert "mutlak" in M.yonet(q, 104.2, "t")[2]                                      # −10 $ mutlak sınır
+    q = {"kod": "Y/USDT", "yon": -1, "giris": 100, "stop": 110, "tutar": 50, "kaldirac": 5, "kalan": 1.0}
+    assert M.yonet(q, 102.2, "t", mum={"yapi_bozuldu": True})[0] == "CLOSE"           # −5 $ + yapı bozuk
+    assert M.yonet(dict(q), 101, "t", kalkan={"yon": 1})[0] == "CLOSE"               # BTC acil protokolü (short'a karşı)
+    S = {"nakit": 950, "acik": [{"kod": "X/USDT", "yon": 1, "giris": 100, "stop": 98, "tutar": 50, "kaldirac": 5, "kalan": 1.0, "risk_usd": 10}],
+         "kapali": [], "baslangic": 1000, "egri": []}
+    for f in (102.2, 103.4, 99.0): M.yonet_hesap(S, lambda k: f, "t")
+    k = S["kapali"][0]; assert not S["acik"] and k["kar"] > 0 and abs(S["nakit"] - (1000 + k["kar"])) < 1e-6   # defter tutarlı
+
+
+def test_fibo_kar_koruma():
+    import oto_sanal as O
+    p = {"yon": 1, "giris": 100, "stop": 95, "risk_yuzde": 0.05, "tutar": 50, "kaldirac": 5, "kar_simdi": 6}
+    O._kar_koru(p); assert abs(p["stop_guncel"] - 100.1) < 1e-9
+    p["kar_simdi"] = 12; O._kar_koru(p); assert p["stop_guncel"] > 102
+    p["kar_simdi"] = 6; s0 = p["stop_guncel"]; O._kar_koru(p); assert p["stop_guncel"] == s0                     # gevşemez

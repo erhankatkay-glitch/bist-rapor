@@ -1,0 +1,42 @@
+name: 🧠 Kripto vadeli masası (12 uzman, sanal)
+
+# Saatte bir: 12 uzman her coini LONG / SHORT puanlar (100), CRO vetosu, 75+ puanda sanal işlem; pozisyon yönetimi ayrıca oto_sanal'da her turda.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: oto-sanal   # oto_sanal ile aynı sıra: aynı hesap dosyasına iki iş aynı anda yazmasın
+  cancel-in-progress: false
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+
+jobs:
+  masa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      DURUM_KLON: onceki
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt cryptography
+      - run: git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
+      - run: python -u kv_masa.py cikti
+      - name: İşlem bildirimleri (Telegram, anında)
+        continue-on-error: true
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          DURUM_CIKTI: cikti
+        run: python oto_bildirim.py cikti
+      - run: python yayinla.py cikti "Vadeli masası $(date -u +%FT%H%M)"

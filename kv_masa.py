@@ -1,0 +1,533 @@
+# -*- coding: utf-8 -*-
+"""KRİPTO VADELİ MASASI: 12 uzmanlı karar motoru + bağımsız pozisyon yönetim motoru (kullanıcının 08.12.2026 tasarımı).
+
+Giriş motoru (saatte bir, kapanmış mumlarla): her coin için LONG ve SHORT ayrı puanlanır (100 puan):
+  SMC / ICT 20 · Price Action 15 · Formasyon 10 · Momentum (Stokastik RSI, FiboAyna WaveTrend) 10 · Trend / yapı 15 ·
+  Hacim / emir akışı 15 · BTC korelasyon ve piyasa riski 10 · Risk / maliyet 5.
+  Hiçbir gösterge tek başına işlem açtırmaz: puan ≥ 75 VE Baş Risk Sorumlusu (CRO) veto etmezse sanal işlem açılır.
+  85+ çok güçlü, 75–84 güçlü, 65–74 izleme listesi, altı işlem yok.
+Zaman dilimleri: 4 saat ana yön ve yapı · 1 saat SMC / ICT / trend · 15 dakika formasyon, süpürme ve giriş · anlık: BTC şoku, stop.
+Mevcut sistemin çıktıları da uzmanlara girer (yalnız okunur): FiboAyna günlük WaveTrend / Stokastik RSI / VIDYA (fibo/s_kripto),
+FiboAyna bölgeleri (radar/kripto), günlük teknik tarama (kripto/ozet.csv: formasyon, mum, kesişim / uyumsuzluk, balina, yapı,
+destek / direnç, kırılım, RS), likidasyon haritası (turev/ozet.json), korelasyon (korelasyon/ozet.json), alfa modeli (alfa/kripto.json),
+ekonomik takvim (haber/takvim.json), OKX fonlama oranı. FiboAyna'nın kodu ve kuralları değişmez.
+
+Pozisyon yönetim motoru (giriş ekibinin fikrine bağlı kalmadan; canlı fiyatla oto_sanal her turda çağırır, mumlu kısmı saatlik):
+  Zarar merdiveni (dolar): −2 $ izleme · −3 $ erken uyarı · −5 $ yapı 1 saatlikte bozulduysa KAPAT · −7 $ momentum da tersse
+  yarısını KÜÇÜLT · −10 $ mutlak sınır KAPAT (büyüklük stopta ≈8 $ olacak şekilde; kayma payı bırakılır).
+  Kâr merdiveni: +5 $ stop başabaşa (KORU) · +8 $ %30 kâr al · +10 $ %30 daha + izleyen stop · +20 $ kalanın yarısını realize et.
+  İzleyen stop: ATR (2 × ATR 1s), yapı (son higher low / lower high) ve EMA21 (1s) içinden fiyata en yakın olanı; stop asla gevşemez.
+  BTC acil protokolü: oto_sanal BTC kalkanı tetiklenirse ters yöndeki altcoin pozisyonları KAPAT (PROTECT); veri yoksa yeni işlem yok.
+Güvenlik: izole marjin, en çok 20x (aynı riskte en düşük uygun kaldıraç), aynı coinde tek pozisyon, en çok 5 pozisyon, günlük zarar
+sınırı 20 $, art arda 3 kayıpta 12 saat mola, kayıp telafisi için büyütme yok, fonlama ve komisyon net kâra dahil.
+Öğrenme: her işlemde uzman puanları saklanır; ogrenme özeti hangi uzman olumluyken net R'nin daha iyi olduğunu gösterir.
+Ağırlıklar ancak geçmiş veri + ileriye dönük testle doğrulanınca değişir (bu sürümde sabit).
+Kullanım: python kv_masa.py <cikti>   (sanal; gerçek emir yok. Yatırım tavsiyesi değildir.)"""
+import datetime as dt
+import json
+import os
+import sys
+import time
+
+import numpy as np
+import pandas as pd
+import requests
+
+AGIRLIK = {"smc_ict": 20, "pa": 15, "formasyon": 10, "momentum": 10, "trend": 15, "hacim": 15, "btc": 10, "risk": 5}
+ESIK_ISLEM, ESIK_GUCLU, ESIK_IZLE = 75, 85, 65
+RISK_USD = 8.0              # stopta hedef kayıp (komisyon + kayma dahil); mutlak sınır 10 $
+MUTLAK_USD = 10.0
+GUNLUK_ZARAR_USD = 20.0
+ARD_KAYIP, MOLA_SAAT = 3, 12
+MAKS, TUTAR_MAKS, KOM = 5, 200.0, 0.0005
+HESAP = "kvmasa_kripto_vadeli"
+EVREN_MAKS = 40
+
+
+def log(*a): print(*a, flush=True)
+
+
+# ------------------------------------------------------------------ veri
+def mumlar(baz, aralik, n=300):
+    import bist_kripto as KR
+    r = KR._get(f"{KR.BINANCE}/klines", symbol=f"{baz}USDT", interval=aralik, limit=n)
+    if not r: return None
+    d = pd.DataFrame(r).iloc[:, :10]
+    d.columns = ["t", "Open", "High", "Low", "Close", "Volume", "ct", "qv", "n", "TakerBuy"]
+    d.index = pd.to_datetime(d["t"], unit="ms")
+    d = d[["Open", "High", "Low", "Close", "Volume", "TakerBuy", "ct"]].astype(float)
+    simdi = time.time() * 1000
+    return d[d["ct"] < simdi].drop(columns="ct")          # yalnız kapanmış mumlar
+
+
+def fonlama(baz):
+    try:
+        x = requests.get("https://www.okx.com/api/v5/public/funding-rate", params={"instId": f"{baz}-USDT-SWAP"}, timeout=10).json()["data"][0]
+        return float(x["fundingRate"])
+    except Exception:
+        return None
+
+
+# ------------------------------------------------------------------ göstergeler
+def ema(x, n): return pd.Series(x).ewm(span=n, adjust=False).mean().to_numpy()
+
+
+def rsi(c, n=14):
+    d = pd.Series(c).diff(); u = d.clip(lower=0).ewm(alpha=1 / n, adjust=False).mean(); w = (-d.clip(upper=0)).ewm(alpha=1 / n, adjust=False).mean()
+    return (100 - 100 / (1 + u / w.replace(0, np.nan))).fillna(50).to_numpy()
+
+
+def stoch_rsi(c):
+    r = pd.Series(rsi(c)); lo, hi = r.rolling(14).min(), r.rolling(14).max()
+    st = (100 * (r - lo) / (hi - lo).replace(0, np.nan)).fillna(50); K = st.rolling(3).mean(); D = K.rolling(3).mean()
+    return K.to_numpy(), D.to_numpy()
+
+
+def macd_hist(c):
+    m = ema(c, 12) - ema(c, 26); return m - ema(m, 9)
+
+
+def atr(d, n=14):
+    pc = d["Close"].shift(1)
+    tr = pd.concat([d["High"] - d["Low"], (d["High"] - pc).abs(), (d["Low"] - pc).abs()], axis=1).max(axis=1)
+    return tr.ewm(alpha=1 / n, adjust=False).mean().to_numpy()
+
+
+def adx(d, n=14):
+    h, l = d["High"], d["Low"]; up, dn = h.diff(), -l.diff()
+    pdm = np.where((up > dn) & (up > 0), up, 0.0); ndm = np.where((dn > up) & (dn > 0), dn, 0.0)
+    a = pd.Series(atr(d, n), index=d.index)
+    pdi = 100 * pd.Series(pdm, index=d.index).ewm(alpha=1 / n, adjust=False).mean() / a
+    ndi = 100 * pd.Series(ndm, index=d.index).ewm(alpha=1 / n, adjust=False).mean() / a
+    dx = 100 * (pdi - ndi).abs() / (pdi + ndi).replace(0, np.nan)
+    return float(dx.ewm(alpha=1 / n, adjust=False).mean().iloc[-1]), float(pdi.iloc[-1]), float(ndi.iloc[-1])
+
+
+def vwap_gun(d):
+    g = d.index.normalize(); tp = (d["High"] + d["Low"] + d["Close"]) / 3
+    return float(((tp * d["Volume"]).groupby(g).cumsum() / d["Volume"].groupby(g).cumsum()).iloc[-1])
+
+
+def swinglar(h, l, k=2):
+    """Kesinleşmiş swing tepe ve dipleri (k mum her iki yanda): → [(sıra, fiyat)], [(sıra, fiyat)]"""
+    T, D = [], []
+    for i in range(k, len(h) - k):
+        if h[i] == max(h[i - k:i + k + 1]): T.append((i, h[i]))
+        if l[i] == min(l[i - k:i + k + 1]): D.append((i, l[i]))
+    return T, D
+
+
+# ------------------------------------------------------------------ uzmanlar (her biri 0…1 arası pay + gerekçe; yön: +1 LONG, −1 SHORT)
+def _ayna(d):
+    """SHORT değerlendirmesi için fiyat ekseni aynalanır (ICT kurallarıyla aynı yöntem): aynı kural, ters yön."""
+    import ict_kural as IK
+    a = IK.ayna(d[["Open", "High", "Low", "Close"]]); a["Volume"] = d["Volume"]; a["TakerBuy"] = d["Volume"] - d["TakerBuy"]
+    return a
+
+
+def u_smc_ict(d1, d15, d4, yon, simdi, bolge):
+    """SMC (BOS/CHoCH, süpürme, FVG, eşit dipler) + ICT (premium/discount, OTE, killzone, yer değiştirme) + FiboAyna bölgesi."""
+    import ict_kural as IK
+    p, g = 0.0, []
+    o, h, l, c = IK.diziler(d1); st = IK.yapi(h, l, c)
+    if st[-1] == 1: p += 0.2; g.append("1s yapı yukarı (BOS)")
+    if st[-1] == 1 and (st[-30:-1] == -1).any(): p += 0.05; g.append("CHoCH: yapı yeni döndü")
+    o15, h15, l15, c15 = IK.diziler(d15); n = len(c15)
+    if any(l15[i] < l15[max(0, i - 20):i].min() and c15[i] > l15[max(0, i - 20):i].min() for i in range(max(21, n - 8), n)):
+        p += 0.2; g.append("15d likidite süpürmesi (dip alındı, içeri kapandı)")
+    if any(l[i] > h[i - 2] for i in range(len(c) - 6, len(c))): p += 0.1; g.append("1s boğa FVG (yer değiştirme)")
+    lo, hi = d4["Low"].iloc[-30:].min(), d4["High"].iloc[-30:].max(); px = c[-1]
+    if hi > lo:
+        konum = (px - lo) / (hi - lo)
+        if konum <= 0.5: p += 0.15; g.append(f"4s işlem aralığında indirim bölgesi (%{konum * 100:.0f})")
+        if 0.21 <= konum <= 0.38: p += 0.1; g.append("OTE (0,62–0,79 geri çekilme)")
+    T, D = swinglar(h15, l15)
+    if len(D) >= 2 and abs(D[-1][1] / D[-2][1] - 1) < 0.002: p += 0.05; g.append("eşit dipler (likidite havuzu)")
+    s = simdi.hour
+    if 7 <= s < 10 or 12 <= s < 15: p += 0.05; g.append("killzone (Londra / New York)")
+    if bolge: p += 0.1; g.append(f"FiboAyna bölgesi: {bolge}")
+    return min(1.0, p), g
+
+
+def u_pa(d1, d15):
+    import tarayici as T
+    p, g = 0.0, []
+    for d, ad, w in ((d1, "1s", 0.45), (d15, "15d", 0.35)):
+        m = T.mum_formasyonu(d[["Open", "High", "Low", "Close"]])
+        if m.get("Mum yönü") == "Yükseliş": p += w; g.append(f"{ad} {m['Mum formasyonu']}")
+    o, h, l, c = (d15[k].to_numpy() for k in ("Open", "High", "Low", "Close"))
+    if (min(o[-1], c[-1]) - l[-1]) > 2 * abs(c[-1] - o[-1]) and c[-1] > o[-1]: p += 0.2; g.append("15d dipten reddediş (iğne)")
+    return min(1.0, p), g
+
+
+def u_formasyon(oz, yon, d1):
+    """Günlük tarama (formasyon, kırılım) + 1 saatlik kırılım-geri test."""
+    p, g = 0.0, []
+    if oz:
+        a, b = (oz.get("Formasyon +"), oz.get("Formasyon −")) if yon > 0 else (oz.get("Formasyon −"), oz.get("Formasyon +"))
+        if a: p += 0.4; g.append(f"günlük formasyon: {a}")
+        if b: p -= 0.2
+        k = oz.get("Kırılım") if yon > 0 else oz.get("Kırılım −")
+        if k: p += 0.3; g.append(f"kırılım: {k}")
+    h, l, c = d1["High"].to_numpy(), d1["Low"].to_numpy(), d1["Close"].to_numpy()
+    tepe = h[-30:-6].max()
+    if c[-6:].max() > tepe and l[-3:].min() <= tepe * 1.003 and c[-1] > tepe: p += 0.3; g.append("1s kırılım + geri test")
+    return max(0.0, min(1.0, p)), g
+
+
+def u_momentum(d1, fibo, oz):
+    """Stokastik RSI (tek başına sinyal değil), RSI, MACD, FiboAyna WaveTrend / Stokastik RSI (günlük, yalnız okunur)."""
+    p, g = 0.0, []; c = d1["Close"].to_numpy()
+    K, D = stoch_rsi(c)
+    if K[-1] > D[-1] and K[-2] <= D[-2] and K[-2] < 40: p += 0.25; g.append(f"1s Stokastik RSI yukarı kesişim (K {K[-1]:.0f})")
+    elif K[-1] > D[-1]: p += 0.1
+    r = rsi(c)[-1]
+    if 40 <= r <= 68: p += 0.1
+    mh = macd_hist(c)
+    if mh[-1] > mh[-2] > mh[-3]: p += 0.15; g.append("MACD histogramı yükseliyor")
+    if fibo:
+        w1, w2 = fibo.get("wt1"), fibo.get("wt2")
+        if w1 is not None and w2 is not None:
+            if w1 > w2: p += 0.25; g.append(f"FiboAyna WaveTrend yukarı ({w1:.0f}/{w2:.0f})")
+            if w1 < -50 and w1 > w2: p += 0.1; g.append("FiboAyna WaveTrend aşırı satımdan dönüyor")
+        k_, d_ = fibo.get("srK"), fibo.get("srD")
+        if k_ is not None and d_ is not None and k_ > d_: p += 0.1; g.append("FiboAyna günlük Stokastik RSI yukarı")
+    if oz and oz.get("Kesişim/Uyumsuzluk") and "pozitif uyumsuzluk" in str(oz["Kesişim/Uyumsuzluk"]).lower(): p += 0.1; g.append("pozitif uyumsuzluk")
+    return min(1.0, p), g
+
+
+def u_trend(d4, d1, d15, fibo, oz):
+    """Piyasa yapısı ve trend: EMA 9/21/50/200 (4s), çoklu zaman dilimi yapı uyumu, ADX, VWAP, FiboAyna VIDYA, destek / direnç."""
+    import ict_kural as IK
+    p, g = 0.0, []; c4 = d4["Close"].to_numpy(); px = c4[-1]
+    e = [ema(c4, n)[-1] for n in (9, 21, 50, 200)]
+    if px > e[2] > e[3]: p += 0.25; g.append("4s fiyat > EMA50 > EMA200")
+    if e[0] > e[1]: p += 0.1
+    uy = sum(1 for d in (d4, d1, d15) if IK.yapi(*IK.diziler(d)[1:])[-1] == 1)
+    p += 0.1 * uy; g.append(f"yapı uyumu {uy}/3 zaman dilimi")
+    a, pdi, ndi = adx(d1)
+    if a >= 20 and pdi > ndi: p += 0.15; g.append(f"ADX {a:.0f} (trend güçlü, yön yukarı)")
+    if d15["Close"].iloc[-1] > vwap_gun(d15): p += 0.1; g.append("fiyat günlük VWAP üstünde")
+    if fibo and fibo.get("v14") is not None and px > fibo["v14"]: p += 0.1; g.append("FiboAyna VIDYA 14 üstünde")
+    return min(1.0, p), g
+
+
+def u_hacim(d1, yon, lik, fon, oz):
+    """RVOL, CVD (Binance gerçek alıcı hacmi), balina, likidasyon haritası (mıknatıs), fonlama (kalabalık taraf)."""
+    import tarayici as T
+    p, g = 0.0, []; V = d1["Volume"].to_numpy()
+    rv = V[-3:].mean() / max(V[-50:-3].mean(), 1e-12)
+    if rv >= 1.5: p += 0.25; g.append(f"RVOL {rv:.1f}")
+    cv = T.cvd(d1)
+    if (cv.get("CVD eğimi") or 0) > 0.05: p += 0.25; g.append(f"CVD alıcı lehine ({cv['CVD eğimi']:+.2f})")
+    if "Birikim" in str(cv.get("Fiyat–CVD uyumsuzluğu", "")): p += 0.1; g.append("fiyat–CVD birikim uyumsuzluğu")
+    if oz and oz.get("Balina") and ("alış" in str(oz["Balina"]).lower() or "+" in str(oz["Balina"])): p += 0.1; g.append(f"balina: {oz['Balina']}")
+    if lik:
+        ust = [x for x in lik.get("ust" if yon > 0 else "alt", []) if abs(x["uzaklik"]) < 0.04]
+        if ust and max(x["guc"] for x in ust) > 0.6: p += 0.15; g.append("yakın likidasyon kümesi hedef yönünde (mıknatıs)")
+    if fon is not None:
+        f = fon * yon
+        if f < 0: p += 0.15; g.append(f"fonlama karşı tarafta kalabalık ({fon * 100:+.3f}%)")
+        elif f > 0.0005: p -= 0.2; g.append(f"fonlama aşırı, bu taraf kalabalık ({fon * 100:+.3f}%)")
+    return max(0.0, min(1.0, p)), g
+
+
+def u_btc(btc1, d1, yon, kalkan):
+    """BTC yönü, coin–BTC korelasyonu, ani BTC oynaklığı (ATR'ye göre uyarlanmış)."""
+    p, g = 0.5, []
+    if kalkan.get("yon") and kalkan["yon"] == -yon: return 0.0, ["BTC kalkanı ters yönde tetiklendi"]
+    cb = btc1["Close"].to_numpy(); eb = ema(cb, 50)
+    if (cb[-1] > eb[-1]) == (yon > 0): p += 0.3; g.append("BTC 1s EMA50'ye göre aynı yönde")
+    else: p -= 0.3; g.append("BTC ters yönde")
+    a = atr(btc1)[-1] / cb[-1]; hareket = abs(cb[-1] / cb[-2] - 1)
+    if hareket > 3 * a: p -= 0.3; g.append(f"BTC ani hareket (1 saatte %{hareket * 100:.1f} > 3 ATR)")
+    try:
+        r1 = pd.Series(d1["Close"].to_numpy()[-168:]).pct_change(); r2 = pd.Series(cb[-168:]).pct_change(); k = r1.corr(r2)
+        if k > 0.7 and (cb[-1] > eb[-1]) != (yon > 0): p -= 0.2; g.append(f"BTC korelasyonu yüksek ({k:.2f}) ve BTC ters")
+    except Exception: pass
+    return max(0.0, min(1.0, p)), g
+
+
+def u_risk(stop_yuzde, fon, oz, yon, px):
+    """Risk / maliyet: stop mesafesi makul mü, maliyet R'nin ne kadarı, hedefe (direnç) alan var mı."""
+    p, g = 1.0, []
+    mal = 2 * KOM + 0.002
+    if mal / stop_yuzde > 0.25: p -= 0.5; g.append(f"maliyet stopun %{mal / stop_yuzde * 100:.0f}'i")
+    if stop_yuzde > 0.08: p -= 0.3; g.append(f"stop geniş (%{stop_yuzde * 100:.1f})")
+    try:
+        ser = float(str(oz.get("Direnç" if yon > 0 else "Destek")).replace(",", "").split()[0]) if oz else None
+        if ser and abs(ser / px - 1) < 2 * stop_yuzde: p -= 0.4; g.append("en yakın direnç 2R'den yakın")
+    except Exception: pass
+    return max(0.0, p), g
+
+
+def u_rejim(d4, btc4):
+    a, _, _ = adx(d4); vol = float(np.std(np.diff(np.log(btc4["Close"].to_numpy()[-60:])))) * np.sqrt(6 * 365)
+    return {"adx_4s": round(a, 1), "btc_yillik_oynaklik": round(vol, 2), "durum": "trend" if a >= 25 else "yatay" if a < 18 else "geçiş"}
+
+
+def u_quant(kod, yon, alfa, ogren):
+    """Olasılık / beklenen değer: alfa modelinin yönü ve masanın kendi geçmişi (uzman kombinasyonu)."""
+    g = []; k = 1.0
+    a = (alfa or {}).get(kod) or {}
+    if a.get("p") is not None:
+        if (a["p"] > 0) == (yon > 0): g.append(f"alfa modeli lehte ({a['p']:+.2f})")
+        else: k -= 0.1; g.append(f"alfa modeli aleyhte ({a['p']:+.2f})")
+    return k, g
+
+
+def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam):
+    """Baş Risk Sorumlusu: veto nedenleri (boşsa onay)."""
+    v = []
+    if not veri_tamam: v.append("veri eksik: körlemesine işlem yok")
+    try:
+        dy = __import__("strateji_yoneticisi").durum(HESAP)
+        if dy in ("kapalı", "askıda"): v.append(f"strateji yöneticisi: hesap {dy}")
+    except Exception: pass
+    if kalkan.get("yon"): v.append("BTC acil protokolü (kalkan tetikli): yeni işlem yok")
+    if any(p["kod"] == kod for p in S["acik"]): v.append("aynı coinde açık pozisyon")
+    if len(S["acik"]) >= MAKS: v.append(f"en çok {MAKS} pozisyon")
+    if sum(1 for p in S["acik"] if p["yon"] == yon) >= 3: v.append("aynı yönde en çok 3")
+    bugun = simdi.date().isoformat()
+    gz = sum(p.get("kar", 0) for p in S["kapali"] if str(p.get("kapanis", ""))[:10] == bugun)
+    if gz <= -GUNLUK_ZARAR_USD: v.append(f"günlük zarar sınırı ({gz:.1f} $)")
+    son = S["kapali"][-ARD_KAYIP:]
+    if len(son) == ARD_KAYIP and all(p.get("kar", 0) < 0 for p in son):
+        t = pd.Timestamp(son[-1]["kapanis"]).to_pydatetime()
+        if (simdi - t).total_seconds() < MOLA_SAAT * 3600: v.append(f"art arda {ARD_KAYIP} kayıp: {MOLA_SAAT} saat mola")
+    if L is None: v.append("güvenli kaldıraç yok (tasfiye stoptan önce)")
+    for e in takvim:
+        try:
+            t = pd.Timestamp(e["zaman"]).tz_convert("UTC").to_pydatetime()
+            if 0 <= (t - simdi).total_seconds() <= 2 * 3600 and any(x in e.get("baslik", "") for x in ("Fed", "FOMC", "CPI", "Nonfarm", "Interest Rate")):
+                v.append(f"2 saat içinde yüksek etkili veri: {e['baslik'][:40]}"); break
+        except Exception: pass
+    return v
+
+
+def degerlendir(kod, V, ek, yon, simdi):
+    """Tek coin, tek yön → (puan, uzman sonuçları, stop, gerekçeler). SHORT için mumlar aynalanır."""
+    d4, d1, d15 = (V[k] if yon > 0 else _ayna(V[k]) for k in ("4h", "1h", "15m"))
+    btc1 = V["btc1"] if yon > 0 else _ayna(V["btc1"])
+    fibo = ek.get("fibo") or {}
+    if yon < 0 and fibo: fibo = {"wt1": -fibo.get("wt1", 0), "wt2": -fibo.get("wt2", 0), "srK": 100 - fibo.get("srK", 50), "srD": 100 - fibo.get("srD", 50),
+                                  "v14": (1 / fibo["v14"]) if fibo.get("v14") else None}
+    U = {}
+    U["smc_ict"] = u_smc_ict(d1, d15, d4, yon, simdi, ek.get("bolge", {}).get(yon))
+    U["pa"] = u_pa(d1, d15)
+    U["formasyon"] = u_formasyon(ek.get("oz"), yon, d1)
+    U["momentum"] = u_momentum(d1, fibo, ek.get("oz") if yon > 0 else None)
+    U["trend"] = u_trend(d4, d1, d15, fibo, ek.get("oz"))
+    U["hacim"] = u_hacim(d1, yon, ek.get("lik"), ek.get("fon"), ek.get("oz") if yon > 0 else None)
+    U["btc"] = u_btc(btc1, d1, yon, ek.get("kalkan", {}))
+    # stop: 15 dakikalık son swing dibi − ¼ ATR(1s) (aynalı uzayda) → gerçek fiyata çevrilir
+    l15 = d15["Low"].to_numpy(); a1 = atr(d1)[-1]; px = d1["Close"].iloc[-1]
+    _, D = swinglar(d15["High"].to_numpy(), l15)
+    taban = min([x[1] for x in D[-3:]] + [l15[-12:].min()]) - 0.25 * a1
+    stop_yuzde = (px - taban) / px if px > taban else 0.01
+    stop_yuzde = float(np.clip(stop_yuzde, 0.004, 0.15))
+    U["risk"] = u_risk(stop_yuzde, ek.get("fon"), ek.get("oz"), yon, V["1h"]["Close"].iloc[-1])
+    puan = sum(AGIRLIK[k] * U[k][0] for k in AGIRLIK)
+    kq, gq = u_quant(kod, yon, ek.get("alfa"), None); puan *= kq
+    return round(puan, 1), {k: round(AGIRLIK[k] * v[0], 1) for k, v in U.items()}, stop_yuzde, {k: v[1] for k, v in U.items()} | {"quant": gq}
+
+
+# ------------------------------------------------------------------ pozisyon yönetim motoru
+def _kar(p, f, oran=None):
+    """Kalan payın kâr/zararı (komisyon dahil), + realize edilenler."""
+    kl = p.get("kalan", 1.0) if oran is None else oran
+    g = (f / p["giris"] - 1) * p["yon"]
+    return p["tutar"] * p["kaldirac"] * kl * (g - 2 * KOM)
+
+
+def yonet(p, f, simdi_iso, mum=None, kalkan=None):
+    """Tek pozisyon için karar: HOLD / PROTECT / REDUCE / TAKE PROFIT / CLOSE → (karar, pay, neden). p yerinde güncellenir (stop, izleyen)."""
+    y = p["yon"]; acik = _kar(p, f) ; top = acik + p.get("realize", 0.0)
+    st = p.get("stop_guncel", p["stop"])
+    if (f - st) * y <= 0: return "CLOSE", 1.0, ("başabaş / izleyen stop" if p.get("korundu") else "stop") + f" ({st:g})"
+    if kalkan and kalkan.get("yon") == -y and str(p["kod"]).split("/")[0] != "BTC": return "CLOSE", 1.0, "PROTECT: BTC acil protokolü"
+    if acik <= -MUTLAK_USD: return "CLOSE", 1.0, f"mutlak zarar sınırı ({acik:.1f} $)"
+    m = mum or p.get("mum") or {}
+    if acik <= -5 and m.get("yapi_bozuldu"): return "CLOSE", 1.0, f"−5 $ ve 1s yapı bozuldu ({acik:.1f} $)"
+    if acik <= -7 and m.get("momentum_ters") and not p.get("kucultuldu"):
+        p["kucultuldu"] = True; return "REDUCE", 0.5, f"−7 $ ve momentum ters: yarısı kapatıldı ({acik:.1f} $)"
+    # kâr merdiveni (toplam = açık + realize)
+    if top >= 5 and not p.get("korundu"):
+        p["korundu"] = True; p["stop_guncel"] = p["giris"] * (1 + y * 2 * KOM); return "PROTECT", 0.0, f"+5 $: stop başabaşa ({top:.1f} $)"
+    if top >= 8 and not p.get("tp1"):
+        p["tp1"] = True; return "TAKE PROFIT", 0.3, f"+8 $: %30 kâr alındı ({top:.1f} $)"
+    if top >= 10 and not p.get("tp2"):
+        p["tp2"] = True; p["izle"] = True; return "TAKE PROFIT", 0.3, f"+10 $: %30 daha alındı, izleyen stop açık ({top:.1f} $)"
+    if top >= 20 and not p.get("tp3"):
+        p["tp3"] = True; return "TAKE PROFIT", 0.5, f"+20 $: kalanın yarısı realize ({top:.1f} $)"
+    if p.get("izle") and m.get("izleyen"):
+        yeni = m["izleyen"]
+        if (yeni - st) * y > 0 and (f - yeni) * y > 0: p["stop_guncel"] = yeni
+    return "HOLD", 0.0, ""
+
+
+def mum_durumu(p, d1):
+    """Saatlik mumlarla pozisyon bağlamı: yapı bozuldu mu, momentum ters mi, izleyen stop (ATR / yapı / EMA21 → fiyata en yakını)."""
+    import ict_kural as IK
+    d = d1 if p["yon"] > 0 else _ayna(d1)
+    o, h, l, c = IK.diziler(d); st = IK.yapi(h, l, c); K, D = stoch_rsi(c); mh = macd_hist(c)
+    a = atr(d)[-1]; e21 = ema(c, 21)[-1]; _, SW = swinglar(h, l)
+    aday = [c[-1] - 2 * a, e21 - 0.25 * a] + ([SW[-1][1] - 0.1 * a] if SW else [])
+    iz = max(x for x in aday if x < c[-1]) if any(x < c[-1] for x in aday) else None
+    if iz is not None and p["yon"] < 0: iz = 1 / iz
+    return {"yapi_bozuldu": bool(st[-1] == -1), "momentum_ters": bool(K[-1] < D[-1] and mh[-1] < mh[-2]), "izleyen": iz}
+
+
+def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None):
+    """Hesabın bütün açık pozisyonları: kısmi kapanışlar realize edilir, kapananlar deftere yazılır. Değişiklik olduysa True."""
+    degisti = False; kalan = []
+    for p in S["acik"]:
+        f = fiyat(p["kod"])
+        if not f: kalan.append(p); continue
+        if mumlar_ and p["kod"] in mumlar_: p["mum"] = mumlar_[p["kod"]]
+        karar, pay, neden = yonet(p, f, simdi_iso, kalkan=kalkan)
+        if karar == "HOLD": p["kar_simdi"] = round(_kar(p, f) + p.get("realize", 0.0) - p.get("fonlama", 0.0), 2); kalan.append(p); continue
+        degisti = True
+        p.setdefault("olaylar", []).append({"t": simdi_iso, "karar": karar, "neden": neden, "fiyat": f})
+        if karar in ("REDUCE", "TAKE PROFIT"):
+            kl = p.get("kalan", 1.0); parca = kl * pay; k = _kar(p, f, parca)
+            p["realize"] = round(p.get("realize", 0.0) + k, 4); p["kalan"] = round(kl - parca, 4); S["nakit"] += p["tutar"] * parca + k
+            p["kar_simdi"] = round(_kar(p, f) + p["realize"], 2); kalan.append(p); continue
+        if karar == "PROTECT": p["kar_simdi"] = round(_kar(p, f) + p.get("realize", 0.0), 2); kalan.append(p); continue
+        k = _kar(p, f) - p.get("fonlama", 0.0); kl = p.get("kalan", 1.0)
+        S["nakit"] += p["tutar"] * kl + k
+        kar = round(p.get("realize", 0.0) + k, 2); risk_usd = p.get("risk_usd") or RISK_USD
+        S["kapali"].append({**{a: b for a, b in p.items() if a not in ("mum", "kar_simdi")}, "cikis": f, "kar": kar, "R": round(kar / risk_usd, 2),
+                            "getiri": round(kar / p["tutar"], 4), "sebep": neden, "kapanis": simdi_iso})
+    S["acik"] = kalan
+    return degisti
+
+
+# ------------------------------------------------------------------ öğrenme
+def ogrenme(S):
+    """Hangi uzman olumluyken (payının yarısından fazlası) net R daha iyi? Ağırlıkları DEĞİŞTİRMEZ; yalnız rapor."""
+    K = [x for x in S["kapali"] if x.get("uzman")]
+    out = {"islem": len(K)}
+    if len(K) < 10: out["not"] = "en az 10 kapanmış işlem gerekir"; return out
+    for u, w in AGIRLIK.items():
+        a = [x["R"] for x in K if (x["uzman"].get(u) or 0) > w / 2]; b = [x["R"] for x in K if (x["uzman"].get(u) or 0) <= w / 2]
+        out[u] = {"olumlu_n": len(a), "olumlu_R": round(float(np.mean(a)), 3) if a else None, "diger_n": len(b), "diger_R": round(float(np.mean(b)), 3) if b else None}
+    return out
+
+
+# ------------------------------------------------------------------ ana akış
+def _ozet(S):
+    kp = S["kapali"]; ozk = S["nakit"] + sum(p["tutar"] * p.get("kalan", 1.0) + (p.get("kar_simdi") or 0) - p.get("realize", 0.0) for p in S["acik"])
+    tepe, dd = S["baslangic"], 0.0
+    for _, v in S.get("egri", []): tepe = max(tepe, v); dd = min(dd, v / tepe - 1)
+    return {"ozkaynak": round(ozk, 2), "getiri": round(ozk / S["baslangic"] - 1, 4), "acik": len(S["acik"]), "kapanan": len(kp),
+            "kazanma": round(sum(1 for x in kp if x["kar"] > 0) / len(kp), 3) if kp else None, "toplam_kar": round(sum(x["kar"] for x in kp), 2),
+            "en_buyuk_dusus": round(dd, 4), "ort_R": round(float(np.mean([x["R"] for x in kp])), 3) if kp else None,
+            "kar_faktoru": (round(sum(x["kar"] for x in kp if x["kar"] > 0) / -sum(x["kar"] for x in kp if x["kar"] < 0), 2) if any(x["kar"] < 0 for x in kp) else None),
+            "en_uzun_kayip": max([0] + [len(g) for g in "".join("k" if x["kar"] < 0 else "-" for x in kp).split("-")])}
+
+
+def evren(al):
+    C = al("canli/kripto.json") or {}; R = al("radar/kripto.json") or {}
+    adaylar = [k.split("/")[0] for k in (R.get("radar") or {}) if "@" not in k] + list((C.get("fiyat") or {}).keys())
+    tek = []
+    for b in ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE"] + adaylar:
+        b = str(b).upper()
+        if b not in tek and b.isalnum(): tek.append(b)
+    return tek[:EVREN_MAKS]
+
+
+def calistir(cikti):
+    import oto_sanal as OS
+    simdi = dt.datetime.now(dt.timezone.utc); sz = simdi.isoformat(timespec="minutes")
+    try: S = OS._defter(f"oto/{HESAP}.json") or {}
+    except Exception as ex: log("defter okunamadı, tur atlandı:", ex); return
+    if not S: S = {"kaynak": "kvmasa", "hesap": "kripto_vadeli", "para": "USDT", "baslangic": 1000.0, "nakit": 1000.0, "acik": [], "kapali": [],
+                   "egri": [], "alinan": [], "atlanan": [], "baslama": simdi.date().isoformat()}
+    al = OS._al
+    ozcsv = {}
+    try:
+        import io
+        df = pd.read_csv(io.StringIO(requests.get(OS.HAM + "kripto/ozet.csv", timeout=30).text))
+        ozcsv = {str(r["Kod"]).split("/")[0]: {k: (None if pd.isna(v) else v) for k, v in r.items()} for _, r in df.iterrows()}
+    except Exception as ex: log("günlük tarama okunamadı:", ex)
+    lik = ((al("turev/ozet.json") or {}).get("likidasyon") or {})
+    alfa = {str(k).split("/")[0]: v for k, v in ((al("alfa/kripto.json") or {}).get("varliklar") or {}).items()}
+    radar = al("radar/kripto.json") or {}
+    takvim = (al("haber/takvim.json") or {}).get("liste") or []
+    kalkan = OS.btc_kalkan()
+    btc1, btc4 = mumlar("BTC", "1h"), mumlar("BTC", "4h")
+    if btc1 is None or btc4 is None: log("BTC verisi yok: yeni işlem yok (CRO)"); return
+    # 1) açık pozisyonlar: saatlik bağlam + yönetim
+    mum_b = {}
+    for p in S["acik"]:
+        d = mumlar(p["kod"].split("/")[0], "1h", 120)
+        if d is not None and len(d) > 60: mum_b[p["kod"]] = mum_durumu(p, d)
+    fiyatlar = {}
+    def fiyat(kod):
+        if kod not in fiyatlar: fiyatlar[kod] = OS.anlik_fiyat(kod, "kripto", True)
+        return fiyatlar[kod]
+    yonet_hesap(S, fiyat, sz, kalkan, mum_b)
+    # 2) tarama
+    adaylar, izleme = [], []
+    for b in evren(al):
+        kod = f"{b}/USDT"
+        try:
+            if b in OS.VADELISIZ or not OS.vadeli_var(kod): continue
+            V = {"4h": mumlar(b, "4h"), "1h": mumlar(b, "1h"), "15m": mumlar(b, "15m"), "btc1": btc1}
+            tam = all(v is not None and len(v) > 120 for v in V.values())
+            if not tam: continue
+            fibo = al(f"fibo/s_kripto/{b}-USDT.json")
+            fibo = {k: (fibo[k][-1] if isinstance(fibo.get(k), list) and fibo[k] else None) for k in ("wt1", "wt2", "srK", "srD", "v14")} if fibo else {}
+            hb = (radar.get("radar") or {}).get(kod) or {}
+            bolge = {}
+            for e in hb.get("olaylar") or []: bolge[-1 if e.get("sat") else 1] = f"{e.get('bolge', '')} · {e.get('olay', '')}"
+            L_ = lik.get(f"{b}USDT")
+            ek = {"oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "alfa": alfa, "fibo": fibo, "bolge": bolge, "kalkan": kalkan}
+            for yon in (1, -1):
+                puan, uz, sy, ger = degerlendir(b + "/USDT", V, ek, yon, simdi)
+                tutar, L, ned = OS.vadeli_boyut(sy, KOM, TUTAR_MAKS)
+                if tutar:   # masanın riski: stopta ≈8 $ (mutlak 10 $)
+                    oran = RISK_USD / OS.VADELI_RISK_USD; tutar = round(tutar * oran, 2)
+                kayit = {"kod": kod, "yon": yon, "puan": puan, "uzman": uz, "stop_yuzde": round(sy, 4), "gerekce": ger}
+                if puan >= ESIK_ISLEM:
+                    veto = cro(S, kod, yon, sy, L, simdi, takvim, kalkan, tam)
+                    kayit["veto"] = veto
+                    if not veto and tutar: adaylar.append((puan, kayit, tutar, L))
+                    else: izleme.append(kayit)
+                elif puan >= ESIK_IZLE: izleme.append(kayit)
+        except Exception as ex:
+            log("masa", b, str(ex)[:100])
+    adaylar.sort(key=lambda x: -x[0])
+    for puan, k, tutar, L in adaylar:
+        if any(p["kod"] == k["kod"] for p in S["acik"]) or len(S["acik"]) >= MAKS or S["nakit"] < tutar: continue
+        if sum(1 for p in S["acik"] if p["yon"] == k["yon"]) >= 3: continue
+        px = OS.anlik_fiyat(k["kod"], "kripto", True)
+        if not px: continue
+        st = px * (1 - k["yon"] * k["stop_yuzde"])
+        p = {"id": f"{k['kod']}|{sz}", "kod": k["kod"], "ad": "Kripto vadeli masası", "yon": k["yon"], "giris": px, "stop": st, "stop_guncel": st,
+             "risk_yuzde": k["stop_yuzde"], "tutar": tutar, "kaldirac": L, "acilis": sz, "puan": puan, "uzman": k["uzman"], "gerekce": k["gerekce"],
+             "risk_usd": round(tutar * L * (k["stop_yuzde"] + 2 * KOM), 2), "kalan": 1.0, "realize": 0.0,
+             "karar": "çok güçlü" if puan >= ESIK_GUCLU else "güçlü"}
+        S["nakit"] -= tutar; S["acik"].append(p); S["alinan"].append(p["id"])
+        log("AÇ", k["kod"], "LONG" if k["yon"] > 0 else "SHORT", puan, f"{L}x", tutar)
+    S["izleme"] = sorted(izleme, key=lambda x: -x["puan"])[:20]
+    S["rejim"] = u_rejim(btc4, btc4)
+    S["kapali"] = S["kapali"][-500:]; S["alinan"] = S["alinan"][-800:]
+    gun = sz[:10]; S["ozet"] = _ozet(S); oz = S["ozet"]["ozkaynak"]
+    if S["egri"] and S["egri"][-1][0] == gun: S["egri"][-1] = [gun, oz]
+    else: S["egri"].append([gun, oz])
+    S["ozet"] = _ozet(S); S["ogrenme"] = ogrenme(S); S["zaman"] = sz
+    S["kurallar"] = {"baslangic": 1000.0, "tutar": TUTAR_MAKS, "maks": MAKS, "kom": KOM, "vadeli": True, "agirlik": AGIRLIK,
+                     "esik": {"islem": ESIK_ISLEM, "guclu": ESIK_GUCLU, "izleme": ESIK_IZLE},
+                     "risk": f"stopta ≈{RISK_USD:g} $, mutlak {MUTLAK_USD:g} $; günlük zarar {GUNLUK_ZARAR_USD:g} $; art arda {ARD_KAYIP} kayıpta {MOLA_SAAT} saat mola",
+                     "yonetim": "−5 $ + yapı bozuk → kapat · −7 $ + momentum ters → yarısı · +5 $ başabaş · +8 $ %30 · +10 $ %30 + izleyen stop · +20 $ kalanın yarısı",
+                     "durum": "ileri test (sanal): ağırlıklar geçmiş veri + canlı sonuçla doğrulanana dek sabit"}
+    os.makedirs(os.path.join(cikti, "oto"), exist_ok=True)
+    json.dump(S, open(os.path.join(cikti, "oto", f"{HESAP}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"),
+              default=lambda x: x.item() if hasattr(x, "item") else str(x))
+    log("masa: açık", len(S["acik"]), "izleme", len(S["izleme"]), "özet", S["ozet"])
+
+
+if __name__ == "__main__":
+    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti")

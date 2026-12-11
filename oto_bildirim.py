@@ -16,7 +16,7 @@ import requests
 
 HAM = "https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/"
 KAYNAK = {"firsat": "Fırsatlar", "fibo": "FiboAyna", "ejmaG": "EMA–JMA günlük", "ejma4S": "EMA–JMA 4 saatlik", "bolge": "Bölge (PDA/GZ)",
-          "mtf1s": "Günlük + 1 saat", "mtf4s": "Günlük + 4 saat", "majorG": "Büyük coinler", "ict": "ICT"}
+          "mtf1s": "Günlük + 1 saat", "mtf4s": "Günlük + 4 saat", "majorG": "Büyük coinler", "ict": "ICT", "kvmasa": "Vadeli masası"}
 HESAP = {"bist": "BIST", "abd": "ABD", "emtia": "Emtia", "kripto_spot": "Kripto spot", "kripto_vadeli": "Kripto vadeli"}
 PARA = {"TL": "₺", "USD": "$", "USDT": "$"}
 

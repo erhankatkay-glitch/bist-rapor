@@ -329,6 +329,19 @@ def anlik_fiyat(kod, pz, vadeli):
     v = (C.get("fiyat") or {}).get(kod); return float(v[0]) if v else None
 
 
+def _kar_koru(p):
+    """Pozisyon yönetim motorunun kâr koruması (FiboAyna kripto vadeli hesabı; FiboAyna'nın sinyal kuralları değişmez, yalnız hesabın
+    stopu sıkılaşır): +5 $ kârda stop başabaşa, +10 $ ve üstünde stop kârın yarısını kilitler. Stop asla gevşemez."""
+    k = p.get("kar_simdi") or 0; y = p["yon"]; g = p["giris"]; L = p.get("kaldirac") or 1
+    st = p.get("stop_guncel") or p.get("stop") or g * (1 - y * p["risk_yuzde"]); yeni = None
+    if k >= 10:
+        f = g * (1 + y * (k / (p["tutar"] * L)))           # yaklaşık o anki fiyat
+        yeni = g + (f - g) * 0.5
+    elif k >= 5: yeni = g * (1 + y * 0.001)
+    if yeni is not None and (yeni - st) * y > 0:
+        p["stop_guncel"] = round(yeni, 10); p["korundu"] = True
+
+
 YON = {}   # strateji yöneticisinin kararları (strateji_yoneticisi.py): {hesap: {durum, neden, engelli_kurulum}}
 
 
@@ -389,7 +402,9 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
         else:
             if "kalan" in x and "kaynak_giris" not in p:   # kaynak kademeli kâr aldıysa hesap da aynı payları kapatmış sayılır
                 p.update({"kalan": x["kalan"], "R_gercek": x["R_gercek"], "asama": x["asama"], "stop_guncel": x["stop_guncel"], "hedefler": x["hedefler"]})
-            p["R_simdi"] = x["R_simdi"]; p["kar_simdi"] = round(_pnl(p, x["R_simdi"], H) - (_fon(p, x["R_simdi"]) if H["vadeli"] else 0), 2); kalan.append(p)
+            p["R_simdi"] = x["R_simdi"]; p["kar_simdi"] = round(_pnl(p, x["R_simdi"], H) - (_fon(p, x["R_simdi"]) if H["vadeli"] else 0), 2)
+            if kaynak == "fibo" and H["vadeli"]: _kar_koru(p)    # kullanıcı kararı: masanın kâr merdiveni FiboAyna vadeli hesabında da
+            kalan.append(p)
     S["acik"] = kalan
     # 2) yeni girişler: kaynakta açık, hesaba daha önce alınmamış, en yüksek puanlı; boş yer ve nakit kadar
     alinan = set(S["alinan"])
@@ -779,6 +794,18 @@ def calistir(cikti):
                 print("canlı denetim", ad, S.get("ozet"))
         except Exception as ex:
             print("canlı denetim hata:", ad, ex, file=sys.stderr)
+    try:   # 🧠 kripto vadeli masası: pozisyon yönetim motoru her turda canlı fiyatla (girişler kv_masa.py saatlik)
+        import kv_masa as KM
+        S = _defter(f"oto/{KM.HESAP}.json")
+        if S and S.get("acik"):
+            n0 = len(S["kapali"])
+            if KM.yonet_hesap(S, lambda k: anlik_fiyat(k, "kripto", True), simdi, btc_kalkan()):
+                S["ozet"] = KM._ozet(S)
+                if len(S["kapali"]) > n0: OLAYLAR.append(("kvmasa", "kripto_vadeli", HESAP["kripto_vadeli"], {"acilan": [], "kapanan": S["kapali"][n0:]}))
+                json.dump(S, open(os.path.join(cikti, "oto", f"{KM.HESAP}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), default=str)
+                print("masa yönetimi", S["ozet"])
+    except Exception as ex:
+        print("masa yönetimi hata:", ex, file=sys.stderr)
     if os.environ.get("OTO_BILDIRIM", "1") != "0":
         try:
             import oto_bildirim; oto_bildirim.gonder(cikti, KLON or None)

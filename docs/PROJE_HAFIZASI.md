@@ -558,3 +558,10 @@
 - GitHub zamanlayıcısı canli.yml'yi (*/15) 1,5 saate kadar geciktiriyor → oto_sanal içinde nöbetçi: seans açıkken canlı dosya 20 dk'dan eskiyse canli.yml tetiklenir.
 - PWA v145: BIST/ABD/emtia grafiklerinde bugünün oluşan mumu (canli/<pz>.json; açılış = önceki kapanış).
 - Denetim Kurulu: bölge hesapları için tazelik eşiği 30 saat (hafta sonu 80); en son çalışması başarılı iş akışının eski hataları bulgu değil; R değerleri 2 hane.
+
+## 11.12.2026 · 🧠 Kripto vadeli masası (kv_masa.py) ve SMC/ICT kuralları
+- 12 uzman (rejim, SMC, ICT, PA, formasyon, gösterge, hacim/akış, BTC, quant, pozisyon yöneticisi, yapı, CRO); 100 puan (SMC/ICT 20, PA 15, formasyon 10, momentum 10, trend 15, hacim 15, BTC 10, risk 5); 75+ ve CRO onayı → sanal işlem (oto/kvmasa_kripto_vadeli.json).
+- Mevcut çıktılar uzmanlara girer (yalnız okunur): FiboAyna fibo/s_kripto (wt1/wt2/srK/srD/v14), radar/kripto bölgeleri, kripto/ozet.csv, turev likidasyon, alfa, haber/takvim, OKX fonlama.
+- Pozisyon yönetimi: kv_masa.yonet (HOLD/PROTECT/REDUCE/TAKE PROFIT/CLOSE); oto_sanal her turda canlı fiyatla çağırır; kv_masa.yml saatlik (:23, concurrency oto-sanal).
+- FiboAyna kripto vadeli hesabına kâr koruma (oto_sanal._kar_koru: +5 $ başabaş, +10 $ kârın yarısı kilitli) — kullanıcı isteği; FiboAyna sinyal kuralları değişmez.
+- ict_kural: CISD, SWEEP_MSS_FVG, IFVG, OTE79, BREAKER, FVG_OB_IND, ASYA (İNAL kurulumları). ict_test: Roan kapıları (6 pencere ileri yürüme ≥5, DSR ≥ 0,95; eksikse "ileri test").
