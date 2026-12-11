@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v154";
+const SAYFA_SURUM = "v155";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1460,7 +1460,7 @@ function canliPozBasla() { canliPoz(); if (!CP_ZAMAN) CP_ZAMAN = setInterval(can
 
 async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Binance otomatik işlemleri ileride yalnız buradan, kapılar geçilince)
   const el = document.getElementById("s-masa"); el.innerHTML = `<div class="bos">Masa yükleniyor…</div>`;
-  const [S, T, I] = await Promise.all([al("oto/kvmasa_kripto_vadeli.json"), al("degerlendirme/kv_masa.json"), al("degerlendirme/ict.json")]);
+  const [S, T, I, SV] = await Promise.all([al("oto/kvmasa_kripto_vadeli.json"), al("degerlendirme/kv_masa.json"), al("degerlendirme/ict.json"), al("turev/serbest.json")]);
   const s = S || {}, o = s.ozet || {}, pr = v => (v >= 0 ? "+" : "−") + "$" + tr(Math.abs(v || 0), 2);
   const UA = {smc_ict: "SMC/ICT", pa: "PA", formasyon: "Formasyon", momentum: "Momentum", trend: "Trend", hacim: "Hacim", btc: "BTC", risk: "Risk"};
   const ist = x => !x || x.n == null ? "–" : `${x.n} işlem · ort. ${x.ort_R == null ? "–" : tr(x.ort_R, 2) + "R"}${x.t != null ? " · t " + tr(x.t, 1) : ""}${x.kazanma != null ? " · isabet %" + tr(x.kazanma * 100, 0) : ""}`;
@@ -1483,6 +1483,11 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
         ${(p.olaylar || []).slice(-3).map(e => `<div class="not" style="font-size:10.5px">↳ ${esc(e.karar)}: ${esc(e.neden)}</div>`).join("")}</div>`).join("")}
       ${kp.slice(-5).reverse().map(x => `<div class="not" style="font-size:11px;margin-top:4px">${x.kar >= 0 ? "✅" : "🔴"} ${esc(x.kod.replace("/USDT", ""))} ${x.yon > 0 ? "LONG" : "SHORT"} ${pr(x.kar)} (${tr(x.R, 2)}R) · ${esc(x.sebep || "")}</div>`).join("")}</div>`;
   h += await kvMasaHtml(s);
+  if (SV) { const st = SV.stablecoin, ff = (SV.ff_takvim || []).filter(e => new Date(e.zaman) > Date.now() - 18e5).slice(0, 4);
+    h += `<div class="kart" style="font-size:12px"><b>Ücretsiz ek veriler</b>
+      ${st ? `<div class="not" style="font-size:11px;margin-top:3px">💵 Stablecoin arzı (DefiLlama): ${tr(st.toplam_milyar, 1)} milyar $ · 7 gün ${st.d7 >= 0 ? "+" : "−"}%${tr(Math.abs(st.d7 * 100), 2)} · 30 gün ${st.d30 >= 0 ? "+" : "−"}%${tr(Math.abs(st.d30 * 100), 2)} — ${st.yon > 0 ? "piyasaya nakit giriyor" : st.yon < 0 ? "piyasadan nakit çıkıyor" : "yatay"}</div>` : ""}
+      <div class="not" style="font-size:11px;margin-top:3px">📅 Forex Factory yüksek etkili ABD verileri (2 saat önce – 30 dk sonra yeni işlem yok):</div>
+      ${ff.length ? ff.map(e => `<div class="not" style="font-size:11px">· ${new Date(e.zaman).toLocaleString("tr-TR", {weekday: "short", hour: "2-digit", minute: "2-digit"})} ${esc(e.baslik)}${e.beklenti ? " (beklenti " + esc(e.beklenti) + ")" : ""}</div>`).join("") : `<div class="not" style="font-size:11px">· bu hafta kalan yok</div>`}</div>`; }
   if (T) {
     const d = T.dilim || {}, c = T.cikis || {}, og = T.ogrenen || {};
     h += `<div class="kart" style="font-size:12px"><b>Geçmiş veri testi</b> · ${(T.coin || []).length} coin, ${T.gun || "–"} gün, ${tr(T.degerlendirme || 0, 0)} değerlendirme
@@ -1491,7 +1496,8 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
       <div style="font-size:11.5px;margin-top:5px"><b>Çıkış kuralları (aynı girişler)</b></div>${Object.entries(c).map(([k, v]) => `<div class="not" style="font-size:11px">${{SABIT: "Sabit (stop · 2R yarısı · 4R)", ERKEN_KES: "Erken kes (−0,6R)", MOTOR: "Pozisyon motoru"}[k] || k}: ${ist(v.hepsi)} · en iyi %10 puan: ${ist(v.ust_yuzde10)}</div>`).join("")}
       <div style="font-size:11.5px;margin-top:5px"><b>Öğrenen katman</b> · ${esc(og.karar || "–")} (${esc(og.kazanan || "")}, şansa karşı t ${og.tabana_fark_t != null ? tr(og.tabana_fark_t, 1) : "–"})</div></div>`;
   }
-  const yeni = ((I && I.sonuc) || []).filter(x => ["CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND", "ASYA"].includes(x.model) && x.pz === "kripto");
+  const yeni = ((I && I.sonuc) || []).filter(x => ["CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND", "ASYA", "IDM", "QML", "BPR", "EQL", "VI", "SMT", "MAKRO", "GUNYON",
+    "SWEEP_MSS_FVG_ERL", "IFVG_ERL", "BREAKER_ERL", "CISD_ERL", "TURTLE_ERL"].includes(x.model) && x.pz === "kripto");
   if (yeni.length) h += `<div class="kart" style="font-size:12px"><b>Yeni SMC/ICT kuralları (kripto)</b>${yeni.map(x => `<div class="not" style="font-size:11px;margin-top:3px">${x.karar === "geçti" ? "✅" : x.karar === "ileri test" ? "⏳" : "⬜"} ${esc(x.ad || x.model)} · ${esc(x.tf)} · ${x.yon === "uzun" ? "LONG" : "SHORT"} · ${x.islem} işlem${x.ort_R != null ? " · " + tr(x.ort_R, 2) + "R" : ""}${x.t != null ? " · t " + tr(x.t, 1) : ""}</div>`).join("")}</div>`;
   el.innerHTML = h;
 }

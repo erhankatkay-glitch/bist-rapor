@@ -1165,3 +1165,12 @@ def test_masa_cikis_modlari_ve_limit():
          "bekleyen": [{"kod": "W/USDT", "yon": 1, "giris": 99, "stop": 97, "tutar": 40, "kaldirac": 3, "kalan": 1.0, "son": "2026-12-11T14:00+00:00", "id": "w"}]}
     M.yonet_hesap(S, lambda k: 100, "2026-12-11T11:00+00:00"); assert S["bekleyen"] and not S["acik"]
     M.yonet_hesap(S, lambda k: 98.9, "2026-12-11T11:05+00:00"); assert not S["bekleyen"] and S["acik"] and S["nakit"] == 960
+
+
+def test_serbest_veri_ff_veto():
+    import datetime as dt, serbest_veri as SV
+    s = dt.datetime(2026, 12, 11, 12, 0, tzinfo=dt.timezone.utc)
+    L = [{"zaman": "2026-12-11T13:30+00:00", "baslik": "USD CPI m/m"}]
+    assert SV.ff_veto(L, s) and "CPI" in SV.ff_veto(L, s)
+    assert SV.ff_veto(L, s - dt.timedelta(hours=3)) is None
+    assert SV.ff_veto(L, s + dt.timedelta(hours=1, minutes=45)) is None and SV.ff_veto(L, s + dt.timedelta(hours=1, minutes=50))

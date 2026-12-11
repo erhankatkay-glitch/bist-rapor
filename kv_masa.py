@@ -247,6 +247,10 @@ def u_hacim(d1, yon, lik, fon, oz):
     if ak and ak.get("hesap", 0) >= 3:   # Hyperliquid'de kalıcı kârlı cüzdanların net pozisyonu (zincir üstü, akilli_cuzdan.py)
         if ak["net"] * yon >= 0.3: p += 0.15; g.append(f"akıllı cüzdanlar bu yönde ({ak['hesap']} hesap, net {ak['net'] * yon:+.2f})")
         elif ak["net"] * yon <= -0.3: p -= 0.15; g.append(f"akıllı cüzdanlar ters yönde ({ak['hesap']} hesap)")
+    stb = (oz or {}).get("_stable") if isinstance(oz, dict) else None
+    if stb and stb.get("d7") is not None:   # DefiLlama: toplam stablecoin arzı (piyasaya giren / çıkan nakit)
+        if stb["d7"] * yon > 0.005: p += 0.1; g.append(f"stablecoin arzı 7 günde %{stb['d7'] * 100:+.1f} (nakit bu yönü destekliyor)")
+        elif stb["d7"] * yon < -0.005: p -= 0.1; g.append(f"stablecoin arzı 7 günde %{stb['d7'] * 100:+.1f} (nakit ters yönde)")
     if fon is not None:
         f = fon * yon
         if f < 0: p += 0.15; g.append(f"fonlama karşı tarafta kalabalık ({fon * 100:+.3f}%)")
@@ -308,9 +312,17 @@ def u_quant(kod, yon, alfa, ogren):
     return k, g
 
 
+FF_LISTE = []   # Forex Factory yüksek etkili ABD verileri (serbest_veri.py)
+
+
 def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam):
     """Baş Risk Sorumlusu: veto nedenleri (boşsa onay)."""
     v = []
+    try:
+        import serbest_veri as SVM
+        ff = SVM.ff_veto(FF_LISTE, simdi)
+        if ff: v.append(ff)
+    except Exception: pass
     if not veri_tamam: v.append("veri eksik: körlemesine işlem yok")
     try:
         dy = __import__("strateji_yoneticisi").durum(HESAP)
@@ -350,7 +362,7 @@ def degerlendir(kod, V, ek, yon, simdi):
     U["formasyon"] = u_formasyon(ek.get("oz"), yon, d1)
     U["momentum"] = u_momentum(d1, fibo, ek.get("oz") if yon > 0 else None)
     U["trend"] = u_trend(d4, d1, d15, fibo, ek.get("oz"))
-    U["hacim"] = u_hacim(d1, yon, ek.get("lik"), ek.get("fon"), {**(ek.get("oz") or {}), "_oi": ek.get("oi"), "_akilli": ek.get("akilli")} if yon > 0 else {"_oi": ek.get("oi"), "_akilli": ek.get("akilli")})
+    U["hacim"] = u_hacim(d1, yon, ek.get("lik"), ek.get("fon"), {**(ek.get("oz") or {}), "_oi": ek.get("oi"), "_akilli": ek.get("akilli"), "_stable": ek.get("stable")} if yon > 0 else {"_oi": ek.get("oi"), "_akilli": ek.get("akilli"), "_stable": ek.get("stable")})
     U["btc"] = u_btc(btc1, d1, yon, ek.get("kalkan", {}))
     # stop: 15 dakikalık son swing dibi − ¼ ATR(1s) (aynalı uzayda) → gerçek fiyata çevrilir
     l15 = d15["Low"].to_numpy(); a1 = atr(d1)[-1]; px = d1["Close"].iloc[-1]
@@ -532,6 +544,14 @@ def calistir(cikti):
     alfa = {str(k).split("/")[0]: v for k, v in ((al("alfa/kripto.json") or {}).get("varliklar") or {}).items()}
     radar = al("radar/kripto.json") or {}
     takvim = (al("haber/takvim.json") or {}).get("liste") or []
+    try:   # ücretsiz ek kaynaklar: DefiLlama stablecoin arzı + Forex Factory takvimi
+        import serbest_veri as SVM
+        SV = SVM.topla(); FF_LISTE[:] = SV.get("ff_takvim") or []
+        os.makedirs(os.path.join(cikti, "turev"), exist_ok=True)
+        json.dump(SV, open(os.path.join(cikti, "turev", "serbest.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        log("serbest veri: stablecoin", SV.get("stablecoin"), "| FF yüksek etkili", len(FF_LISTE), SV.get("hata") or "")
+    except Exception as ex:
+        SV = {}; log("serbest veri alınamadı:", str(ex)[:80])
     TST = al("degerlendirme/kv_masa.json") or {}; OGR = TST.get("ogrenen")
     AY = TST.get("ayar") or {}
     AYAR = AY["en_iyi"].split("|") if AY.get("gecerli") and AY.get("en_iyi") else ["yapi", "piyasa", "MOTOR", "hepsi"]   # stop|giriş|çıkış|filtre
@@ -578,7 +598,7 @@ def calistir(cikti):
             bolge = {}
             for e in hb.get("olaylar") or []: bolge[-1 if e.get("sat") else 1] = f"{e.get('bolge', '')} · {e.get('olay', '')}"
             L_ = lik.get(f"{b}USDT")
-            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "oi": acik_pozisyon(b), "akilli": AKL.get(b), "alfa": alfa, "fibo": fibo, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}}
+            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "oi": acik_pozisyon(b), "akilli": AKL.get(b), "stable": (SV.get("stablecoin") or None), "alfa": alfa, "fibo": fibo, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}}
             for yon in (1, -1):
                 puan, uz, sy, ger = degerlendir(b + "/USDT", V, ek, yon, simdi)
                 c1 = V["1h"]["Close"].to_numpy(); atr_p = float(atr(V["1h"])[-1] / c1[-1])
