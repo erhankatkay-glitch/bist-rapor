@@ -136,7 +136,7 @@ def _ayna(d):
     return a
 
 
-def u_smc_ict(d1, d15, d4, yon, simdi, bolge):
+def u_smc_ict(d1, d15, d4, yon, simdi, bolge, ict=None):
     """SMC (BOS/CHoCH, süpürme, FVG, eşit dipler) + ICT (premium/discount, OTE, killzone, yer değiştirme) + FiboAyna bölgesi."""
     import ict_kural as IK
     p, g = 0.0, []
@@ -157,6 +157,7 @@ def u_smc_ict(d1, d15, d4, yon, simdi, bolge):
     s = simdi.hour
     if 7 <= s < 10 or 12 <= s < 15: p += 0.05; g.append("killzone (Londra / New York)")
     if bolge: p += 0.1; g.append(f"FiboAyna bölgesi: {bolge}")
+    if ict: p += 0.3; g.append(f"testi geçen ICT kuralı sinyal verdi: {ict}")
     return min(1.0, p), g
 
 
@@ -339,7 +340,7 @@ def degerlendir(kod, V, ek, yon, simdi):
     if yon < 0 and fibo: fibo = {"wt1": -fibo.get("wt1", 0), "wt2": -fibo.get("wt2", 0), "srK": 100 - fibo.get("srK", 50), "srD": 100 - fibo.get("srD", 50),
                                   "v14": (1 / fibo["v14"]) if fibo.get("v14") else None}
     U = {}
-    U["smc_ict"] = u_smc_ict(d1, d15, d4, yon, simdi, ek.get("bolge", {}).get(yon))
+    U["smc_ict"] = u_smc_ict(d1, d15, d4, yon, simdi, ek.get("bolge", {}).get(yon), (ek.get("ict") or {}).get(yon))
     U["pa"] = u_pa(d1, d15)
     U["formasyon"] = u_formasyon(ek.get("oz"), yon, d1)
     U["momentum"] = u_momentum(d1, fibo, ek.get("oz") if yon > 0 else None)
@@ -500,6 +501,11 @@ def calistir(cikti):
     radar = al("radar/kripto.json") or {}
     takvim = (al("haber/takvim.json") or {}).get("liste") or []
     OGR = (al("degerlendirme/kv_masa.json") or {}).get("ogrenen")
+    ICT = {}   # testi geçen / ileri testteki ICT kurallarının son 2 gündeki açık sinyalleri (ict_canli.py): {(baz, yön): kural}
+    for tf in ("G", "4S", "1S"):
+        for x in ((al(f"ict/kayit_kripto_{tf}.json") or {}).get("acik") or []):
+            if (x.get("oto") or x.get("ileri")) and str(x.get("acilis", ""))[:10] >= (simdi - dt.timedelta(days=2)).date().isoformat():
+                ICT[(str(x["kod"]).split("/")[0], int(x.get("yon", 1)))] = f"{x.get('model')} {tf}"
     kalkan = OS.btc_kalkan()
     btc1, btc4 = mumlar("BTC", "1h"), mumlar("BTC", "4h")
     if btc1 is None or btc4 is None: log("BTC verisi yok: yeni işlem yok (CRO)"); return
@@ -530,7 +536,7 @@ def calistir(cikti):
             bolge = {}
             for e in hb.get("olaylar") or []: bolge[-1 if e.get("sat") else 1] = f"{e.get('bolge', '')} · {e.get('olay', '')}"
             L_ = lik.get(f"{b}USDT")
-            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "oi": acik_pozisyon(b), "alfa": alfa, "fibo": fibo, "bolge": bolge, "kalkan": kalkan}
+            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "oi": acik_pozisyon(b), "alfa": alfa, "fibo": fibo, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}}
             for yon in (1, -1):
                 puan, uz, sy, ger = degerlendir(b + "/USDT", V, ek, yon, simdi)
                 tutar, L, ned = OS.vadeli_boyut(sy, KOM, TUTAR_MAKS)
