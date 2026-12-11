@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v153";
+const SAYFA_SURUM = "v154";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -756,6 +756,19 @@ const KAT0 = {sma: false, fibo: true, bulut: true, fm: true, ho: true, wt: true,
 const FA_LV = [2.0, 1.886, 1.786, 1.685, 1.618, 1.5, 1.382, 1.315, 1.214, 1.114, 1.0, 0.886, 0.786, 0.685, 0.618, 0.5, 0.382, 0.315, 0.214, 0.114, 0.0, -0.114, -0.214, -0.315, -0.382, -0.5, -0.618, -0.685, -0.786, -0.886, -1.0, -1.114, -1.214, -1.315, -1.382, -1.5, -1.618, -1.685, -1.786, -1.886, -2.0];
 const FA_RK = ["#E91E63", "#9C27B0", "#9C27B0", "#9C27B0", "#FF9800", "#FF9800", "#FFC107", "#FFC107", "#E65100", "#4A148C", null, "#7B1FA2", "#F57C00", "#2E7D32", "#2E7D32", "#1B5E20", null, "#1E88E5", "#E65100", "#66BB6A", null,
   "#43A047", "#E65100", "#1E88E5", null, "#212121", "#2E7D32", "#2E7D32", "#F57C00", "#7B1FA2", "#787B86", "#9C27B0", "#9C27B0", "#9C27B0", "#9C27B0", "#9C27B0", "#E91E63", "#E91E63", "#E91E63", "#E91E63", "#673AB7"];
+// VIDYA 5-8-14 bulutu: her grafikte, her zaman diliminde, grafiğin kendi mumlarından (FiboAyna f_vidya: k = |cmo(9)|/100 × 2/(n+1)); son muma kadar
+function _cmo9(x) { const o = Array(x.length).fill(null); for (let i = 9; i < x.length; i++) { let u = 0, d = 0; for (let k = i - 8; k <= i; k++) { const f = x[k] - x[k - 1]; if (f > 0) u += f; else d -= f; } o[i] = u + d ? 100 * (u - d) / (u + d) : null; } return o; }
+function _vidya(x, n) { const c = _cmo9(x), o = [x[0]]; for (let i = 1; i < x.length; i++) { const k = Math.abs(c[i] || 0) / 100 * 2 / (n + 1); o.push(k * x[i] + (1 - k) * o[i - 1]); } return o; }
+class BulutKatman {
+  constructor(B) { this.B = B; }
+  attached({chart, series}) { this.ch = chart; this.se = series; }
+  detached() {} updateAllViews() {}
+  paneViews() { return [{zOrder: () => "bottom", renderer: () => ({draw: t => t.useBitmapCoordinateSpace(sc => { const c = sc.context, r = sc.horizontalPixelRatio, v = sc.verticalPixelRatio;
+    const P = this.B.map(b => [this.ch.timeScale().timeToCoordinate(b.t), this.se.priceToCoordinate(b.a), this.se.priceToCoordinate(b.b), this.se.priceToCoordinate(b.c)]).filter(q => q.every(z => z != null));
+    const dolgu = (i1, i2, renk) => { if (P.length < 2) return; c.beginPath(); P.forEach((q, k) => k ? c.lineTo(q[0] * r, q[i1] * v) : c.moveTo(q[0] * r, q[i1] * v));
+      for (let k = P.length - 1; k >= 0; k--) c.lineTo(P[k][0] * r, P[k][i2] * v); c.closePath(); c.fillStyle = renk; c.fill(); };
+    dolgu(1, 2, "rgba(255,152,0,.42)"); dolgu(2, 3, "rgba(126,87,194,.42)"); })})}]; }
+}
 class FiboKatman {
   constructor(o) { this.o = o; }
   attached({chart, series}) { this.ch = chart; this.se = series; }
@@ -889,13 +902,9 @@ async function grafikCiz() {
     if (fv.p1) kutular.push({ust: Math.max(...fv.p1), alt: Math.min(...fv.p1), ad: gz ? "Golden Zone" : bant ? "Alım bölgesi" : "PDA-1", dolgu: gz ? "rgba(128,203,196,.45)" : "rgba(248,187,208,.55)", cerceve: TM.soluk});
     if (fv.p2) kutular.push({ust: Math.max(...fv.p2), alt: Math.min(...fv.p2), ad: "PDA-2", dolgu: "rgba(255,224,178,.6)", cerceve: TM.soluk});
     let tepki = null; if (!gz && fv.R != null && t1) { let en = 1e9; for (let i = Math.max(0, n - 1 - Math.round(fv.b1)); i < n; i++) { const d = Math.abs(B[i].high - fv.R); if (d < en) { en = d; tepki = {t: T[i], p: fv.R}; } } }
-    const S_ = G.S, bulut = S_ && S_.t && kat.bulut ? S_.t.map((t, i) => ({t, a: S_.v5[i], b: S_.v8[i], c: S_.v14[i]})).filter(z => z.t <= son && z.a != null && z.b != null && z.c != null) : null;
     const pz = [fv.S, fv.E, fv.stop, ...(fv.p1 || []), ...(fv.p2 || [])].filter(x => x != null);
-    hCizildi = !!hv; ana.attachPrimitive(new FiboKatman({h: hv, S: fv.S, E: fv.E, t1, t0: t0 || t1, n, uzat: 5, kutular, stop: gz || bant ? null : fv.stop, boga: fv.boga, tepki, bulut, fm: kat.fm === false ? null : fv.fm,
+    hCizildi = !!hv; ana.attachPrimitive(new FiboKatman({h: hv, S: fv.S, E: fv.E, t1, t0: t0 || t1, n, uzat: 5, kutular, stop: gz || bant ? null : fv.stop, boga: fv.boga, tepki, bulut: null, fm: kat.fm === false ? null : fv.fm,
       yazi: TM.yazi, soluk: TM.soluk, sifir: gz ? "#283593" : "#880E4F", oto: [Math.min(...pz), Math.max(...pz)]}));
-    // VIDYA çizgileri kendi tarihleriyle (S_.t): kriptoda mumlar Binance'ten geldiği için sayısı / başlangıcı sunucu serisinden farklı;
-    // grafiğin mum dizisiyle (T) eşlenince çizgiler yanlış tarihlere kayıyor ve görünmüyordu
-    if (bulut) { cizgi(S_.t, S_.v5, acik ? "#000000" : "#F4F4F5", 2, 1, 0, "VIDYA 5"); cizgi(S_.t, S_.v8, "#4CAF50", 2, 2, 0, "VIDYA 8"); cizgi(S_.t, S_.v14, "#1B5E20", 2, 0, 0, "VIDYA 14"); }
     if ((fv.sin || []).length) Ser.createSeriesMarkers(ana, (fv.sin || []).map(s => s.yon === "sat" ? {time: s.tarih, position: "aboveBar", color: "#F23645", shape: "arrowDown", text: "SAT"}
       : {time: s.tarih, position: "belowBar", color: "#089981", shape: "arrowUp", text: "AL"}).sort((a, b) => a.time < b.time ? -1 : 1));
     const yon = gz ? "↗" : bant ? "↔" : "↘", etk = document.createElement("div"); etk.className = "fa-etiket";
@@ -921,8 +930,10 @@ async function grafikCiz() {
   } else if (!fv && gunluk && !G.replay) {
     (G.tfk.destek || []).slice(0, 2).forEach(x => cz(x[0], yesil, "destek")); (G.tfk.direnc || []).slice(0, 2).forEach(x => cz(x[0], kirmizi, "direnç"));
   }
-  const S = G.S;
-  if (S && S.t && kat.bulut && gunluk && !fiboTV) { cizgi(S.t, S.v5, "#F4F4F5", 2, 1); cizgi(S.t, S.v8, "#4CAF50", 2, 2); cizgi(S.t, S.v14, "#2E7D32", 2, 0); }
+  // VIDYA 5-8-14 bulutu ve çizgileri: bütün grafiklerde (her piyasa, her zaman dilimi, FiboAyna yapısı olsun olmasın), son muma kadar
+  if (kat.bulut && B.length > 15) { const v5 = _vidya(C, 5), v8 = _vidya(C, 8), v14 = _vidya(C, 14);
+    ana.attachPrimitive(new BulutKatman(T.map((t, i) => ({t, a: v5[i], b: v8[i], c: v14[i]})).slice(10)));
+    cizgi(T, v5, acik ? "#000000" : "#F4F4F5", 2, 1, 0, "VIDYA 5"); cizgi(T, v8, "#4CAF50", 2, 2, 0, "VIDYA 8"); cizgi(T, v14, "#1B5E20", 2, 0, 0, "VIDYA 14"); }
   // alt paneller (TradingView gibi aynı grafikte, aynı zaman ekseni): WaveTrend, Stokastik RSI, RSI, MACD
   const sev = (x, y, c, st) => x.createPriceLine({price: y, color: c, lineWidth: 1, lineStyle: st, axisLabelVisible: false});
   osil.forEach((k, j) => { const pn = j + 1;
@@ -972,7 +983,7 @@ function grafikAraclar() {   // zaman dilimi, tür, katmanlar, aralık, tarihe g
   const G = GD, arac = document.getElementById("tv-arac"); if (!G || !arac) return;
   const kat = Object.assign({}, KAT0, LS.get("kk_grafik_kat2", {}));
   const tfs = (G.k.pz === "kripto" ? ["1S", "4S"] : []).concat(["G", "H", "A"]);
-  const kd = [["sma", "SMA"], ...(G.fv ? [["fibo", "FiboAyna"], ["bulut", "VIDYA 5-8-14"], ["fm", "Formasyon"], ["ho", "HO tablosu"]] : []), ["wt", "WaveTrend"], ["srsi", "Stok. RSI"], ["rsi", "RSI"], ["macd", "MACD"]];
+  const kd = [["sma", "SMA"], ["bulut", "VIDYA 5-8-14"], ...(G.fv ? [["fibo", "FiboAyna"], ["fm", "Formasyon"], ["ho", "HO tablosu"]] : []), ["wt", "WaveTrend"], ["srsi", "Stok. RSI"], ["rsi", "RSI"], ["macd", "MACD"]];
   const tam = document.getElementById("tv-sar") && document.getElementById("tv-sar").classList.contains("tam");
   const r = G.replay;
   if (tam && !r) {   // tam ekran: yalnız grafik + küçük çıkış düğmesi (✕ eski haline döndürür)
