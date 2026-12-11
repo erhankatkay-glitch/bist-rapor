@@ -35,6 +35,7 @@ import requests
 
 AGIRLIK = {"smc_ict": 20, "pa": 15, "formasyon": 10, "momentum": 10, "trend": 15, "hacim": 15, "btc": 10, "risk": 5}
 ESIK_ISLEM, ESIK_GUCLU, ESIK_IZLE = 75, 85, 65
+ESIK_TEYIT = 40   # testi geçen ICT sinyali ya da öğrenen eşiği varken masanın en az teyit puanı
 RISK_USD = 8.0              # stopta hedef kayıp (komisyon + kayma dahil); mutlak sınır 10 $
 MUTLAK_USD = 10.0
 GUNLUK_ZARAR_USD = 20.0
@@ -358,8 +359,9 @@ def degerlendir(kod, V, ek, yon, simdi):
     U["risk"] = u_risk(stop_yuzde, ek.get("fon"), ek.get("oz"), yon, V["1h"]["Close"].iloc[-1])
     puan = sum(AGIRLIK[k] * U[k][0] for k in AGIRLIK)
     U_ = {k: round(AGIRLIK[k] * v[0], 2) for k, v in U.items()}
-    kq, gq = u_quant(kod, yon, ek.get("alfa"), ogrenen_olasilik(ek.get("ogrenen"), U_, yon, d1, stop_yuzde)); puan *= kq
-    return round(puan, 1), {k: round(AGIRLIK[k] * v[0], 1) for k, v in U.items()}, stop_yuzde, {k: v[1] for k, v in U.items()} | {"quant": gq}
+    P = ogrenen_olasilik(ek.get("ogrenen"), U_, yon, d1, stop_yuzde)
+    kq, gq = u_quant(kod, yon, ek.get("alfa"), P); puan *= kq
+    return round(puan, 1), {k: round(AGIRLIK[k] * v[0], 1) for k, v in U.items()}, stop_yuzde, {k: v[1] for k, v in U.items()} | {"quant": gq, "_p": P}
 
 
 # ------------------------------------------------------------------ pozisyon yönetim motoru
@@ -542,8 +544,15 @@ def calistir(cikti):
                 tutar, L, ned = OS.vadeli_boyut(sy, KOM, TUTAR_MAKS)
                 if tutar:   # masanın riski: stopta ≈8 $ (mutlak 10 $)
                     oran = RISK_USD / OS.VADELI_RISK_USD; tutar = round(tutar * oran, 2)
-                kayit = {"kod": kod, "yon": yon, "puan": puan, "uzman": uz, "stop_yuzde": round(sy, 4), "gerekce": ger}; hepsi.append(kayit)
-                if puan >= ESIK_ISLEM:
+                P = ger.pop("_p", None); ictk = ek["ict"].get(yon)
+                fe = (OGR or {}).get("filtre_esik")
+                # giriş yolları (hepsinde CRO onayı şart): 1) 75+ puan  2) testi geçen ICT kuralının sinyali + masa teyidi (puan ≥ 40)
+                # 3) öğrenen katmanın örnek dışı testte artıda çıkan olasılık eşiği + puan ≥ 40
+                yol = "puan 75+" if puan >= ESIK_ISLEM else (f"ICT kuralı ({ictk}) + masa teyidi" if ictk and puan >= ESIK_TEYIT else
+                       (f"öğrenen olasılık %{P * 100:.0f} ≥ eşik" if (fe and P is not None and P >= fe and puan >= ESIK_TEYIT) else None))
+                kayit = {"kod": kod, "yon": yon, "puan": puan, "uzman": uz, "stop_yuzde": round(sy, 4), "gerekce": ger, "olasilik": None if P is None else round(P, 3),
+                         "ict": ictk, "yol": yol}; hepsi.append(kayit)
+                if yol:
                     veto = cro(S, kod, yon, sy, L, simdi, takvim, kalkan, tam)
                     kayit["veto"] = veto
                     if not veto and tutar: adaylar.append((puan, kayit, tutar, L))
@@ -561,7 +570,7 @@ def calistir(cikti):
         p = {"id": f"{k['kod']}|{sz}", "kod": k["kod"], "ad": "Kripto vadeli masası", "yon": k["yon"], "giris": px, "stop": st, "stop_guncel": st,
              "risk_yuzde": k["stop_yuzde"], "tutar": tutar, "kaldirac": L, "acilis": sz, "puan": puan, "uzman": k["uzman"], "gerekce": k["gerekce"],
              "risk_usd": round(tutar * L * (k["stop_yuzde"] + 2 * KOM), 2), "kalan": 1.0, "realize": 0.0,
-             "karar": "çok güçlü" if puan >= ESIK_GUCLU else "güçlü"}
+             "karar": "çok güçlü" if puan >= ESIK_GUCLU else "güçlü" if puan >= ESIK_ISLEM else "teyitli", "yol": k.get("yol"), "olasilik": k.get("olasilik")}
         S["nakit"] -= tutar; S["acik"].append(p); S["alinan"].append(p["id"])
         log("AÇ", k["kod"], "LONG" if k["yon"] > 0 else "SHORT", puan, f"{L}x", tutar)
     S["izleme"] = sorted(izleme, key=lambda x: -x["puan"])[:20]
