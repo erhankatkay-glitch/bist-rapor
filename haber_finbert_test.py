@@ -32,28 +32,25 @@ def log(*a): print(*a, flush=True)
 
 
 def basliklar(ay=6):
-    """Cointelegraph site haritalarından (başlık, zaman). Haber site haritası yoksa adres metni başlık sayılır."""
-    out = []; idx = requests.get("https://cointelegraph.com/sitemap.xml", headers=UA, timeout=30).text
-    haritalar = re.findall(r"<loc>([^<]+)</loc>", idx)
-    sinir = dt.datetime.utcnow() - dt.timedelta(days=31 * ay)
-    for h in haritalar:
-        if not any(k in h for k in ("news", "post", "article")): continue
-        try: x = requests.get(h, headers=UA, timeout=30).text
-        except Exception: continue
-        if "<sitemap>" in x and "<url>" not in x:   # alt dizin
-            haritalar += re.findall(r"<loc>([^<]+)</loc>", x); continue
-        for u in re.findall(r"<url>(.*?)</url>", x, re.S):
-            loc = re.search(r"<loc>([^<]+)</loc>", u); tz = re.search(r"<(?:news:publication_date|lastmod)>([^<]+)<", u)
-            if not loc or not tz: continue
-            try: t = pd.Timestamp(tz.group(1)).tz_convert(None) if pd.Timestamp(tz.group(1)).tzinfo else pd.Timestamp(tz.group(1))
-            except Exception: continue
-            if t < sinir: continue
-            bl = re.search(r"<news:title>(.*?)</news:title>", u, re.S)
-            baslik = (bl.group(1) if bl else loc.group(1).rstrip("/").split("/")[-1].replace("-", " ")).replace("<![CDATA[", "").replace("]]>", "").strip()
-            if "/news/" in loc.group(1) or "/markets/" in loc.group(1) or bl: out.append((t, baslik))
-        time.sleep(0.3)
-        if len(out) > 20000: break
-    out = sorted(set(out)); log("başlık", len(out))
+    """GDELT (ücretsiz, dakika hassasiyetinde yayın zamanı) İngilizce haber başlıkları: bitcoin / ethereum / crypto, 3 günlük pencerelerle.
+    (Cointelegraph site haritasında eski haberlerin yayın zamanı yok: hepsi aynı güncelleme tarihini taşıyordu.)"""
+    out = set(); bit = dt.datetime.utcnow(); bas = bit - dt.timedelta(days=31 * ay)
+    for q in ("bitcoin", "ethereum", "crypto"):
+        t = bas
+        while t < bit:
+            t2 = min(t + dt.timedelta(days=3), bit)
+            prm = {"query": f'{q} sourcelang:english', "mode": "artlist", "maxrecords": 250, "format": "json", "sort": "datedesc",
+                   "startdatetime": t.strftime("%Y%m%d%H%M%S"), "enddatetime": t2.strftime("%Y%m%d%H%M%S")}
+            for dene in range(3):
+                try:
+                    j = requests.get("https://api.gdeltproject.org/api/v2/doc/doc", params=prm, headers=UA, timeout=40).json(); break
+                except Exception:
+                    j = {}; time.sleep(8)
+            for x in j.get("articles") or []:
+                try: out.add((pd.Timestamp(x["seendate"]).tz_localize(None) if pd.Timestamp(x["seendate"]).tzinfo is None else pd.Timestamp(x["seendate"]).tz_convert(None), x["title"].strip()))
+                except Exception: pass
+            t = t2; time.sleep(5.5)
+    out = sorted({b_: (t_, b_) for t_, b_ in out}.values()); log("başlık", len(out), "ilk", out[0][0] if out else None, "son", out[-1][0] if out else None)
     return out
 
 
