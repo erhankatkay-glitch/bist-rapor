@@ -233,7 +233,9 @@ async function baglantiTesti() {   // telefonda hangi fiyat kaynağına ulaşıl
   const yaz = () => ic.innerHTML = satir.join("<br>");
   let swS = "yok"; try { const k = await caches.keys(); swS = k.join(", ") || "önbellek yok"; } catch (e) { swS = "okunamadı"; }
   satir.push(`Sayfa sürümü: <b>${SAYFA_SURUM}</b> · önbellek: ${esc(swS)} · servis çalışanı: ${navigator.serviceWorker && navigator.serviceWorker.controller ? "etkin" : "yok"}`);
-  satir.push(`Tarayıcı: ${esc(navigator.userAgent.slice(0, 120))}`); yaz();
+  satir.push(`Tarayıcı: ${esc(navigator.userAgent.slice(0, 120))}`);
+  const ya = t => t ? Math.round((Date.now() - t) / 1000) + " sn önce" : "hiç";
+  satir.push(`Canlı akış: Binance son veri ${ya(WS_SON)} (bağlantı ${WS ? ["açılıyor", "açık", "kapanıyor", "kapalı"][WS.readyState] : "yok"}) · yedek akış ${esc(SA_KAYNAK || "yok")} son veri ${ya(SA_SON)} · kutu son yazım ${ya(KUTU_SON)} · iz: ${esc(WS_IZ.slice(-4).join(", "))}`); yaz();
   const dene = async (ad, u) => { const t0 = Date.now(); try { const r = await zfetch(u.includes("binance") ? u : u + (u.includes("?") ? "&" : "?") + "_=" + Date.now()); const j = await r.json().catch(() => null);
       satir.push(`${r.ok ? "✅" : "❌"} ${ad}: HTTP ${r.status} · ${Date.now() - t0} ms${j && j.price ? " · " + j.price : j && j.data && j.data[0] ? " · " + (j.data[0].last || j.data[0].markPx) : ""}`); }
     catch (e) { satir.push(`❌ ${ad}: ${esc(e.name + " " + (e.message || ""))} · ${Date.now() - t0} ms`); } yaz(); };
@@ -393,7 +395,7 @@ setInterval(() => {   // bekçi: ana ekran kripto kutuları 8 sn sonra hâlâ bo
   const bos = SEM.some(s => { const e = document.getElementById("c-" + s); return e && !e.querySelector("b").dataset.p; });
   if (bos || Date.now() - KUTU_SON > 30000) { if (bos) SEM.forEach(s => kutuYaz(s, false)); okxYedek(); }
   // Binance akışı "açık ama veri akmıyor" (bazı mobil ağlarda): 10 sn veri yoksa kapat → yeniden bağlan / yedek akış (BtcTurk, Hyperliquid, Kraken)
-  if (WS && WS.readyState === 1 && Date.now() - Math.max(WS_SON || 0, WS_AC || 0) > 10000) { WS_IZ.push("veri akmıyor, yeniden"); try { WS.close(); } catch (e) {} WS = null; okxYedek(); }
+  if (WS && WS.readyState === 1 && Date.now() - Math.max(WS_SON || 0, WS_AC || 0) > 10000) { WS_IZ.push("veri akmıyor, yeniden"); try { WS.close(); } catch (e) {} WS = null; SA_DENEME = 0; okxYedek(); }
 }, 5000);
 // Binance akışı veri vermezse ana ekran kutuları için Türkiye'de lisanslı BtcTurk'ün canlı akışı (USDT ve TL pariteleri aynen var);
 // o da olmazsa Kraken (USD; TL kurla). Fiyat her işlemde gelir → kutular yine canlı yanıp söner.
@@ -426,8 +428,15 @@ function spotAkis() {
         [[b + "USDT", o.last], [b + "TRY", kur ? o.last * kur : null]].forEach(([s, p]) => { if (!p || !SEM.includes(s)) return;
           const k = CANLI[s] || (CANLI[s] = {seri: []}); k.p = p; if (o.change_pct != null) k.c = o.change_pct / 100; if (k.seri.length) k.seri[k.seri.length - 1] = p; kutuYaz(s, true); }); }); } catch (e) {} };
     w.onclose = () => { if (SA_WS === w) SA_WS = null; }; return w; } catch (e) { return null; } };
-  try { SA_WS = btcturk(); } catch (e) { SA_WS = kraken(); }
+  // sıra: Hyperliquid (saniyede bir orta fiyat, her ağda açık) → BtcTurk → Kraken; bir önceki denemede veri gelmeyen sıradakine bırakır
+  const sira = [hyper, btcturk, kraken], i = SA_SIRA % sira.length; SA_SIRA++;
+  try { SA_WS = sira[i](); } catch (e) { SA_WS = kraken(); }
 }
+let SA_SIRA = 0;
+setInterval(() => {   // yedek akış açık ama 15 sn'dir veri yok (ya da Binance de sessiz): kapat, sıradaki kaynağa geç
+  if (document.visibilityState !== "visible" || !SA_WS) return;
+  if (SA_WS.readyState === 1 && Date.now() - Math.max(SA_SON, WS_SON) > 15000) { try { SA_WS.close(); } catch (e) {} SA_WS = null; SA_DENEME = 0; spotAkis(); }
+}, 5000);
 async function canliBasla() {
   if (olu("Binance") || LS.get("kk_binance_yok", 0) > Date.now()) { okxYedek(); }   // bu ağda Binance kapalıysa beklemeden yedek
   try {   // ilk değerler + 24 saatlik mini grafik
@@ -616,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v150";
+const SAYFA_SURUM = "v151";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
