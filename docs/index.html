@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v155";
+const SAYFA_SURUM = "v156";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -2488,7 +2488,7 @@ async function ictBolum(el) {
     return; }
   const K = await Promise.all(["G", "4S", "1S", "5D"].map(tf => al(`ict/kayit_${pz}_${tf}.json`)));
   const ac = K.flatMap(k => (k && k.acik) || []), bk = K.flatMap(k => (k && k.bekleyen) || []), kp = K.flatMap(k => (k && k.kapali) || []).sort((a, b) => String(b.kapanis).localeCompare(String(a.kapanis)));
-  const rozet = x => x.oto ? `<span class="etk al" style="background:var(--a);color:#0B0B0C">${x.ileri ? "ileri test · " : ""}oto hesapta</span>` : '<span class="etk" style="border:1px solid var(--c);background:transparent;color:var(--s2)">test geçmedi · bilgi</span>';
+  const rozet = x => x.elendi ? `<span class="etk" style="border:1px solid var(--c);background:transparent;color:var(--s2)">öğrenen katman eledi${x.olasilik != null ? " · olasılık " + tr(x.olasilik * 100, 0) + "%" : ""}</span>` : x.oto ? `<span class="etk al" style="background:var(--a);color:#0B0B0C">${x.ileri ? "ileri test · " : ""}oto hesapta</span>` : '<span class="etk" style="border:1px solid var(--c);background:transparent;color:var(--s2)">test geçmedi · bilgi</span>';
   const kart = x => { const vk = fiboVKod(pz, x.kod), R = x.R;
     return `<a class="kart dok" href="#v/${encodeURIComponent(vk)}" style="display:block"><div class="satir"><div class="a"><b><span class="etk ${x.yon > 0 ? "al" : "sat"}">${x.yon > 0 ? "AL" : "SAT"}</span>${esc(String(x.kod).replace("/USDT", ""))}</b>
       <span>${esc(ICT_MODEL[x.model] || x.model)} · ${ICT_TF[x.tf] || x.tf}</span></div><div class="f">${x.durum === "bekliyor" ? '<span class="not">limit emir bekliyor</span>' : `<b class="${rk(R)}">${R >= 0 ? "+" : ""}${tr(R || 0, 2)}R</b>`}</div></div>
