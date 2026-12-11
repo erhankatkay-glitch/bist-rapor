@@ -1,0 +1,32 @@
+name: Grafik görüntü denetimi (elle)
+
+on:
+  workflow_dispatch:
+    inputs:
+      sayfalar:
+        description: "Boşlukla ayrılmış sayfalar (ör. v/SOL/USDT v/THYAO g/XU100)"
+        default: "v/SOL/USDT v/BTC/USDT v/PKART g/XU100 v/BRENT"
+
+permissions:
+  contents: write
+
+jobs:
+  g:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+      FIBO_ANAHTAR: ${{ secrets.FIBO_ANAHTAR }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright cryptography && python -m playwright install --with-deps chromium
+      - run: (cd docs && python -m http.server 8765 >/dev/null 2>&1 &) && sleep 2 && python araclar/grafik_goruntu.py goruntu ${{ inputs.sayfalar }}
+      - env:
+          YAYIN_DAL: fibo-sonuc
+        run: |
+          mkdir -p sifreli && python fibo_yukle.py sifrele goruntu sifreli/grafik-goruntu.enc
+          python yayinla.py sifreli "Grafik görüntü $(date -u +%FT%H%M)"
