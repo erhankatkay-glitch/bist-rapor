@@ -294,7 +294,7 @@ def calistir(cikti):
     try:
         ol = tur(H, PL.al, D, dt.datetime.now(dt.timezone.utc))
     except HataBinance as h:
-        print("Binance hatası:", h.kod); return          # ayrıntı (tutar / bakiye) günlüğe yazılmaz
+        print("Binance hatası:", str(h)[:160]); return   # hata metni (ör. bölge engeli, geçersiz anahtar); tutar / bakiye günlüğe yazılmaz
     os.makedirs(os.path.join(cikti, "gercek"), exist_ok=True)
     json.dump(D, open(os.path.join(cikti, DEFTER), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"Binance ({ortam}): {len(D['poz'])} açık, bu tur {sum(o['tip'] == 'acildi' for o in ol)} açıldı, {sum(o['tip'] == 'kapandi' for o in ol)} kapandı")
