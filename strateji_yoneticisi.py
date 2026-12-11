@@ -28,7 +28,7 @@ import os
 import sys
 
 ELLE = {"mtf1s_kripto_vadeli": ("kapalı", "Kullanıcı kararı (05.12.2026): testte zayıftı (−0,07R), canlıda 1.000 → 397 USDT")}
-KAYNAKLAR = ("firsat", "fibo", "ejmaG", "ejma4S", "bolge", "mtf1s", "mtf4s", "majorG", "ict", "kvmasa")
+KAYNAKLAR = ("firsat", "fibo", "ejmaG", "ejma4S", "bolge", "mtf1s", "mtf4s", "majorG", "ict", "kvmasa", "klasik")
 ACIKLAMA = {"kapalı": "hesap kapatıldı", "askıda": "yeni işlem açılmıyor", "temkinli": "yalnız 75+ puanlı sinyaller", "aktif": "çalışıyor"}
 # Sinyallerine sabit puan (70) veren stratejiler: "temkinli"de 75 şartını hiçbir sinyal geçemez → pratikte yeni işlem açılmaz (açıkça yazılır)
 SABIT_PUAN = {"ejmaG", "ejma4S", "ict"}

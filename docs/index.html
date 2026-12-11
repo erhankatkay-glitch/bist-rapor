@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v151";
+const SAYFA_SURUM = "v152";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1215,7 +1215,7 @@ function ozkEgri(e) {
   const v = e.map(x => x[1]), a = Math.min(...v), b = Math.max(...v), W = 300, H = 44, P = v.map((y, i) => `${(i / (v.length - 1) * W).toFixed(1)},${(H - 4 - (b > a ? (y - a) / (b - a) : .5) * (H - 8)).toFixed(1)}`).join(" ");
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:44px;margin-top:6px"><polyline points="${P}" fill="none" stroke="${v[v.length - 1] >= v[0] ? "#22C55E" : "#EF4444"}" stroke-width="2"/></svg>`;
 }
-const OTO_KAYNAK = [["yonetici", "🧭 Yönetici"], ["firsat", "Fırsatlar"], ["fibo", "FiboAyna"], ["bolge", "Bölge (PDA/GZ)"], ["mtf1s", "Günlük + 1 saat"], ["mtf4s", "Günlük + 4 saat"], ["ejmaG", "EMA–JMA günlük"], ["ejma4S", "EMA–JMA 4 saat"], ["majorG", "Büyük coinler"], ["ict", "ICT"], ["kvmasa", "🧠 Vadeli masası"], ["model", "Model portföy"], ["fibomodel", "FiboAyna model"]];
+const OTO_KAYNAK = [["yonetici", "🧭 Yönetici"], ["firsat", "Fırsatlar"], ["fibo", "FiboAyna"], ["bolge", "Bölge (PDA/GZ)"], ["mtf1s", "Günlük + 1 saat"], ["mtf4s", "Günlük + 4 saat"], ["ejmaG", "EMA–JMA günlük"], ["ejma4S", "EMA–JMA 4 saat"], ["majorG", "Büyük coinler"], ["ict", "ICT"], ["kvmasa", "🧠 Vadeli masası"], ["klasik", "Klasik botlar"], ["model", "Model portföy"], ["fibomodel", "FiboAyna model"]];
 const MOTO_AD = {karma: "Karma", bist: "BIST", abd: "ABD", kripto: "Kripto", emtia: "Emtia"};
 // ---------------------------------------------------------------- 🧭 Strateji yöneticisi paneli (bulten/yonetim/kararlar.json + oto/<kaynak>_<hesap>.json)
 const YK_RENK = {"kapalı": ["⛔", "#EF4444"], "askıda": ["⏸️", "#F59E0B"], "temkinli": ["⚠️", "#E8B84A"], "aktif": ["✅", "#22C55E"]};
@@ -1496,7 +1496,7 @@ async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar s
   if (kaynak === "model" || kaynak === "fibomodel") return pfOtoModel(kaynak === "fibomodel");
   if (kaynak === "yonetici") return pfYonetici();
   const mtf = kaynak.startsWith("mtf") || kaynak === "majorG" || kaynak === "kvmasa", ejma = kaynak.startsWith("ejma");
-  const H = mtf ? ["kripto_vadeli"] : ejma ? ["bist", "kripto_spot"].filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))) : Object.keys(OTO_AD).filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))), D = await Promise.all(H.map(h => al(`oto/${kaynak}_${h}.json`)));
+  const H = mtf ? ["kripto_vadeli"] : kaynak === "klasik" ? ["bist", "abd"].filter(h => !pzSec || h === pzSec) : ejma ? ["bist", "kripto_spot"].filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))) : Object.keys(OTO_AD).filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))), D = await Promise.all(H.map(h => al(`oto/${kaynak}_${h}.json`)));
   const MT = mtf ? await al("mtf/test.json") : null, mt = MT && MT.mtf && MT.mtf[kaynak === "mtf1s" ? "1h" : "4h"];
   const YK = ((await al("yonetim/kararlar.json")) || {}).hesaplar || {};
   const ykRozet = ad => { const y = YK[`${kaynak}_${ad}`]; if (!y || y.durum === "aktif") return "";
@@ -2991,7 +2991,7 @@ function plSutun(baslik, liste, pz, tip, bos) {
     + ((liste || []).map(x => plKalem(pz, x, tip)).join("") || `<div class="not" style="font-size:11px;padding:4px 0">${bos}</div>`);
 }
 function plHesap(h) {   // denetlenecek oto hesap: değer, getiri, endeks, açık işlemler, yönetici durumu
-  const yk = h.yonetici && h.yonetici.durum, ok = ["model", "fibomodel", "fibo", "firsat", "bolge", "mtf1s", "mtf4s", "ejmaG", "ejma4S", "majorG", "ict", "kvmasa"].includes(h.kaynak);
+  const yk = h.yonetici && h.yonetici.durum, ok = ["model", "fibomodel", "fibo", "firsat", "bolge", "mtf1s", "mtf4s", "ejmaG", "ejma4S", "majorG", "ict", "kvmasa", "klasik"].includes(h.kaynak);
   return `<details class="kart" style="padding:9px 11px"><summary><div class="satir" style="display:inline-flex;width:calc(100% - 18px)"><div class="a" style="flex:1;min-width:0"><b style="font-size:13px">${yk ? PL_YK[yk] + " " : ""}${esc(h.etiket)}</b>
       <span style="font-size:11px">${plPara(h.baslangic, h.para, 0)} → ${plPara(h.deger, h.para)} · ${h.acik_sayi} açık${h.yonetici && h.yonetici.durum && h.yonetici.durum !== "aktif" ? " · " + esc(h.yonetici.aciklama || h.yonetici.durum) : ""}</span></div>
       <div class="f"><b class="${rk(h.getiri)}">${yz(h.getiri, 2)}</b><span class="not" style="font-size:10.5px">${esc(h.endeks)} ${yz(h.endeks_getiri, 1)}</span></div></div></summary>

@@ -154,6 +154,13 @@ def kaynak_islemler(kaynak, pz):
             out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": int(x.get("yon", 1)), "giris": float(x["giris"]), "risk_yuzde": float(x["risk_yuzde"]), "puan": x.get("puan", 70),
                             "acilis": x.get("acilis"), "acik": not kap, "R_simdi": x.get("R", 0.0), "R_son": x.get("R") if kap else None,
                             "sebep": x.get("sebep"), "ad": x.get("ad")}
+    elif kaynak == "klasik":   # klasik tek kurallı botlar (klasik_canli.py): yalnız sıkı sınamayı geçen strateji × piyasa
+        K = _al(f"klasik/kayit_{pz}.json") or {}
+        for x in K.get("acik", []) + K.get("kapali", []):
+            kap = x.get("durum") == "kapandı"
+            out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": int(x.get("yon", 1)), "giris": float(x["giris"]), "risk_yuzde": float(x["risk_yuzde"]),
+                            "puan": x.get("puan", 70), "acilis": x.get("acilis"), "acik": not kap, "R_simdi": x.get("R", 0.0), "R_son": x.get("R") if kap else None,
+                            "sebep": x.get("sebep"), "ad": x.get("ad")}
     elif kaynak == "ict":   # ICT eğitim serisi kuralları (ict_canli.py): yalnız sınamayı geçen kural × piyasa × zaman dilimi × yön
         for tf in ("G", "4S", "1S", "5D"):
             K = _al(f"ict/kayit_{pz}_{tf}.json") or {}
@@ -804,7 +811,7 @@ def calistir(cikti):
             json.dump(S, open(os.path.join(cikti, "oto", f"{kaynak}_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
             print(kaynak, ad, S["ozet"])
     for kaynak, hesaplar in (("ejmaG", ("bist", "kripto_spot")), ("ejma4S", ("bist", "kripto_spot")), ("majorG", ("kripto_vadeli",)),
-                             ("ict", ("bist", "abd", "emtia", "kripto_spot", "kripto_vadeli"))):
+                             ("ict", ("bist", "abd", "emtia", "kripto_spot", "kripto_vadeli")), ("klasik", ("bist", "abd"))):
         onb = {}
         for ad in hesaplar:
             H = HESAP[ad]; pz = H["piyasa"]

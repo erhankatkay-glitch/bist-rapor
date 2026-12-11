@@ -25,7 +25,7 @@ UFUK = (("gunluk", "Bugün"), ("haftalik", "Bu hafta"), ("aylik", "Bu ay"), ("yi
 TF_UFUK = {"gunluk": ("4S", "G"), "haftalik": ("H",), "aylik": ("A",), "yillik": ()}
 HESAP_PZ = {"bist": ("bist", "karma"), "abd": ("abd",), "emtia": ("emtia",), "kripto": ("kripto", "kripto_spot", "kripto_vadeli")}
 KAYNAK = {"firsat": "Fırsatlar", "fibo": "FiboAyna", "ejmaG": "EMA–JMA günlük", "ejma4S": "EMA–JMA 4 saat", "bolge": "Bölge (PDA/GZ)",
-          "mtf1s": "Günlük + 1 saat", "mtf4s": "Günlük + 4 saat", "majorG": "Büyük coinler", "ict": "ICT", "kvmasa": "Vadeli masası", "model": "Model portföy",
+          "mtf1s": "Günlük + 1 saat", "mtf4s": "Günlük + 4 saat", "majorG": "Büyük coinler", "ict": "ICT", "kvmasa": "Vadeli masası", "klasik": "Klasik botlar", "model": "Model portföy",
           "fibomodel": "FiboAyna model", "havuz": "Strateji havuzu"}
 HESAP_AD = {"bist": "BIST", "abd": "ABD", "emtia": "Emtia", "kripto": "Kripto", "kripto_spot": "Kripto spot", "kripto_vadeli": "Kripto vadeli", "karma": "Karma"}
 UF_AD = {"gunluk": "günlük", "haftalik": "haftalık", "aylik": "aylık", "yillik": "yıllık"}
