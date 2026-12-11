@@ -136,6 +136,7 @@ if (new URLSearchParams(location.search).get("gomulu")) document.documentElement
 <section class="sayfa" id="s-bildirim"></section>
 <section class="sayfa" id="s-haber"></section>
 <section class="sayfa" id="s-piyasa"></section>
+<section class="sayfa" id="s-masa"></section>
 <section class="sayfa" id="s-varlik"></section>
 <button class="yenile" id="yenile">↻ Yenile</button>
 <div class="uyari">Veriler Yahoo Finance, Binance, OKX, Deribit, ABD Hazinesi ve TCMB kaynaklıdır; BIST ~15 dk gecikmelidir.<br>Gösterge bazlı otomatik analizdir, yatırım tavsiyesi değildir.</div>
@@ -613,7 +614,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v146";
+const SAYFA_SURUM = "v147";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1414,6 +1415,43 @@ async function canliPoz() {   // ekrandaki kripto pozisyonlarının fiyatı ve K
 }
 function canliPozBasla() { canliPoz(); if (!CP_ZAMAN) CP_ZAMAN = setInterval(canliPoz, 1000); }   // akış saniyede bir
 
+async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Binance otomatik işlemleri ileride yalnız buradan, kapılar geçilince)
+  const el = document.getElementById("s-masa"); el.innerHTML = `<div class="bos">Masa yükleniyor…</div>`;
+  const [S, T, I] = await Promise.all([al("oto/kvmasa_kripto_vadeli.json"), al("degerlendirme/kv_masa.json"), al("degerlendirme/ict.json")]);
+  const s = S || {}, o = s.ozet || {}, pr = v => (v >= 0 ? "+" : "−") + "$" + tr(Math.abs(v || 0), 2);
+  const UA = {smc_ict: "SMC/ICT", pa: "PA", formasyon: "Formasyon", momentum: "Momentum", trend: "Trend", hacim: "Hacim", btc: "BTC", risk: "Risk"};
+  const ist = x => !x || x.n == null ? "–" : `${x.n} işlem · ort. ${x.ort_R == null ? "–" : tr(x.ort_R, 2) + "R"}${x.t != null ? " · t " + tr(x.t, 1) : ""}${x.kazanma != null ? " · isabet %" + tr(x.kazanma * 100, 0) : ""}`;
+  // Binance kapıları: masa ancak bunların hepsi geçince gerçek hesaba bağlanır (Roan merdiveni: test → 60 gün sanal → %1–2 pilot → büyütme)
+  const d75 = T && T.dilim && T.dilim["75+"] && T.dilim["75+"].MOTOR, kp = s.kapali || [], gun = s.baslama ? Math.floor((Date.now() - new Date(s.baslama)) / 864e5) : 0;
+  const ortR = kp.length ? kp.reduce((a, x) => a + (x.R || 0), 0) / kp.length : null;
+  const kapi = [["Geçmiş test: 75+ puanda ortalama R > 0 ve t ≥ 2", !!(d75 && d75.n >= 30 && d75.ort_R > 0 && d75.t >= 2)],
+    ["Öğrenen katman şansı geçti", !!(T && T.ogrenen && T.ogrenen.karar === "geçti")],
+    [`En az 60 gün sanal işlem (${gun} gün)`, gun >= 60], [`En az 30 kapanmış sanal işlem (${kp.length})`, kp.length >= 30],
+    ["Sanal işlemlerde ortalama R > 0", ortR != null && ortR > 0], ["En büyük düşüş %10'dan az", (o.en_buyuk_dusus || 0) > -0.10]];
+  const hazir = kapi.every(k => k[1]);
+  let h = `<h2>🧠 Kripto Vadeli Masası</h2>
+    <div class="kart" style="font-size:12px;border:1px solid ${hazir ? "#22C55E" : "#F59E0B"}"><b>${hazir ? "✅ Binance'e bağlanmaya hazır" : "⏳ Binance'e bağlanmadı: kapılar geçilmedi"}</b>
+      <div class="not" style="font-size:11px;margin-top:3px">Gerçek otomatik işlemler yalnız bu masanın kararlarıyla ve bütün kapılar geçilince açılır; önce bütçenin %1–2'siyle pilot.</div>
+      ${kapi.map(([a, ok]) => `<div style="font-size:11.5px;margin-top:3px">${ok ? "✅" : "⬜"} ${esc(a)}</div>`).join("")}</div>
+    <div class="kart" style="font-size:12px"><b>Sanal hesap</b> · özkaynak $${tr(o.ozkaynak || 1000, 2)} (${(o.getiri || 0) >= 0 ? "+" : "−"}%${tr(Math.abs((o.getiri || 0) * 100), 1)}) · açık ${o.acik || 0} · kapanan ${o.kapanan || 0}${o.ort_R != null ? " · ort. " + tr(o.ort_R, 2) + "R" : ""}
+      ${(s.acik || []).map(p => `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--s3)"><b>${esc(p.kod.replace("/USDT", ""))}</b> ${p.yon > 0 ? "LONG" : "SHORT"} ${p.kaldirac}x · puan ${tr(p.puan, 0)} · ${pr(p.kar_simdi)}
+        <div class="not" style="font-size:10.5px">${Object.entries(p.uzman || {}).map(([k, v]) => `${UA[k] || k} ${tr(v, 0)}`).join(" · ")}</div>
+        <div class="not" style="font-size:10.5px">${esc(Object.values(p.gerekce || {}).flat().slice(0, 6).join(" · "))}</div>
+        ${(p.olaylar || []).slice(-3).map(e => `<div class="not" style="font-size:10.5px">↳ ${esc(e.karar)}: ${esc(e.neden)}</div>`).join("")}</div>`).join("")}
+      ${kp.slice(-5).reverse().map(x => `<div class="not" style="font-size:11px;margin-top:4px">${x.kar >= 0 ? "✅" : "🔴"} ${esc(x.kod.replace("/USDT", ""))} ${x.yon > 0 ? "LONG" : "SHORT"} ${pr(x.kar)} (${tr(x.R, 2)}R) · ${esc(x.sebep || "")}</div>`).join("")}</div>`;
+  h += await kvMasaHtml(s);
+  if (T) {
+    const d = T.dilim || {}, c = T.cikis || {}, og = T.ogrenen || {};
+    h += `<div class="kart" style="font-size:12px"><b>Geçmiş veri testi</b> · ${T.coin.length} coin, ${T.gun} gün, ${tr(T.degerlendirme, 0)} değerlendirme
+      <div class="not" style="font-size:11px;margin-top:3px">${esc(T.not || "")}</div>
+      <div style="font-size:11.5px;margin-top:5px"><b>Puan dilimine göre (motor çıkışı)</b></div>${Object.entries(d).map(([k, v]) => `<div class="not" style="font-size:11px">${esc(k)}: ${ist(v.MOTOR)}</div>`).join("")}
+      <div style="font-size:11.5px;margin-top:5px"><b>Çıkış kuralları (aynı girişler)</b></div>${Object.entries(c).map(([k, v]) => `<div class="not" style="font-size:11px">${{SABIT: "Sabit (stop · 2R yarısı · 4R)", ERKEN_KES: "Erken kes (−0,6R)", MOTOR: "Pozisyon motoru"}[k] || k}: ${ist(v.hepsi)} · en iyi %10 puan: ${ist(v.ust_yuzde10)}</div>`).join("")}
+      <div style="font-size:11.5px;margin-top:5px"><b>Öğrenen katman</b> · ${esc(og.karar || "–")} (${esc(og.kazanan || "")}, şansa karşı t ${og.tabana_fark_t != null ? tr(og.tabana_fark_t, 1) : "–"})</div></div>`;
+  }
+  const yeni = ((I && I.sonuc) || []).filter(x => ["CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND", "ASYA"].includes(x.model) && x.pz === "kripto");
+  if (yeni.length) h += `<div class="kart" style="font-size:12px"><b>Yeni SMC/ICT kuralları (kripto)</b>${yeni.map(x => `<div class="not" style="font-size:11px;margin-top:3px">${x.karar === "geçti" ? "✅" : x.karar === "ileri test" ? "⏳" : "⬜"} ${esc(x.ad || x.model)} · ${esc(x.tf)} · ${x.yon === "uzun" ? "LONG" : "SHORT"} · ${x.islem} işlem${x.ort_R != null ? " · " + tr(x.ort_R, 2) + "R" : ""}${x.t != null ? " · t " + tr(x.t, 1) : ""}</div>`).join("")}</div>`;
+  el.innerHTML = h;
+}
 async function kvMasaHtml(S) {   // 🧠 Kripto vadeli masası: 12 uzman, 100 puan, CRO vetosu, pozisyon yönetim motoru, öğrenme
   S = S || {}; const U = {smc_ict: "SMC/ICT", pa: "Price Action", formasyon: "Formasyon", momentum: "Momentum", trend: "Trend/yapı", hacim: "Hacim/akış", btc: "BTC riski", risk: "Risk/maliyet"};
   const iz = ((S.izleme || []).length ? S.izleme : (S.en_iyi || [])).slice(0, 8).map(x => `<div style="font-size:11.5px;padding:4px 0;border-top:1px solid var(--s3)"><b>${esc(x.kod.replace("/USDT", ""))}</b> ${x.yon > 0 ? "LONG" : "SHORT"} · <b>${tr(x.puan, 0)}</b>/100${x.veto && x.veto.length ? ` · ⛔ ${esc(x.veto.join("; "))}` : ""}<div class="not" style="font-size:10.5px">${Object.entries(x.uzman || {}).map(([k, v]) => `${U[k] || k} ${tr(v, 0)}`).join(" · ")}</div></div>`).join("");
@@ -2936,7 +2974,7 @@ async function plan() {
   const el = document.getElementById("s-plan"), pz = LS.get("kk_plan_pz", "bist");
   el.innerHTML = `<div class="bos">Plan yükleniyor…</div>`;
   const [P, F, PF, FP, DK, DH] = await Promise.all([al(`plan/${pz}.json`), al(`plan/fibo_${pz}.json`), al("plan/performans.json"), al("plan/fibo_performans.json"), al("denetim_kurulu/ozet.json"), al("denetim_kurulu/haftalik.json")]);
-  let h = `<h2>📋 Plan</h2><div class="cip">${["bist", "abd", "emtia", "kripto"].map(p => `<button data-plp="${p}" class="${p === pz ? "s" : ""}">${PZ_AD[p]}</button>`).join("")}</div>`;
+  let h = `<h2>📋 Plan</h2><a href="#masa" class="kart" style="display:block;text-decoration:none;color:inherit;font-size:12.5px;margin-bottom:8px">🧠 <b>Kripto Vadeli Masası</b> · 12 uzman, kendi kuralları ve testleri <span style="float:right">›</span></a><div class="cip">${["bist", "abd", "emtia", "kripto"].map(p => `<button data-plp="${p}" class="${p === pz ? "s" : ""}">${PZ_AD[p]}</button>`).join("")}</div>`;
   if (!P) { el.innerHTML = h + `<div class="bos">Plan birazdan oluşacak (oto hesaplar her 5 dakikada bir güncellenir).</div>`; plBagla(el); return; }
   h += `<div class="not" style="font-size:11px;margin:-2px 2px 6px">Son güncelleme ${new Date(P.zaman).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} · 🤖 oto hesapta açık · ⚠️ temel risk (Altman Z'' sıkıntı bölgesi ya da Beneish M kâr makyajı şüphesi)</div>` + fiboKilitHtml();
   h += `<h2>Ne alacağım</h2>`;
@@ -2994,7 +3032,7 @@ function plBagla(el) {
 }
 
 // ---------------------------------------------------------------- gezinme, yenileme, kurulum
-const YUK = {plan, ozet, firsat: firsatlar, portfoy, bildirim: bildirimler, haber: haberler, piyasa};
+const YUK = {plan, masa: masaSayfa, ozet, firsat: firsatlar, portfoy, bildirim: bildirimler, haber: haberler, piyasa};
 const yuklendi = {};
 function git(s) {
   if (s.startsWith("g/")) {   // yalnız grafik (ana göstergeler)

@@ -29,7 +29,7 @@ import requests
 
 ADRES = {"testnet": "https://demo-fapi.binance.com", "demo": "https://demo-fapi.binance.com", "gercek": "https://fapi.binance.com"}
 AYAR = {"BUTCE": 100.0, "TEMINAT": 10.0, "MAKS_KALDIRAC": 5, "GEC_SAAT": 3.0, "ZARAR_SINIRI": 0.30,
-        "KAYNAK": "firsat,ict,bolge,mtf4s,majorG,fibo"}
+        "KAYNAK": "kvmasa"}   # kullanıcı kararı (11.12.2026): gerçek otomatik işlemler yalnız Kripto Vadeli Masası'ndan
 DEFTER = "gercek/binance.json"
 
 
@@ -214,6 +214,9 @@ def tur(H, oku, D, simdi):
         if not ac_t or ac_t < bas or (simdi - ac_t).total_seconds() > ayar("GEC_SAAT") * 3600:
             continue                                            # başlamadan önce ya da çok önce açılmış: aynalanmaz
         def atla(neden): ol.append({"tip": "atlandi", "kaynak": kay, "kod": p["kod"], "neden": neden})
+        if D.get("ortam") == "gercek" and kay == "kvmasa":
+            hz, eksik = __import__("kv_masa").binance_hazir(oku)
+            if not hz: atla("masa kapıları geçilmedi: " + "; ".join(eksik[:3])); continue
         if sinir_alti: atla("zarar sınırı"); continue
         if durum in ("kapalı", "askıda"): atla(f"yönetici: {durum}"); continue
         if len(D["poz"]) >= int(ayar("BUTCE") // ayar("TEMINAT")): atla("en çok pozisyon sayısı dolu"); continue

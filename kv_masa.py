@@ -444,6 +444,21 @@ def ogrenme(S):
     return out
 
 
+def binance_hazir(oku):
+    """Gerçek Binance hesabına bağlanma kapıları (uygulamadaki 🧠 Masa sayfasıyla aynı): geçmiş test (75+ puanda ort. R > 0, t ≥ 2, ≥30 işlem),
+    öğrenen katman şansı geçti, ≥60 gün ve ≥30 kapanmış sanal işlem, sanal ort. R > 0, en büyük düşüş %10'dan az. → (hazır mı, eksikler)"""
+    S = oku(f"oto/{HESAP}.json") or {}; T = oku("degerlendirme/kv_masa.json") or {}
+    d = ((T.get("dilim") or {}).get("75+") or {}).get("MOTOR") or {}; kp = S.get("kapali") or []; o = S.get("ozet") or {}
+    gun = (dt.date.today() - dt.date.fromisoformat(S["baslama"])).days if S.get("baslama") else 0
+    ortR = float(np.mean([x.get("R") or 0 for x in kp])) if kp else None
+    K = [("geçmiş testte 75+ puan artıda değil", (d.get("n") or 0) >= 30 and (d.get("ort_R") or 0) > 0 and (d.get("t") or 0) >= 2),
+         ("öğrenen katman şansı geçmedi", (T.get("ogrenen") or {}).get("karar") == "geçti"),
+         (f"sanal süre {gun} gün < 60", gun >= 60), (f"kapanmış sanal işlem {len(kp)} < 30", len(kp) >= 30),
+         ("sanal ortalama R artıda değil", ortR is not None and ortR > 0), ("en büyük düşüş %10'u aştı", (o.get("en_buyuk_dusus") or 0) > -0.10)]
+    eksik = [a for a, ok in K if not ok]
+    return not eksik, eksik
+
+
 # ------------------------------------------------------------------ ana akış
 def _ozet(S):
     kp = S["kapali"]; ozk = S["nakit"] + sum(p["tutar"] * p.get("kalan", 1.0) + (p.get("kar_simdi") or 0) - p.get("realize", 0.0) for p in S["acik"])

@@ -1048,8 +1048,9 @@ class _SahteBinance:
         raise AssertionError(yol)
 
 
-def test_binance_aynalama():
+def test_binance_aynalama(monkeypatch):
     import datetime as dt, binance_vadeli as BV
+    monkeypatch.setenv("BINANCE_KAYNAK", "ict")   # varsayılan kaynak artık yalnız kvmasa; mekanik test ict defteriyle
     B = _SahteBinance(); H = BV.Hesap(B)
     t0 = dt.datetime(2026, 12, 6, 12, tzinfo=dt.timezone.utc)
     p = {"id": "z1", "kod": "ZEC/USDT", "yon": -1, "kaldirac": 2, "giris": 800.0, "stop": 880.0, "acilis": "2026-12-06T12:30+00:00", "kalan": 1.0}
@@ -1132,3 +1133,9 @@ def test_cro_engel_butun_hesaplar():
     assert "mola" in O.cro_engel(S, 100000, "2026-12-11T10:00+00:00") and O.cro_engel(S, 100000, "2026-12-12T10:00+00:00") is None
     p = {"yon": 1, "giris": 100, "stop": 92, "risk_yuzde": 0.08, "tutar": 20000, "kar_simdi": 600}   # BIST: %3 kârda başabaş
     O._kar_koru(p, vadeli=False); assert abs(p["stop_guncel"] - 100.1) < 1e-9
+
+
+def test_binance_gercekte_masa_kapilari():
+    import kv_masa as M
+    hz, eksik = M.binance_hazir(lambda y: {})
+    assert not hz and any("60" in e for e in eksik)    # kapılar geçilmeden gerçek hesapta masa işlemi açılmaz
