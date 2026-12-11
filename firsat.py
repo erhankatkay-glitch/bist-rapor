@@ -716,6 +716,18 @@ def degerlendir(v, tf, bulunan, pist, piyasa, baglam=None):
         for k_ in ("yapi", "mum", "oda"):
             if flt.get(k_) and not pa[k_]: eleme.append(k_)
         if flt.get("kume") and not kume_ok: eleme.append("toplu sinyal")
+        if not eleme and ana["kod_k"] == "FORM" and tf == "G":
+            # öğrenen katman (ogrenen_katman.py): formasyon kırılımının artıda kapanma olasılığı; süzgeç yalnız görülmemiş dönemde
+            # işe yaradıysa açık. Formasyon kuralları değişmez, yalnız düşük olasılıklı kırılım gönderilmez.
+            try:
+                import ogrenen_katman as OK
+                OM = ((OK.model_al().get("formasyon") or {}).get(piyasa) or {})
+                if OM.get("acik"):
+                    oz_o = model_ozellik(Mt, son, ana["stop"] * yon, salinimlar(Mt["High"], Mt["Low"]), rj_yon or 0, ust_trend(a["h"], tf)[-1], yon, kume_ok)
+                    po = OK.olasilik(OM, oz_o, (form or {}).get("ad", ""), yon)
+                    if po < OM["esik"]: eleme.append(f"öğrenen katman: olasılık {po:.2f} < {OM['esik']:.2f}")
+            except Exception:
+                pass
         if eleme:
             if baglam is not None: baglam.setdefault("elenen", []).append((v["kod"], yon, ana["kod_k"], eleme))
             continue

@@ -36,6 +36,7 @@ jobs:
             btc_kalkan) python -u btc_kalkan_test.py cikti ;;
             majors) python -u majors_test.py cikti ;;
             ict) python -u ict_test.py cikti ;;
+            ogrenen) python -u ogrenen_katman.py cikti ;;
             kv_masa) python -u kv_masa_test.py cikti ;;
             klasik6) python -u strateji_test.py cikti klasik6 ;;
             finbert) pip install -q transformers torch --extra-index-url https://download.pytorch.org/whl/cpu && python -u haber_finbert_test.py cikti 6 ;;

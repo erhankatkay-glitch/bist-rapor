@@ -176,7 +176,7 @@ def olasilik(c, dd, k, risk):
     rs = (100 - 100 / (1 + up / dn.replace(0, np.nan))).fillna(50).to_numpy(); A = IK.atr(dd); ix = dd.index
     t1 = ix[k] + (ix[k] - ix[k - 1]) if k > 0 else ix[k]
     x = np.array([risk, rs[k] / 100, cc[k] / e50[k] - 1, A[k] / cc[k], float(pd.Timestamp(t1).dayofweek) / 6])
-    z = np.clip((x - np.array(c["olcek"]["mu"])) / np.array(c["olcek"]["sd"]), -5, 5)
+    z = np.clip((x - np.array(c["olcek"]["mu"])) / np.maximum(np.array(c["olcek"]["sd"]), 1e-6), -5, 5)
     v = float(np.dot(c["w"], np.r_[1.0, z])); return 1 / (1 + math.exp(-max(-30, min(30, v))))
 
 

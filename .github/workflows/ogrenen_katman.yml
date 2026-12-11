@@ -1,0 +1,29 @@
+name: Öğrenen katman (formasyon + ICT, aylık)
+
+# Ayda bir: formasyon kırılımlarının başarı olasılığı modeli (ogrenen_katman.py) ve ICT kurallarının sınaması + öğrenen süzgeci (ict_test.py)
+on:
+  schedule:
+    - cron: "17 2 3 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ogrenen-katman
+  cancel-in-progress: false
+
+jobs:
+  ogren:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt ta
+      - run: python -u ogrenen_katman.py cikti
+      - run: python -u ict_test.py cikti
+      - run: python yayinla.py cikti "Öğrenen katman $(date -u +%FT%H%M)"
