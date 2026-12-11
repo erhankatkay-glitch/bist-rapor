@@ -25,7 +25,7 @@ import pandas as pd
 import kv_masa as M
 
 COINLER = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "AVAX", "LINK", "LTC", "SUI", "TRX"]
-GUN = int(os.environ.get("MASA_GUN", "150"))
+GUN = int(os.environ.get("MASA_GUN", "600"))   # boğa + ayı dönemleri birlikte (yalnız düşüş döneminde öğrenmesin)
 TUT = 72 * 4          # 15 dakikalık mum: 72 saat
 MAL = 0.001 + 0.002
 
@@ -108,6 +108,79 @@ def ogren(X, y):
     return out
 
 
+DIZI = {}
+
+
+def sim(o, h, l, c, gi, yon, E0, risk, giris, cik, atr1):
+    """Değişken giriş / çıkış ile tek işlemin R'si (kendi riskine göre, maliyetsiz). giris: piyasa | geri (stop mesafesinin %30'u lehe limit,
+    4 saat içinde dolmazsa işlem yok → None). cik: SABIT | MOTOR | AVIZE (1R'den sonra 3×ATR izleyen) | ZAMAN48 (motor, 48 saat sınırı)."""
+    S = E0 - yon * risk; E = E0; bas = gi
+    if giris == "geri":
+        lim = E0 - yon * 0.3 * risk; bas = None
+        for j in range(gi, min(len(o), gi + 16)):
+            if (l[j] <= lim) if yon > 0 else (h[j] >= lim): bas = j; E = lim; break
+            if (l[j] <= S) if yon > 0 else (h[j] >= S): return None
+        if bas is None: return None
+    rk = abs(E - S)
+    if cik in ("SABIT", "MOTOR"): return cikis(o, h, l, c, bas, E, rk, yon, cik, atr1)
+    if cik == "ZAMAN48":
+        o2, h2, l2, c2 = o[:bas + 192], h[:bas + 192], l[:bas + 192], c[:bas + 192]
+        return cikis(o2, h2, l2, c2, bas, E, rk, yon, "MOTOR", atr1)
+    n = min(len(o), bas + TUT); st = S; tepe = None
+    for j in range(bas, n):
+        lo, hi = (l[j], h[j]) if yon > 0 else (h[j], l[j])
+        if (lo - st) * yon <= 0:
+            px = st if (o[j] - st) * yon > 0 or j == bas else o[j]; return (px - E) * yon / rk
+        if (hi - E) * yon >= rk: tepe = hi if tepe is None or (hi - tepe) * yon > 0 else tepe
+        if tepe is not None:
+            yeni = tepe - yon * 3 * atr1
+            if (yeni - st) * yon > 0: st = yeni
+    return (c[n - 1] - E) * yon / rk
+
+
+def ayar_arastir(K, PR):
+    """Stop × giriş × çıkış × sert piyasa filtresi: öğrenen katmanın en iyi %30'luk dilimindeki işlemlerde. Zamanın ilk 2/3'ünde en iyi
+    ayar seçilir, son 1/3'te (görülmemiş) varsayılanla kıyaslanır. Masa ancak görülmemiş dilimde de daha iyiyse bu ayarı kullanır."""
+    esik = float(np.quantile(PR, 0.7)); I = [i for i in range(len(K)) if PR[i] >= esik and K[i]["kod"] in DIZI]
+    son = {}; I2 = []   # aynı coin × yönde en az 12 saat ara (örtüşen işlemleri seyrelt; süre de kısalır)
+    for i in sorted(I, key=lambda i: K[i]["t"]):
+        a_ = (K[i]["kod"], K[i]["yon"]); t_ = pd.Timestamp(K[i]["t"])
+        if a_ in son and (t_ - son[a_]).total_seconds() < 12 * 3600: continue
+        son[a_] = t_; I2.append(i)
+    I = I2
+    if len(I) < 200: return {"not": "yetersiz örnek"}
+    zs = sorted(K[i]["t"] for i in I); kes = zs[int(len(zs) * 2 / 3)]
+    SONUC = {}
+    for stp in ("yapi", "atr15", "atr2", "yapi_genis"):
+        for gr in ("piyasa", "geri"):
+            for ck in ("MOTOR", "SABIT", "AVIZE", "ZAMAN48"):
+                for flt in (False, True):
+                    a, b = [], []
+                    for i in I:
+                        x = K[i]
+                        if flt and x["sert"]: continue
+                        E = x["E"]; atr = x["atr1"]
+                        sy = {"yapi": x["stop"], "atr15": max(1.5 * atr / E, 0.006), "atr2": max(2 * atr / E, 0.008), "yapi_genis": x["stop"] + 0.5 * atr / E}[stp]
+                        o, h, l, c = DIZI[x["kod"]]
+                        r = sim(o, h, l, c, x["gi"], x["yon"], E, E * sy, gr, ck, atr)
+                        if r is None: continue
+                        r -= MAL / sy
+                        (a if x["t"] < kes else b).append(r)
+                    if len(a) >= 80 and len(b) >= 40:
+                        SONUC[f"{stp}|{gr}|{ck}|{'filtre' if flt else 'hepsi'}"] = {"egitim": ist_(a), "sinama": ist_(b)}
+    if not SONUC: return {"not": "sonuç yok"}
+    en = max(SONUC, key=lambda k: SONUC[k]["egitim"]["ort_R"]); vars_ = "yapi|piyasa|MOTOR|hepsi"
+    return {"esik_p": round(esik, 4), "kesim": kes, "en_iyi": en, "en_iyi_sonuc": SONUC[en], "varsayilan": vars_, "varsayilan_sonuc": SONUC.get(vars_),
+            "ilk10": sorted(((k, v["egitim"]["ort_R"], v["sinama"]["ort_R"]) for k, v in SONUC.items()), key=lambda z: -z[1])[:10],
+            "gecerli": bool(SONUC[en]["sinama"]["ort_R"] > (SONUC.get(vars_) or {"sinama": {"ort_R": -9}})["sinama"]["ort_R"] and SONUC[en]["sinama"]["ort_R"] > 0
+                            and (SONUC[en]["sinama"]["t"] or 0) >= 2)}
+
+
+def ist_(v):
+    v = np.array(v); return {"n": int(len(v)), "ort_R": round(float(v.mean()), 3), "t": round(float(v.mean() / (v.std(ddof=1) / math.sqrt(len(v)))), 2) if len(v) > 2 and v.std() > 0 else None,
+                             "kazanma": round(float((v > 0).mean()), 3)}
+
+
 def calistir(cikti):
     bas = int((time.time() - (GUN + 60) * 86400) * 1000)
     btc1 = veri("BTC", "1h", bas)
@@ -116,7 +189,8 @@ def calistir(cikti):
         try:
             V4, V1, V15 = veri(b, "4h", bas - 40 * 86400 * 1000), veri(b, "1h", bas), veri(b, "15m", bas)
             if any(v is None or len(v) < 500 for v in (V4, V1, V15)): log("veri yok", b); continue
-            o, h, l, c = (V15[x].to_numpy() for x in ("Open", "High", "Low", "Close")); t15 = V15.index.values
+            o, h, l, c = (V15[x].to_numpy() for x in ("Open", "High", "Low", "Close")); t15 = V15.index.values; DIZI[b] = (o, h, l, c)
+            atrp = pd.Series(M.atr(V1) / V1["Close"].to_numpy(), index=V1.index); atr_es = atrp.rolling(24 * 30, min_periods=200).quantile(0.9)
             a1 = M.atr(V1)
             adimlar = [t for t in V4.index[V4.index >= V1.index[0] + pd.Timedelta(days=20)]]
             log(b, "adım", len(adimlar))
@@ -135,7 +209,9 @@ def calistir(cikti):
                     E = o[gi]; risk = E * sy; m = MAL / sy
                     r = {k_: cikis(o, h, l, c, gi, E, risk, yon, k_, atr1) - m for k_ in ("SABIT", "ERKEN_KES", "MOTOR")}
                     cc = d1["Close"].to_numpy()
-                    K.append({"t": str(kes)[:16], "kod": b, "yon": yon, "puan": puan, "uz": uz, "stop": sy, "R": r,
+                    j1 = V1.index.get_loc(d1.index[-1])
+                    K.append({"t": str(kes)[:16], "kod": b, "yon": yon, "puan": puan, "uz": uz, "stop": sy, "R": r, "gi": gi, "E": float(E), "atr1": atr1,
+                              "sert": bool(atrp.iloc[j1] > atr_es.iloc[j1]) if atr_es.iloc[j1] == atr_es.iloc[j1] else False,
                               "rsi": float(M.rsi(cc)[-1]), "adx": M.adx(d1)[0], "atr": atr1 / cc[-1]})
         except Exception as ex:
             log("hata", b, str(ex)[:120])
@@ -173,11 +249,21 @@ def calistir(cikti):
         # örnek dışı (önce tahmin, sonra öğren) olasılığa göre ikinci yarıda işlem sonucu: filtre olarak işe yarıyor mu?
         yari = len(K) // 2; Rm = np.array([x["R"]["MOTOR"] for x in K]); P2, R2 = PR[yari:], Rm[yari:]
         esikler = {}
+        T2 = np.array([x["t"] for x in K[yari:]]); Y2 = np.array([x["yon"] for x in K[yari:]])
         for q in (0.5, 0.7, 0.8, 0.9, 0.95):
-            e = float(np.quantile(P2, q)); esikler[f"ust_{int(round((1 - q) * 100))}"] = {"p_esik": round(e, 4), **ist(R2[P2 >= e])}
+            e = float(np.quantile(P2, q)); m = P2 >= e; v = R2[m]
+            # örtüşen işlemler (4 saatte bir değerlendirme, 72 saat ufuk) bağımsız değil: güne göre kümelenmiş t; 6 zaman penceresi; iki yön ayrı
+            gn = pd.Series(v - v.mean()).groupby(pd.Index([t_[:10] for t_ in T2[m]])).sum().to_numpy() if len(v) else np.array([0.0])
+            tk = float(v.mean() / (math.sqrt(float((gn ** 2).sum())) / len(v))) if len(v) > 2 and (gn ** 2).sum() > 0 else None
+            sira = np.argsort(T2[m]); pen = [float(z.mean()) for z in np.array_split(v[sira], 6) if len(z)] if len(v) >= 30 else []
+            esikler[f"ust_{int(round((1 - q) * 100))}"] = {"p_esik": round(e, 4), **ist(v), "t_kume": None if tk is None else round(tk, 2),
+                "wf_arti": sum(1 for z in pen if z > 0), "wf": [round(z, 3) for z in pen],
+                "long": ist(v[Y2[m] > 0]), "short": ist(v[Y2[m] < 0])}
         out["ogrenen"]["filtre"] = esikler
-        iyi = [v for v in esikler.values() if (v["n"] or 0) >= 100 and (v["ort_R"] or 0) > 0 and (v["t"] or 0) >= 2]
+        iyi = [v for v in esikler.values() if (v["n"] or 0) >= 100 and (v.get("ort") or v.get("ort_R") or 0) > 0 and (v.get("t_kume") or 0) >= 2.5 and v.get("wf_arti", 0) >= 5]
         out["ogrenen"]["filtre_esik"] = min((v["p_esik"] for v in iyi), default=None)   # artıda ve anlamlı olan en geniş dilim
+        try: out["ayar"] = ayar_arastir(K, PR); log("ayar:", {k_: out["ayar"].get(k_) for k_ in ("en_iyi", "en_iyi_sonuc", "varsayilan_sonuc", "gecerli")})
+        except Exception as ex: out["ayar"] = {"hata": str(ex)[:120]}
     except Exception as ex: out["ogrenen"] = {"hata": str(ex)[:120]}
     # ICT kural sinyali + masa puanı birlikte (yalnız bilgi): masa puanı yüksekken ICT'nin geçen kurallarıyla aynı yönde mi?
     os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)

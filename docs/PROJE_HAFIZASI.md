@@ -577,3 +577,8 @@
   fibo_tarama.tara3 adet 3000 (ABD ~1.900 hisse), iş süresi 240 dk; kısa geçmişte sinyal özellikleri hesaplanamazsa yalnız çizim.
   Araştırma / fabrika eskisi gibi ≥600 mum ister (istatistik için).
 - H34/H55 yapı bulunamayan grafikte de çizilir (FiboKatman sadeceH).
+
+## 11.12.2026 akşam · Masa: giriş / stop / çıkış araştırması
+- kv_masa_test: 600 gün (boğa + ayı), öğrenen filtre dilimlerinde güne göre kümelenmiş t + 6 pencere + yön ayrımı; ayar_arastir: stop (yapı / 1,5 ATR / 2 ATR / yapı+½ATR) × giriş (piyasa / %30 geri çekilme limiti) × çıkış (motor / sabit 2R-4R / avize 3 ATR / 48 saat) × sert oynaklık filtresi; ilk 2/3'te seçilir, son 1/3'te varsayılanı geçmezse kullanılmaz.
+- kv_masa: AYAR (geçerliyse) uygulanır; bekleyen limit girişler oto_sanal turunda dolar; çıkış modları yonet içinde. Öğrenen eşiği t_kume ≥ 2,5 ve wf ≥ 5 ister.
+- 6 klasik bot: klasik_canli.py (BIST EMA/MACD/Donchian/izleyen stop, ABD EMA/Bollinger), oto kaynağı "klasik". Akıllı cüzdan: akilli_cuzdan.py (Hyperliquid).

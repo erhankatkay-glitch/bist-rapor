@@ -1139,3 +1139,19 @@ def test_binance_gercekte_masa_kapilari():
     import kv_masa as M
     hz, eksik = M.binance_hazir(lambda y: {})
     assert not hz and any("60" in e for e in eksik)    # kapılar geçilmeden gerçek hesapta masa işlemi açılmaz
+
+
+def test_masa_cikis_modlari_ve_limit():
+    import kv_masa as M
+    p = {"kod": "X/USDT", "yon": 1, "giris": 100, "stop": 98, "tutar": 50, "kaldirac": 5, "kalan": 1.0, "cikis_modu": "SABIT", "acilis": "2026-12-11T10:00+00:00"}
+    assert M.yonet(p, 103, "2026-12-11T11:00+00:00")[0] == "HOLD"
+    assert M.yonet(p, 104.1, "2026-12-11T11:00+00:00")[:2] == ("TAKE PROFIT", 0.5) and p["stop_guncel"] > 100
+    assert M.yonet(p, 108.2, "2026-12-11T12:00+00:00")[0] == "CLOSE"
+    q = {"kod": "Y/USDT", "yon": -1, "giris": 100, "stop": 102, "tutar": 50, "kaldirac": 5, "kalan": 1.0, "cikis_modu": "AVIZE", "atr_px": 0.5, "acilis": "2026-12-11T10:00+00:00"}
+    M.yonet(q, 97.5, "t"); assert abs(q["stop_guncel"] - 99.0) < 1e-9          # 1R'yi geçti: en iyi 97,5 + 3 × 0,5
+    z = {"kod": "Z/USDT", "yon": 1, "giris": 100, "stop": 95, "tutar": 50, "kaldirac": 2, "kalan": 1.0, "cikis_modu": "ZAMAN48", "acilis": "2026-12-09T10:00+00:00"}
+    assert "48 saat" in M.yonet(z, 100.5, "2026-12-11T10:01+00:00")[2]
+    S = {"nakit": 1000, "acik": [], "kapali": [], "baslangic": 1000, "egri": [],
+         "bekleyen": [{"kod": "W/USDT", "yon": 1, "giris": 99, "stop": 97, "tutar": 40, "kaldirac": 3, "kalan": 1.0, "son": "2026-12-11T14:00+00:00", "id": "w"}]}
+    M.yonet_hesap(S, lambda k: 100, "2026-12-11T11:00+00:00"); assert S["bekleyen"] and not S["acik"]
+    M.yonet_hesap(S, lambda k: 98.9, "2026-12-11T11:05+00:00"); assert not S["bekleyen"] and S["acik"] and S["nakit"] == 960
