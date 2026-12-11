@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v160";
+const SAYFA_SURUM = "v161";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -820,7 +820,8 @@ class FiboKatman {
     yaz.forEach(([y, t, renk]) => { if (dolu.some(z => Math.abs(z - y) < 12)) return; dolu.push(y); c.fillStyle = renk; c.fillText(t, (xs + 4) * r, y * v); });
     // stop
     if (o.stop != null && x0 != null) { const y = this._y(o.stop); c.strokeStyle = "#FF6D00"; c.lineWidth = 2 * r; c.beginPath(); c.moveTo(x0 * r, y * v); c.lineTo(xs * r, y * v); c.stroke();
-      c.fillStyle = "#2962FF"; c.fillText(`${fy(o.stop)} altında kapanış STOP`, ((x0 + xs) / 2 - 60) * r, (y + 9) * v); }
+      c.fillStyle = "#2962FF"; c.fillText(`${fy(o.stop)} altında kapanış STOP`, ((x0 + xs) / 2 - 60) * r, (y + 9) * v);
+      if (o.stopOlay) c.fillText(o.stopOlay, ((x0 + xs) / 2 - 60) * r, (y + 22) * v); }
     // Boğa Çizgisi
     if (o.boga != null) { const y = this._y(o.boga), xb = this.ch.timeScale().logicalToCoordinate(o.n - 9); if (y != null && xb != null) {
       c.strokeStyle = o.yazi; c.lineWidth = 2.5 * r; c.beginPath(); c.moveTo(xb * r, y * v); c.lineTo(xs * r, y * v); c.stroke();
@@ -903,7 +904,14 @@ async function grafikCiz() {
     if (fv.p2) kutular.push({ust: Math.max(...fv.p2), alt: Math.min(...fv.p2), ad: "PDA-2", dolgu: "rgba(255,224,178,.6)", cerceve: TM.soluk});
     let tepki = null; if (!gz && fv.R != null && t1) { let en = 1e9; for (let i = Math.max(0, n - 1 - Math.round(fv.b1)); i < n; i++) { const d = Math.abs(B[i].high - fv.R); if (d < en) { en = d; tepki = {t: T[i], p: fv.R}; } } }
     const pz = [fv.S, fv.E, fv.stop, ...(fv.p1 || []), ...(fv.p2 || [])].filter(x => x != null);
-    hCizildi = !!hv; ana.attachPrimitive(new FiboKatman({h: hv, S: fv.S, E: fv.E, t1, t0: t0 || t1, n, uzat: 5, kutular, stop: gz || bant ? null : fv.stop, boga: fv.boga, tepki, bulut: null, fm: kat.fm === false ? null : fv.fm,
+    // STOP GEÇMİŞİ (FiboAyna): 0 noktasından bu yana her mum, o güne kadarki en düşük fiyatla karşılaştırılır; kapanış altındaysa "STOP OLDU",
+    // yalnız fitil geçtiyse "fitille test" — en son olay yazılır
+    let stopOlay = null;
+    if (!gz && !bant && fv.stop != null && fv.b0 != null) { const kE = Math.min(Math.round(fv.b0), 590, n - 1); let rmv = B[n - 1 - kE].low, ev = null;
+      for (let k = kE - 1; k >= 0; k--) { const b = B[n - 1 - k]; if (b.low < rmv) ev = {b, thr: rmv, kap: b.close < rmv}; rmv = Math.min(rmv, b.low); }
+      if (ev) { const tt = typeof ev.b.time === "string" ? ev.b.time.split("-").reverse().join(".") : new Date(ev.b.time * 1000).toLocaleDateString("tr-TR");
+        stopOlay = ev.kap ? `STOP OLDU ${tt} (o günkü stop ${fy(ev.thr)}, kapanış ${fy(ev.b.close)})` : `${tt} fitille ${fy(ev.thr)} altına geçti, kapanış üstünde (stop olmadı)`; } }
+    hCizildi = !!hv; ana.attachPrimitive(new FiboKatman({h: hv, S: fv.S, E: fv.E, t1, t0: t0 || t1, n, uzat: 5, kutular, stop: gz || bant ? null : fv.stop, stopOlay, boga: fv.boga, tepki, bulut: null, fm: kat.fm === false ? null : fv.fm,
       yazi: TM.yazi, soluk: TM.soluk, sifir: gz ? "#283593" : "#880E4F", oto: [Math.min(...pz), Math.max(...pz)]}));
     if ((fv.sin || []).length) Ser.createSeriesMarkers(ana, (fv.sin || []).map(s => s.yon === "sat" ? {time: s.tarih, position: "aboveBar", color: "#F23645", shape: "arrowDown", text: "SAT"}
       : {time: s.tarih, position: "belowBar", color: "#089981", shape: "arrowUp", text: "AL"}).sort((a, b) => a.time < b.time ? -1 : 1));
@@ -930,8 +938,8 @@ async function grafikCiz() {
   } else if (!fv && gunluk && !G.replay) {
     (G.tfk.destek || []).slice(0, 2).forEach(x => cz(x[0], yesil, "destek")); (G.tfk.direnc || []).slice(0, 2).forEach(x => cz(x[0], kirmizi, "direnç"));
   }
-  // VIDYA 5-8-14 bulutu ve çizgileri: bütün grafiklerde (her piyasa, her zaman dilimi, FiboAyna yapısı olsun olmasın), son muma kadar
-  if (kat.bulut && B.length > 15) { const v5 = _vidya(C, 5), v8 = _vidya(C, 8), v14 = _vidya(C, 14);
+  // VIDYA 5-8-14 bulutu ve çizgileri: bütün piyasalarda, günlük grafikte (FiboAyna yapısı olsun olmasın), son muma kadar
+  if (kat.bulut && gunluk && B.length > 15) {   // FiboAyna: VIDYA bandı yalnız günlük grafikte (Pine ribOk = timeframe.isdaily) const v5 = _vidya(C, 5), v8 = _vidya(C, 8), v14 = _vidya(C, 14);
     ana.attachPrimitive(new BulutKatman(T.map((t, i) => ({t, a: v5[i], b: v8[i], c: v14[i]})).slice(10)));
     cizgi(T, v5, acik ? "#000000" : "#F4F4F5", 2, 1, 0, "VIDYA 5"); cizgi(T, v8, "#4CAF50", 2, 2, 0, "VIDYA 8"); cizgi(T, v14, "#1B5E20", 2, 0, 0, "VIDYA 14"); }
   // alt paneller (TradingView gibi aynı grafikte, aynı zaman ekseni): WaveTrend, Stokastik RSI, RSI, MACD

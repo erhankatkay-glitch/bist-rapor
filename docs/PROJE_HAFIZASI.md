@@ -596,3 +596,5 @@
 - tahmin_modeli_test.py: TimesFM 2.5 (transformers) sıfır atış sınaması (strateji_test "tahmin"). Kronos dış depo kodu çalıştırmayı gerektirdiği için kullanıcı onayı bekliyor.
 - klasik_canli: "ileri test" stratejiler de (ileri=True), kripto (00:23 UTC) ve emtia (ABD kapanışında); oto klasik kaynağı emtia + kripto_spot.
 - fibo_cekirdek.bolunme_duzelt: kalıcı >2,5x seviye değişimi = düzeltilmemiş bölünme/bedelsiz → önceki mumlar ölçeklenir (PKART 27.11 82→5,83).
+- 11.12 gece: FiboAyna Pine v164 (kullanıcı). Yapıya giren tek kural değişikliği "sade GZ" (v162): plainGz (0.5 ≤ oran ≤ 0.886) da ↘'ye bırakma yoluna girer, dip tepeden ≥10 bar sonra, tepki 0.315–0.5 (fibo_cekirdek). Diğer farklar hız (eşdeğer break), tarama / adil değer çıkarıldı (zaten kullanılmıyordu). 197 varlıkta 4 yapı değişti (BRENT, KAHVE, KAKAO, AEM).
+  PWA (v161): stop geçmişi yazısı (STOP OLDU / fitille geçti), VIDYA bandı Pine gibi yalnız günlük grafikte.
