@@ -565,3 +565,8 @@
 - Pozisyon yönetimi: kv_masa.yonet (HOLD/PROTECT/REDUCE/TAKE PROFIT/CLOSE); oto_sanal her turda canlı fiyatla çağırır; kv_masa.yml saatlik (:23, concurrency oto-sanal).
 - FiboAyna kripto vadeli hesabına kâr koruma (oto_sanal._kar_koru: +5 $ başabaş, +10 $ kârın yarısı kilitli) — kullanıcı isteği; FiboAyna sinyal kuralları değişmez.
 - ict_kural: CISD, SWEEP_MSS_FVG, IFVG, OTE79, BREAKER, FVG_OB_IND, ASYA (İNAL kurulumları). ict_test: Roan kapıları (6 pencere ileri yürüme ≥5, DSR ≥ 0,95; eksikse "ileri test").
+
+## 11.12.2026 · FiboAyna v152 (kullanıcının en son Pine kodu)
+- Değişiklikler (02.12 sürümüne göre): (1) "yavaş tepki" kuralı f_struct BÜYÜK TEPKİ ↗ dalında: 0'dan tepeye ≥15 bar (kripto ×1,4) ve tepeden sonraki dip tepkinin ≥ yarısını geri vermişse 0.618 altına inmeden ↗ GZ (MOBTL) → .ozel/fibo_cekirdek.py + ozel/fibo.enc güncellendi (kullanıcı onayıyla). (2) H34/H55 saatlik EMA çizgileri → h_ema.py (fibo/h_<pz>.json) + PWA FiboKatman. (3) scanBars / calc_bars_count yalnız TradingView performansı (Python'da karşılığı yok).
+- BIST tarama/puanlama ve adil değer KULLANILMAZ (kullanıcı kararı).
+- Sentetik 500 karşılaştırmada yapıların %2'si değişti (beklenen). Sonra fibo_tarama + fibo_fabrika + uzman_egitim yeniden çalıştırıldı.

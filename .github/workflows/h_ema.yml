@@ -1,0 +1,31 @@
+name: FiboAyna H34 / H55 (saatlik EMA)
+
+# FiboAyna v152 çizimi: saatlik EMA 34 / 55 → fibo/h_<pz>.json (grafiklerde son mumdan kısa çizgi + etiket; puana girmez)
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: h-ema
+  cancel-in-progress: true
+
+jobs:
+  h:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python -u h_ema.py cikti
+      - run: python yayinla.py cikti "H34/H55 $(date -u +%FT%H%M)"
