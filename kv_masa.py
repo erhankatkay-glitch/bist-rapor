@@ -243,6 +243,10 @@ def u_hacim(d1, yon, lik, fon, oz):
         fy = d1["Close"].iloc[-1] / d1["Close"].iloc[-7] - 1
         if oi > 0.02 and fy > 0: p += 0.15; g.append(f"açık pozisyon artıyor (+%{oi * 100:.1f}) ve fiyat bu yönde: yeni para giriyor")
         elif oi < -0.03 and fy > 0: p -= 0.1; g.append("fiyat bu yönde ama açık pozisyon azalıyor (kapatma rallisi)")
+    ak = (oz or {}).get("_akilli") if isinstance(oz, dict) else None
+    if ak and ak.get("hesap", 0) >= 3:   # Hyperliquid'de kalıcı kârlı cüzdanların net pozisyonu (zincir üstü, akilli_cuzdan.py)
+        if ak["net"] * yon >= 0.3: p += 0.15; g.append(f"akıllı cüzdanlar bu yönde ({ak['hesap']} hesap, net {ak['net'] * yon:+.2f})")
+        elif ak["net"] * yon <= -0.3: p -= 0.15; g.append(f"akıllı cüzdanlar ters yönde ({ak['hesap']} hesap)")
     if fon is not None:
         f = fon * yon
         if f < 0: p += 0.15; g.append(f"fonlama karşı tarafta kalabalık ({fon * 100:+.3f}%)")
@@ -346,7 +350,7 @@ def degerlendir(kod, V, ek, yon, simdi):
     U["formasyon"] = u_formasyon(ek.get("oz"), yon, d1)
     U["momentum"] = u_momentum(d1, fibo, ek.get("oz") if yon > 0 else None)
     U["trend"] = u_trend(d4, d1, d15, fibo, ek.get("oz"))
-    U["hacim"] = u_hacim(d1, yon, ek.get("lik"), ek.get("fon"), {**(ek.get("oz") or {}), "_oi": ek.get("oi")} if yon > 0 else {"_oi": ek.get("oi")})
+    U["hacim"] = u_hacim(d1, yon, ek.get("lik"), ek.get("fon"), {**(ek.get("oz") or {}), "_oi": ek.get("oi"), "_akilli": ek.get("akilli")} if yon > 0 else {"_oi": ek.get("oi"), "_akilli": ek.get("akilli")})
     U["btc"] = u_btc(btc1, d1, yon, ek.get("kalkan", {}))
     # stop: 15 dakikalık son swing dibi − ¼ ATR(1s) (aynalı uzayda) → gerçek fiyata çevrilir
     l15 = d15["Low"].to_numpy(); a1 = atr(d1)[-1]; px = d1["Close"].iloc[-1]
@@ -503,6 +507,13 @@ def calistir(cikti):
     radar = al("radar/kripto.json") or {}
     takvim = (al("haber/takvim.json") or {}).get("liste") or []
     OGR = (al("degerlendirme/kv_masa.json") or {}).get("ogrenen")
+    try:
+        import akilli_cuzdan as AC
+        AKL = AC.hesapla(); os.makedirs(os.path.join(cikti, "turev"), exist_ok=True)
+        json.dump(AKL, open(os.path.join(cikti, "turev", "akilli_cuzdan.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+        AKL = AKL.get("coin") or {}; log("akıllı cüzdan:", len(AKL), "coin")
+    except Exception as ex:
+        AKL = {}; log("akıllı cüzdan alınamadı:", str(ex)[:80])
     ICT = {}   # testi geçen / ileri testteki ICT kurallarının son 2 gündeki açık sinyalleri (ict_canli.py): {(baz, yön): kural}
     for tf in ("G", "4S", "1S"):
         for x in ((al(f"ict/kayit_kripto_{tf}.json") or {}).get("acik") or []):
@@ -538,7 +549,7 @@ def calistir(cikti):
             bolge = {}
             for e in hb.get("olaylar") or []: bolge[-1 if e.get("sat") else 1] = f"{e.get('bolge', '')} · {e.get('olay', '')}"
             L_ = lik.get(f"{b}USDT")
-            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "oi": acik_pozisyon(b), "alfa": alfa, "fibo": fibo, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}}
+            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "oi": acik_pozisyon(b), "akilli": AKL.get(b), "alfa": alfa, "fibo": fibo, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}}
             for yon in (1, -1):
                 puan, uz, sy, ger = degerlendir(b + "/USDT", V, ek, yon, simdi)
                 tutar, L, ned = OS.vadeli_boyut(sy, KOM, TUTAR_MAKS)
