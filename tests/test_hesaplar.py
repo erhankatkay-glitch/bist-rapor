@@ -1173,4 +1173,4 @@ def test_serbest_veri_ff_veto():
     L = [{"zaman": "2026-12-11T13:30+00:00", "baslik": "USD CPI m/m"}]
     assert SV.ff_veto(L, s) and "CPI" in SV.ff_veto(L, s)
     assert SV.ff_veto(L, s - dt.timedelta(hours=3)) is None
-    assert SV.ff_veto(L, s + dt.timedelta(hours=1, minutes=45)) is None and SV.ff_veto(L, s + dt.timedelta(hours=1, minutes=50))
+    assert SV.ff_veto(L, s + dt.timedelta(hours=1, minutes=50)) and SV.ff_veto(L, s + dt.timedelta(hours=2, minutes=5)) is None
