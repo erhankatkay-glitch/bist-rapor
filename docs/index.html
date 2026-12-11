@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v159";
+const SAYFA_SURUM = "v160";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1496,7 +1496,10 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
       <div class="not" style="font-size:11px;margin-top:3px">${esc(T.not || "")}</div>
       <div style="font-size:11.5px;margin-top:5px"><b>Puan dilimine göre (motor çıkışı)</b></div>${Object.entries(d).map(([k, v]) => `<div class="not" style="font-size:11px">${esc(k)}: ${ist(v.MOTOR)}</div>`).join("")}
       <div style="font-size:11.5px;margin-top:5px"><b>Çıkış kuralları (aynı girişler)</b></div>${Object.entries(c).map(([k, v]) => `<div class="not" style="font-size:11px">${{SABIT: "Sabit (stop · 2R yarısı · 4R)", ERKEN_KES: "Erken kes (−0,6R)", MOTOR: "Pozisyon motoru"}[k] || k}: ${ist(v.hepsi)} · en iyi %10 puan: ${ist(v.ust_yuzde10)}</div>`).join("")}
-      <div style="font-size:11.5px;margin-top:5px"><b>Öğrenen katman</b> · ${esc(og.karar || "–")} (${esc(og.kazanan || "")}, şansa karşı t ${og.tabana_fark_t != null ? tr(og.tabana_fark_t, 1) : "–"})</div></div>`;
+      <div style="font-size:11.5px;margin-top:5px"><b>Öğrenen katman</b> · ${esc(og.karar || "–")} (${esc(og.kazanan || "")}, şansa karşı t ${og.tabana_fark_t != null ? tr(og.tabana_fark_t, 1) : "–"})</div>
+      ${T.agirlik ? `<div style="font-size:11.5px;margin-top:5px"><b>Uzman ağırlıkları</b> · ${T.agirlik.gecerli ? "✅ testin bulduğu ağırlıklar kullanılıyor" : "başlangıç ağırlıkları (" + esc(T.agirlik.neden || "") + ")"}</div>
+        <div class="not" style="font-size:11px">${Object.entries(T.agirlik.yeni || {}).map(([k, v]) => `${UA[k] || k} ${tr(v, 1)}${T.agirlik.eski && T.agirlik.eski[k] !== v ? " (önce " + T.agirlik.eski[k] + ")" : ""}`).join(" · ")}</div>
+        ${T.agirlik.ikinci_yari ? `<div class="not" style="font-size:11px">görülmemiş dönem: sıra ilişkisi ${tr(T.agirlik.ikinci_yari.spearman_eski, 3)} → ${tr(T.agirlik.ikinci_yari.spearman_yeni, 3)} · en iyi %20 ort. ${tr(T.agirlik.ikinci_yari.ust20_R_eski, 2)}R → ${tr(T.agirlik.ikinci_yari.ust20_R_yeni, 2)}R</div>` : ""}` : ""}</div>`;
   }
   const yeni = ((I && I.sonuc) || []).filter(x => ["CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND", "ASYA", "IDM", "QML", "BPR", "EQL", "VI", "SMT", "MAKRO", "GUNYON",
     "SWEEP_MSS_FVG_ERL", "IFVG_ERL", "BREAKER_ERL", "CISD_ERL", "TURTLE_ERL", "DR_EQ", "DR_FVG"].includes(x.model) && x.pz === "kripto");

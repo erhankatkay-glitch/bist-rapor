@@ -176,6 +176,39 @@ def ayar_arastir(K, PR):
                             and (SONUC[en]["sinama"]["t"] or 0) >= 2)}
 
 
+def agirlik_arastir(K):
+    """Uzman ağırlıklarının geçmiş veriden yeniden ayarı (örnek dışı doğrulamalı).
+    İlk yarı: her uzmanın ham puanı (0–1) yüksekken (> 0,5) ve düşükken MOTOR çıkışlı R farkı, güne göre kümelenmiş t ile.
+    Fark artı ve t ≥ 2 → ağırlık ×1,5; eksi ve t ≤ −2 → ×0,5; aksi halde ya da testte verisi olmayan uzman (puanı hiç değişmiyor:
+    formasyon / momentum / hacim canlı çıktılara dayanıyor) → aynı. Toplam yine 100.
+    Kabul (ikinci yarı, görülmemiş): yeni puanın R ile sıra ilişkisi (Spearman) eskisinden yüksek VE yeni puanın en iyi %20'sinin ortalama R'si
+    eskisinin en iyi %20'sinden yüksek. Değilse başlangıç ağırlıkları kalır."""
+    W0 = M.AGIRLIK0; yari = len(K) // 2; A, B = K[:yari], K[yari:]
+    ham = lambda x, u: x["uz"][u] / W0[u]
+    def fark(L, u):
+        v = np.array([ham(x, u) for x in L]); R = np.array([x["R"]["MOTOR"] for x in L])
+        if v.std() == 0 or (v > 0.5).sum() < 100 or (v <= 0.5).sum() < 100: return None, None
+        d = R[v > 0.5].mean() - R[v <= 0.5].mean()
+        z = pd.Series(np.where(v > 0.5, R - R[v > 0.5].mean(), 0.0) / max(1, (v > 0.5).sum()) - np.where(v <= 0.5, R - R[v <= 0.5].mean(), 0.0) / max(1, (v <= 0.5).sum()))
+        g = z.groupby(pd.Index([x["t"][:10] for x in L])).sum().to_numpy(); se = math.sqrt(float((g ** 2).sum()))
+        return float(d), (float(d / se) if se > 0 else 0.0)
+    carp, ayr = {}, {}
+    for u in W0:
+        d, t_ = fark(A, u); ayr[u] = {"fark_R": None if d is None else round(d, 3), "t": None if t_ is None else round(t_, 2)}
+        carp[u] = 1.0 if t_ is None else 1.5 if (d > 0 and t_ >= 2) else 0.5 if (d < 0 and t_ <= -2) else 1.0
+    ham_w = {u: W0[u] * carp[u] for u in W0}; s_ = sum(ham_w.values())
+    W1 = {u: round(100 * v / s_, 1) for u, v in ham_w.items()}
+    def puan(L, W): return np.array([sum(W[u] * ham(x, u) for u in W) for x in L])
+    R2 = np.array([x["R"]["MOTOR"] for x in B]); p0, p1 = puan(B, W0), puan(B, W1)
+    sp0, sp1 = float(pd.Series(p0).corr(pd.Series(R2), method="spearman")), float(pd.Series(p1).corr(pd.Series(R2), method="spearman"))
+    u0, u1 = float(R2[p0 >= np.quantile(p0, 0.8)].mean()), float(R2[p1 >= np.quantile(p1, 0.8)].mean())
+    degisti = any(c != 1.0 for c in carp.values())
+    gecerli = bool(degisti and sp1 > sp0 and u1 > u0)
+    return {"gecerli": gecerli, "eski": W0, "yeni": W1 if gecerli else W0, "onerilen": W1, "ilk_yari": ayr,
+            "ikinci_yari": {"spearman_eski": round(sp0, 4), "spearman_yeni": round(sp1, 4), "ust20_R_eski": round(u0, 3), "ust20_R_yeni": round(u1, 3)},
+            "neden": None if gecerli else ("hiçbir uzmanın ilk yarıda anlamlı farkı yok" if not degisti else "görülmemiş ikinci yarıda eskisinden iyi değil")}
+
+
 def ist_(v):
     v = np.array(v); return {"n": int(len(v)), "ort_R": round(float(v.mean()), 3), "t": round(float(v.mean() / (v.std(ddof=1) / math.sqrt(len(v)))), 2) if len(v) > 2 and v.std() > 0 else None,
                              "kazanma": round(float((v > 0).mean()), 3)}
@@ -241,11 +274,13 @@ def calistir(cikti):
         a = [x["R"]["MOTOR"] for x in K if x["uz"][u] > w / 2]; b_ = [x["R"]["MOTOR"] for x in K if x["uz"][u] <= w / 2]
         out["uzman"][u] = {"yuksek": ist(a), "dusuk": ist(b_)}
     # öğrenen katman
-    X = np.array([[x["uz"][u] for u in M.AGIRLIK] + [x["yon"], x["rsi"], x["adx"], x["atr"], x["stop"]] for x in K], float)
+    X = np.array([[x["uz"][u] / M.AGIRLIK0[u] for u in M.AGIRLIK0] + [x["yon"], x["rsi"], x["adx"], x["atr"], x["stop"]] for x in K], float)
+    try: out["agirlik"] = agirlik_arastir(K); log("ağırlık:", out["agirlik"])
+    except Exception as ex: out["agirlik"] = {"gecerli": False, "neden": "hata: " + str(ex)[:100]}
     y = np.array([1.0 if x["R"]["MOTOR"] > 0 else 0.0 for x in K])
     try:
         og = ogren(X, y); PR = og.pop("_p")
-        out["ogrenen"] = {**og, "ozellik": list(M.AGIRLIK) + ["yon", "rsi", "adx", "atr", "stop"], "hedef": "MOTOR çıkışıyla işlem artıda kapanır"}
+        out["ogrenen"] = {**og, "ozellik": list(M.AGIRLIK0) + ["yon", "rsi", "adx", "atr", "stop"], "ozellik_olcek": "ham", "hedef": "MOTOR çıkışıyla işlem artıda kapanır"}
         # örnek dışı (önce tahmin, sonra öğren) olasılığa göre ikinci yarıda işlem sonucu: filtre olarak işe yarıyor mu?
         yari = len(K) // 2; Rm = np.array([x["R"]["MOTOR"] for x in K]); P2, R2 = PR[yari:], Rm[yari:]
         esikler = {}

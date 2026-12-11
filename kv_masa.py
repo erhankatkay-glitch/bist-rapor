@@ -34,6 +34,7 @@ import pandas as pd
 import requests
 
 AGIRLIK = {"smc_ict": 20, "pa": 15, "formasyon": 10, "momentum": 10, "trend": 15, "hacim": 15, "btc": 10, "risk": 5}
+AGIRLIK0 = dict(AGIRLIK)   # başlangıç ağırlıkları; geçmiş test daha iyisini örnek dışında doğrularsa (kv_masa_test.agirlik_arastir) canlıda o kullanılır
 ESIK_ISLEM, ESIK_GUCLU, ESIK_IZLE = 75, 85, 65
 ESIK_TEYIT = 40   # testi geçen ICT sinyali ya da öğrenen eşiği varken masanın en az teyit puanı
 RISK_USD = 8.0              # stopta hedef kayıp (komisyon + kayma dahil); mutlak sınır 10 $
@@ -295,7 +296,9 @@ def u_rejim(d4, btc4):
 def ogrenen_olasilik(O, uz, yon, d1, sy):
     """Öğrenen katman (kv_masa_test.py): geçmiş testte şansı (taban oranı) anlamlı geçtiyse işlemin artıda kapanma olasılığı; yoksa None."""
     if not O or O.get("karar") != "geçti" or O.get("kazanan") != "lojistik": return None
-    c = d1["Close"].to_numpy(); x = np.array([uz[u] for u in AGIRLIK] + [yon, rsi(c)[-1], adx(d1)[0], atr(d1)[-1] / c[-1], sy], float)
+    # özellikler: uzmanların ham (0–1) puanı; eski model (ozellik_olcek yok) başlangıç ağırlıklarıyla ölçeklenmiş puanla eğitildi
+    ham = O.get("ozellik_olcek") == "ham"
+    c = d1["Close"].to_numpy(); x = np.array([uz[u] if ham else uz[u] * AGIRLIK0[u] for u in AGIRLIK0] + [yon, rsi(c)[-1], adx(d1)[0], atr(d1)[-1] / c[-1], sy], float)
     z = np.clip((x - np.array(O["olcek"]["mu"])) / np.array(O["olcek"]["sd"]), -5, 5)
     return float(1 / (1 + np.exp(-(np.array(O["lojistik_w"]) @ np.r_[1.0, z]))))
 
@@ -407,7 +410,7 @@ def degerlendir(kod, V, ek, yon, simdi):
     U["risk"] = u_risk(stop_yuzde, ek.get("fon"), ek.get("oz"), yon, V["1h"]["Close"].iloc[-1])
     puan = sum(AGIRLIK[k] * U[k][0] for k in AGIRLIK)
     U_ = {k: round(AGIRLIK[k] * v[0], 2) for k, v in U.items()}
-    P = ogrenen_olasilik(ek.get("ogrenen"), U_, yon, d1, stop_yuzde)
+    P = ogrenen_olasilik(ek.get("ogrenen"), {k: v[0] for k, v in U.items()}, yon, d1, stop_yuzde)
     kq, gq = u_quant(kod, yon, ek.get("alfa"), P); puan *= kq
     kf, gf, pf = u_fiboayna(ek.get("fiboayna"), float(V["1h"]["Close"].iloc[-1]), yon)
     puan *= kf; gq = gq + ([f"FiboAyna uzmanı ×{kf:.2f}"] if pf is not None else []) + gf
@@ -615,6 +618,10 @@ def calistir(cikti):
     except Exception as ex:
         SV = {}; log("serbest veri alınamadı:", str(ex)[:80])
     TST = al("degerlendirme/kv_masa.json") or {}; OGR = TST.get("ogrenen")
+    AGT = TST.get("agirlik") or {}
+    if AGT.get("gecerli") and set(AGT.get("yeni") or {}) == set(AGIRLIK0):
+        AGIRLIK.update(AGT["yeni"]); log("uzman ağırlıkları (geçmiş testte örnek dışı doğrulandı):", AGIRLIK)
+    else: log("uzman ağırlıkları başlangıç değerinde:", AGIRLIK, AGT.get("neden") or "")
     AY = TST.get("ayar") or {}
     AYAR = AY["en_iyi"].split("|") if AY.get("gecerli") and AY.get("en_iyi") else ["yapi", "piyasa", "MOTOR", "hepsi"]   # stop|giriş|çıkış|filtre
     log("ayar:", AYAR, "(geçmiş testte görülmemiş dönemde de üstün)" if AY.get("gecerli") else "(varsayılan)")
