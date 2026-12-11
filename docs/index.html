@@ -271,7 +271,7 @@ async function baglantiTesti() {   // telefonda hangi fiyat kaynağına ulaşıl
   if (HATALAR.length) satir.push(`Sayfa hataları: ${esc(HATALAR.slice(-5).join(" | "))}`);
   satir.push(`<br><span style="color:#aaa">Bu ekranın görüntüsünü gönderirsen hangi kaynağın engellendiği görülür.</span>`); yaz();
 }
-let WS = null, YEDEK = null, OKX_YOKLA = null; const WS_IZ = []; let WS_SON = 0;   // Binance akışından son veri anı: o canlıyken yedek akışlar kutulara yazmaz (iki kaynak arasında zıplamasın)
+let WS = null, YEDEK = null, OKX_YOKLA = null; const WS_IZ = []; let WS_SON = 0, WS_AC = 0;   // Binance akışından son veri anı: o canlıyken yedek akışlar kutulara yazmaz (iki kaynak arasında zıplamasın)
 // Yedek fiyat kaynakları: Binance'e ulaşılamayan ağlar için (bazı operatörler / ülkeler borsa alan adlarını engelliyor).
 // Sırayla denenir, çalışan hatırlanır. Dönüş: {BAZ: {p: USDT fiyatı, c: 24 saatlik değişim, t: TL fiyatı (varsa)}}
 let YEDEK_KAYNAK = "CoinGecko"; const YEDEK_IZ = [], HATALAR = [];   // Türkiye'den borsa API'leri engelli; ilk denenen CoinGecko
@@ -392,6 +392,8 @@ setInterval(() => {   // bekçi: ana ekran kripto kutuları 8 sn sonra hâlâ bo
   if (document.visibilityState !== "visible") return;
   const bos = SEM.some(s => { const e = document.getElementById("c-" + s); return e && !e.querySelector("b").dataset.p; });
   if (bos || Date.now() - KUTU_SON > 30000) { if (bos) SEM.forEach(s => kutuYaz(s, false)); okxYedek(); }
+  // Binance akışı "açık ama veri akmıyor" (bazı mobil ağlarda): 10 sn veri yoksa kapat → yeniden bağlan / yedek akış (BtcTurk, Hyperliquid, Kraken)
+  if (WS && WS.readyState === 1 && Date.now() - Math.max(WS_SON || 0, WS_AC || 0) > 10000) { WS_IZ.push("veri akmıyor, yeniden"); try { WS.close(); } catch (e) {} WS = null; okxYedek(); }
 }, 5000);
 // Binance akışı veri vermezse ana ekran kutuları için Türkiye'de lisanslı BtcTurk'ün canlı akışı (USDT ve TL pariteleri aynen var);
 // o da olmazsa Kraken (USD; TL kurla). Fiyat her işlemde gelir → kutular yine canlı yanıp söner.
@@ -447,7 +449,7 @@ async function canliBasla() {
       if (x.seri.length) x.seri[x.seri.length - 1] = p;
       kutuYaz(d.s, true);
     };
-    WS.onopen = () => {};   // yedek yoklama ancak akıştan gerçek veri gelince durur (bazı ağlarda bağlantı açılıp veri akmıyor)
+    WS_AC = Date.now(); WS.onopen = () => { WS_AC = Date.now(); };   // yedek yoklama ancak akıştan gerçek veri gelince durur (bazı ağlarda bağlantı açılıp veri akmıyor)
     const ilkVeri = WS.onmessage; WS.onmessage = m => { WS_SON = Date.now(); if (SA_WS) { try { SA_WS.close(); } catch (e) {} SA_WS = null; SA_KAYNAK = null; } LS.set("kk_binance_yok", 0); delete OLU.Binance; WS_IZ.push("veri"); if (YEDEK) { clearInterval(YEDEK); YEDEK = null; } if (OKX_YOKLA) { clearInterval(OKX_YOKLA); OKX_YOKLA = null; } WS.onmessage = ilkVeri; ilkVeri(m); };
     WS.onerror = () => { okxYedek(); };   // bağlantı geri geldi: yedek yoklama durur
     // bağlantı koptu: yalnız ana sayfa açıkken ve ekran görünürken 15 sn'de bir yeniden dene (başka sayfada ağ / pil harcamasın)
@@ -614,7 +616,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v149";
+const SAYFA_SURUM = "v150";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
