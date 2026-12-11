@@ -266,9 +266,19 @@ def u_rejim(d4, btc4):
     return {"adx_4s": round(a, 1), "btc_yillik_oynaklik": round(vol, 2), "durum": "trend" if a >= 25 else "yatay" if a < 18 else "geçiş"}
 
 
+def ogrenen_olasilik(O, uz, yon, d1, sy):
+    """Öğrenen katman (kv_masa_test.py): geçmiş testte şansı (taban oranı) anlamlı geçtiyse işlemin artıda kapanma olasılığı; yoksa None."""
+    if not O or O.get("karar") != "geçti" or O.get("kazanan") != "lojistik": return None
+    c = d1["Close"].to_numpy(); x = np.array([uz[u] for u in AGIRLIK] + [yon, rsi(c)[-1], adx(d1)[0], atr(d1)[-1] / c[-1], sy], float)
+    z = np.clip((x - np.array(O["olcek"]["mu"])) / np.array(O["olcek"]["sd"]), -5, 5)
+    return float(1 / (1 + np.exp(-(np.array(O["lojistik_w"]) @ np.r_[1.0, z]))))
+
+
 def u_quant(kod, yon, alfa, ogren):
-    """Olasılık / beklenen değer: alfa modelinin yönü ve masanın kendi geçmişi (uzman kombinasyonu)."""
+    """Olasılık / beklenen değer: alfa modelinin yönü ve öğrenen katmanın olasılığı (yalnız testi geçtiyse)."""
     g = []; k = 1.0
+    if ogren is not None:
+        k = 0.7 + 0.6 * ogren; g.append(f"öğrenen katman: artıda kapanma olasılığı %{ogren * 100:.0f}")
     a = (alfa or {}).get(kod) or {}
     if a.get("p") is not None:
         if (a["p"] > 0) == (yon > 0): g.append(f"alfa modeli lehte ({a['p']:+.2f})")
@@ -328,7 +338,8 @@ def degerlendir(kod, V, ek, yon, simdi):
     stop_yuzde = float(np.clip(stop_yuzde, 0.004, 0.15))
     U["risk"] = u_risk(stop_yuzde, ek.get("fon"), ek.get("oz"), yon, V["1h"]["Close"].iloc[-1])
     puan = sum(AGIRLIK[k] * U[k][0] for k in AGIRLIK)
-    kq, gq = u_quant(kod, yon, ek.get("alfa"), None); puan *= kq
+    U_ = {k: round(AGIRLIK[k] * v[0], 2) for k, v in U.items()}
+    kq, gq = u_quant(kod, yon, ek.get("alfa"), ogrenen_olasilik(ek.get("ogrenen"), U_, yon, d1, stop_yuzde)); puan *= kq
     return round(puan, 1), {k: round(AGIRLIK[k] * v[0], 1) for k, v in U.items()}, stop_yuzde, {k: v[1] for k, v in U.items()} | {"quant": gq}
 
 
@@ -455,6 +466,7 @@ def calistir(cikti):
     alfa = {str(k).split("/")[0]: v for k, v in ((al("alfa/kripto.json") or {}).get("varliklar") or {}).items()}
     radar = al("radar/kripto.json") or {}
     takvim = (al("haber/takvim.json") or {}).get("liste") or []
+    OGR = (al("degerlendirme/kv_masa.json") or {}).get("ogrenen")
     kalkan = OS.btc_kalkan()
     btc1, btc4 = mumlar("BTC", "1h"), mumlar("BTC", "4h")
     if btc1 is None or btc4 is None: log("BTC verisi yok: yeni işlem yok (CRO)"); return
@@ -485,7 +497,7 @@ def calistir(cikti):
             bolge = {}
             for e in hb.get("olaylar") or []: bolge[-1 if e.get("sat") else 1] = f"{e.get('bolge', '')} · {e.get('olay', '')}"
             L_ = lik.get(f"{b}USDT")
-            ek = {"oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "alfa": alfa, "fibo": fibo, "bolge": bolge, "kalkan": kalkan}
+            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "alfa": alfa, "fibo": fibo, "bolge": bolge, "kalkan": kalkan}
             for yon in (1, -1):
                 puan, uz, sy, ger = degerlendir(b + "/USDT", V, ek, yon, simdi)
                 tutar, L, ned = OS.vadeli_boyut(sy, KOM, TUTAR_MAKS)
