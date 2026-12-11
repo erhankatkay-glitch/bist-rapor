@@ -532,14 +532,14 @@ def yol_testi(f):
 def binance_hazir(oku):
     """Gerçek Binance hesabına bağlanma kapıları (uygulamadaki 🧠 Masa sayfasıyla aynı): geçmiş test — masanın asıl giriş yolu olan
     öğrenen katmanın en iyi %20'si (≥30 işlem, ort. R > 0, güne göre kümelenmiş t ≥ 2,5, 6 dönemin ≥5'i artı, long ve short ayrı ayrı artı),
-    öğrenen katman şansı geçti, ≥60 gün ve ≥30 kapanmış sanal işlem, sanal ort. R > 0, en büyük düşüş %10'dan az. → (hazır mı, eksikler)"""
+    öğrenen katman şansı geçti, ≥30 gün (kullanıcı kararı 11.12.2026) ve ≥30 kapanmış sanal işlem, sanal ort. R > 0, en büyük düşüş %10'dan az. → (hazır mı, eksikler)"""
     S = oku(f"oto/{HESAP}.json") or {}; T = oku("degerlendirme/kv_masa.json") or {}
     f = (((T.get("ogrenen") or {}).get("filtre") or {}).get("ust_20")) or {}; kp = S.get("kapali") or []; o = S.get("ozet") or {}
     gun = (dt.date.today() - dt.date.fromisoformat(S["baslama"])).days if S.get("baslama") else 0
     ortR = float(np.mean([x.get("R") or 0 for x in kp])) if kp else None
     K = [("geçmiş testte öğrenen katman yolu (en iyi %20) artıda değil", yol_testi(f)),
          ("öğrenen katman şansı geçmedi", (T.get("ogrenen") or {}).get("karar") == "geçti"),
-         (f"sanal süre {gun} gün < 60", gun >= 60), (f"kapanmış sanal işlem {len(kp)} < 30", len(kp) >= 30),
+         (f"sanal süre {gun} gün < 30", gun >= 30), (f"kapanmış sanal işlem {len(kp)} < 30", len(kp) >= 30),
          ("sanal ortalama R artıda değil", ortR is not None and ortR > 0), ("en büyük düşüş %10'u aştı", (o.get("en_buyuk_dusus") or 0) > -0.10)]
     eksik = [a for a, ok in K if not ok]
     return not eksik, eksik

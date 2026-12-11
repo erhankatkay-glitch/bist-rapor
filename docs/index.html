@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v158";
+const SAYFA_SURUM = "v159";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1464,14 +1464,14 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
   const s = S || {}, o = s.ozet || {}, pr = v => (v >= 0 ? "+" : "−") + "$" + tr(Math.abs(v || 0), 2);
   const UA = {smc_ict: "SMC/ICT", pa: "PA", formasyon: "Formasyon", momentum: "Momentum", trend: "Trend", hacim: "Hacim", btc: "BTC", risk: "Risk"};
   const ist = x => !x || x.n == null ? "–" : `${x.n} işlem · ort. ${x.ort_R == null ? "–" : tr(x.ort_R, 2) + "R"}${x.t != null ? " · t " + tr(x.t, 1) : ""}${x.kazanma != null ? " · isabet %" + tr(x.kazanma * 100, 0) : ""}`;
-  // Binance kapıları: masa ancak bunların hepsi geçince gerçek hesaba bağlanır (Roan merdiveni: test → 60 gün sanal → %1–2 pilot → büyütme)
+  // Binance kapıları: masa ancak bunların hepsi geçince gerçek hesaba bağlanır (Roan merdiveni: test → 30 gün sanal → %1–2 pilot → büyütme)
   const d75 = T && T.dilim && T.dilim["75+"] && T.dilim["75+"].MOTOR, kp = s.kapali || [], gun = s.baslama ? Math.floor((Date.now() - new Date(s.baslama)) / 864e5) : 0;
   const ortR = kp.length ? kp.reduce((a, x) => a + (x.R || 0), 0) / kp.length : null;
   const f20 = (T && T.ogrenen && T.ogrenen.filtre && T.ogrenen.filtre.ust_20) || {};
   const kapi = [[`Geçmiş test: öğrenen katman yolu (en iyi %20) artıda — ${f20.n ? f20.n + " işlem, ort. " + tr(f20.ort_R, 2) + "R, t " + tr(f20.t_kume, 1) + ", " + (f20.wf_arti || 0) + "/6 dönem artı" : "sonuç yok"}`,
     !!(f20.n >= 30 && f20.ort_R > 0 && f20.t_kume >= 2.5 && f20.wf_arti >= 5 && (f20.long || {}).ort_R > 0 && (f20.short || {}).ort_R > 0)],
     ["Öğrenen katman şansı geçti", !!(T && T.ogrenen && T.ogrenen.karar === "geçti")],
-    [`En az 60 gün sanal işlem (${gun} gün)`, gun >= 60], [`En az 30 kapanmış sanal işlem (${kp.length})`, kp.length >= 30],
+    [`En az 30 gün sanal işlem (${gun} gün)`, gun >= 30], [`En az 30 kapanmış sanal işlem (${kp.length})`, kp.length >= 30],
     ["Sanal işlemlerde ortalama R > 0", ortR != null && ortR > 0], ["En büyük düşüş %10'dan az", (o.en_buyuk_dusus || 0) > -0.10]];
   const hazir = kapi.every(k => k[1]);
   let h = `<h2>🧠 Kripto Vadeli Masası</h2>
