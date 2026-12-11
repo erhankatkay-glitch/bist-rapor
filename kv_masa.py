@@ -546,6 +546,8 @@ def calistir(cikti):
                     oran = RISK_USD / OS.VADELI_RISK_USD; tutar = round(tutar * oran, 2)
                 P = ger.pop("_p", None); ictk = ek["ict"].get(yon)
                 fe = (OGR or {}).get("filtre_esik")
+                f20 = (((OGR or {}).get("filtre") or {}).get("ust_20") or {})
+                if fe is not None and (f20.get("ort_R") or 0) > 0 and (f20.get("t") or 0) >= 2: fe = max(fe, f20["p_esik"])   # kalite: en iyi %20'lik dilim
                 # giriş yolları (hepsinde CRO onayı şart): 1) 75+ puan  2) testi geçen ICT kuralının sinyali + masa teyidi (puan ≥ 40)
                 # 3) öğrenen katmanın örnek dışı testte artıda çıkan olasılık eşiği + puan ≥ 40
                 yol = "puan 75+" if puan >= ESIK_ISLEM else (f"ICT kuralı ({ictk}) + masa teyidi" if ictk and puan >= ESIK_TEYIT else
