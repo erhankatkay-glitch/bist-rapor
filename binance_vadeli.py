@@ -229,7 +229,8 @@ def tur(H, oku, D, simdi):
         if not stop or (f - stop) * yon <= 0: atla("fiyat stopu geçmiş"); continue
         if abs(f / stop - 1) * kal >= 0.8: kal = max(1, int(0.8 / abs(f / stop - 1)))     # stop tasfiyeden önce gelmeli
         # stop gelirse kayıp en çok bütçenin %2'si (oto_sanal.RISK_MAKS ile aynı kural); teminat en çok TEMINAT
-        teminat = min(ayar("TEMINAT"), 0.02 * max(bakiye, ayar("BUTCE") * 0.5) / (abs(f / stop - 1) * kal))
+        risk_usd = min(0.02 * max(bakiye, ayar("BUTCE") * 0.5), __import__("oto_sanal").VADELI_RISK_USD)   # en çok 10 $ (kullanıcı kararı)
+        teminat = min(ayar("TEMINAT"), risk_usd / (abs(f / stop - 1) * kal))
         adet = _yuvarla(teminat * kal / f, s["adim"])
         if float(adet) < s["min_adet"] or float(adet) * f < s["min_tutar"]: atla("tutar Binance alt sınırının altında"); continue
         try:

@@ -550,3 +550,11 @@
   stop mesafesine göre: stop gelirse kayıp özkaynağın en çok %2'si (oto_sanal.RISK_MAKS / riskli_tutar). Giriş / stop / hedef kuralları aynı;
   yalnız büyüklük. Önceden sabit 200 $ marjin × kaldıraç stopta marjinin yarısına (hesabın %10'una) kadar kaybettirebiliyordu.
   Sabit yüzde zararda erken kapatma YAPILMADI (sınanmamış çıkış, stoptan önce kesmek test sonucunu bozar).
+
+## 11.12.2026 · Zarar tavanları (kullanıcı kararı) ve canlı veri
+- Kripto vadeli: stopta ≈10 $ (oto_sanal.vadeli_boyut: komisyon + %0,2 kayma dahil, hesabın %2'si ile de sınırlı); aynı riskte EN DÜŞÜK uygun kaldıraç (1–20x, tasfiye ≥ 1,5 × stop). Canlı zarar 15 $'a ulaşırsa stop beklenmeden kapanır (tavan_asildi; guncelle + canli_bolge). oto_sanal, mtf, bolge_radar, binance_vadeli (en çok 10 $) aynı kural.
+- BIST: pozisyon girişten %5 zarara ulaşırsa kapanır (fırsat, FiboAyna, ICT, EMA–JMA, bölge BIST hesapları; FiboAyna kodu/çizimi değişmedi, yalnız hesap yönetimi).
+- mtf / bolge_radar hesap defterini klondan okur (DURUM_KLON): CDN'den eski defter okuyup oto_sanal'ın canlı stop kapanışlarını ezmesin. mtf_canli concurrency = oto-sanal.
+- GitHub zamanlayıcısı canli.yml'yi (*/15) 1,5 saate kadar geciktiriyor → oto_sanal içinde nöbetçi: seans açıkken canlı dosya 20 dk'dan eskiyse canli.yml tetiklenir.
+- PWA v145: BIST/ABD/emtia grafiklerinde bugünün oluşan mumu (canli/<pz>.json; açılış = önceki kapanış).
+- Denetim Kurulu: bölge hesapları için tazelik eşiği 30 saat (hafta sonu 80); en son çalışması başarılı iş akışının eski hataları bulgu değil; R değerleri 2 hane.

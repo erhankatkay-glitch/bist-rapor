@@ -640,7 +640,29 @@ def test_oto_sanal_kaldirac_ve_hesap():
     assert {p["kod"] for p in S["acik"]} == {"K6", "K5"}
     I2 = {"x": {"id": "x", "kod": "BTC/USDT", "yon": -1, "giris": 100, "risk_yuzde": 0.03, "puan": 70, "acilis": "2026-11-28", "acik": True, "R_simdi": 0, "R_son": None}}
     assert O.guncelle({}, "firsat", "kripto_spot", O.HESAP["kripto_spot"], I2, s)["acik"] == []   # spotta SAT yok
-    assert O.guncelle({}, "firsat", "kripto_vadeli", O.HESAP["kripto_vadeli"], I2, s)["acik"][0]["kaldirac"] == 10
+    p = O.guncelle({}, "firsat", "kripto_vadeli", O.HESAP["kripto_vadeli"], I2, s)["acik"][0]
+    # dolar riski: stopta ≈10 $ (komisyon + kayma dahil); bu riskte en düşük uygun kaldıraç (2x, marjin ≤ 200)
+    assert p["kaldirac"] == 2 and abs(p["tutar"] * p["kaldirac"] * (0.03 + 0.001 + 0.002) - 10) < 0.05
+
+
+def test_zarar_tavani():
+    import oto_sanal as O
+    # XAUT 20x'te −23,8 $ yerine: aynı stop (%0,93) → 5x, stopta ≈10 $
+    t, L, _ = O.vadeli_boyut(0.0093, 0.0005, 200, 1000); assert L == 5 and abs(t * L * (0.0093 + 0.003) - 10) < 0.05
+    t, L, _ = O.vadeli_boyut(0.0093, 0.0005, 200, 300); assert abs(t * L * (0.0093 + 0.003) - 6) < 0.05      # küçük hesapta %2 kuralı daha sıkı
+    assert O.vadeli_boyut(0.7, 0.0005, 200)[0] is None                                                       # tasfiye stoptan önce: girilmez
+    Hv = {"vadeli": True, "kom": 0.0005, "piyasa": "kripto"}; p = {"giris": 100, "yon": -1, "tutar": 50, "kaldirac": 5}
+    assert O.tavan_asildi(p, 106.2, Hv) and not O.tavan_asildi(p, 105.5, Hv)        # 15 $ zararda stop beklenmeden kapanır
+    Hb = {"vadeli": False, "piyasa": "bist"}
+    assert O.tavan_asildi({"giris": 100, "yon": 1}, 94.9, Hb) and not O.tavan_asildi({"giris": 100, "yon": 1}, 95.5, Hb)
+    assert not O.tavan_asildi({"giris": 100, "yon": 1}, 80, {"vadeli": False, "piyasa": "abd"})   # yalnız BIST'te %5 tavanı
+    # hesapta: BIST pozisyonu −%5,8'de (INVES) kaynak açık dese de kapanır
+    O._ANLIK["bist"] = {"fiyat": {"INVES": [684.8]}}
+    I = {"i": {"id": "i", "kod": "INVES", "yon": 1, "giris": 727.0, "risk_yuzde": 0.08, "puan": 70, "acilis": "2026-12-04", "acik": True, "R_simdi": 0, "R_son": None}}
+    S = O.guncelle({}, "firsat", "bist", O.HESAP["bist"], I, "2026-12-04T10:00+00:00")
+    S = O.guncelle(S, "firsat", "bist", O.HESAP["bist"], I, "2026-12-05T10:00+00:00")
+    assert not S["acik"] and "zarar tavanı" in S["kapali"][0]["sebep"]
+    O._ANLIK.pop("bist", None)
 
 
 def test_alarm_tekrar_suz():
@@ -823,7 +845,8 @@ def test_bolge_durum_ve_hesap():
     ku = {"yon": 1, "giris": 100.0, "stop": 96.0, "hedef": [106.0, 112.0], "mc": {"beklenen_r": 0.3}}
     hit = {"X/USDT": {"tarih": "2026-12-01", "fiyat": 100.0, "olaylar": [{"bolge": "PDA-1", "tetik": "A_pda1_igne", "olay": "iğne", "ust": 101, "alt": 97}], "kurulum": ku}}
     S = BRD.hesap_guncelle(None, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {}, hit, {}, "t0")
-    assert len(S["acik"]) == 1 and S["acik"][0]["kaldirac"] == 10 and S["nakit"] == 950.0   # %4 stop × 10x: stopta en çok %2 → 50 $ marjin
+    p = S["acik"][0]   # %4 stop: stopta ≈10 $ (komisyon + kayma dahil), en düşük uygun kaldıraç
+    assert len(S["acik"]) == 1 and p["kaldirac"] == 2 and abs(p["tutar"] * 2 * (p["risk_yuzde"] + 2 * p["kom"] + 0.002) - 10) < 0.05
     FV = {"X/USDT": {"t": "2026-12-02", "mum": [100, 107, 99, 106.5]}}
     S = BRD.hesap_guncelle(S, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, FV, {}, {}, "t1")
     p = S["acik"][0]; assert p["h1"] and p["stop"] == 100.0 and p["kar_simdi"] > 0
@@ -841,7 +864,7 @@ def test_bolge_hesap_sat():
     S = BRD.hesap_guncelle(None, "kripto_spot", "USDT", 1000.0, 200.0, 0.001, False, {}, hit, {}, "t0")
     assert not S["acik"]                                   # spotta açığa satış yok
     S = BRD.hesap_guncelle(None, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {}, hit, {}, "t0")
-    assert S["acik"][0]["yon"] == -1 and S["acik"][0]["kaldirac"] == 10
+    assert S["acik"][0]["yon"] == -1 and S["acik"][0]["kaldirac"] in (1, 2)
     S = BRD.hesap_guncelle(S, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {"X/USDT": {"t": "2026-12-02", "mum": [99, 100, 87, 88]}}, {}, {}, "t1")
     assert not S["acik"] and S["kapali"][0]["sebep"] == "hedef-2" and S["kapali"][0]["R"] == 2.25 and S["kapali"][0]["kar"] > 0
 

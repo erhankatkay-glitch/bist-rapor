@@ -123,10 +123,12 @@ jobs:
         timeout-minutes: 25
         env:
           BOLGE_YEREL: cikti
+          DURUM_KLON: bolge_klon   # hesap defteri klondan (taze): oto_sanal'ın canlı stop kapanışları ezilmesin
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           DURUM_CIKTI: radar_cikti
         run: |
+          git clone -q --depth 1 --branch bulten "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bolge_klon || mkdir -p bolge_klon
           python -u bolge_radar.py radar_cikti ${{ matrix.piyasa }}
           python oto_bildirim.py radar_cikti || true
           python yayinla.py radar_cikti "Bölge radarı ${{ matrix.piyasa }} $(date -u +%FT%H%M)"

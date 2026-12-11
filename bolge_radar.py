@@ -210,8 +210,8 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
             if str(kod).split("/")[0].upper() in OS.VADELISIZ or not OS.vadeli_var(kod): neden = "vadeli sözleşmesi yok (OKX / Hyperliquid)"
         if not neden and vadeli:
             import oto_sanal as OS
-            rp = abs(ku["giris"] - ku["stop"]) / ku["giris"]; L = OS.kaldirac_sec(rp)
-            if not L: neden = f"stop çok uzak (%{rp * 100:.1f}): 5x bile güvenli değil"
+            rp = abs(ku["giris"] - ku["stop"]) / ku["giris"]; _, L, ned_ = OS.vadeli_boyut(rp, kom, tutar)   # büyüklük girişte, dolar riskine göre
+            if not L: neden = ned_
         if neden:
             S["atlanan"] = (S["atlanan"] + [{"id": id_, "kod": kod, "neden": neden}])[-60:]; S["alinan"].append(id_); continue
         aday.append((ku["mc"]["beklenen_r"], kod, id_, e, ku, L))
@@ -220,7 +220,8 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
         if len(S["acik"]) >= MAKS or S["nakit"] < tutar: break
         import oto_sanal as OS
         ozk = S["nakit"] + sum(p["tutar"] + p.get("kar_simdi", 0) for p in S["acik"])
-        t_, ned = OS.riskli_tutar(tutar, ozk, abs(ku["giris"] - ku["stop"]) / ku["giris"], L if vadeli else 1)
+        if vadeli: t_, L, ned = OS.vadeli_boyut(abs(ku["giris"] - ku["stop"]) / ku["giris"], kom, tutar, ozk)   # stopta ≈10 $, en çok 15 $
+        else: t_, ned = OS.riskli_tutar(tutar, ozk, abs(ku["giris"] - ku["stop"]) / ku["giris"], 1)
         if t_ is None: S["atlanan"] = (S["atlanan"] + [{"id": id_, "kod": kod, "neden": ned}])[-60:]; S["alinan"].append(id_); continue
         S["nakit"] -= t_; S["alinan"].append(id_)
         S["acik"].append({"id": id_, "kod": kod, "ad": e["bolge"] + " · " + e["olay"], "tetik": e["tetik"], "yon": ku["yon"], "giris": ku["giris"],
@@ -246,7 +247,7 @@ def calistir(cikti, pzl=PZ):
                   open(os.path.join(cikti, "radar", f"{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"),
                   default=lambda x: x.item() if hasattr(x, "item") else str(x))
         for ad, para, bas, tutar, kom, vadeli in HESAP[pz]:
-            S = None if os.environ.get("BOLGE_SIFIRLA") == "1" else U.al(f"oto/bolge_{ad}.json")      # elle sıfırlama (kurallar değişince)
+            S = None if os.environ.get("BOLGE_SIFIRLA") == "1" else __import__("oto_sanal")._defter(f"oto/bolge_{ad}.json")      # elle sıfırlama (kurallar değişince)
             S = hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi)
             json.dump(S, open(os.path.join(cikti, "oto", f"bolge_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"),
                       default=lambda x: x.item() if hasattr(x, "item") else str(x))

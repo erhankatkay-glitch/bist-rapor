@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mtf-canli
+  group: oto-sanal   # oto_sanal ile aynı sıra: aynı hesap dosyasına iki iş aynı anda yazmasın
   cancel-in-progress: false
 
 env:
@@ -29,7 +29,10 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install requests pandas numpy cryptography matplotlib pillow
+      - run: git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
       - run: python -u mtf.py canli cikti
+        env:
+          DURUM_KLON: onceki
       - name: İşlem bildirimleri (Telegram, anında)
         continue-on-error: true
         env:

@@ -56,6 +56,46 @@ def riskli_tutar(tutar_maks, ozk, risk_yuzde, L=1):
     return round(t, 2), None
 
 
+# KULLANICI KARARI (07–09.12.2026; XAUT −23,8 $, XRP −26,4 $, BNB −16,5 $, INVES −%5,8):
+# - Kripto vadeli: işlem başı zarar 10–15 $'ı geçmez. Büyüklük stopta ≈10 $ kaybedecek şekilde (komisyon + kayma payı dahil) seçilir;
+#   canlı fiyatla zarar 15 $'a ulaşan pozisyon stop beklenmeden kapanır (5 dk'lık denetim arasında stopu aşan sıçramalar için).
+#   Kaldıraç: aynı dolar riskte EN DÜŞÜK uygun kaldıraç (marjin ≤ işlem tutarı, tasfiye ≥ 1,5 × stop) → 20x yalnız çok dar stopta.
+# - BIST (günlük işlemler): bir pozisyon girişten %5'ten fazla zarar ettiyse stop beklenmeden kapanır.
+# Strateji kuralları (giriş, stop, hedef) değişmez; yalnız büyüklük ve acil çıkış eklenir. FiboAyna kodu / çizimi değişmez.
+VADELI_RISK_USD = 10.0
+VADELI_TAVAN_USD = 15.0
+VADELI_KAYMA = 0.002          # stop emri piyasadan dolar: ≈%0,2 kayma payı
+BIST_TAVAN = 0.05
+KALDIRAC_SIRA = (1, 2, 3, 5, 10, 20)
+
+
+def vadeli_boyut(risk_yuzde, kom, tutar_maks, ozk=None, sabit_L=None):
+    """Dolar riskine göre vadeli büyüklük → (tutar=marjin, kaldıraç, atlama nedeni).
+    Stopta kayıp = notional × (stop% + 2·komisyon + kayma) ≤ min(VADELI_RISK_USD, RISK_MAKS × özkaynak)."""
+    if not risk_yuzde or risk_yuzde <= 0: return None, None, "stop yok"
+    hedef = VADELI_RISK_USD if not ozk else min(VADELI_RISK_USD, RISK_MAKS * ozk)
+    notional = hedef / (risk_yuzde + 2 * kom + VADELI_KAYMA)
+    for L in ((sabit_L,) if sabit_L else KALDIRAC_SIRA):
+        if notional / L <= tutar_maks and (1.0 / L - MMR) >= TASFIYE_PAY * risk_yuzde:
+            t = round(notional / L, 2)
+            if t < 5.0: return None, None, "pozisyon çok küçük (5 USDT marjinin altında)"
+            return t, L, None
+    return None, None, f"stop çok uzak (%{risk_yuzde * 100:.1f}): {hedef:g} $ riskle güvenli kaldıraç yok"
+
+
+def tavan_asildi(p, f, H, ad=None):
+    """Canlı fiyat f'de pozisyon zarar tavanını aştı mı → çıkış nedeni ya da None."""
+    if not f or not p.get("giris"): return None
+    hareket = (f / p["giris"] - 1) * p["yon"]
+    if H.get("vadeli"):
+        L = p.get("kaldirac") or 1; kl = p.get("kalan", 0.5 if p.get("h1") else 1.0)
+        zarar = -p["tutar"] * L * hareket * kl + p["tutar"] * L * H.get("kom", 0.0005) * 2
+        if zarar >= VADELI_TAVAN_USD: return f"zarar tavanı: {zarar:.1f} $ ≥ {VADELI_TAVAN_USD:g} $ (stop beklenmedi)".replace(".", ",")
+    elif H.get("piyasa") == "bist" and hareket <= -BIST_TAVAN:
+        return f"zarar tavanı: %{-hareket * 100:.1f} ≥ %{BIST_TAVAN * 100:.0f} (stop beklenmedi)".replace(".", ",")
+    return None
+
+
 def kaldirac_sec(stop_yuzde):
     for L in KALDIRAC:
         if stop_yuzde * L <= STOP_MARJIN and (1.0 / L - MMR) >= TASFIYE_PAY * stop_yuzde:
@@ -335,6 +375,11 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
                 kl, rg = p.get("kalan", 1.0), p.get("R_gercek", 0.0)
                 Rs = rg + kl * (st / p["giris"] - 1) * p["yon"] / p["risk_yuzde"]
                 x = {**x, "acik": False, "R_son": Rs, "sebep": ("başabaş stop" if p.get("asama") else "stop") + f" (canlı fiyat {f:g})"}
+        if x is not None and x["acik"] and (H["vadeli"] or H["piyasa"] == "bist"):   # zarar tavanı (kullanıcı kararı)
+            f = anlik_fiyat(p["kod"], H["piyasa"], H["vadeli"]); tn = tavan_asildi(p, f, H)
+            if tn:
+                kl, rg = p.get("kalan", 1.0), p.get("R_gercek", 0.0)
+                x = {**x, "acik": False, "R_son": rg + kl * (f / p["giris"] - 1) * p["yon"] / p["risk_yuzde"], "sebep": f"{tn} · çıkış {f:g}"}
         if x is None: kalan.append(p); continue          # kaynak geçici olarak okunamadı
         if not x["acik"]:
             pnl = _pnl(p, x["R_son"], H)
@@ -384,17 +429,10 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
                 alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "fiyat stopa dayanmış: geç giriş yapılmadı"}); continue
             x = {**x, "giris": fiyat, "risk_yuzde": r1, "R_simdi": 0.0}
         L = None
-        if H["vadeli"] and kaynak.startswith("major"):
-            L = 2 if x["risk_yuzde"] <= 0.3 else None   # büyük coinler: günlük stop geniş (≈%12) → sabit 2x
-            if L is None:
-                alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": "stop çok uzak"}); continue
-        elif H["vadeli"]:
-            L = kaldirac_sec(x["risk_yuzde"])
-            if L is None and kaynak == "ict":   # ICT günlük swing stopları geniş (%10–40): düşük kaldıraç, stopta marjinin en çok yarısı
-                L = next((k for k in (3, 2, 1) if x["risk_yuzde"] * k <= STOP_MARJIN and (1.0 / k - MMR) >= TASFIYE_PAY * x["risk_yuzde"]), None)
-            if L is None:
-                alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": f"stop çok uzak (%{x['risk_yuzde'] * 100:.1f}): 5x bile güvenli değil"}); continue
-        tutar, neden = riskli_tutar(H["tutar"], ozk0, x["risk_yuzde"], L if H["vadeli"] else 1)
+        if H["vadeli"]:   # dolar riskine göre büyüklük; kaldıraç bu riskte en düşük uygun olan (majors sabit 2x)
+            tutar, L, neden = vadeli_boyut(x["risk_yuzde"], H["kom"], H["tutar"], ozk0, sabit_L=2 if kaynak.startswith("major") else None)
+        else:
+            tutar, neden = riskli_tutar(H["tutar"], ozk0, x["risk_yuzde"], 1)
         if tutar is None:
             alinan.add(x["id"]); S.setdefault("atlanan", []).append({"id": x["id"], "kod": x["kod"], "neden": neden}); continue
         p = {"id": x["id"], "kod": x["kod"], "ad": x.get("ad"), "yon": x["yon"], "giris": x["giris"], "risk_yuzde": round(x["risk_yuzde"], 5),
@@ -429,7 +467,10 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
     S["kurallar"]["risk_maks"] = RISK_MAKS; S["kurallar"]["boyut"] = f"işlem tutarı en çok {H['tutar']:g}; stop gelirse kayıp hesabın en çok %{RISK_MAKS * 100:.0f}'i"
     S["kurallar"]["fren"] = "tepeden %15 düşüşte yalnız 75+ puan, %25'te yeni işlem yok"
     if H["vadeli"]: S["kurallar"]["ayni_yon"] = AYNI_YON_MAKS
-    if H["vadeli"]: S["kurallar"]["kaldirac"] = "5x/10x/20x içinden: stopta marjin kaybı ≤ %50 ve tasfiye ≥ 1,5 × stop mesafesi olan en yüksek"
+    if H["vadeli"]:
+        S["kurallar"]["kaldirac"] = f"stopta ≈{VADELI_RISK_USD:g} $ kayıp; bu riskte en düşük uygun kaldıraç (2–20x, tasfiye ≥ 1,5 × stop)"
+        S["kurallar"]["boyut"] = f"stopta kayıp ≈{VADELI_RISK_USD:g} $ (komisyon + kayma dahil); zarar {VADELI_TAVAN_USD:g} $'a ulaşırsa stop beklenmeden kapanır"
+    elif H["piyasa"] == "bist": S["kurallar"]["tavan"] = f"pozisyon %{BIST_TAVAN * 100:.0f} zarara ulaşırsa stop beklenmeden kapanır"
     S["zaman"] = simdi
     return S
 
@@ -633,6 +674,7 @@ def canli_bolge(S, ad, simdi):
         if (YON.get(ad) or {}).get("durum") == "kapalı": kapat = (f, "strateji yöneticisi: hesap kapatıldı")
         elif kn: kapat = (f, kn)
         elif (f - p["stop"]) * y <= 0: kapat = (p["stop"], ("stop" if not p.get("h1") else "giriş (stop girişe çekilmişti)") + " · canlı fiyat")
+        elif tavan_asildi(p, f, {"vadeli": vadeli, "piyasa": pz, "kom": p.get("kom", 0.0005)}): kapat = (f, tavan_asildi(p, f, {"vadeli": vadeli, "piyasa": pz, "kom": p.get("kom", 0.0005)}))
         else:
             if not p.get("h1") and (f - p["hedef"][0]) * y >= 0:
                 p["h1"] = True; p["kar_alinan"] = round(BR._kar(p, p["hedef"][0], 0.5), 2); p["stop"] = p["giris"]; degisti = True

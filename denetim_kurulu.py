@@ -78,6 +78,11 @@ def hesaplar():
     return H, YK
 
 
+def _r(v):
+    try: return f"{float(v):+.2f}R".replace(".", ",")
+    except (TypeError, ValueError): return "–"
+
+
 def bulgu(seviye, alan, baslik, aciklama, hesap=None):
     return {"seviye": seviye, "alan": alan, "baslik": baslik, "aciklama": aciklama, **({"hesap": hesap} if hesap else {})}
 
@@ -101,7 +106,9 @@ def gunluk(H, simdi):
         if eg and oz and abs(eg[-1][1] - oz) > max(0.005 * (bas or 1), 1):
             B.append(bulgu("uyarı", "defter", f"{h['etiket']}: eğri ≠ özkaynak", f"eğri {eg[-1][1]:.2f}, özkaynak {oz:.2f}", ad))
         z = _t(S.get("zaman"))
-        if z and (simdi - z).total_seconds() > 6 * 3600:
+        # bölge hesapları günde bir (FiboAyna taraması sonrası radar) yazılır; arada yalnız canlı stop / hedef olunca güncellenir
+        es = (30 if simdi.astimezone(TSI).weekday() < 5 else 80) if "bolge" in ad else 6
+        if z and (simdi - z).total_seconds() > es * 3600:
             B.append(bulgu("uyarı", "veri", f"{h['etiket']}: hesap {int((simdi - z).total_seconds() // 3600)} saattir güncellenmedi", "oto_sanal işi kontrol edilmeli", ad))
     # veri tazeliği (FiboAyna dosyası yalnız okunur)
     hafta_ici = simdi.astimezone(TSI).weekday() < 5
@@ -122,6 +129,12 @@ def gunluk(H, simdi):
                          headers={"Authorization": f"Bearer {tk}"} if tk else {}, timeout=30).json()
         ad_say = {}
         for x in r.get("workflow_runs") or []: ad_say[x["name"]] = ad_say.get(x["name"], 0) + 1
+        # sonradan düzelmiş iş akışı (en son çalışması başarılı) bulgu değildir
+        son = requests.get(f"https://api.github.com/repos/{REPO}/actions/runs", params={"per_page": 100, "status": "completed"},
+                           headers={"Authorization": f"Bearer {tk}"} if tk else {}, timeout=30).json()
+        enson = {}
+        for x in son.get("workflow_runs") or []: enson.setdefault(x["name"], x.get("conclusion"))
+        ad_say = {a: n for a, n in ad_say.items() if enson.get(a) != "success"}
         n_kontrol += 1
         for a, n in sorted(ad_say.items(), key=lambda x: -x[1]):
             B.append(bulgu("kritik" if n >= 3 else "uyarı", "iş akışı", f"{a}: son 24 saatte {n} başarısız çalışma", "GitHub Actions günlüğü"))
@@ -131,7 +144,7 @@ def gunluk(H, simdi):
     for x in G.get("firsat") or []:
         if x.get("karar") == "sapıyor":
             B.append(bulgu("uyarı", "canlı ↔ test", f"Fırsat · {PL.HESAP_AD.get(x.get('pz'), x.get('pz'))} · {x.get('kurulum')}: canlı testten sapıyor",
-                           f"beklenen {x.get('beklenen_R')}R, canlı {x.get('canli_R')}R ({x.get('canli_n')} işlem); yönetici yeni sinyallerini almıyor"))
+                           f"geçmiş testte işlem başı {_r(x.get('beklenen_R'))}, canlıda {_r(x.get('canli_R'))} ({x.get('canli_n')} işlem): canlı sonuç testin belirgin altında, yönetici yeni sinyallerini almıyor"))
     for x in G.get("fibo") or []:
         if x.get("karar") == "sapıyor":
             B.append(bulgu("bilgi", "canlı ↔ test", f"FiboAyna · {PL.HESAP_AD.get(x.get('pz'), x.get('pz'))} · {x.get('ad')}: sapıyor (yalnız bilgi)",

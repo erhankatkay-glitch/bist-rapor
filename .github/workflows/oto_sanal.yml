@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # canlı fiyat işi gecikirse yeniden tetiklemek için
 
 concurrency:
   group: oto-sanal
@@ -33,6 +34,19 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt cryptography
       - run: git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
+      - name: ⏱ Canlı fiyat nöbetçisi (GitHub zamanlayıcısı 15 dk'lık işi 1,5 saate kadar geciktiriyor → seans açıkken 20 dk'dan eskiyse tetikle)
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'P' && gh workflow run canli.yml --ref main -R ${{ github.repository }} || true
+          import datetime as dt, json, sys
+          n = dt.datetime.now(dt.timezone.utc); h = n.hour + n.minute / 60
+          if n.weekday() >= 5 or not (6.9 <= h <= 21.2): sys.exit(1)          # BIST 07:00–15:10, ABD 14:30–21:00 UTC
+          try: z = dt.datetime.fromisoformat(json.load(open("onceki/canli/bist.json" if h < 15.3 else "onceki/canli/abd.json"))["zaman"])
+          except Exception: sys.exit(0)
+          sys.exit(0 if (n - z).total_seconds() > 20 * 60 else 1)
+          P
       - run: python oto_sanal.py cikti
       - name: 📋 Plan (ne alacağım · ne denetleyeceğim · performans)
         continue-on-error: true

@@ -195,7 +195,7 @@ def canli(cikti):
     gecerli_t = {t for t, fl, y, a in K if not fl}                 # canlı radar filtre bitlerini taşımaz: tek başına geçen tetikler
     for tf, c in TF.items():
         ad = "mtf" + {"1h": "1s", "4h": "4s"}[tf]
-        S = U.al(f"oto/{ad}_kripto_vadeli.json") or {"kaynak": ad, "hesap": "kripto_vadeli", "para": "USDT", "baslangic": 1000.0, "nakit": 1000.0,
+        S = __import__("oto_sanal")._defter(f"oto/{ad}_kripto_vadeli.json") or {   # klondan (taze): oto_sanal'ın canlı stop kapanışları ezilmesin"kaynak": ad, "hesap": "kripto_vadeli", "para": "USDT", "baslangic": 1000.0, "nakit": 1000.0,
                                                     "acik": [], "kapali": [], "egri": [], "alinan": [], "atlanan": [], "kurulum": {},
                                                     "baslama": simdi.date().isoformat()}
         # defter denetimi: nakit = başlangıç + kapananların kâr/zararı − açık marjinler (kapali listesi kırpılmaz)
@@ -233,7 +233,7 @@ def canli(cikti):
             j, g, st = gi
             if len(d) - 1 - j > 2:                                   # giriş mumu çok eskide kaldı (çalışma kaçtı): geç girme
                 S["kurulum"].pop(key); S["alinan"].append(key); S["atlanan"] = (S["atlanan"] + [{"id": key, "kod": k["kod"], "neden": "giriş mumu kaçırıldı"}])[-60:]; continue
-            sy = abs(g - st) / g; L = kaldirac(sy)
+            sy = abs(g - st) / g; L = __import__("oto_sanal").vadeli_boyut(sy, 0.0007, 200.0)[1]
             S["kurulum"].pop(key); S["alinan"].append(key)
             if not L:
                 S["atlanan"] = (S["atlanan"] + [{"id": key, "kod": k["kod"], "neden": f"stop çok uzak (%{sy * 100:.1f})"}])[-60:]; continue
@@ -241,7 +241,7 @@ def canli(cikti):
             if __import__("strateji_yoneticisi").durum(ad + "_kripto_vadeli") in ("kapalı", "askıda"):   # strateji yöneticisi yeni işleme izin vermiyor
                 S["atlanan"] = (S["atlanan"] + [{"id": key, "kod": k["kod"], "neden": "strateji yöneticisi: hesap " + __import__("strateji_yoneticisi").durum(ad + "_kripto_vadeli")}])[-60:]; continue
             ozk = S["nakit"] + sum(p["tutar"] + (p.get("kar_simdi") or 0) for p in S["acik"])
-            tutar, ned = __import__("oto_sanal").riskli_tutar(200.0, ozk, sy, L)     # stopta hesabın en çok %2'si
+            tutar, L, ned = __import__("oto_sanal").vadeli_boyut(sy, 0.0007, 200.0, ozk)     # stopta ≈10 $ (hesabın en çok %2'si), canlıda 15 $ tavan
             if tutar is None:
                 S["atlanan"] = (S["atlanan"] + [{"id": key, "kod": k["kod"], "neden": ned}])[-60:]; continue
             S["nakit"] -= tutar
