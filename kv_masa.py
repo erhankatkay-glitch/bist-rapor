@@ -42,6 +42,7 @@ ARD_KAYIP, MOLA_SAAT = 3, 12
 MAKS, TUTAR_MAKS, KOM = 5, 200.0, 0.0005
 HESAP = "kvmasa_kripto_vadeli"
 EVREN_MAKS = 40
+MIN_STOP = 0.015
 
 
 def log(*a): print(*a, flush=True)
@@ -350,7 +351,9 @@ def degerlendir(kod, V, ek, yon, simdi):
     _, D = swinglar(d15["High"].to_numpy(), l15)
     taban = min([x[1] for x in D[-3:]] + [l15[-12:].min()]) - 0.25 * a1
     stop_yuzde = (px - taban) / px if px > taban else 0.01
-    stop_yuzde = float(np.clip(stop_yuzde, 0.004, 0.15))
+    # geçmiş test (11.12.2026): 15 dakikalık yapı stopu çoğu zaman %1'in altında → maliyet + kayma (%0,3) R'nin %30–75'ini yiyordu.
+    # Stop en az 1,2 × ATR(1s) ve en az %1,5: maliyet R'nin en çok %20'si.
+    stop_yuzde = float(np.clip(max(stop_yuzde, 1.2 * a1 / px, MIN_STOP), MIN_STOP, 0.15))
     U["risk"] = u_risk(stop_yuzde, ek.get("fon"), ek.get("oz"), yon, V["1h"]["Close"].iloc[-1])
     puan = sum(AGIRLIK[k] * U[k][0] for k in AGIRLIK)
     U_ = {k: round(AGIRLIK[k] * v[0], 2) for k, v in U.items()}
