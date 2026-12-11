@@ -34,18 +34,19 @@ def log(*a): print(*a, flush=True)
 def basliklar(ay=6):
     """GDELT (ücretsiz, dakika hassasiyetinde yayın zamanı) İngilizce haber başlıkları: bitcoin / ethereum / crypto, 3 günlük pencerelerle.
     (Cointelegraph site haritasında eski haberlerin yayın zamanı yok: hepsi aynı güncelleme tarihini taşıyordu.)"""
-    out = set(); bit = dt.datetime.utcnow(); bas = bit - dt.timedelta(days=31 * ay)
-    for q in ("bitcoin", "ethereum", "crypto"):
+    out = set(); bit = dt.datetime.utcnow(); bas = bit - dt.timedelta(days=31 * ay); t0 = time.time()
+    for q in ("bitcoin", "crypto"):
+        if time.time() - t0 > 40 * 60: log("başlık toplama 40 dakikayı geçti: kalan sorgular atlandı"); break
         t = bas
         while t < bit:
             t2 = min(t + dt.timedelta(days=3), bit)
             prm = {"query": f'{q} sourcelang:english', "mode": "artlist", "maxrecords": 250, "format": "json", "sort": "datedesc",
                    "startdatetime": t.strftime("%Y%m%d%H%M%S"), "enddatetime": t2.strftime("%Y%m%d%H%M%S")}
-            for dene in range(3):
+            for dene in range(2):
                 try:
-                    j = requests.get("https://api.gdeltproject.org/api/v2/doc/doc", params=prm, headers=UA, timeout=40).json(); break
+                    j = requests.get("https://api.gdeltproject.org/api/v2/doc/doc", params=prm, headers=UA, timeout=25).json(); break
                 except Exception:
-                    j = {}; time.sleep(8)
+                    j = {}; time.sleep(6)
             for x in j.get("articles") or []:
                 try: out.add((pd.Timestamp(x["seendate"]).tz_localize(None) if pd.Timestamp(x["seendate"]).tzinfo is None else pd.Timestamp(x["seendate"]).tz_convert(None), x["title"].strip()))
                 except Exception: pass
@@ -84,6 +85,9 @@ def ist(v):
 def calistir(cikti, ay=6):
     H = basliklar(ay)
     if not H: log("başlık alınamadı"); return
+    if len(H) > 8000:   # süre sınırı: en çok 8000 başlık (zamana yayılmış eşit örnek)
+        H = [H[i] for i in np.linspace(0, len(H) - 1, 8000).astype(int)]
+    log("finBERT'e giden başlık", len(H))
     from transformers import pipeline
     clf = pipeline("text-classification", model="ProsusAI/finbert", truncation=True)
     E = {"positive": 1, "negative": -1, "neutral": 0}
