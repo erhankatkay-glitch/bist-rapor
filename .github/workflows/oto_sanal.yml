@@ -20,7 +20,7 @@ env:
 jobs:
   hesap:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -48,6 +48,26 @@ jobs:
           sys.exit(0 if (n - z).total_seconds() > 20 * 60 else 1)
           P
       - run: python oto_sanal.py cikti
+        env:
+          OTO_BILDIRIM: "0"   # bildirim, saatlik işler de bittikten sonra tek seferde (aşağıda)
+      - name: 🧠 Saatlik işler (MTF girişleri + Kripto Vadeli Masası taraması) — son çalışmadan 55 dk geçtiyse; aynı işte sırayla (yarış yok)
+        continue-on-error: true
+        run: |
+          python3 - <<'P' > saatlik.txt
+          import datetime as dt, json, os
+          n = dt.datetime.now(dt.timezone.utc)
+          def eski(yol):
+              try: z = dt.datetime.fromisoformat(json.load(open(os.path.join("onceki", yol)))["zaman"])
+              except Exception: return True
+              return (n - z).total_seconds() > 55 * 60
+          print(("mtf " if eski("oto/mtf4s_kripto_vadeli.json") else "") + ("masa" if eski("oto/kvmasa_kripto_vadeli.json") else ""))
+          P
+          cat saatlik.txt
+          if grep -q mtf saatlik.txt; then python -u mtf.py canli cikti || true; fi
+          if grep -q masa saatlik.txt; then python -u kv_masa.py cikti || true; fi
+      - name: 🔔 Oto işlem bildirimleri (bu işin bütün hesap değişiklikleri, tek kart)
+        continue-on-error: true
+        run: python oto_bildirim.py cikti onceki
       - name: 📋 Plan (ne alacağım · ne denetleyeceğim · performans)
         continue-on-error: true
         run: python plan.py cikti

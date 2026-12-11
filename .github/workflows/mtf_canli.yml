@@ -1,9 +1,7 @@
 name: MTF kaldıraçlı kripto (saatlik, sanal)
 
 # Günlük bölge / Boğa kurulumu + 1 saatlik ve 4 saatlik giriş; iki sanal vadeli hesap (1.000 USDT). Gerçek emir yok.
-on:
-  schedule:
-    - cron: "7 * * * *"
+on:   # zamanlanmış çalışma oto_sanal.yml içinde (saatlik, aynı işte sırayla); burada yalnız elle
   workflow_dispatch: {}
 
 permissions:

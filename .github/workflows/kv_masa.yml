@@ -1,9 +1,7 @@
 name: 🧠 Kripto vadeli masası (12 uzman, sanal)
 
 # Saatte bir: 12 uzman her coini LONG / SHORT puanlar (100), CRO vetosu, 75+ puanda sanal işlem; pozisyon yönetimi ayrıca oto_sanal'da her turda.
-on:
-  schedule:
-    - cron: "23 * * * *"
+on:   # zamanlanmış çalışma oto_sanal.yml içinde (saatlik, aynı işte sırayla); burada yalnız elle
   workflow_dispatch: {}
 
 permissions:

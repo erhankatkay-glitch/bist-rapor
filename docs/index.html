@@ -1446,7 +1446,7 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
       <div class="not" style="font-size:11px;margin-top:3px">Gerçek otomatik işlemler yalnız bu masanın kararlarıyla ve bütün kapılar geçilince açılır; önce bütçenin %1–2'siyle pilot.</div>
       ${kapi.map(([a, ok]) => `<div style="font-size:11.5px;margin-top:3px">${ok ? "✅" : "⬜"} ${esc(a)}</div>`).join("")}</div>
     <div class="kart" style="font-size:12px"><b>Sanal hesap</b> · özkaynak $${tr(o.ozkaynak || 1000, 2)} (${(o.getiri || 0) >= 0 ? "+" : "−"}%${tr(Math.abs((o.getiri || 0) * 100), 1)}) · açık ${o.acik || 0} · kapanan ${o.kapanan || 0}${o.ort_R != null ? " · ort. " + tr(o.ort_R, 2) + "R" : ""}
-      ${(s.acik || []).map(p => `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--s3)"><b>${esc(p.kod.replace("/USDT", ""))}</b> ${p.yon > 0 ? "LONG" : "SHORT"} ${p.kaldirac}x · puan ${tr(p.puan, 0)} · ${pr(p.kar_simdi)}
+      ${(s.acik || []).map(p => `<div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--s3)"><b>${esc(p.kod.replace("/USDT", ""))}</b> ${p.yon > 0 ? "LONG" : "SHORT"} ${p.kaldirac}x · puan ${tr(p.puan, 0)}${p.olasilik != null ? " · olasılık %" + tr(p.olasilik * 100, 0) : ""} · ${pr(p.kar_simdi)}${p.yol ? `<div class="not" style="font-size:10.5px">Giriş yolu: ${esc(p.yol)}</div>` : ""}
         <div class="not" style="font-size:10.5px">${Object.entries(p.uzman || {}).map(([k, v]) => `${UA[k] || k} ${tr(v, 0)}`).join(" · ")}</div>
         <div class="not" style="font-size:10.5px">${esc(Object.values(p.gerekce || {}).flat().slice(0, 6).join(" · "))}</div>
         ${(p.olaylar || []).slice(-3).map(e => `<div class="not" style="font-size:10.5px">↳ ${esc(e.karar)}: ${esc(e.neden)}</div>`).join("")}</div>`).join("")}
@@ -1454,7 +1454,7 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
   h += await kvMasaHtml(s);
   if (T) {
     const d = T.dilim || {}, c = T.cikis || {}, og = T.ogrenen || {};
-    h += `<div class="kart" style="font-size:12px"><b>Geçmiş veri testi</b> · ${T.coin.length} coin, ${T.gun} gün, ${tr(T.degerlendirme, 0)} değerlendirme
+    h += `<div class="kart" style="font-size:12px"><b>Geçmiş veri testi</b> · ${(T.coin || []).length} coin, ${T.gun || "–"} gün, ${tr(T.degerlendirme || 0, 0)} değerlendirme
       <div class="not" style="font-size:11px;margin-top:3px">${esc(T.not || "")}</div>
       <div style="font-size:11.5px;margin-top:5px"><b>Puan dilimine göre (motor çıkışı)</b></div>${Object.entries(d).map(([k, v]) => `<div class="not" style="font-size:11px">${esc(k)}: ${ist(v.MOTOR)}</div>`).join("")}
       <div style="font-size:11.5px;margin-top:5px"><b>Çıkış kuralları (aynı girişler)</b></div>${Object.entries(c).map(([k, v]) => `<div class="not" style="font-size:11px">${{SABIT: "Sabit (stop · 2R yarısı · 4R)", ERKEN_KES: "Erken kes (−0,6R)", MOTOR: "Pozisyon motoru"}[k] || k}: ${ist(v.hepsi)} · en iyi %10 puan: ${ist(v.ust_yuzde10)}</div>`).join("")}

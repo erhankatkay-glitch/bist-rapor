@@ -266,7 +266,7 @@ def canli(cikti):
                     kapat = (m["Open"] if gec else p["stop"], "stop" if not p.get("h1") else "giriş"); break
                 ul = (lambda x: m["High"] >= x) if y > 0 else (lambda x: m["Low"] <= x)
                 if not p.get("h1") and ul(p["hedef"][0]):
-                    p["h1"] = True; p["kar_alinan"] = round(_kar(p, p["hedef"][0], 0.5), 2); p["stop"] = p["giris"]
+                    p["h1"] = True; p["kar_alinan"] = round(_kar(p, p["hedef"][0], 0.5), 2); p["stop"] = p["giris"] if p.get("kilit") is None or (p["giris"] - p["kilit"]) * p["yon"] >= 0 else p["kilit"]   # kâr kilidi gevşemez
                 if p.get("h1") and ul(p["hedef"][1]): kapat = (p["hedef"][1], "hedef-2"); break
                 if p["mum_sayisi"] >= c["tut"]: kapat = (m["Close"], "süre doldu"); break
                 p["fiyat"] = float(m["Close"])

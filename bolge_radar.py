@@ -169,7 +169,7 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
         else:
             ulas = lambda hd: h_ >= hd if y > 0 else l_ <= hd
             if not p.get("h1") and ulas(p["hedef"][0]):
-                k1 = _kar(p, p["hedef"][0], 0.5); p["h1"] = True; p["kar_alinan"] = round(k1, 2); p["stop"] = p["giris"]
+                k1 = _kar(p, p["hedef"][0], 0.5); p["h1"] = True; p["kar_alinan"] = round(k1, 2); p["stop"] = p["giris"] if p.get("kilit") is None or (p["giris"] - p["kilit"]) * p["yon"] >= 0 else p["kilit"]   # kâr kilidi gevşemez
             if p.get("h1") and ulas(p["hedef"][1]): kapat = (p["hedef"][1], "hedef-2")
             elif p["mum_sayisi"] >= SURE: kapat = (c_, "süre doldu")
         if kapat:

@@ -342,7 +342,7 @@ def _kar_koru(p, vadeli=True):
     elif k >= e1: yeni = g * (1 + y * 0.001)
     if yeni is not None and (p.get("kilit") is None or (yeni - p["kilit"]) * y > 0): p["kilit"] = round(yeni, 10)
     if p.get("kilit") is not None:
-        st = p.get("stop_guncel") or p.get("stop") or g * (1 - y * p["risk_yuzde"])
+        st = p.get("stop_guncel") or p.get("stop") or g * (1 - y * p.get("risk_yuzde", 0.05))
         if (p["kilit"] - st) * y > 0: p["stop_guncel"] = p["kilit"]; p["korundu"] = True
 
 
@@ -406,6 +406,7 @@ def guncelle(onceki, kaynak, ad, H, I, simdi):
         if x is not None and x["acik"]:   # kaynak hâlâ açık diyor ama canlı fiyat stopu geçtiyse hemen kapat (stoptan)
             f = anlik_fiyat(p["kod"], H["piyasa"], H["vadeli"])
             st = p.get("stop_guncel") or p.get("stop") or p["giris"] * (1 - p["yon"] * p["risk_yuzde"])
+            if p.get("kilit") is not None and (p["kilit"] - st) * p["yon"] > 0: st = p["kilit"]   # kâr kilidi kaynağın stopundan sıkıysa o geçerli
             if f and (f - st) * p["yon"] <= 0:
                 kl, rg = p.get("kalan", 1.0), p.get("R_gercek", 0.0)
                 Rs = rg + kl * (st / p["giris"] - 1) * p["yon"] / p["risk_yuzde"]
@@ -692,6 +693,9 @@ def havuz_hesap(onceki, pz, ad, A, simdi, kur0=None):
 def _defter(yol):
     """Hesabın önceki durumu. Dosya hiç yoksa (404) yeni hesap ({}); başka hata (ağ, 5xx) olursa istisna: o hesap bu tur yazılmaz,
     yayındaki eski defter korunur (okunamayan defteri boş sanıp üstüne yazmak işlem geçmişini silerdi)."""
+    ck = os.environ.get("DURUM_CIKTI")
+    if ck and os.path.exists(os.path.join(ck, yol)):        # aynı işte az önce yazılmış (ör. oto_sanal canlı denetimi → mtf / masa): en taze
+        return __import__("sifre").acik(json.load(open(os.path.join(ck, yol), encoding="utf-8")))
     if KLON and os.path.isdir(os.path.join(KLON, "oto")):   # klon varsa defter oradan (dosya yoksa yeni hesap)
         f = os.path.join(KLON, yol)
         return __import__("sifre").acik(json.load(open(f, encoding="utf-8"))) if os.path.exists(f) else {}
@@ -720,7 +724,7 @@ def canli_bolge(S, ad, simdi):
             _kar_koru(kk, vadeli)
             if kk.get("kilit") is not None and (kk["kilit"] - p["stop"]) * y > 0: p["stop"] = kk["kilit"]; p["kilit"] = kk["kilit"]; degisti = True
             if not p.get("h1") and (f - p["hedef"][0]) * y >= 0:
-                p["h1"] = True; p["kar_alinan"] = round(BR._kar(p, p["hedef"][0], 0.5), 2); p["stop"] = p["giris"]; degisti = True
+                p["h1"] = True; p["kar_alinan"] = round(BR._kar(p, p["hedef"][0], 0.5), 2); p["stop"] = p["giris"] if p.get("kilit") is None or (p["giris"] - p["kilit"]) * p["yon"] >= 0 else p["kilit"]   # kâr kilidi gevşemez; degisti = True
             if p.get("h1") and len(p["hedef"]) > 1 and (f - p["hedef"][1]) * y >= 0: kapat = (p["hedef"][1], "hedef-2 · canlı fiyat")
         if kapat:
             fiy, seb = kapat; oran = 0.5 if p.get("h1") else 1.0
