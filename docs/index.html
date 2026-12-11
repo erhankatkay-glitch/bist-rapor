@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v156";
+const SAYFA_SURUM = "v157";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1497,7 +1497,7 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
       <div style="font-size:11.5px;margin-top:5px"><b>Öğrenen katman</b> · ${esc(og.karar || "–")} (${esc(og.kazanan || "")}, şansa karşı t ${og.tabana_fark_t != null ? tr(og.tabana_fark_t, 1) : "–"})</div></div>`;
   }
   const yeni = ((I && I.sonuc) || []).filter(x => ["CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND", "ASYA", "IDM", "QML", "BPR", "EQL", "VI", "SMT", "MAKRO", "GUNYON",
-    "SWEEP_MSS_FVG_ERL", "IFVG_ERL", "BREAKER_ERL", "CISD_ERL", "TURTLE_ERL"].includes(x.model) && x.pz === "kripto");
+    "SWEEP_MSS_FVG_ERL", "IFVG_ERL", "BREAKER_ERL", "CISD_ERL", "TURTLE_ERL", "DR_EQ", "DR_FVG"].includes(x.model) && x.pz === "kripto");
   if (yeni.length) h += `<div class="kart" style="font-size:12px"><b>Yeni SMC/ICT kuralları (kripto)</b>${yeni.map(x => `<div class="not" style="font-size:11px;margin-top:3px">${x.karar === "geçti" ? "✅" : x.karar === "ileri test" ? "⏳" : "⬜"} ${esc(x.ad || x.model)} · ${esc(x.tf)} · ${x.yon === "uzun" ? "LONG" : "SHORT"} · ${x.islem} işlem${x.ort_R != null ? " · " + tr(x.ort_R, 2) + "R" : ""}${x.t != null ? " · t " + tr(x.t, 1) : ""}</div>`).join("")}</div>`;
   el.innerHTML = h;
 }

@@ -534,6 +534,33 @@ def gunyon(d):
     return K
 
 
+def dealing_range(d, fvg=False):
+    """Dealing Range (İNAL, 11.12.2026): önce sell-side likidite alınır (son 20 mumun dibinin altı), 30 mum içinde buy-side likidite de
+    alınır (süpürmeden önceki 20 mumun tepesinin üstü). Aralık = süpürme dibi (0) – o ana kadarki tepe (1); fiyat premium'dan geri çekilip
+    denge noktasına (%50, equilibrium) gelince uzun: limit %50'de, stop aralık dibinin altı (dip − aralığın %5'i).
+    fvg=True: giriş %50 yerine aralığın discount yarısındaki ilk açık boğa FVG'sinin orta noktası (BSL alındıktan sonra 10 mum içinde)."""
+    o, h, l, c = diziler(d); n = len(o); K = []; son_s = -99
+    for s_ in range(LIK, n - 2):
+        if not _supurme(l, s_) or s_ - son_s < 5: continue
+        bsl = h[s_ - LIK:s_].max(); lo = l[s_]
+        for j in range(s_ + 1, min(n, s_ + 31)):
+            lo = min(lo, l[j])
+            if h[j] > bsl:
+                son_s = s_; hi = h[s_:j + 1].max(); S = lo - 0.05 * (hi - lo); eq = (hi + lo) / 2
+                if not hi > lo: break
+                if not fvg:
+                    if c[j] > eq: K.append({"k": j, "tip": "limit", "E": eq, "S": S, "gec_n": 15, "tut": 12, "ad": "DR_EQ"})
+                else:
+                    for k in range(j + 1, min(n, j + 11)):
+                        hi = max(hi, h[k]); eq = (hi + lo) / 2
+                        if l[k] <= lo: break
+                        if k >= 2 and l[k] > h[k - 2]:
+                            E = (l[k] + h[k - 2]) / 2
+                            if lo < E <= eq: K.append({"k": k, "tip": "limit", "E": E, "S": lo - 0.05 * (hi - lo), "gec_n": 10, "tut": 12, "ad": "DR_FVG"}); break
+                break
+    return K
+
+
 def erl(fn, ad):
     """ERL çıkışlı sürüm: kurulum aynı, hedef karşı likidite (son 20 mumun tepesi = buy-side, dış aralık likiditesi);
     tamamı orada kapanır. Hedef 1R'den yakınsa kurulum alınmaz."""
@@ -551,7 +578,8 @@ MODELLER = {"SWING4": swing4, "TURTLE": turtle, "FVG_OB": fvg_ob, "PO3": po3, "S
             "CISD": cisd, "SWEEP_MSS_FVG": sweep_mss_fvg, "IFVG": ifvg, "OTE79": ote79, "BREAKER": breaker, "FVG_OB_IND": fvg_ob_ind, "ASYA": asya,
             "IDM": idm, "QML": qml, "BPR": bpr, "EQL": eql, "VI": vi, "SMT": smt, "MAKRO": makro, "GUNYON": gunyon,
             "SWEEP_MSS_FVG_ERL": erl(sweep_mss_fvg, "SWEEP_MSS_FVG_ERL"), "IFVG_ERL": erl(ifvg, "IFVG_ERL"), "BREAKER_ERL": erl(breaker, "BREAKER_ERL"),
-            "CISD_ERL": erl(cisd, "CISD_ERL"), "TURTLE_ERL": erl(turtle, "TURTLE_ERL")}
+            "CISD_ERL": erl(cisd, "CISD_ERL"), "TURTLE_ERL": erl(turtle, "TURTLE_ERL"),
+            "DR_EQ": dealing_range, "DR_FVG": lambda d: dealing_range(d, fvg=True)}
 AD = {"SWING4": "3-4 günlük swing modeli (Bölüm 5)", "TURTLE": "Turtle Soup / likidite süpürme (Bölüm 3, Universal)",
       "FVG_OB": "BOS + FVG/Order Block geri çekilmesi (Bölüm 6–8)", "PO3": "Power of 3 · London manipülasyonu, NY girişi (Bölüm 2, 4, 17)",
       "SB": "Silver Bullet 08:30–11:00 NY (Bölüm 14, 17)",
@@ -564,4 +592,5 @@ AD = {"SWING4": "3-4 günlük swing modeli (Bölüm 5)", "TURTLE": "Turtle Soup 
       "SMT": "SMT diverjansı (ilişkili gösterge dibi kırmadı)", "MAKRO": "ICT makro saatleri: süpürme + FVG (5 dk)",
       "GUNYON": "Günlük yön: mum çifti (önceki dip süpürüldü / önceki tepe aşıldı)",
       "SWEEP_MSS_FVG_ERL": "Süpürme + MSS + FVG, hedef karşı likidite (ERL)", "IFVG_ERL": "Inversion FVG, hedef karşı likidite (ERL)",
-      "BREAKER_ERL": "Breaker Block, hedef karşı likidite (ERL)", "CISD_ERL": "CISD, hedef karşı likidite (ERL)", "TURTLE_ERL": "Turtle Soup, hedef karşı likidite (ERL)"}
+      "BREAKER_ERL": "Breaker Block, hedef karşı likidite (ERL)", "CISD_ERL": "CISD, hedef karşı likidite (ERL)", "TURTLE_ERL": "Turtle Soup, hedef karşı likidite (ERL)",
+      "DR_EQ": "Dealing Range: SSL + BSL alındı, %50 dengeye geri çekilme (İNAL)", "DR_FVG": "Dealing Range: discount bölgesindeki FVG (İNAL)"}

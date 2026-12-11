@@ -1095,7 +1095,7 @@ def test_smc_kurulumlari_gelecege_bakmaz():
     d.attrs["ref"] = "t_ref"
     d5 = d.copy(); d5.index = pd.date_range("2025-01-06", periods=n, freq="5min")
     for m in ("CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND", "IDM", "QML", "BPR", "EQL", "VI", "SMT", "MAKRO", "GUNYON",
-              "SWEEP_MSS_FVG_ERL", "IFVG_ERL", "BREAKER_ERL", "CISD_ERL", "TURTLE_ERL"):
+              "SWEEP_MSS_FVG_ERL", "IFVG_ERL", "BREAKER_ERL", "CISD_ERL", "TURTLE_ERL", "DR_EQ", "DR_FVG"):
         x = d5 if m == "MAKRO" else d; kx = x.iloc[:1000]; kx.attrs.update(x.attrs)
         tam = [k for k in IK.MODELLER[m](x) if k["k"] < 1000]; kes = IK.MODELLER[m](kx)
         ff = lambda K: [(k["k"], round(k.get("E", 0), 8), round(k["S"], 8), round(k.get("hedef", 0), 8)) for k in K]

@@ -218,9 +218,9 @@ def mevsim_dxy():
 
 ERL_MOD = ("SWEEP_MSS_FVG_ERL", "IFVG_ERL", "BREAKER_ERL", "CISD_ERL", "TURTLE_ERL")
 MOD_G = ("SWING4", "TURTLE", "FVG_OB", "CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND",
-         "IDM", "QML", "BPR", "EQL", "VI", "SMT", "GUNYON") + ERL_MOD
+         "IDM", "QML", "BPR", "EQL", "VI", "SMT", "GUNYON", "DR_EQ", "DR_FVG") + ERL_MOD
 MOD_4S = tuple(m for m in MOD_G if m != "GUNYON")
-MOD_1S = ("PO3", "ASYA", "CISD", "SWEEP_MSS_FVG", "EQL", "SMT", "SWEEP_MSS_FVG_ERL")
+MOD_1S = ("PO3", "ASYA", "CISD", "SWEEP_MSS_FVG", "EQL", "SMT", "SWEEP_MSS_FVG_ERL", "DR_EQ", "DR_FVG")
 MOD_5D = ("SB", "MAKRO")
 
 
