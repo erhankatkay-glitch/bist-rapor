@@ -1148,7 +1148,7 @@ def test_cro_engel_butun_hesaplar():
 def test_binance_gercekte_masa_kapilari():
     import kv_masa as M
     hz, eksik = M.binance_hazir(lambda y: {})
-    assert not hz and any("60" in e for e in eksik)    # kapılar geçilmeden gerçek hesapta masa işlemi açılmaz
+    assert not hz and any("< 30" in e for e in eksik)    # kapılar geçilmeden gerçek hesapta masa işlemi açılmaz
 
 
 def test_masa_cikis_modlari_ve_limit():
