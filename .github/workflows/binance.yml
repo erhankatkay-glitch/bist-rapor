@@ -1,0 +1,37 @@
+name: Binance vadeli aynalama (Oracle sunucusu)
+
+# Binance, ABD'deki GitHub sunucularını engelliyor: bu iş kullanıcının Oracle Cloud (Frankfurt) sunucusunda çalışır
+# (self-hosted runner, etiket "oracle"). Oto hesaplar her güncellendiğinde masanın işlemleri Binance'e (demo / gerçek) aynalanır.
+on:
+  workflow_run:
+    workflows: ["Otomatik sanal hesaplar"]
+    types: [completed]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: binance-aynalama
+  cancel-in-progress: false
+
+jobs:
+  binance:
+    runs-on: [self-hosted, oracle]
+    timeout-minutes: 15
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      BINANCE_KEY: ${{ secrets.BINANCE_KEY }}
+      BINANCE_SECRET: ${{ secrets.BINANCE_SECRET }}
+      BINANCE_ORTAM: ${{ vars.BINANCE_ORTAM || 'testnet' }}
+      BINANCE_BUTCE: ${{ vars.BINANCE_BUTCE }}
+      BINANCE_TEMINAT: ${{ vars.BINANCE_TEMINAT }}
+      DURUM_KLON: onceki
+    steps:
+      - uses: actions/checkout@v4
+      - run: rm -rf onceki cikti && git clone -q --depth 1 --branch bulten "$GH_URL" onceki
+      - run: /home/runner/kk-venv/bin/python binance_vadeli.py cikti
+      - run: /home/runner/kk-venv/bin/python yayinla.py cikti "Binance $(date -u +%FT%H%M)"
