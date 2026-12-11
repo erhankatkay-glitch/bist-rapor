@@ -17,6 +17,8 @@ jobs:
   ogren:
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
