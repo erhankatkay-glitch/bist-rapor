@@ -1174,3 +1174,12 @@ def test_serbest_veri_ff_veto():
     assert SV.ff_veto(L, s) and "CPI" in SV.ff_veto(L, s)
     assert SV.ff_veto(L, s - dt.timedelta(hours=3)) is None
     assert SV.ff_veto(L, s + dt.timedelta(hours=1, minutes=50)) and SV.ff_veto(L, s + dt.timedelta(hours=2, minutes=5)) is None
+
+
+def test_masa_fiboayna_uzmani():
+    import kv_masa as M
+    fv = {"boga": 100, "bd": "yukari", "tip": "gz", "p1": [95, 98], "stop": 90, "sin": [{"yon": "al", "gun": 0, "ad": "X"}]}
+    k_l, _, _ = M.u_fiboayna(fv, 101, 1); k_s, _, _ = M.u_fiboayna(fv, 101, -1)
+    assert 0.9 <= k_s < 1.0 < k_l <= 1.1
+    fv["sin"][0]["elendi"] = "öğrenen"; assert M.u_fiboayna(fv, 101, 1)[0] < k_l
+    assert M.u_fiboayna(None, 101, 1) == (1.0, [], None)

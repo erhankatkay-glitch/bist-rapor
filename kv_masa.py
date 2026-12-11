@@ -312,6 +312,38 @@ def u_quant(kod, yon, alfa, ogren):
     return k, g
 
 
+def u_fiboayna(fv, px, yon):
+    """FiboAyna uzmanı (kullanıcının göstergesi; kod / kural değişmez, yalnız günlük tarama çıktısı fibo/kripto.json okunur):
+    Boğa Çizgisi, 5-8-14 bulutu, yapı tipi (Golden Zone ↗ / düşüş ↘ / bant), fiyatın alım bölgesinde (PDA-1 / GZ) olup olmadığı,
+    FiboAyna stop seviyesi ve FiboAyna fabrikasının aynı / ters yöndeki taze sinyali (öğrenen katmanın elediği sinyal sayılmaz).
+    Ağırlıklı puana girmez (geçmiş testi saatlik masada yapılamadı): puanı en çok ±%10 değiştiren çarpan + gerekçe."""
+    if not fv or not px: return 1.0, [], None
+    p, g = 0.5, []
+    bg = fv.get("boga")
+    if bg:
+        if (px - bg) * yon > 0: p += 0.15; g.append(f"Boğa Çizgisi {'üstünde' if yon > 0 else 'altında'} ({bg:g})")
+        else: p -= 0.15; g.append(f"Boğa Çizgisi ters tarafta ({bg:g})")
+    bd = fv.get("bd")
+    if bd in ("yukari", "asagi"):
+        if (bd == "yukari") == (yon > 0): p += 0.1; g.append("FiboAyna bulutu bu yönde")
+        else: p -= 0.1; g.append("FiboAyna bulutu ters yönde")
+    tip = fv.get("tip")
+    if tip == "gz" and yon > 0 or tip == "dusus" and yon < 0: p += 0.05; g.append(f"yapı: {'Golden Zone ↗' if tip == 'gz' else 'düşüş ↘'} · {fv.get('bas') or ''}".strip(" ·"))
+    elif tip in ("gz", "dusus"): p -= 0.05
+    b1 = fv.get("p1")
+    if b1 and yon > 0 and min(b1) <= px <= max(b1) * 1.01: p += 0.1; g.append(f"fiyat FiboAyna alım bölgesinde ({min(b1):g}–{max(b1):g})")
+    st = fv.get("stop")
+    if st and yon > 0 and px < st: p -= 0.15; g.append(f"fiyat FiboAyna stopunun altında ({st:g})")
+    for x in (fv.get("sin") or [])[:3]:
+        if x.get("elendi") or (x.get("gun") or 0) > 2: continue
+        sy = 1 if x.get("yon", "al") == "al" else -1
+        if sy == yon: p += 0.2; g.append(f"FiboAyna sinyali bu yönde ({x.get('ad', '')}{', olasılık %' + str(round(x['olasilik'] * 100)) if x.get('olasilik') is not None else ''})")
+        else: p -= 0.2; g.append(f"FiboAyna sinyali ters yönde ({x.get('ad', '')})")
+        break
+    p = max(0.0, min(1.0, p))
+    return 0.9 + 0.2 * p, g, round(p, 2)
+
+
 FF_LISTE = []   # Forex Factory yüksek etkili ABD verileri (serbest_veri.py)
 
 
@@ -377,6 +409,8 @@ def degerlendir(kod, V, ek, yon, simdi):
     U_ = {k: round(AGIRLIK[k] * v[0], 2) for k, v in U.items()}
     P = ogrenen_olasilik(ek.get("ogrenen"), U_, yon, d1, stop_yuzde)
     kq, gq = u_quant(kod, yon, ek.get("alfa"), P); puan *= kq
+    kf, gf, pf = u_fiboayna(ek.get("fiboayna"), float(V["1h"]["Close"].iloc[-1]), yon)
+    puan *= kf; gq = gq + ([f"FiboAyna uzmanı ×{kf:.2f}"] if pf is not None else []) + gf
     return round(puan, 1), {k: round(AGIRLIK[k] * v[0], 1) for k, v in U.items()}, stop_yuzde, {k: v[1] for k, v in U.items()} | {"quant": gq, "_p": P}
 
 
@@ -544,6 +578,7 @@ def calistir(cikti):
     alfa = {str(k).split("/")[0]: v for k, v in ((al("alfa/kripto.json") or {}).get("varliklar") or {}).items()}
     radar = al("radar/kripto.json") or {}
     takvim = (al("haber/takvim.json") or {}).get("liste") or []
+    FVK = (al("fibo/kripto.json") or {}).get("varliklar") or {}; log("FiboAyna günlük tarama:", len(FVK), "coin")
     try:   # ücretsiz ek kaynaklar: DefiLlama stablecoin arzı + Forex Factory takvimi
         import serbest_veri as SVM
         SV = SVM.topla(); FF_LISTE[:] = SV.get("ff_takvim") or []
@@ -592,13 +627,14 @@ def calistir(cikti):
             tam = all(v is not None and len(v) > 120 for v in V.values())
             if not tam: log("veri eksik", b, {a_: (None if v is None else len(v)) for a_, v in V.items()}); continue
             taranan += 1
+            fva = FVK.get(kod) or FVK.get(b) or FVK.get(f"{b}-USDT")
             fibo = al(f"fibo/s_kripto/{b}-USDT.json")
             fibo = {k: (fibo[k][-1] if isinstance(fibo.get(k), list) and fibo[k] else None) for k in ("wt1", "wt2", "srK", "srD", "v14")} if fibo else {}
             hb = (radar.get("radar") or {}).get(kod) or {}
             bolge = {}
             for e in hb.get("olaylar") or []: bolge[-1 if e.get("sat") else 1] = f"{e.get('bolge', '')} · {e.get('olay', '')}"
             L_ = lik.get(f"{b}USDT")
-            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "oi": acik_pozisyon(b), "akilli": AKL.get(b), "stable": (SV.get("stablecoin") or None), "alfa": alfa, "fibo": fibo, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}}
+            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "oi": acik_pozisyon(b), "akilli": AKL.get(b), "stable": (SV.get("stablecoin") or None), "alfa": alfa, "fibo": fibo, "fiboayna": fva, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}}
             for yon in (1, -1):
                 puan, uz, sy, ger = degerlendir(b + "/USDT", V, ek, yon, simdi)
                 c1 = V["1h"]["Close"].to_numpy(); atr_p = float(atr(V["1h"])[-1] / c1[-1])
