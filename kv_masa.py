@@ -550,12 +550,12 @@ def _ozet(S):
             "en_uzun_kayip": max([0] + [len(g) for g in "".join("k" if x["kar"] < 0 else "-" for x in kp).split("-")])}
 
 
-HACIM_MIN = 3e6          # 24 saatlik en az 3 milyon $ işlem hacmi (altı: kayma / veri kalitesi yetersiz)
+HACIM_MIN = 1e6          # 24 saatlik en az 1 milyon $ spot işlem hacmi (altı: kayma / veri kalitesi yetersiz)
 STABIL = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "EURI", "AEUR", "USD1", "BFUSD", "XUSD", "RLUSD", "USDE", "PAXG"}
 
 
 def evren(al):
-    """Binance'teki BÜTÜN USDT paritelerinden: 24 saatlik hacmi ≥ 3 milyon $, stabil / kaldıraçlı token olmayan ve sürekli vadeli
+    """Binance'teki BÜTÜN USDT paritelerinden: 24 saatlik hacmi ≥ 1 milyon $, stabil / kaldıraçlı token olmayan ve sürekli vadeli
     sözleşmesi olan (OKX / Hyperliquid) coinler, hacme göre. Liste alınamazsa radar + canlı fiyat listesine döner."""
     import bist_kripto as KR
     try:
@@ -639,7 +639,7 @@ def calistir(cikti):
     # 2) tarama
     adaylar, izleme, hepsi = [], [], []; EV = evren(al); taranan = 0
     EV = [b for b in EV if b not in OS.VADELISIZ and OS.vadeli_var(f"{b}/USDT")]
-    log("evren (Binance USDT, hacim ≥ 3 milyon $, vadelisi olan)", len(EV), EV[:12])
+    log("evren (Binance USDT, hacim ≥ 1 milyon $, vadelisi olan)", len(EV), EV[:12])
     from concurrent.futures import ThreadPoolExecutor
 
     def _veri(b):   # ağ işleri paralel (6 iş parçacığı): mumlar, fonlama, açık pozisyon, FiboAyna serisi
