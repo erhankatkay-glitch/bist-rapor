@@ -62,6 +62,68 @@ def ema_jma_sinyal(d, al_kesen="EMA 8"):
     return pd.Series(s, index=c.index), sin
 
 
+# ------------------------------------------------------------------ "6 kurallı bot" (Evan Mori, 11.12.2026): klasik tek kurallı stratejiler
+def _gecis(cond):
+    c = cond.fillna(False).astype(bool); return c & ~c.shift(1, fill_value=False)
+
+
+def _durum_sin(giris, cikis):
+    sin, durum = [], 0
+    for i in range(len(giris)):
+        if giris[i] and durum != 1: durum = 1; sin.append((i, 1))
+        elif cikis[i] and durum == 1: durum = -1; sin.append((i, -1))
+    return None, sin
+
+
+def k6_ema(d):
+    c = d["Close"]; f, y = c.ewm(span=12, adjust=False).mean(), c.ewm(span=26, adjust=False).mean()
+    return _durum_sin(_gecis(f > y).to_numpy(), _gecis(f < y).to_numpy())
+
+
+def k6_bollinger(d):
+    c = d["Close"]; m = c.rolling(20).mean(); sd = c.rolling(20).std(ddof=0)
+    return _durum_sin((c < m - 2 * sd).to_numpy(), (c > m).to_numpy())
+
+
+def k6_macd(d):
+    c = d["Close"]; mc = c.ewm(span=12, adjust=False).mean() - c.ewm(span=26, adjust=False).mean(); h = mc - mc.ewm(span=9, adjust=False).mean()
+    return _durum_sin(_gecis(h > 0).to_numpy(), ((h < h.shift(1)) & (h.shift(1) > 0)).to_numpy())
+
+
+def k6_donchian(d):
+    c, hi, lo = d["Close"], d["High"], d["Low"]
+    return _durum_sin((c > hi.rolling(55).max().shift(1)).to_numpy(), (c < lo.rolling(20).min().shift(1)).to_numpy())
+
+
+def k6_iz_stop(d):
+    """Trend + %8 izleyen stop: kapanış SMA 200 üstüne çıkınca gir; kapanış girişten beri en yüksek kapanışın %8 altına inince çık."""
+    c = d["Close"].to_numpy(float); s200 = d["Close"].rolling(200).mean().to_numpy(); sin, ic, tepe = [], False, 0.0
+    for i in range(len(c)):
+        if not ic and s200[i] == s200[i] and c[i] > s200[i] and (i == 0 or c[i - 1] <= s200[i - 1]): ic = True; tepe = c[i]; sin.append((i, 1))
+        elif ic:
+            tepe = max(tepe, c[i])
+            if c[i] < tepe * 0.92: ic = False; sin.append((i, -1))
+    return None, sin
+
+
+def k6_bosluk(d, yon_mod="uzun"):
+    """Boşluk dolumu: açılış önceki kapanıştan %2'den fazla aşağıda (uzun) / yukarıda (kısa) → açılışta gir, önceki kapanışa dönerse oradan,
+    dönmezse günün kapanışında çık (aynı gün; ileriye bakma yok: giriş bilgisi açılışta belli)."""
+    o, h, l, c = (d[k].to_numpy(float) for k in ("Open", "High", "Low", "Close")); out = []
+    for i in range(121, len(o)):
+        g = o[i] / c[i - 1] - 1
+        if yon_mod == "uzun" and g < -0.02:
+            x = c[i - 1] if h[i] >= c[i - 1] else c[i]; out.append({"gi": i, "ci": i, "r": x / o[i] - 1, "t": d.index[i]})
+        elif yon_mod == "kisa" and g > 0.02:
+            x = c[i - 1] if l[i] <= c[i - 1] else c[i]; out.append({"gi": i, "ci": i, "r": 1 - x / o[i], "t": d.index[i]})
+    return out
+
+
+K6 = {"k6_ema": (k6_ema, "EMA 12/26 kesişimi"), "k6_bollinger": (k6_bollinger, "Bollinger alt bant dönüşü → orta bantta çık"),
+      "k6_macd": (k6_macd, "MACD histogram artıya geçer → zayıflayınca çık"), "k6_donchian": (k6_donchian, "Donchian: 55 gün zirvesi → 20 gün dibinde çık"),
+      "k6_bosluk": (None, "Boşluk dolumu: %2'den büyük açılış boşluğu → önceki kapanışta çık"), "k6_iz_stop": (k6_iz_stop, "SMA 200 üstü giriş + %8 izleyen stop")}
+
+
 # ------------------------------------------------------------------ işlemler ve sınama
 def islemler(d, sin, yon_mod="uzun"):
     """Sinyal kapanışta → işlem sonraki mumun açılışında. uzun: AL→SAT; kisa: SAT→AL. Isınma: ilk 120 mum sayılmaz."""
@@ -78,14 +140,17 @@ def islemler(d, sin, yon_mod="uzun"):
     return out
 
 
-def degerlendir(veri, pz, tf, yon_mod="uzun", tohum=7):
+def degerlendir(veri, pz, tf, yon_mod="uzun", tohum=7, strateji="ema_jma"):
     mal = MALIYET[pz]; rng = np.random.default_rng(tohum)
     T, rast, bh, sure = [], [], [], 0
     for k, d in veri.items():
         d = d.dropna(subset=["Open", "Close"])
         if len(d) < 300: continue
-        _, sin = ema_jma_sinyal(d)
-        L = islemler(d, sin, yon_mod)
+        if strateji == "k6_bosluk": L = k6_bosluk(d, yon_mod)
+        else:
+            _, sin = (K6[strateji][0](d) if strateji in K6 else ema_jma_sinyal(d))
+            if yon_mod == "kisa" and strateji in K6: sin = []   # klasik kurallar yalnız uzun tanımlı (boşluk dolumu hariç)
+            L = islemler(d, sin, yon_mod)
         o = d["Open"].to_numpy(float); n = len(o)
         bh.append(float(d["Close"].iloc[-1] / d["Close"].iloc[120] - 1))
         for x in L:
@@ -93,7 +158,10 @@ def degerlendir(veri, pz, tf, yon_mod="uzun", tohum=7):
         if L:   # rastgele: aynı süreler, rastgele başlangıç (200 tekrar), aynı varlık → her tekrar tüm varlıkların işlemleri birlikte
             ds = np.array([x["ci"] - x["gi"] for x in L])
             b = rng.integers(120, np.maximum(121, n - ds), size=(200, len(ds)))
-            rast.append((o[np.minimum(b + ds, n - 1)] / o[b] - 1) * (1 if yon_mod == "uzun" else -1) - mal)
+            if strateji == "k6_bosluk":   # gün içi işlem: rastgele günde açılıştan kapanışa
+                cc = d["Close"].to_numpy(float); rast.append((cc[b] / o[b] - 1) * (1 if yon_mod == "uzun" else -1) - mal)
+            else:
+                rast.append((o[np.minimum(b + ds, n - 1)] / o[b] - 1) * (1 if yon_mod == "uzun" else -1) - mal)
     if not T: return {"pz": pz, "tf": tf, "yon": yon_mod, "islem": 0}
     r = np.array([x["r"] for x in T]); net = r - mal; net2 = r - 2 * mal
     yil = np.array([x["t"].year for x in T])
@@ -121,6 +189,7 @@ def degerlendir(veri, pz, tf, yon_mod="uzun", tohum=7):
 
 def calistir(cikti, ad="ema_jma"):
     import firsat_fabrika as FF
+    if ad == "klasik6": return calistir_k6(cikti)
     sonuc = []
     for pz, tf in (("bist", "G"), ("abd", "G"), ("kripto", "G"), ("emtia", "G"), ("kripto", "4S"), ("bist", "4S")):
         try:
@@ -136,6 +205,28 @@ def calistir(cikti, ad="ema_jma"):
          "sonuc": sonuc}
     os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
     json.dump(o, open(os.path.join(cikti, "degerlendirme", f"{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
+
+
+def calistir_k6(cikti):
+    """6 klasik tek kurallı bot: aynı veri, aynı sınama (maliyet, 2 kat maliyet, rastgele zamanlama, ≤2023 / 2024+)."""
+    import firsat_fabrika as FF
+    sonuc = []
+    for pz, tf in (("bist", "G"), ("abd", "G"), ("kripto", "G"), ("emtia", "G")):
+        try:
+            v = FF.veri(pz, tf); veri = v[0] if isinstance(v, tuple) else v
+        except Exception as x:
+            print("veri", pz, x, file=sys.stderr); continue
+        for st in K6:
+            for ym in (("uzun", "kisa") if (pz == "kripto" and st == "k6_bosluk") else ("uzun",)):
+                try:
+                    s = degerlendir(veri, pz, tf, ym, strateji=st); s["strateji"] = st; s["ad"] = K6[st][1]; sonuc.append(s)
+                    print(pz, st, ym, s.get("islem"), (s.get("tum") or {}).get("ort"), (s.get("tum") or {}).get("t"), s.get("karar"), flush=True)
+                except Exception as x:
+                    print("hata", pz, st, x, file=sys.stderr)
+    os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
+    json.dump({"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "ad": "klasik6", "kaynak": "Evan Mori, '6 trading bots, 1 rule each'",
+               "strateji": {k: v[1] for k, v in K6.items()}, "sonuc": sonuc},
+              open(os.path.join(cikti, "degerlendirme", "klasik6.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
 
 if __name__ == "__main__":
