@@ -248,6 +248,15 @@ def u_hacim(d1, yon, lik, fon, oz):
     if ak and ak.get("hesap", 0) >= 3:   # Hyperliquid'de kalıcı kârlı cüzdanların net pozisyonu (zincir üstü, akilli_cuzdan.py)
         if ak["net"] * yon >= 0.3: p += 0.15; g.append(f"akıllı cüzdanlar bu yönde ({ak['hesap']} hesap, net {ak['net'] * yon:+.2f})")
         elif ak["net"] * yon <= -0.3: p -= 0.15; g.append(f"akıllı cüzdanlar ters yönde ({ak['hesap']} hesap)")
+    cz = (oz or {}).get("_cz") if isinstance(oz, dict) else None
+    if cz and cz.get("ls_oran"):   # Coinalyze: Binance'te long / short hesap oranı (kalabalık taraf ters işaret)
+        ls = float(cz["ls_oran"])
+        if ls >= 2.5: p += -0.1 if yon > 0 else 0.1; g.append(f"Binance hesaplarının çoğu long (oran {ls:.2f}): long tarafı kalabalık")
+        elif ls <= 0.7: p += 0.1 if yon > 0 else -0.1; g.append(f"Binance hesaplarının çoğu short (oran {ls:.2f}): short tarafı kalabalık")
+    if cz and (cz.get("lik_long_24s") or cz.get("lik_short_24s")):
+        ll, ss = cz.get("lik_long_24s") or 0, cz.get("lik_short_24s") or 0
+        if max(ll, ss) >= 1e6 and max(ll, ss) >= 3 * max(1, min(ll, ss)):
+            g.append(f"24 saatte {'long' if ll > ss else 'short'} likidasyonları ağır basıyor (long {ll / 1e6:.1f} M$, short {ss / 1e6:.1f} M$)")
     stb = (oz or {}).get("_stable") if isinstance(oz, dict) else None
     if stb and stb.get("d7") is not None:   # DefiLlama: toplam stablecoin arzı (piyasaya giren / çıkan nakit)
         if stb["d7"] * yon > 0.005: p += 0.1; g.append(f"stablecoin arzı 7 günde %{stb['d7'] * 100:+.1f} (nakit bu yönü destekliyor)")
@@ -397,7 +406,7 @@ def degerlendir(kod, V, ek, yon, simdi):
     U["formasyon"] = u_formasyon(ek.get("oz"), yon, d1)
     U["momentum"] = u_momentum(d1, fibo, ek.get("oz") if yon > 0 else None)
     U["trend"] = u_trend(d4, d1, d15, fibo, ek.get("oz"))
-    U["hacim"] = u_hacim(d1, yon, ek.get("lik"), ek.get("fon"), {**(ek.get("oz") or {}), "_oi": ek.get("oi"), "_akilli": ek.get("akilli"), "_stable": ek.get("stable")} if yon > 0 else {"_oi": ek.get("oi"), "_akilli": ek.get("akilli"), "_stable": ek.get("stable")})
+    U["hacim"] = u_hacim(d1, yon, ek.get("lik"), ek.get("fon"), {**(ek.get("oz") or {}), "_oi": ek.get("oi"), "_akilli": ek.get("akilli"), "_stable": ek.get("stable"), "_cz": ek.get("cz")} if yon > 0 else {"_oi": ek.get("oi"), "_akilli": ek.get("akilli"), "_stable": ek.get("stable"), "_cz": ek.get("cz")})
     U["btc"] = u_btc(btc1, d1, yon, ek.get("kalkan", {}))
     # stop: 15 dakikalık son swing dibi − ¼ ATR(1s) (aynalı uzayda) → gerçek fiyata çevrilir
     l15 = d15["Low"].to_numpy(); a1 = atr(d1)[-1]; px = d1["Close"].iloc[-1]
@@ -608,6 +617,10 @@ def calistir(cikti):
     alfa = {str(k).split("/")[0]: v for k, v in ((al("alfa/kripto.json") or {}).get("varliklar") or {}).items()}
     radar = al("radar/kripto.json") or {}
     takvim = (al("haber/takvim.json") or {}).get("liste") or []
+    CZD = al("turev/coinalyze.json") or {}
+    try: CZ = CZD.get("coin") or {} if (simdi - dt.datetime.fromisoformat(CZD["zaman"])).total_seconds() < 5 * 3600 else {}
+    except Exception: CZ = {}
+    log("Coinalyze (Binance vadeli verisi):", len(CZ), "coin")
     FVK = (al("fibo/kripto.json") or {}).get("varliklar") or {}; log("FiboAyna günlük tarama:", len(FVK), "coin")
     try:   # ücretsiz ek kaynaklar: DefiLlama stablecoin arzı + Forex Factory takvimi
         import serbest_veri as SVM
@@ -680,7 +693,7 @@ def calistir(cikti):
             bolge = {}
             for e in hb.get("olaylar") or []: bolge[-1 if e.get("sat") else 1] = f"{e.get('bolge', '')} · {e.get('olay', '')}"
             L_ = lik.get(f"{b}USDT")
-            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fon_b, "oi": oi_b, "akilli": AKL.get(b), "stable": (SV.get("stablecoin") or None), "alfa": alfa, "fibo": fibo, "fiboayna": fva, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}}
+            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": (CZ.get(b) or {}).get("fonlama") if (CZ.get(b) or {}).get("fonlama") is not None else fon_b, "oi": oi_b, "cz": CZ.get(b), "akilli": AKL.get(b), "stable": (SV.get("stablecoin") or None), "alfa": alfa, "fibo": fibo, "fiboayna": fva, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}}
             for yon in (1, -1):
                 puan, uz, sy, ger = degerlendir(b + "/USDT", V, ek, yon, simdi)
                 c1 = V["1h"]["Close"].to_numpy(); atr_p = float(atr(V["1h"])[-1] / c1[-1])
