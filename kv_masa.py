@@ -68,6 +68,16 @@ def fonlama(baz):
         return None
 
 
+def acik_pozisyon(baz):
+    """OKX açık pozisyon (OI) geçmişi, saatlik: son 6 saatte OI değişimi (ücretsiz, anahtarsız). → oran ya da None"""
+    try:
+        d = requests.get("https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-volume", params={"ccy": baz, "period": "1H"}, timeout=10).json()["data"]
+        oi = [float(x[1]) for x in sorted(d, key=lambda z: int(z[0]))]
+        return oi[-1] / oi[-7] - 1 if len(oi) >= 7 and oi[-7] > 0 else None
+    except Exception:
+        return None
+
+
 # ------------------------------------------------------------------ göstergeler
 def ema(x, n): return pd.Series(x).ewm(span=n, adjust=False).mean().to_numpy()
 
@@ -225,6 +235,11 @@ def u_hacim(d1, yon, lik, fon, oz):
     if lik:
         ust = [x for x in lik.get("ust" if yon > 0 else "alt", []) if abs(x["uzaklik"]) < 0.04]
         if ust and max(x["guc"] for x in ust) > 0.6: p += 0.15; g.append("yakın likidasyon kümesi hedef yönünde (mıknatıs)")
+    oi = (oz or {}).get("_oi") if isinstance(oz, dict) else None
+    if oi is not None:
+        fy = d1["Close"].iloc[-1] / d1["Close"].iloc[-7] - 1
+        if oi > 0.02 and fy > 0: p += 0.15; g.append(f"açık pozisyon artıyor (+%{oi * 100:.1f}) ve fiyat bu yönde: yeni para giriyor")
+        elif oi < -0.03 and fy > 0: p -= 0.1; g.append("fiyat bu yönde ama açık pozisyon azalıyor (kapatma rallisi)")
     if fon is not None:
         f = fon * yon
         if f < 0: p += 0.15; g.append(f"fonlama karşı tarafta kalabalık ({fon * 100:+.3f}%)")
@@ -328,7 +343,7 @@ def degerlendir(kod, V, ek, yon, simdi):
     U["formasyon"] = u_formasyon(ek.get("oz"), yon, d1)
     U["momentum"] = u_momentum(d1, fibo, ek.get("oz") if yon > 0 else None)
     U["trend"] = u_trend(d4, d1, d15, fibo, ek.get("oz"))
-    U["hacim"] = u_hacim(d1, yon, ek.get("lik"), ek.get("fon"), ek.get("oz") if yon > 0 else None)
+    U["hacim"] = u_hacim(d1, yon, ek.get("lik"), ek.get("fon"), {**(ek.get("oz") or {}), "_oi": ek.get("oi")} if yon > 0 else {"_oi": ek.get("oi")})
     U["btc"] = u_btc(btc1, d1, yon, ek.get("kalkan", {}))
     # stop: 15 dakikalık son swing dibi − ¼ ATR(1s) (aynalı uzayda) → gerçek fiyata çevrilir
     l15 = d15["Low"].to_numpy(); a1 = atr(d1)[-1]; px = d1["Close"].iloc[-1]
@@ -497,7 +512,7 @@ def calistir(cikti):
             bolge = {}
             for e in hb.get("olaylar") or []: bolge[-1 if e.get("sat") else 1] = f"{e.get('bolge', '')} · {e.get('olay', '')}"
             L_ = lik.get(f"{b}USDT")
-            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "alfa": alfa, "fibo": fibo, "bolge": bolge, "kalkan": kalkan}
+            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": fonlama(b), "oi": acik_pozisyon(b), "alfa": alfa, "fibo": fibo, "bolge": bolge, "kalkan": kalkan}
             for yon in (1, -1):
                 puan, uz, sy, ger = degerlendir(b + "/USDT", V, ek, yon, simdi)
                 tutar, L, ned = OS.vadeli_boyut(sy, KOM, TUTAR_MAKS)
