@@ -80,6 +80,7 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
     rng = rng or np.random.default_rng(5); T, P = [], []
     for kod, d0 in V.items():
         d = d0 if yon == "uzun" else IK.ayna(d0)
+        if d is not d0: d.attrs.update(d0.attrs); d.attrs["ayna"] = True
         fn = IK.MODELLER[model]
         try:
             K = fn(d, saat) if (model == "PO3" and saat) else fn(d)
@@ -100,7 +101,8 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
         o, h, l, c = IK.diziler(d); n = len(o)
         for x in L:
             for b in rng.integers(30, max(31, n - x["m"] - 1), size=kat):
-                E = o[b]; res = IK.braket(o, h, l, c, b, E, E * (1 - x["risk"]), min(b + x["m"], n - 1))
+                E = o[b]; hd = E * (1 + x["hR"] * x["risk"]) if x.get("hR") else None
+                res = IK.braket(o, h, l, c, b, E, E * (1 - x["risk"]), min(b + x["m"], n - 1), hedef=hd)
                 rast.append((res[0] if res else 0.0) - mal / x["risk"])
     ozet = {"model": model, "ad": IK.AD[model], "pz": pz, "tf": tf, "yon": yon, "varlik": len(V), "islem": len(T), "maliyet": mal}
     if len(T) < 30: return {**ozet, "karar": "az işlem", "neden": [f"yalnız {len(T)} işlem"]}
@@ -151,13 +153,21 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
             sira_ = np.argsort(zaman); X = np.array([T[i]["oz"] for i in sira_], float); yy = (net[sira_] > 0).astype(float)
             og = KT.ogren(X, yy); sonuc["ogrenen"] = {k_: og[k_] for k_ in ("ornek", "artı_oran", "kazanan", "tabana_fark_t", "karar")}
             sonuc["ogrenen"]["ozellik"] = ["stop %", "RSI", "EMA50 uzaklığı", "ATR %", "haftanın günü"]
+            # canlı süzgeç: eşik = ilk yarıdaki tahminlerin alt %30'u; görülmemiş ikinci yarıda süzülen işlemler süzülmemişlerden iyiyse açılır
+            PR = og["_p"]; nn = len(PR); y2 = net[sira_]; q = float(np.quantile(PR[: nn // 2], 0.30))
+            ik = slice(nn // 2, nn); tut_ = PR[ik] >= q; tum = float(y2[ik].mean()); suz = float(y2[ik][tut_].mean()) if tut_.any() else tum
+            ele = float(y2[ik][~tut_].mean()) if (~tut_).any() else 0.0
+            ac = og["karar"] == "geçti" and og["lojistik"]["ikinci_yari"] < og["taban"]["ikinci_yari"] and suz > tum and suz > 0 and int((~tut_).sum()) >= 20 and ele < suz
+            sonuc["ogrenen"]["canli"] = {"esik": round(q, 4), "olcek": og["olcek"], "w": og["lojistik_w"], "acik": bool(ac),
+                                        "ikinci_yari_tum": round(tum, 3), "ikinci_yari_suzulen": round(suz, 3), "ikinci_yari_elenen": round(ele, 3),
+                                        "elenen_oran": round(float((~tut_).mean()), 3)}
         except Exception as x_: log("öğrenen", model, str(x_)[:80])
     if vadeli_mal is not None:
         sonuc["ort_R_vadeli_maliyet"] = round(float((r - vadeli_mal / risk).mean()), 3)
     return sonuc
 
 
-DENEME = int(os.environ.get("ICT_DENEME", "400"))   # sınanan model × piyasa × zaman dilimi × yön sayısı (yaklaşık; çoklu deneme düzeltmesi)
+DENEME = int(os.environ.get("ICT_DENEME", "700"))   # sınanan model × piyasa × zaman dilimi × yön sayısı (yaklaşık; çoklu deneme düzeltmesi)
 
 
 def dsr_hesap(r, N):
@@ -206,6 +216,21 @@ def mevsim_dxy():
     return out
 
 
+ERL_MOD = ("SWEEP_MSS_FVG_ERL", "IFVG_ERL", "BREAKER_ERL", "CISD_ERL", "TURTLE_ERL")
+MOD_G = ("SWING4", "TURTLE", "FVG_OB", "CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND",
+         "IDM", "QML", "BPR", "EQL", "VI", "SMT", "GUNYON") + ERL_MOD
+MOD_4S = tuple(m for m in MOD_G if m != "GUNYON")
+MOD_1S = ("PO3", "ASYA", "CISD", "SWEEP_MSS_FVG", "EQL", "SMT", "SWEEP_MSS_FVG_ERL")
+MOD_5D = ("SB", "MAKRO")
+
+
+def _smt_ref(V, ad):
+    """Kripto SMT: BTC'nin göstergesi ETH, diğerlerininki BTC."""
+    if "BTC" in V: IK.REF[ad] = V["BTC"]
+    if "ETH" in V: IK.REF[ad + "_eth"] = V["ETH"]
+    for k, v in V.items(): v.attrs["ref"] = ad + "_eth" if k == "BTC" else ad
+
+
 def calistir(cikti):
     import firsat_fabrika as FF
     rng = np.random.default_rng(17); S, G = [], {}
@@ -243,8 +268,10 @@ def calistir(cikti):
             if onder in V:
                 try: G[f"haftalik_{pz}"] = {"varlik": onder, **haftalik_profil(V[onder])}
                 except Exception: pass
+            if onder in V: IK.REF[pz] = V[onder][["Open", "High", "Low", "Close"]].dropna()
             V = {k: v[["Open", "High", "Low", "Close"]].dropna() for k, v in V.items() if k != onder}
-            log(pz, "G varlık", len(V)); kos(V, ("SWING4", "TURTLE", "FVG_OB", "CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND"), pz, "G", "yil")
+            for v in V.values(): v.attrs["ref"] = pz
+            log(pz, "G varlık", len(V)); kos(V, MOD_G, pz, "G", "yil")
         except Exception as x:
             log("günlük veri", pz, x)
     # 2) kripto 4 saatlik
@@ -253,7 +280,7 @@ def calistir(cikti):
         for b in KRIPTO_1S:
             try: V[b] = binance(b, "4h", "2020-01-01")
             except Exception as x: log("veri", b, x)
-        kos(V, ("SWING4", "TURTLE", "FVG_OB", "CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND"), "kripto", "4S", "yil")
+        _smt_ref(V, "kripto4S"); kos(V, MOD_4S, "kripto", "4S", "yil")
     # 3) 1 saatlik Power of 3 (New York saati; BIST yerel uyarlama)
     if ist("kripto", "1S"):
         V = {}
@@ -263,7 +290,7 @@ def calistir(cikti):
         if "BTC" in V:
             try: G["haftalik_kripto_btc"] = {"varlik": "BTC", **haftalik_profil(IK.gunluk(V["BTC"]))}
             except Exception: pass
-        kos(V, ("PO3", "ASYA", "CISD", "SWEEP_MSS_FVG"), "kripto", "1S", "yil")
+        _smt_ref(V, "kripto1S"); kos(V, MOD_1S, "kripto", "1S", "yil")
     if ist("abd", "1S"): kos(yf_ici(ABD_VAD, "1h", "730d", NY), ("PO3",), "abd", "1S", "yarı", vm=VADELI_MAL)
     if ist("emtia", "1S"): kos(yf_ici(EMTIA_VAD, "1h", "730d", NY), ("PO3",), "emtia", "1S", "yarı", vm=VADELI_MAL)
     if ist("bist", "1S"): kos(yf_ici([k + ".IS" for k in BIST_1S], "1h", "730d", "Europe/Istanbul"), ("PO3",), "bist", "1S", "yarı", saat=IK.SAAT_BIST)
@@ -273,9 +300,9 @@ def calistir(cikti):
         for b in KRIPTO_5D:
             try: V[b] = binance(b, "5m", "2024-01-01")
             except Exception as x: log("veri", b, x)
-        kos(V, ("SB",), "kripto", "5D", "yil")
-    if ist("abd", "5D"): kos(yf_ici(ABD_VAD, "5m", "60d", NY), ("SB",), "abd", "5D", "yarı", vm=VADELI_MAL)
-    if ist("emtia", "5D"): kos(yf_ici(EMTIA_VAD[:3], "5m", "60d", NY), ("SB",), "emtia", "5D", "yarı", vm=VADELI_MAL)
+        kos(V, MOD_5D, "kripto", "5D", "yil")
+    if ist("abd", "5D"): kos(yf_ici(ABD_VAD, "5m", "60d", NY), MOD_5D, "abd", "5D", "yarı", vm=VADELI_MAL)
+    if ist("emtia", "5D"): kos(yf_ici(EMTIA_VAD[:3], "5m", "60d", NY), MOD_5D, "emtia", "5D", "yarı", vm=VADELI_MAL)
     if not SADECE or "dxy" in SADECE:
         try: G["mevsim_dxy"] = mevsim_dxy()
         except Exception as x: log("dxy", x)

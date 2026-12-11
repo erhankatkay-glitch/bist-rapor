@@ -546,7 +546,7 @@ def calistir(cikti):
     ICT = {}   # testi geçen / ileri testteki ICT kurallarının son 2 gündeki açık sinyalleri (ict_canli.py): {(baz, yön): kural}
     for tf in ("G", "4S", "1S"):
         for x in ((al(f"ict/kayit_kripto_{tf}.json") or {}).get("acik") or []):
-            if (x.get("oto") or x.get("ileri")) and str(x.get("acilis", ""))[:10] >= (simdi - dt.timedelta(days=2)).date().isoformat():
+            if (x.get("oto") or x.get("ileri")) and not x.get("elendi") and str(x.get("acilis", ""))[:10] >= (simdi - dt.timedelta(days=2)).date().isoformat():
                 ICT[(str(x["kod"]).split("/")[0], int(x.get("yon", 1)))] = f"{x.get('model')} {tf}"
     kalkan = OS.btc_kalkan()
     btc1, btc4 = mumlar("BTC", "1h"), mumlar("BTC", "4h")

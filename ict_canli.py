@@ -23,7 +23,9 @@ import ict_kural as IK
 HAM = "https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/"
 KLON = os.environ.get("DURUM_KLON", "onceki")
 NY = "America/New_York"
-TF_MODEL = {"G": ("SWING4", "TURTLE", "FVG_OB", "CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND"), "4S": ("SWING4", "TURTLE", "FVG_OB", "CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND"), "1S": ("PO3", "ASYA", "CISD", "SWEEP_MSS_FVG"), "5D": ("SB",)}
+TF_MODEL = None   # aşağıda ict_test model listelerinden
+import ict_test as _IT
+TF_MODEL = {"G": _IT.MOD_G, "4S": _IT.MOD_4S, "1S": _IT.MOD_1S, "5D": _IT.MOD_5D}
 TF_AD = {"G": "günlük", "4S": "4 saatlik", "1S": "1 saatlik", "5D": "5 dakikalık"}
 
 
@@ -38,12 +40,16 @@ def _onceki(yol):
 
 
 ILERI = set()   # "ileri test" kararlı kurallar (geçti sayılmaz; oto hesapta canlı izlenir)
+OGREN = {}      # (model, pz, tf, yon) → öğrenen katmanın canlı süzgeci (ict_test: ikinci yarıda süzülen işlemler daha iyiyse açık)
 
 
 def gecenler():
     """ict_test.py'de geçen ya da "ileri test" kararı alan (model, pz, tf, yon) kümesi."""
     D = _onceki("degerlendirme/ict.json") or {}
     ILERI.update((s["model"], s["pz"], s["tf"], s["yon"]) for s in D.get("sonuc", []) if s.get("karar") == "ileri test")
+    for s in D.get("sonuc", []):
+        c = (s.get("ogrenen") or {}).get("canli") or {}
+        if c.get("acik"): OGREN[(s["model"], s["pz"], s["tf"], s["yon"])] = c
     return {(s["model"], s["pz"], s["tf"], s["yon"]) for s in D.get("sonuc", []) if s.get("karar") in ("geçti", "ileri test")}
 
 
@@ -133,7 +139,9 @@ def degerle(x, d):
     son, yetti = IK.plan_son(ix, kk, gi)
     if son < gi: son = gi
     if not x.get("limit") and o[gi] <= S: r, ci, seb, yr = (o[gi] - E) / (E - S), gi, "stop (açılış boşlukla stopun ötesinde)", False
-    else: r, ci, seb, yr = IK.braket(o, h, l, c, gi, E, S, son, limit=bool(x.get("limit")))
+    else:
+        hd = x.get("hedef_erl"); hd = None if hd is None else (hd if x["yon"] > 0 else 1 / hd)
+        r, ci, seb, yr = IK.braket(o, h, l, c, gi, E, S, son, limit=bool(x.get("limit")), hedef=hd)
     x["R"] = round(float(r), 4); x["son_fiyat"] = float(d["Close"].iloc[ci]); x["son_mum"] = str(ix[ci])
     x.update({"kalan": 0.5 if yr else 1.0, "R_gercek": 1.0 if yr else 0.0, "asama": 1 if yr else 0, "stop_guncel": x["giris"] if yr else x["stop"]})
     if not (seb == "süre doldu" and not yetti):
@@ -141,11 +149,43 @@ def degerle(x, d):
     return x
 
 
+def _ref(V, pz, tf):
+    """SMT göstergesi: BIST XU100, ABD S&P 500, kripto BTC (BTC'ninki ETH); emtia yok."""
+    import ict_test as IT
+    try:
+        if pz == "kripto":
+            b = V.get("BTC/USDT"); e = V.get("ETH/USDT")
+            if b is not None: IK.REF[f"c_{pz}{tf}"] = b
+            if e is not None: IK.REF[f"c_{pz}{tf}_eth"] = e
+            for k, v in V.items(): v.attrs["ref"] = f"c_{pz}{tf}_eth" if k == "BTC/USDT" else f"c_{pz}{tf}"
+        elif pz in ("bist", "abd") and tf == "G":
+            import yfinance as yf
+            x = yf.download("XU100.IS" if pz == "bist" else "^GSPC", period="5y", interval="1d", auto_adjust=True, progress=False)
+            if isinstance(x.columns, pd.MultiIndex): x.columns = x.columns.get_level_values(0)
+            x.index = pd.DatetimeIndex(x.index).tz_localize(None); IK.REF[f"c_{pz}{tf}"] = x[["Open", "High", "Low", "Close"]].dropna()
+            for v in V.values(): v.attrs["ref"] = f"c_{pz}{tf}"
+    except Exception as e:
+        print("SMT göstergesi", pz, tf, str(e)[:80])
+
+
+def olasilik(c, dd, k, risk):
+    """Öğrenen katmanın (lojistik) işlemin artıda kapanma olasılığı; özellikler ict_test.degerlendir ile aynı (uzun uzayda)."""
+    import math
+    cc = dd["Close"].to_numpy(float); e50 = pd.Series(cc).ewm(span=50, adjust=False).mean().to_numpy()
+    df_ = pd.Series(cc).diff(); up = df_.clip(lower=0).ewm(alpha=1 / 14).mean(); dn = (-df_.clip(upper=0)).ewm(alpha=1 / 14).mean()
+    rs = (100 - 100 / (1 + up / dn.replace(0, np.nan))).fillna(50).to_numpy(); A = IK.atr(dd); ix = dd.index
+    t1 = ix[k] + (ix[k] - ix[k - 1]) if k > 0 else ix[k]
+    x = np.array([risk, rs[k] / 100, cc[k] / e50[k] - 1, A[k] / cc[k], float(pd.Timestamp(t1).dayofweek) / 6])
+    z = np.clip((x - np.array(c["olcek"]["mu"])) / np.array(c["olcek"]["sd"]), -5, 5)
+    v = float(np.dot(c["w"], np.r_[1.0, z])); return 1 / (1 + math.exp(-max(-30, min(30, v))))
+
+
 def guncelle(cikti, pz, tf, GEC):
     yol = f"ict/kayit_{pz}_{tf}.json"
     simdi = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
     K = _onceki(yol) or {"acik": [], "kapali": [], "bekleyen": [], "baslama": simdi}
     V, tz = veri(pz, tf)
+    _ref(V, pz, tf)
     acik = {x["id"]: x for x in K.get("acik", [])}; kapali = K.get("kapali", []); bek = {x["id"]: x for x in K.get("bekleyen", [])}
     gorulen = set(K.get("gorulen", [])); SB_ = K.get("son_bar") or {}; yeni = kap = 0
     for kod, d in V.items():
@@ -168,7 +208,7 @@ def guncelle(cikti, pz, tf, GEC):
             if dolum is not None:
                 Ef = min(o[dolum], E); g = Ef if b["yon"] > 0 else 1 / Ef; rp = abs(g - b["stop"]) / g
                 x = {**b, "giris": g, "risk_yuzde": round(rp, 5), "dolum_mum": str(ix[dolum]), "limit": True, "acilis": _utc(ix[dolum], tz),
-                     "durum": "açık", "hedefler": [g * (1 + b["yon"] * 2 * rp), g * (1 + b["yon"] * 4 * rp)], "stop_guncel": b["stop"]}
+                     "durum": "açık", "hedefler": [b["hedef_erl"]] if b.get("hedef_erl") else [g * (1 + b["yon"] * 2 * rp), g * (1 + b["yon"] * 4 * rp)], "stop_guncel": b["stop"]}
                 bek.pop(b["id"]); x = degerle(x, d); yeni += 1
                 if x["durum"] == "kapandı": kapali.append(x); kap += 1
                 else: acik[x["id"]] = x
@@ -180,6 +220,7 @@ def guncelle(cikti, pz, tf, GEC):
         for model in TF_MODEL[tf]:
             for yon in (1, -1):
                 dd = d if yon > 0 else IK.ayna(d)
+                if yon < 0: dd.attrs.update(d.attrs); dd.attrs["ayna"] = True
                 try: KK = IK.MODELLER[model](dd, IK.SAAT_BIST) if (model == "PO3" and pz == "bist") else IK.MODELLER[model](dd)
                 except Exception as ex: print("kural", model, kod, str(ex)[:80]); continue
                 n = len(dd); ix = dd.index; A = IK.atr(dd); cc = dd["Close"].to_numpy(float)
@@ -194,6 +235,7 @@ def guncelle(cikti, pz, tf, GEC):
                     if any(x["kod"] == kod and x["model"] == model and x["yon"] == yon and str(x.get("cikis_mum", "")) >= str(ix[k["k"]]) for x in kapali[-50:]): continue
                     E_l = cc[k["k"]] if k["tip"] == "acilis" else k["E"]        # uzun uzayda giriş
                     if not (E_l - k["S"]) >= IK.MIN_ATR * A[k["k"]]: continue     # testteki kural: stop ≥ 0,5 × ATR
+                    if "hedef" in k and not k["hedef"] >= E_l + IK.ERL_MIN_R * (E_l - k["S"]): continue   # ERL: karşı likidite 1R'den yakın
                     St = float(k["S"] if yon > 0 else 1 / k["S"])
                     x = {"id": sid, "kod": kod, "yon": yon, "model": model, "tf": tf, "pz": pz, "stop": St, "stop_guncel": St, "puan": 70,
                          "oto": (model, pz, tf, "uzun" if yon > 0 else "kisa") in GEC, "ileri": (model, pz, tf, "uzun" if yon > 0 else "kisa") in ILERI, "R": 0.0, "kalan": 1.0, "R_gercek": 0.0, "asama": 0,
@@ -202,11 +244,18 @@ def guncelle(cikti, pz, tf, GEC):
                         if a in k: x[a] = str(k[a])
                     for a in ("tut", "gec_n"):
                         if a in k: x[a] = int(k[a])
+                    og = OGREN.get((model, pz, tf, "uzun" if yon > 0 else "kisa"))
+                    if og and x["oto"]:
+                        try:
+                            p_ = olasilik(og, dd, k["k"], (E_l - k["S"]) / E_l); x["olasilik"] = round(p_, 3)
+                            if p_ < og["esik"]: x["oto"] = False; x["elendi"] = f"öğrenen katman: olasılık {p_:.2f} < eşik {og['esik']:.2f}"
+                        except Exception as ex: print("öğrenen", model, kod, str(ex)[:60])
+                    if "hedef" in k: x["hedef_erl"] = float(k["hedef"] if yon > 0 else 1 / k["hedef"])
                     if k["tip"] == "acilis":
                         g = float(d["Close"].iloc[k["k"]]); rp = abs(g - St) / g
                         if not ((g - St) * yon > 0): continue
                         x.update({"giris": g, "risk_yuzde": round(rp, 5), "acilis": simdi, "durum": "açık", "son_fiyat": g,
-                                  "hedefler": [g * (1 + yon * 2 * rp), g * (1 + yon * 4 * rp)]})
+                                  "hedefler": [x["hedef_erl"]] if "hedef_erl" in x else [g * (1 + yon * 2 * rp), g * (1 + yon * 4 * rp)]})
                         acik[sid] = x; yeni += 1
                     else:
                         Eg = float(k["E"] if yon > 0 else 1 / k["E"])

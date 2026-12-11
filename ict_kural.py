@@ -54,10 +54,21 @@ def gunluk(d):
 
 
 # ------------------------------------------------------------------ çıkış (Bölüm 18 mekanik)
-def braket(o, h, l, c, gi, E, S, son, limit=False):
-    """→ (R brüt, çıkış mumu, sebep, 2R'de yarısı alındı mı). Uzun uzayda. limit=True: giriş mumu içinde dolum; o mumda yalnız stop denetlenir."""
+def braket(o, h, l, c, gi, E, S, son, limit=False, hedef=None):
+    """→ (R brüt, çıkış mumu, sebep, 2R'de yarısı alındı mı). Uzun uzayda. limit=True: giriş mumu içinde dolum; o mumda yalnız stop denetlenir.
+    hedef verilirse (ERL çıkışı): 2R/4R yerine tamamı o fiyatta (karşı likidite) kapanır; stop sabit."""
     risk = E - S
     if not risk > 0: return None
+    if hedef is not None:
+        for j in range(gi, son + 1):
+            if l[j] <= S:
+                px = S if (j == gi or o[j] >= S) else o[j]
+                return (px - E) / risk, j, "stop", False
+            if limit and j == gi: continue
+            if h[j] >= hedef:
+                px = hedef if o[j] <= hedef else o[j]
+                return (px - E) / risk, j, "ERL hedef (karşı likidite)", False
+        return (c[son] - E) / risk, son, "süre doldu", False
     yarim = False
     for j in range(gi, son + 1):
         st = E if yarim else S
@@ -132,12 +143,15 @@ def uygula(d, K):
             E = min(o[gi], E0); lim = True
             if not E > S: continue
         if not (E - S) >= MIN_ATR * A[k["k"]]: continue
+        hd = k.get("hedef")
+        if hd is not None and not hd >= E + ERL_MIN_R * (E - S): continue     # karşı likidite 1R'den yakınsa alınmaz
         son, yetti = plan_son(ix, k, gi)
         if son < gi: continue
-        r, ci, seb, yr = braket(o, h, l, c, gi, E, S, son, limit=lim)
+        r, ci, seb, yr = braket(o, h, l, c, gi, E, S, son, limit=lim, hedef=hd)
         acik = seb == "süre doldu" and not yetti          # veri bitti, işlem sürüyor (canlı tarayıcı için)
         out.append({"gi": gi, "ci": ci, "E": E, "S": S, "r": r, "risk": (E - S) / E, "m": max(1, son - gi), "t": ix[gi], "k": k["k"],
-                    "sebep": seb, "yarim": yr, "acik": acik, "ad": k.get("ad")})
+                    "sebep": seb, "yarim": yr, "acik": acik, "ad": k.get("ad"),
+                    "hR": None if hd is None else (hd - E) / (E - S)})
         mesgul = ci
     return out
 
@@ -367,12 +381,187 @@ def asya(d):
     return K
 
 
+# ------------------------------------------------------------------ ek SMC/ICT kurulumları (Aralık 2026)
+ERL_MIN_R = 1.0
+
+
+def _pivot(h, l):
+    """3 mumlu swing tepe/dipler, kesinleştiği mumla: [(kesinleşme sırası, pivot sırası, 'H'/'L', fiyat)]."""
+    P = []
+    for i in range(2, len(h)):
+        if h[i - 1] > h[i - 2] and h[i - 1] > h[i]: P.append((i, i - 1, "H", h[i - 1]))
+        if l[i - 1] < l[i - 2] and l[i - 1] < l[i]: P.append((i, i - 1, "L", l[i - 1]))
+    return P
+
+
+def idm(d, st=None):
+    """IDM (Inducement): yapı yukarı (son BOS yukarı); BOS'tan sonraki İLK iç swing dip = inducement (tuzak likidite). Fiyat bu dibin
+    altına iğne atıp üstünde kapanınca (inducement alındı) sonraki açılışta giriş, stop iğnenin dibi."""
+    o, h, l, c = diziler(d); n = len(o); st = yapi(h, l, c) if st is None else st; K = []; ind = None; alindi = False
+    for i in range(3, n):
+        if st[i] == 1 and st[i - 1] != 1: ind = None; alindi = False                 # yeni yukarı BOS
+        if st[i] != 1: ind = None; continue
+        if ind is None and l[i - 1] < l[i - 2] and l[i - 1] < l[i]: ind = l[i - 1]; continue
+        if ind is not None and not alindi and l[i] < ind and c[i] > ind:
+            alindi = True; K.append({"k": i, "tip": "acilis", "S": l[i], "tut": 9, "ad": "IDM"})
+    return K
+
+
+def qml(d):
+    """Quasimodo (QML, boğa): dip A → tepe B → daha düşük dip C (A'nın altı, likidite alındı) → kapanış B'nin üstünde (yapı döndü).
+    A seviyesine (QM çizgisi) limit, stop C'nin altı; 15 mum geçerli."""
+    import bisect
+    o, h, l, c = diziler(d); n = len(o); K = []; P = _pivot(h, l); kul = set(); PK = [p[0] for p in P]
+    for i in range(5, n):
+        m = bisect.bisect_right(PK, i); piv = P[max(0, m - 6):m]
+        Ls = [p for p in piv if p[2] == "L"]; Hs = [p for p in piv if p[2] == "H"]
+        if len(Ls) < 2 or not Hs: continue
+        C_ = Ls[-1]; A_ = Ls[-2]; B_ = [p for p in Hs if A_[1] < p[1] < C_[1]]
+        if not B_ or not C_[3] < A_[3]: continue
+        B = max(B_, key=lambda p: p[3])
+        if (A_[1], C_[1]) in kul: continue
+        if c[i] > B[3] and c[i - 1] <= B[3] and i > C_[1]:
+            kul.add((A_[1], C_[1])); S = min(C_[3], l[C_[1]:i + 1].min())
+            if A_[3] > S and A_[3] < c[i]: K.append({"k": i, "tip": "limit", "E": A_[3], "S": S, "gec_n": 15, "tut": 12, "ad": "QML"})
+    return K
+
+
+def bpr(d):
+    """BPR (Balanced Price Range): ayı FVG'si oluştuktan sonra 10 mum içinde onunla ÇAKIŞAN bir boğa FVG'si oluşur; çakışma bölgesinin
+    üst kenarına limit, stop ayı FVG'sinden bu yana en düşük seviye."""
+    o, h, l, c = diziler(d); n = len(o); K = []
+    for k in range(2, n):
+        if not h[k] < l[k - 2]: continue
+        a_ust, a_alt = l[k - 2], h[k]                            # ayı FVG aralığı [h[k], l[k-2]]
+        for j in range(k + 1, min(n, k + 11)):
+            if j >= 2 and l[j] > h[j - 2]:
+                b_alt, b_ust = h[j - 2], l[j]                    # boğa FVG aralığı
+                ust, alt = min(a_ust, b_ust), max(a_alt, b_alt)
+                if ust > alt:
+                    S = l[k:j + 1].min()
+                    if ust > S: K.append({"k": j, "tip": "limit", "E": ust, "S": S, "gec_n": 10, "tut": 9, "ad": "BPR"})
+                break
+    return K
+
+
+def eql(d):
+    """EQL (eşit dipler) süpürmesi: son 30 mumda birbirine 0,1 × ATR'den yakın, en az 5 mum arayla iki swing dip (eşit dipler = sell-side
+    likidite havuzu); mum ikisinin de altına iner ve üstünde kapanır → sonraki açılışta giriş, stop iğnenin dibi.
+    Kısa yönde (ayna) aynı kural eşit tepelerin (EQH) süpürülmesidir."""
+    import bisect
+    o, h, l, c = diziler(d); n = len(o); A = atr(d); K = []; P = [(i, p, f) for i, p, t, f in _pivot(h, l) if t == "L"]; son = -99
+    PK = [x[0] for x in P]
+    for i in range(30, n):
+        m = bisect.bisect_left(PK, i); dips = [(p, f) for k_, p, f in P[max(0, m - 20):m] if p >= i - 30]
+        es = None
+        for a in range(len(dips)):
+            for b in range(a + 1, len(dips)):
+                if dips[b][0] - dips[a][0] >= 5 and abs(dips[a][1] - dips[b][1]) <= 0.1 * A[i]:
+                    if l[dips[a][0]:i].min() >= min(dips[a][1], dips[b][1]) - 1e-12: es = min(dips[a][1], dips[b][1])
+        if es is not None and l[i] < es and c[i] > es and i - son > 5:
+            son = i; K.append({"k": i, "tip": "acilis", "S": l[i], "tut": 9, "ad": "EQL"})
+    return K
+
+
+def vi(d, st=None):
+    """Volume Imbalance: yukarı BOS'u yapan mumda iki ardışık yükseliş mumunun GÖVDELERİ arasında boşluk (o[i] > c[i−1], iğneler örtüşür);
+    boşluğun orta noktasına limit, stop son 3 mumun dibi."""
+    o, h, l, c = diziler(d); n = len(o); st = yapi(h, l, c) if st is None else st; K = []
+    for i in range(3, n):
+        if not (st[i] == 1 and st[i - 1] != 1): continue
+        for j in range(i, max(1, i - 3), -1):
+            if c[j] > o[j] and c[j - 1] > o[j - 1] and o[j] > c[j - 1] and l[j] <= h[j - 1]:
+                E = (o[j] + c[j - 1]) / 2; S = l[max(0, j - 3):j + 1].min()
+                if E > S: K.append({"k": i, "tip": "limit", "E": E, "S": S, "gec_n": 10, "tut": 9, "ad": "VI"})
+                break
+    return K
+
+
+def smt(d):
+    """SMT diverjansı (boğa): varlık son 20 mumun dibinin altına iner (daha düşük dip) ama ilişkili gösterge (d.attrs['ref'], ör. BTC / S&P 500
+    / XU100; d.attrs['ref'] = REF sözlüğündeki ad, d.attrs['ayna'] kısa yön) aynı mumda kendi 20 mumluk dibini KIRMAZ; 5 mum içinde kapanış önceki mumun tepesinin üstüne çıkınca sonraki açılışta giriş,
+    stop o arada görülen dip."""
+    R = REF.get(d.attrs.get("ref"))
+    if R is None: return []
+    if d.attrs.get("ayna"): R = ayna(R)
+    r = R.reindex(d.index).ffill()
+    o, h, l, c = diziler(d); rl = r["Low"].to_numpy(float); n = len(o); K = []; son = -99
+    for s_ in range(LIK, n - 1):
+        if not _supurme(l, s_) or s_ - son < 5 or not np.isfinite(rl[s_ - LIK:s_ + 1]).all(): continue
+        if rl[s_] < rl[s_ - LIK:s_].min(): continue                         # gösterge de kırdı → diverjans yok
+        dip = l[s_]
+        for i in range(s_ + 1, min(n, s_ + 6)):
+            dip = min(dip, l[i])
+            if c[i] > h[i - 1] and c[i] > o[i]:
+                son = s_; K.append({"k": i, "tip": "acilis", "S": dip, "tut": 9, "ad": "SMT"}); break
+    return K
+
+
+REF = {}   # SMT için ilişkili göstergeler: {ad: DataFrame} (test / canlı tarayıcı doldurur)
+
+
+MAKRO_NY = ((9, 50, 10, 10), (10, 50, 11, 10), (13, 10, 13, 40), (15, 15, 15, 45), (2, 33, 3, 0), (4, 3, 4, 30))
+
+
+def makro(d):
+    """ICT makro saatleri (5 dakikalık, New York saati: 02:33–03:00, 04:03–04:30, 09:50–10:10, 10:50–11:10, 13:10–13:40, 15:15–15:45):
+    günlük yön yükselişte; makro penceresi içinde son 20 mumun dibi alınır ve ardından boğa FVG'si oluşur → FVG orta noktasına limit,
+    stop süpürme dibi; emir pencere bitince iptal, en geç 16:00'da çıkış."""
+    o, h, l, c = diziler(d); ix = d.index; n = len(o); hm = ix.hour.to_numpy() * 60 + ix.minute.to_numpy()
+    D = gunluk(d); st = yapi(*[D[x].to_numpy(float) for x in ("High", "Low", "Close")]); gyon = pd.Series(st, index=D.index).shift(1)
+    gy = gyon.reindex(ix.normalize()).to_numpy(); K = []; son_s = -99
+    for i in range(LIK + 2, n):
+        if gy[i] != 1: continue
+        w = next((m for m in MAKRO_NY if m[0] * 60 + m[1] <= hm[i] <= m[2] * 60 + m[3]), None)
+        if w is None: continue
+        if not (l[i] > h[i - 2]): continue
+        s_ = next((j for j in range(i - 1, i - 7, -1) if _supurme(l, j)), None)
+        if s_ is None or s_ == son_s: continue
+        son_s = s_; E = (l[i] + h[i - 2]) / 2; S = l[s_:i + 1].min(); gun = pd.Timestamp(ix[i].normalize())
+        if E > S: K.append({"k": i, "tip": "limit", "E": E, "S": S, "gec_t": gun + pd.Timedelta(hours=w[2], minutes=w[3]),
+                            "son_t": gun + pd.Timedelta(hours=16), "ad": "MAKRO"})
+    return K
+
+
+def gunyon(d):
+    """Günlük yön (mum çifti, ICT daily bias): (a) gün önceki günün dibinin altına iner ama içeride, yükselişle kapanır (sell-side alındı,
+    reddedildi) ya da (b) kapanış önceki günün tepesinin üstünde (devam) → ertesi gün yön yukarı: açılışta giriş, stop günün dibi, 3 gün."""
+    o, h, l, c = diziler(d); n = len(o); K = []
+    for i in range(LIK, n):
+        red = l[i] < l[i - 1] and c[i] > l[i - 1] and c[i] > o[i] and c[i] > (h[i] + l[i]) / 2
+        dev = c[i] > h[i - 1] and c[i] > o[i]
+        if red or dev: K.append({"k": i, "tip": "acilis", "S": l[i], "tut": 3, "ad": "GUNYON"})
+    return K
+
+
+def erl(fn, ad):
+    """ERL çıkışlı sürüm: kurulum aynı, hedef karşı likidite (son 20 mumun tepesi = buy-side, dış aralık likiditesi);
+    tamamı orada kapanır. Hedef 1R'den yakınsa kurulum alınmaz."""
+    def f(d, *a):
+        h = d["High"].to_numpy(float); out = []
+        for k in fn(d, *a):
+            i = k["k"]; T = h[max(0, i - LIK):i + 1].max()
+            out.append({**k, "hedef": T, "ad": ad})
+        return out
+    f.__doc__ = f"{ad}: {fn.__name__} kurulumu + ERL çıkışı (hedef son 20 mumun tepesi)"
+    return f
+
+
 MODELLER = {"SWING4": swing4, "TURTLE": turtle, "FVG_OB": fvg_ob, "PO3": po3, "SB": sb,
-            "CISD": cisd, "SWEEP_MSS_FVG": sweep_mss_fvg, "IFVG": ifvg, "OTE79": ote79, "BREAKER": breaker, "FVG_OB_IND": fvg_ob_ind, "ASYA": asya}
+            "CISD": cisd, "SWEEP_MSS_FVG": sweep_mss_fvg, "IFVG": ifvg, "OTE79": ote79, "BREAKER": breaker, "FVG_OB_IND": fvg_ob_ind, "ASYA": asya,
+            "IDM": idm, "QML": qml, "BPR": bpr, "EQL": eql, "VI": vi, "SMT": smt, "MAKRO": makro, "GUNYON": gunyon,
+            "SWEEP_MSS_FVG_ERL": erl(sweep_mss_fvg, "SWEEP_MSS_FVG_ERL"), "IFVG_ERL": erl(ifvg, "IFVG_ERL"), "BREAKER_ERL": erl(breaker, "BREAKER_ERL"),
+            "CISD_ERL": erl(cisd, "CISD_ERL"), "TURTLE_ERL": erl(turtle, "TURTLE_ERL")}
 AD = {"SWING4": "3-4 günlük swing modeli (Bölüm 5)", "TURTLE": "Turtle Soup / likidite süpürme (Bölüm 3, Universal)",
       "FVG_OB": "BOS + FVG/Order Block geri çekilmesi (Bölüm 6–8)", "PO3": "Power of 3 · London manipülasyonu, NY girişi (Bölüm 2, 4, 17)",
       "SB": "Silver Bullet 08:30–11:00 NY (Bölüm 14, 17)",
       "CISD": "CISD: likidite alındı + gövde kapanışıyla serinin açılışı aşıldı (İNAL)", "SWEEP_MSS_FVG": "Likidite süpürme + MSS + FVG (İNAL)",
       "IFVG": "Inversion FVG yeniden testi (İNAL)", "OTE79": "Talep → CHoCH → BOS → 0,79 geri çekilme (İNAL)",
       "BREAKER": "Süpürme → MSS → Breaker Block yeniden testi (İNAL)", "FVG_OB_IND": "BOS + FVG/OB, yalnız indirim bölgesinde (Premium/Discount, İNAL)",
-      "ASYA": "London Open: Asya aralığı süpürmesi + CISD (İNAL)"}
+      "ASYA": "London Open: Asya aralığı süpürmesi + CISD (İNAL)",
+      "IDM": "Inducement (BOS sonrası ilk iç dip) süpürmesi", "QML": "Quasimodo (QM çizgisi) yeniden testi", "BPR": "Balanced Price Range (çakışan FVG'ler)",
+      "EQL": "Eşit dip / tepe (EQL/EQH) likidite süpürmesi", "VI": "Volume Imbalance (gövde boşluğu) geri çekilmesi",
+      "SMT": "SMT diverjansı (ilişkili gösterge dibi kırmadı)", "MAKRO": "ICT makro saatleri: süpürme + FVG (5 dk)",
+      "GUNYON": "Günlük yön: mum çifti (önceki dip süpürüldü / önceki tepe aşıldı)",
+      "SWEEP_MSS_FVG_ERL": "Süpürme + MSS + FVG, hedef karşı likidite (ERL)", "IFVG_ERL": "Inversion FVG, hedef karşı likidite (ERL)",
+      "BREAKER_ERL": "Breaker Block, hedef karşı likidite (ERL)", "CISD_ERL": "CISD, hedef karşı likidite (ERL)", "TURTLE_ERL": "Turtle Soup, hedef karşı likidite (ERL)"}

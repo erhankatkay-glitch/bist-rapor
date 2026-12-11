@@ -1091,9 +1091,19 @@ def test_smc_kurulumlari_gelecege_bakmaz():
     c = 100 * np.exp(rng.normal(0, 0.02, n).cumsum()); o = np.r_[c[0], c[:-1]]
     h = np.maximum(o, c) * (1 + abs(rng.normal(0, 0.008, n))); l = np.minimum(o, c) * (1 - abs(rng.normal(0, 0.008, n)))
     d = pd.DataFrame({"Open": o, "High": h, "Low": l, "Close": c}, index=pd.date_range("2018-01-01", periods=n, freq="D"))
-    for m in ("CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND"):
-        tam = [k for k in IK.MODELLER[m](d) if k["k"] < 1000]; kes = IK.MODELLER[m](d.iloc[:1000])
-        assert [(k["k"], round(k.get("E", 0), 8), round(k["S"], 8)) for k in tam] == [(k["k"], round(k.get("E", 0), 8), round(k["S"], 8)) for k in kes], m
+    IK.REF["t_ref"] = d.assign(Low=d["Low"] * (1 + rng.normal(0, 0.01, n)))
+    d.attrs["ref"] = "t_ref"
+    d5 = d.copy(); d5.index = pd.date_range("2025-01-06", periods=n, freq="5min")
+    for m in ("CISD", "SWEEP_MSS_FVG", "IFVG", "OTE79", "BREAKER", "FVG_OB_IND", "IDM", "QML", "BPR", "EQL", "VI", "SMT", "MAKRO", "GUNYON",
+              "SWEEP_MSS_FVG_ERL", "IFVG_ERL", "BREAKER_ERL", "CISD_ERL", "TURTLE_ERL"):
+        x = d5 if m == "MAKRO" else d; kx = x.iloc[:1000]; kx.attrs.update(x.attrs)
+        tam = [k for k in IK.MODELLER[m](x) if k["k"] < 1000]; kes = IK.MODELLER[m](kx)
+        ff = lambda K: [(k["k"], round(k.get("E", 0), 8), round(k["S"], 8), round(k.get("hedef", 0), 8)) for k in K]
+        assert ff(tam) == ff(kes), m
+    # ERL çıkışı: hedefte tamamı kapanır, stop sabit
+    o_ = np.array([100, 100, 101, 103.0]); h_ = np.array([100.5, 101.5, 103.5, 104]); l_ = np.array([99.5, 99.6, 100.5, 102]); c_ = o_ + 0.5
+    r_, j_, seb, _ = IK.braket(o_, h_, l_, c_, 1, 100, 98, 3, hedef=103)
+    assert abs(r_ - 1.5) < 1e-9 and j_ == 2 and "ERL" in seb
     assert T.dsr_hesap(rng.normal(0, 1, 500), 400) < 0.05 and T.dsr_hesap(rng.normal(0.4, 1, 500), 400) > 0.95
 
 
