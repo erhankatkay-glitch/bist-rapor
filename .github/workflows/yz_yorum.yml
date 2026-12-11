@@ -37,7 +37,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests
+      - run: pip install requests cryptography   # FiboAyna dosyaları şifreli (07.12.2026dan beri yorum bu yüzden düşüyordu)
       - name: OmniRoute (kullanıcının fork'u değil, npm paketi; yalnız 127.0.0.1)
         run: |
           [ -n "$GEMINI_API_KEY" ] || { echo "GEMINI_API_KEY yok"; exit 1; }
