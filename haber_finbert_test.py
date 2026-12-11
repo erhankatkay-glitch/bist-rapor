@@ -17,7 +17,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-UA = {"User-Agent": "Mozilla/5.0 (KATKAY araştırma)"}
+UA = {"User-Agent": "Mozilla/5.0 (KATKAY research)"}
 COIN = {"BTC": ["bitcoin", "btc"], "ETH": ["ethereum", "ether", "eth"], "SOL": ["solana", "sol"], "XRP": ["xrp", "ripple"], "BNB": ["bnb", "binance coin"],
         "DOGE": ["dogecoin", "doge"]}
 KURAL = [(r"\b(hack|exploit|drained|stolen|breach)", -1), (r"\bdelist", -1), (r"\b(ban|bans|banned|crackdown)\b", -1),
