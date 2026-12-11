@@ -523,14 +523,21 @@ def ogrenme(S):
     return out
 
 
+def yol_testi(f):
+    """Öğrenen katman giriş yolunun (en iyi %20) geçmiş test kapısı."""
+    return bool((f.get("n") or 0) >= 30 and (f.get("ort_R") or 0) > 0 and (f.get("t_kume") or 0) >= 2.5 and (f.get("wf_arti") or 0) >= 5
+                and ((f.get("long") or {}).get("ort_R") or 0) > 0 and ((f.get("short") or {}).get("ort_R") or 0) > 0)
+
+
 def binance_hazir(oku):
-    """Gerçek Binance hesabına bağlanma kapıları (uygulamadaki 🧠 Masa sayfasıyla aynı): geçmiş test (75+ puanda ort. R > 0, t ≥ 2, ≥30 işlem),
+    """Gerçek Binance hesabına bağlanma kapıları (uygulamadaki 🧠 Masa sayfasıyla aynı): geçmiş test — masanın asıl giriş yolu olan
+    öğrenen katmanın en iyi %20'si (≥30 işlem, ort. R > 0, güne göre kümelenmiş t ≥ 2,5, 6 dönemin ≥5'i artı, long ve short ayrı ayrı artı),
     öğrenen katman şansı geçti, ≥60 gün ve ≥30 kapanmış sanal işlem, sanal ort. R > 0, en büyük düşüş %10'dan az. → (hazır mı, eksikler)"""
     S = oku(f"oto/{HESAP}.json") or {}; T = oku("degerlendirme/kv_masa.json") or {}
-    d = ((T.get("dilim") or {}).get("75+") or {}).get("MOTOR") or {}; kp = S.get("kapali") or []; o = S.get("ozet") or {}
+    f = (((T.get("ogrenen") or {}).get("filtre") or {}).get("ust_20")) or {}; kp = S.get("kapali") or []; o = S.get("ozet") or {}
     gun = (dt.date.today() - dt.date.fromisoformat(S["baslama"])).days if S.get("baslama") else 0
     ortR = float(np.mean([x.get("R") or 0 for x in kp])) if kp else None
-    K = [("geçmiş testte 75+ puan artıda değil", (d.get("n") or 0) >= 30 and (d.get("ort_R") or 0) > 0 and (d.get("t") or 0) >= 2),
+    K = [("geçmiş testte öğrenen katman yolu (en iyi %20) artıda değil", yol_testi(f)),
          ("öğrenen katman şansı geçmedi", (T.get("ogrenen") or {}).get("karar") == "geçti"),
          (f"sanal süre {gun} gün < 60", gun >= 60), (f"kapanmış sanal işlem {len(kp)} < 30", len(kp) >= 30),
          ("sanal ortalama R artıda değil", ortR is not None and ortR > 0), ("en büyük düşüş %10'u aştı", (o.get("en_buyuk_dusus") or 0) > -0.10)]
