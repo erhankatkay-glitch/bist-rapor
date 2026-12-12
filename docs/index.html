@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v184";
+const SAYFA_SURUM = "v185";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -3061,7 +3061,7 @@ function plSutun(baslik, liste, pz, tip, bos) {
     + ((liste || []).map(x => plKalem(pz, x, tip)).join("") || `<div class="not" style="font-size:11px;padding:4px 0">${bos}</div>`);
 }
 function plHesap(h) {   // denetlenecek oto hesap: değer, getiri, endeks, açık işlemler, yönetici durumu
-  const yk = h.yonetici && h.yonetici.durum, ok = ["model", "fibomodel", "fibo", "firsat", "bolge", "mtf1s", "mtf4s", "ejmaG", "ejma4S", "majorG", "ict", "kvmasa", "klasik"].includes(h.kaynak);
+  const yk = h.yonetici && h.yonetici.durum, ok = ["model", "fibomodel", "fibo", "firsat", "bolge", "mtf1s", "mtf4s", "ejmaG", "ejma4S", "majorG", "ict", "kvmasa", "klasik", "teknik"].includes(h.kaynak);
   return `<details class="kart" style="padding:9px 11px"><summary><div class="satir" style="display:inline-flex;width:calc(100% - 18px)"><div class="a" style="flex:1;min-width:0"><b style="font-size:13px">${yk ? PL_YK[yk] + " " : ""}${esc(h.etiket)}</b>
       <span style="font-size:11px">${plPara(h.baslangic, h.para, 0)} → ${plPara(h.deger, h.para)} · ${h.acik_sayi} açık</span>${h.yonetici && h.yonetici.durum && h.yonetici.durum !== "aktif" ? `<span style="font-size:10.5px;color:#F59E0B;white-space:normal">${PL_YK[h.yonetici.durum] || ""} ${esc(h.yonetici.durum)}: ${esc(h.yonetici.aciklama || "")}</span>` : ""}</div>
       <div class="f"><b class="${rk(h.getiri)}">${yz(h.getiri, 2)}</b><span class="not" style="font-size:10.5px">${esc(h.endeks)} ${yz(h.endeks_getiri, 1)}</span></div></div></summary>
