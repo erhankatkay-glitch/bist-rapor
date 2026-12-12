@@ -1117,7 +1117,9 @@ def calistir(cikti):
                 if golge:
                     kayit["golge"] = "puan 75+ (izlemede)"; izleme.append(kayit)
                     G_ = S.setdefault("golge", {"acik": [], "kapali": []})
-                    if not any(g["kod"] == kod and g["yon"] == yon for g in G_["acik"]):
+                    son_k = max((g["kapanis"] for g in G_["kapali"] if g["kod"] == kod and g["yon"] == yon), default=None)
+                    bekle = bool(son_k and (simdi - pd.Timestamp(son_k).to_pydatetime()).total_seconds() < 4 * 3600)   # gerçek pozisyonlardaki 4 saat kuralı
+                    if not bekle and not any(g["kod"] == kod and g["yon"] == yon for g in G_["acik"]):
                         px_ = float(V["1h"]["Close"].iloc[-1]); st_ = px_ * (1 - yon * sy)
                         G_["acik"].append({"id": f"{kod}|{sz}|g", "kod": kod, "yon": yon, "giris": px_, "stop": st_, "stop_guncel": st_, "risk_yuzde": round(sy, 5),
                                            "tutar": 100.0, "kaldirac": 1, "kalan": 1.0, "realize": 0.0, "acilis": sz, "puan": puan, "cikis_modu": AYAR[2],
