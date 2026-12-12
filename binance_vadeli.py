@@ -194,13 +194,25 @@ def _sembol(baz, sem):
     return None, 1
 
 
+class _Kaynaklar(dict):
+    eksik = ()   # bu tur defteri OKUNAMAYAN kaynaklar (şifre / ağ / dosya yok)
+
+
 def kaynak_pozisyonlari(oku, YK):
-    """{anahtar: (kaynak, p, yönetici durumu)} — kripto vadeli oto hesaplarının açık pozisyonları."""
-    out = {}
+    """{anahtar: (kaynak, p, yönetici durumu)} — kripto vadeli oto hesaplarının açık pozisyonları.
+    12.12.2026: defteri okunamayan kaynak .eksik'e yazılır; o kaynağın aynaları "kaynak kapattı" sayılıp borsada KAPATILMAZ
+    (önceden okunamayan defter = boş defter → borsadaki bütün aynalar tek turda piyasadan kapanırdı)."""
+    out = _Kaynaklar(); eksik = []
+    try: import strateji_yoneticisi as SY; ELLE = SY.ELLE
+    except Exception: ELLE = {}
     for kay in [k.strip() for k in ayar("KAYNAK").split(",") if k.strip()]:
-        S = oku(f"oto/{kay}_kripto_vadeli.json") or {}
-        d = ((YK.get(f"{kay}_kripto_vadeli") or {}).get("durum")) or "aktif"
+        try: S = oku(f"oto/{kay}_kripto_vadeli.json")
+        except Exception: S = None
+        if not isinstance(S, dict) or "acik" not in S:
+            eksik.append(kay); continue
+        d = (ELLE.get(f"{kay}_kripto_vadeli") or (None,))[0] or ((YK.get(f"{kay}_kripto_vadeli") or {}).get("durum")) or "aktif"
         for p in S.get("acik") or []: out[f"{kay}|{p['id']}"] = (kay, p, d)
+    out.eksik = tuple(eksik)
     return out
 
 
@@ -225,6 +237,10 @@ def tur(H, oku, D, simdi, ol=None):
             D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "kar_net": H.net_kar(m["sem"], _ms_(m["acilis"]) - 60_000), "cikis": f, "kar": round(kar, 4), "sebep": "borsada stop"})
             ol.append({"tip": "kapandi", **m, "cikis": f, "kar": kar, "sebep": "borsada stop"}); del D["poz"][k]; continue
         src = K.get(k)
+        if src is None and m.get("kaynak") in K.eksik:   # kaynağın defteri bu tur okunamadı: bilinmiyor, dokunma (borsadaki stop korur)
+            if not any(o.get("tip") == "uyari" and "okunamadı" in str(o.get("metin")) for o in ol):
+                ol.append({"tip": "uyari", "metin": f"{m['kaynak']} defteri okunamadı: aynalar bu tur değiştirilmedi (borsadaki stoplar duruyor)"})
+            continue
         if src is None:   # kaynak kapattı
             s0 = sem.get(m["sem"]) or {"adim": 1}
             try: r = H.kapat(m["sem"], m["yon"], _yuvarla(m["adet"], s0["adim"]))

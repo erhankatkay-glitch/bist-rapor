@@ -1067,29 +1067,29 @@ def test_binance_stop_gercek_dolum():
 
 def test_binance_aynalama(monkeypatch):
     import datetime as dt, binance_vadeli as BV
-    monkeypatch.setenv("BINANCE_KAYNAK", "ict")   # varsayılan kaynak artık yalnız kvmasa; mekanik test ict defteriyle
+    monkeypatch.setenv("BINANCE_KAYNAK", "kvmasa")   # varsayılan kaynak artık yalnız kvmasa; mekanik test ict defteriyle
     B = _SahteBinance(); H = BV.Hesap(B)
     t0 = dt.datetime(2026, 12, 6, 12, tzinfo=dt.timezone.utc)
     p = {"id": "z1", "kod": "ZEC/USDT", "yon": -1, "kaldirac": 2, "giris": 800.0, "stop": 880.0, "acilis": "2026-12-06T12:30+00:00", "kalan": 1.0}
-    V = {"oto/ict_kripto_vadeli.json": {"acik": [p]}, "yonetim/kararlar.json": {"hesaplar": {}}}
+    V = {"oto/kvmasa_kripto_vadeli.json": {"acik": [p]}, "yonetim/kararlar.json": {"hesaplar": {}}}
     oku = lambda y: V.get(y)
     D = {"baslama": "2026-12-06T12:00+00:00"}
     ol = BV.tur(H, oku, D, t0 + dt.timedelta(hours=1))
-    m = D["poz"]["ict|z1"]
+    m = D["poz"]["kvmasa|z1"]
     assert ol[0]["tip"] == "acildi" and m["adet"] == 0.025 and B.poz[("ZECUSDT", "SHORT")] == -0.025   # 10 USDT × 2x / 800
     assert B.algo[m["stop_id"]]["side"] == "BUY" and B.algo[m["stop_id"]]["triggerPrice"] == 880.0  # stop borsada
     p.update(kalan=0.5, stop_guncel=800.0)                                                            # kaynak yarısını kapattı, stop girişe
     ol = BV.tur(H, oku, D, t0 + dt.timedelta(hours=2))
-    assert any(o["tip"] == "kar" for o in ol) and abs(B.poz[("ZECUSDT", "SHORT")] + 0.012) < 1e-9 and D["poz"]["ict|z1"]["stop"] == 800.0
-    V["oto/ict_kripto_vadeli.json"] = {"acik": []}                                                    # kaynak kapattı
+    assert any(o["tip"] == "kar" for o in ol) and abs(B.poz[("ZECUSDT", "SHORT")] + 0.012) < 1e-9 and D["poz"]["kvmasa|z1"]["stop"] == 800.0
+    V["oto/kvmasa_kripto_vadeli.json"] = {"acik": []}                                                    # kaynak kapattı
     ol = BV.tur(H, oku, D, t0 + dt.timedelta(hours=3))
     assert ol[0]["tip"] == "kapandi" and B.poz[("ZECUSDT", "SHORT")] == 0 and not D["poz"]
     # eski (başlamadan önce açılmış) ve askıdaki kaynağın pozisyonu aynalanmaz
     p2 = dict(p, id="z2", acilis="2026-12-06T08:00+00:00", kalan=1.0, stop_guncel=None)
-    V["oto/ict_kripto_vadeli.json"] = {"acik": [p2]}
+    V["oto/kvmasa_kripto_vadeli.json"] = {"acik": [p2]}
     BV.tur(H, oku, D, t0 + dt.timedelta(hours=3)); assert not D["poz"]
     p3 = dict(p, id="z3", acilis="2026-12-06T14:50+00:00", kalan=1.0, stop_guncel=None)
-    V["oto/ict_kripto_vadeli.json"] = {"acik": [p3]}; V["yonetim/kararlar.json"] = {"hesaplar": {"ict_kripto_vadeli": {"durum": "askıda"}}}
+    V["oto/kvmasa_kripto_vadeli.json"] = {"acik": [p3]}; V["yonetim/kararlar.json"] = {"hesaplar": {"kvmasa_kripto_vadeli": {"durum": "askıda"}}}
     ol = BV.tur(H, oku, D, t0 + dt.timedelta(hours=3)); assert not D["poz"] and ol[0]["tip"] == "atlandi"
 
 
@@ -1537,11 +1537,11 @@ def test_binance_kismi_kapanis_alt_sinir(monkeypatch):
     """Kısmi kapanış Binance alt sınırının (5 $) altındaysa tur yarıda kalmaz: atlanır (bir kez not, stop yeniden konmaz);
     kalan da alt sınırın altına düşecekse pozisyonun hepsi kapatılır."""
     import datetime as dt, binance_vadeli as BV
-    monkeypatch.setenv("BINANCE_KAYNAK", "ict")
+    monkeypatch.setenv("BINANCE_KAYNAK", "kvmasa")
     B = _SahteBinance(); H = BV.Hesap(B)
     t0 = dt.datetime(2026, 12, 6, 12, tzinfo=dt.timezone.utc)
     p = {"id": "z1", "kod": "ZEC/USDT", "yon": -1, "kaldirac": 2, "giris": 800.0, "stop": 880.0, "acilis": "2026-12-06T12:30+00:00", "kalan": 1.0}
-    V = {"oto/ict_kripto_vadeli.json": {"acik": [p]}, "yonetim/kararlar.json": {"hesaplar": {}}}
+    V = {"oto/kvmasa_kripto_vadeli.json": {"acik": [p]}, "yonetim/kararlar.json": {"hesaplar": {}}}
     oku = lambda y: V.get(y); D = {"baslama": "2026-12-06T12:00+00:00"}
     BV.tur(H, oku, D, t0 + dt.timedelta(hours=1)); assert B.poz[("ZECUSDT", "SHORT")] == -0.025   # 20 $
     n_algo = len(B.algo)
@@ -1558,7 +1558,7 @@ def test_binance_kismi_kapanis_alt_sinir(monkeypatch):
 def test_binance_1000_paket_sozlesme(monkeypatch):
     """Spot PEPE → Binance 1000PEPEUSDT: stop ve sonraki stop taşımaları × 1000 çevrilir; vadelisi yok diye atlanmaz."""
     import datetime as dt, binance_vadeli as BV
-    monkeypatch.setenv("BINANCE_KAYNAK", "ict")
+    monkeypatch.setenv("BINANCE_KAYNAK", "kvmasa")
     assert BV._sembol("PEPE", {"1000PEPEUSDT": {}}) == ("1000PEPEUSDT", 1000) and BV._sembol("BTC", {"BTCUSDT": {}}) == ("BTCUSDT", 1)
     assert BV._sembol("XYZ", {}) == (None, 1)
     B = _SahteBinance(); B.fiyat["1000PEPEUSDT"] = 0.012
@@ -1573,13 +1573,13 @@ def test_binance_1000_paket_sozlesme(monkeypatch):
     B.istek = istek; H = BV.Hesap(B)
     t0 = dt.datetime(2026, 12, 6, 12, tzinfo=dt.timezone.utc)
     p = {"id": "p1", "kod": "PEPE/USDT", "yon": 1, "kaldirac": 2, "giris": 0.000012, "stop": 0.0000114, "acilis": "2026-12-06T12:30+00:00", "kalan": 1.0}
-    V = {"oto/ict_kripto_vadeli.json": {"acik": [p]}, "yonetim/kararlar.json": {"hesaplar": {}}}
+    V = {"oto/kvmasa_kripto_vadeli.json": {"acik": [p]}, "yonetim/kararlar.json": {"hesaplar": {}}}
     D = {"baslama": "2026-12-06T12:00+00:00"}
     ol = BV.tur(H, lambda y: V.get(y), D, t0 + dt.timedelta(hours=1))
-    m = D["poz"]["ict|p1"]
+    m = D["poz"]["kvmasa|p1"]
     assert ol[0]["tip"] == "acildi" and m["sem"] == "1000PEPEUSDT" and abs(m["stop"] - 0.0114) < 1e-9 and m["carpan"] == 1000
     p["stop_guncel"] = 0.0000119
-    BV.tur(H, lambda y: V.get(y), D, t0 + dt.timedelta(hours=2)); assert abs(D["poz"]["ict|p1"]["stop"] - 0.0119) < 1e-9
+    BV.tur(H, lambda y: V.get(y), D, t0 + dt.timedelta(hours=2)); assert abs(D["poz"]["kvmasa|p1"]["stop"] - 0.0119) < 1e-9
 
 
 def test_ogrenen_l2_gurultude_savrulmaz():
@@ -1789,3 +1789,20 @@ def test_kaynak_okunamazsa_pozisyon_kapanmaz():
     assert KM._kaynak_x(None, p) is False
     for _ in range(11): assert KM.kaynak_esitle(p, None) is None
     assert KM.kaynak_esitle(p, None)[0] == "CLOSE"
+
+
+def test_binance_kaynak_okunamazsa_kapatmaz(monkeypatch):
+    """Masa defteri okunamadığında (şifre / ağ) borsadaki aynalar 'kaynak kapattı' sayılıp kapatılmaz; okununca normal işler."""
+    import datetime as dt, binance_vadeli as BV
+    monkeypatch.setenv("BINANCE_KAYNAK", "kvmasa")
+    B = _SahteBinance(); H = BV.Hesap(B); t0 = dt.datetime(2026, 12, 6, 12, tzinfo=dt.timezone.utc)
+    p = {"id": "z1", "kod": "ZEC/USDT", "yon": -1, "kaldirac": 2, "giris": 800.0, "stop": 880.0, "acilis": "2026-12-06T12:30+00:00", "kalan": 1.0}
+    V = {"oto/kvmasa_kripto_vadeli.json": {"acik": [p]}, "yonetim/kararlar.json": {"hesaplar": {}}}
+    D = {"baslama": "2026-12-06T12:00+00:00"}
+    BV.tur(H, lambda y: V.get(y), D, t0 + dt.timedelta(hours=1)); assert "kvmasa|z1" in D["poz"]
+    for bozuk in (None, {"kk_sifreli": 1, "veri": "x"}):            # okunamadı / şifresi açılmadı
+        V["oto/kvmasa_kripto_vadeli.json"] = bozuk
+        ol = BV.tur(H, lambda y: V.get(y), D, t0 + dt.timedelta(hours=2))
+        assert "kvmasa|z1" in D["poz"] and B.poz[("ZECUSDT", "SHORT")] == -0.025 and any(o["tip"] == "uyari" for o in ol)
+    V["oto/kvmasa_kripto_vadeli.json"] = {"acik": []}                 # okundu ve gerçekten kapandı
+    BV.tur(H, lambda y: V.get(y), D, t0 + dt.timedelta(hours=3)); assert not D["poz"] and B.poz[("ZECUSDT", "SHORT")] == 0
