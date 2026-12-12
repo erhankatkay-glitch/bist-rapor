@@ -1183,3 +1183,13 @@ def test_masa_fiboayna_uzmani():
     assert 0.9 <= k_s < 1.0 < k_l <= 1.1
     fv["sin"][0]["elendi"] = "öğrenen"; assert M.u_fiboayna(fv, 101, 1)[0] < k_l
     assert M.u_fiboayna(None, 101, 1) == (1.0, [], None)
+
+
+def test_masa_avize_1R_basabas():
+    """1R'ye ulaşan masa işlemi zararla kapanamaz: stop başabaşa çekilir (12.12.2026, BTC short +1,13R → −1R olayı)."""
+    import kv_masa as K
+    p = {"kod": "BTC/USDT", "yon": -1, "giris": 100.0, "stop": 101.0, "tutar": 100.0, "kaldirac": 5, "cikis_modu": "AVIZE", "atr_px": 0.6}
+    k, _, _ = K.yonet(p, 98.9, "2026-12-12T00:00+00:00")
+    assert k == "HOLD" and p["korundu"] and p["stop_guncel"] < 100.0 + 0.2 and p["stop_guncel"] < 101.0
+    k, _, n = K.yonet(p, 100.2, "2026-12-12T01:00+00:00")
+    assert k == "CLOSE" and "başabaş" in n

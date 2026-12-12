@@ -37,10 +37,11 @@ AGIRLIK = {"smc_ict": 20, "pa": 15, "formasyon": 10, "momentum": 10, "trend": 15
 AGIRLIK0 = dict(AGIRLIK)   # başlangıç ağırlıkları; geçmiş test daha iyisini örnek dışında doğrularsa (kv_masa_test.agirlik_arastir) canlıda o kullanılır
 ESIK_ISLEM, ESIK_GUCLU, ESIK_IZLE = 75, 85, 65
 ESIK_TEYIT = 40   # testi geçen ICT sinyali ya da öğrenen eşiği varken masanın en az teyit puanı
-RISK_USD = 8.0              # stopta hedef kayıp (komisyon + kayma dahil); mutlak sınır 10 $
-MUTLAK_USD = 10.0
-GUNLUK_ZARAR_USD = 20.0
+RISK_USD = 4.0              # stopta hedef kayıp (komisyon + kayma dahil); mutlak sınır 5 $ (12.12.2026: başlangıç döneminde 8 → 4 $, kullanıcı isteği)
+MUTLAK_USD = 5.0
+GUNLUK_ZARAR_USD = 10.0
 ARD_KAYIP, MOLA_SAAT = 3, 12
+AYNI_YON = 2   # 12.12.2026: 3 → 2 (BTC %1-2 sıçradı, aynı yöndeki 3 short birlikte stop oldu)
 MAKS, TUTAR_MAKS, KOM = 5, 200.0, 0.0005
 HESAP = "kvmasa_kripto_vadeli"
 EVREN_MAKS = 300   # Binance USDT paritelerinin hepsi (hacim ve vadeli sözleşme süzgecinden sonra; genelde 150–250 coin)
@@ -375,7 +376,7 @@ def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam):
     if kalkan.get("yon"): v.append("BTC acil protokolü (kalkan tetikli): yeni işlem yok")
     if any(p["kod"] == kod for p in S["acik"]): v.append("aynı coinde açık pozisyon")
     if len(S["acik"]) >= MAKS: v.append(f"en çok {MAKS} pozisyon")
-    if sum(1 for p in S["acik"] if p["yon"] == yon) >= 3: v.append("aynı yönde en çok 3")
+    if sum(1 for p in S["acik"] if p["yon"] == yon) >= AYNI_YON: v.append(f"aynı yönde en çok {AYNI_YON} (altcoinler BTC ile birlikte hareket eder: tek BTC hamlesi hepsini vurur)")
     bugun = simdi.date().isoformat()
     gz = sum(p.get("kar", 0) for p in S["kapali"] if str(p.get("kapanis", ""))[:10] == bugun)
     if gz <= -GUNLUK_ZARAR_USD: v.append(f"günlük zarar sınırı ({gz:.1f} $)")
@@ -474,6 +475,12 @@ def yonet(p, f, simdi_iso, mum=None, kalkan=None):
         if p.get("tp1") and Rf >= 4: return "CLOSE", 1.0, "4R hedef"
         return "HOLD", 0.0, ""
     if ck == "AVIZE":   # 1R'den sonra en iyi fiyattan 3 × ATR(1s) izleyen stop
+        # 12.12.2026: 1R'ye ulaşan işlem artık zararla kapanamaz — stop önce başabaşa (komisyon dahil) çekilir.
+        # (BTC short +1,13R gördü, sonra −1R stop oldu.)
+        if Rf >= 1 and not p.get("korundu"):
+            be = p["giris"] * (1 + y * 2 * KOM)
+            if (be - st) * y > 0: p["stop_guncel"] = st = be
+            p["korundu"] = True
         if Rf >= 1 or p.get("tepe") is not None:
             p["tepe"] = f if p.get("tepe") is None or (f - p["tepe"]) * y > 0 else p["tepe"]
             yeni = p["tepe"] - y * 3 * (p.get("atr_px") or rk)
@@ -736,7 +743,7 @@ def calistir(cikti):
                 if fe is not None and (f20.get("ort_R") or 0) > 0 and (f20.get("t_kume") or f20.get("t") or 0) >= 2.5 and f20.get("wf_arti", 6) >= 5: fe = max(fe, f20["p_esik"])
                 # giriş yolları (hepsinde CRO onayı şart): 1) 75+ puan  2) testi geçen ICT kuralının sinyali + masa teyidi (puan ≥ 40)
                 # 3) öğrenen katmanın örnek dışı testte artıda çıkan olasılık eşiği + puan ≥ 40
-                yol = "puan 75+" if puan >= ESIK_ISLEM else (f"ICT kuralı ({ictk}) + masa teyidi" if ictk and puan >= ESIK_TEYIT else
+                yol = "puan 75+" if puan >= ESIK_ISLEM else (f"ICT kuralı ({ictk}) + masa teyidi + öğrenen %{P * 100:.0f}" if ictk and puan >= ESIK_TEYIT and (fe is None or (P is not None and P >= fe)) else
                        (f"öğrenen olasılık %{P * 100:.0f} ≥ eşik" if (fe and P is not None and P >= fe and puan >= ESIK_TEYIT) else None))
                 if yol and AYAR[3] == "filtre" and sert: yol = None   # testte seçilen: sert oynaklıkta (ATR son günlerin %90'lık diliminin üstü) yeni işlem yok
                 kayit = {"kod": kod, "yon": yon, "puan": puan, "uzman": uz, "stop_yuzde": round(sy, 4), "gerekce": ger, "olasilik": None if P is None else round(P, 3),
