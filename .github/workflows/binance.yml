@@ -32,7 +32,10 @@ jobs:
       DURUM_KLON: onceki
     steps:
       - uses: actions/checkout@v4
-      - run: rm -rf onceki cikti && git clone -q --depth 1 --branch bulten "$GH_URL" onceki
+      # 12.12.2026: oto turu 5 dk'da bir tetiklenince bu iş de sıklaşır → 269 MB'lık bütün dal yerine yalnız okunan klasörler (seyrek klon)
+      - run: |
+          rm -rf onceki cikti
+          git clone -q --depth 1 --filter=blob:none --sparse --branch bulten "$GH_URL" onceki && git -C onceki sparse-checkout set oto gercek yonetim degerlendirme vadeli_mum || git clone -q --depth 1 --branch bulten "$GH_URL" onceki
       - run: /home/runner/kk-venv/bin/python binance_vadeli.py cikti
       - name: Binance işaret fiyatları (her oto turundan sonra; yalnız Binance vadelide olan coinler için ekip okur)
         continue-on-error: true
