@@ -220,6 +220,13 @@ def _fibo_moduller():
         log("FiboAyna modülleri açılamadı:", type(ex).__name__); return None
 
 
+def _fibo_is(arg):
+    """Süreç havuzu için: bir coinin günlük FiboAyna durumları (kendi 1 saatlik verisiyle)."""
+    b, bas = arg
+    try: return fibo_gunluk(b, veri(b, "1h", bas), bas)
+    except Exception as ex: log("FiboAyna", b, str(ex)[:80]); return None
+
+
 def fibo_gunluk(baz, V1, bas_ms):
     """Her TAMAMLANMIŞ gün için FiboAyna durumu (canlı günlük taramadaki alanlarla aynı): Boğa Çizgisi, bulut, VIDYA tablosu (günlük /
     haftalık / aylık), yapı tipi, PDA-1 / PDA-2, stop, formasyon; özel WaveTrend ve Stokastik RSI. Yalnız o güne kadarki mumlar (ileriye bakmaz)."""
@@ -578,13 +585,22 @@ def calistir(cikti):
         try: EK = [b for b in M.evren(lambda y: None) if b not in COINLER][: int(os.environ.get("MASA_EK_COIN", "20"))]
         except Exception as ex: log("canlı evren alınamadı:", str(ex)[:80])
         log("canlı evrenden eklenen:", EK)
+    # 12.12.2026: FiboAyna günlük durumu coin başına binlerce gün × tam FiboAyna hesabı → testin en yavaş kısmı (5 saat sınırına dayandı).
+    # Bütün coinler önceden, işlemci sayısı kadar paralel süreçte. Rastgele (sızıntı) sınamasında FiboAyna anlamsız → atlanır.
+    if not RASTGELE and _fibo_moduller() is not None:
+        from concurrent.futures import ProcessPoolExecutor
+        t_f = time.time(); L_ = COINLER + EK
+        with ProcessPoolExecutor(max_workers=max(1, min(4, os.cpu_count() or 2))) as ex_:
+            for b_, r_ in zip(L_, ex_.map(_fibo_is, [(b_, bas) for b_ in L_])): FIBO[b_] = r_
+        log("FiboAyna günlük durumları (paralel):", sum(1 for v in FIBO.values() if v), "coin,", round(time.time() - t_f), "sn")
     for b in COINLER + EK:
         try:
             V4, V1, V15 = veri(b, "4h", bas - 40 * 86400 * 1000), veri(b, "1h", bas), veri(b, "15m", bas)
             if any(v is None or len(v) < 500 for v in (V4, V1, V15)): log("veri yok", b); continue
             o, h, l, c = (V15[x].to_numpy() for x in ("Open", "High", "Low", "Close")); t15 = V15.index.values; DIZI[b] = (o, h, l, c, t15)
             FON[b] = fonlama_gecmis(b, bas); TUREV[b] = turev_gecmis(b, bas); TV = TUREV[b]; tvi = TV.index.values if TV is not None else None
-            FIBO[b] = fibo_gunluk(b, V1, bas); FG = FIBO[b] or {}
+            if b not in FIBO and not RASTGELE: FIBO[b] = fibo_gunluk(b, V1, bas)
+            FG = FIBO.get(b) or {}
             atrp = pd.Series(M.atr(V1) / V1["Close"].to_numpy(), index=V1.index); atr_es = atrp.rolling(24 * 30, min_periods=200).quantile(0.9)
             a1 = M.atr(V1)
             adimlar = [t for t in V4.index[V4.index >= V1.index[0] + pd.Timedelta(days=20)]]
