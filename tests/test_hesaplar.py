@@ -1379,3 +1379,6 @@ def test_masa_72_saat_tutma_suresi():
          "acilis": "2026-12-09T10:00+00:00"}
     assert K.yonet(dict(p), 100.5, "2026-12-12T09:00+00:00")[0] == "HOLD"
     assert "72 saat" in K.yonet(dict(p), 100.5, "2026-12-12T10:00+00:00")[2]
+    q = dict(p, uzatma_son="2026-12-12T13:00+00:00")   # masa devam kararı verdi: uzatma süresince açık kalır
+    assert K.yonet(dict(q), 100.5, "2026-12-12T12:00+00:00")[0] == "HOLD"
+    assert "uzatma" in K.yonet(dict(q), 100.5, "2026-12-12T13:00+00:00")[2]

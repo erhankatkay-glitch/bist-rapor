@@ -606,7 +606,10 @@ def yonet(p, f, simdi_iso, mum=None, kalkan=None):
     ck = p.get("cikis_modu", "MOTOR"); rk = abs(p["giris"] - p["stop"]) or 1e-12; Rf = (f - p["giris"]) * y / rk
     if ck != "ZAMAN48":   # 12.12.2026: geçmiş test her çıkış modunda işlemi en geç 72 saatte kapatır (kv_masa_test.TUT); canlıda sınır yoktu
         try:
-            if (pd.Timestamp(simdi_iso) - pd.Timestamp(p["acilis"])).total_seconds() >= TUT_SAAT * 3600: return "CLOSE", 1.0, f"{TUT_SAAT} saat doldu (geçmiş testteki en uzun tutma süresi)"
+            # kullanıcı kararı: süre dolunca masa yeniden değerlendirir; şimdi olsa yine girerdiyse (giriş yolu geçiyor) süre uzatılır (uzatma_son)
+            son_ = max(pd.Timestamp(p["acilis"]) + pd.Timedelta(hours=TUT_SAAT), pd.Timestamp(p["uzatma_son"]) if p.get("uzatma_son") else pd.Timestamp(p["acilis"]))
+            if pd.Timestamp(simdi_iso) >= son_:
+                return "CLOSE", 1.0, (f"{TUT_SAAT} saat doldu, masa devam kararı vermedi" if not p.get("uzatma_son") else "uzatma süresi doldu, masa devam kararını yenilemedi")
         except Exception: pass
     if ck == "ZAMAN48":
         try:
@@ -941,6 +944,14 @@ def calistir(cikti):
                 yol = "puan 75+" if puan >= ESIK_ISLEM else (f"ICT kuralı ({ictk}) + masa teyidi + öğrenen %{P * 100:.0f}" if ictk and puan >= ESIK_TEYIT and (fe is None or (P is not None and P >= fe)) else
                        (f"öğrenen olasılık %{P * 100:.0f} ≥ eşik" if (fe and P is not None and P >= fe and puan >= ESIK_TEYIT) else None))
                 if yol and AYAR[3] == "filtre" and sert: yol = None   # testte seçilen: sert oynaklıkta (ATR son günlerin %90'lık diliminin üstü) yeni işlem yok
+                # açık pozisyonun devam kararı (süre sınırına 4 saatten az kaldıysa): aynı coin + yönde giriş yolu yine geçiyorsa 4 saat uzat
+                for p_ in S["acik"]:
+                    if p_["kod"] == kod and p_["yon"] == yon and p_.get("cikis_modu") != "ZAMAN48":
+                        try: yas = (simdi - pd.Timestamp(p_["acilis"]).to_pydatetime()).total_seconds() / 3600
+                        except Exception: yas = 0
+                        if yas >= TUT_SAAT - 4 and yol:
+                            p_["uzatma_son"] = (simdi + dt.timedelta(hours=4)).isoformat(timespec="minutes"); p_["uzatma_sayi"] = p_.get("uzatma_sayi", 0) + 1
+                            p_.setdefault("olaylar", []).append({"t": sz, "karar": "UZAT", "neden": f"masa yeniden değerlendirdi, yine girerdi ({yol}): 4 saat uzatıldı"})
                 kayit = {"kod": kod, "yon": yon, "puan": puan, "uzman": uz, "stop_yuzde": round(sy, 4), "gerekce": ger, "olasilik": None if P is None else round(P, 3),
                          "ict": ictk, "yol": yol, "atr_p": atr_p, "sert": sert, "aday": aday, "ut": ut_,
                          "ham": {"fon": ek.get("fon"), "oi": oi_b, "ls": (CZ.get(b) or {}).get("ls_oran"), "prim": ek.get("prim"),
@@ -996,7 +1007,7 @@ def calistir(cikti):
                      "yonetim": ("1R'de stop başabaşa, sonra en iyi fiyattan 3 × ATR(1s) izleyen stop" if AYAR[2] == "AVIZE" else
                                  f"−{5 * RISK_USD / 8:g} $ + yapı bozuk → kapat · −{7 * RISK_USD / 8:g} $ + momentum ters → yarısı · +{5 * RISK_USD / 8:g} $ başabaş · "
                                  f"+{8 * RISK_USD / 8:g} $ %30 · +{10 * RISK_USD / 8:g} $ %30 + izleyen stop · +{20 * RISK_USD / 8:g} $ kalanın yarısı")
-                                 + ("" if AYAR[2] == "ZAMAN48" else f" · en çok {TUT_SAAT} saat tutulur (geçmiş testteki süre)"),
+                                 + ("" if AYAR[2] == "ZAMAN48" else f" · {TUT_SAAT} saat dolunca masa yeniden değerlendirir: yine girerdiyse devam (4'er saat uzatılır), girmezse kapanır"),
                      "ayni_yon": AYNI_YON,
                      "durum": "ileri test (sanal): ağırlıklar geçmiş veri + canlı sonuçla doğrulanana dek sabit"}
     if simdi.hour % 4 == 0:

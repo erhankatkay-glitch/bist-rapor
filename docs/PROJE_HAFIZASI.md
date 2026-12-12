@@ -619,3 +619,4 @@
 - Denetim 7: masa sayfasında bekleyen limit emirler gösteriliyor (v166). Aynalama, CVD, çıkış benzetimi canlıyla uyumlu; hata yok.
 - Denetim 8: CRO'ya aynı coin+yön kapanış sonrası 4 saat bekleme (test 4 saatte bir değerlendirir, canlı saatlik). v167.
 - Denetim 9: canlı masada en çok 72 saat tutma (testteki TUT; kv_masa.TUT_SAAT ortak sabit). v168.
+- 72 saat kuralı kullanıcı isteğiyle: süre dolunca masa yeniden değerlendirir; aynı coin+yönde giriş yolu yine geçiyorsa 4'er saat uzatır (uzatma_son, son 4 saatte saatlik taramada), geçmiyorsa kapanır. v169.
