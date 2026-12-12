@@ -48,7 +48,7 @@ ARD_KAYIP, MOLA_SAAT = 3, 12
 AYNI_YON = 2   # 12.12.2026: 3 → 2 (BTC %1-2 sıçradı, aynı yöndeki 3 short birlikte stop oldu)
 MAKS, TUTAR_MAKS, KOM = 5, 200.0, 0.0005
 HESAP = "kvmasa_kripto_vadeli"
-EVREN_MAKS = 300   # Binance USDT paritelerinin hepsi (hacim ve vadeli sözleşme süzgecinden sonra; genelde 150–250 coin)
+EVREN_MAKS = 600   # 12.12.2026: Binance USDT-M sürekli vadelilerinin hepsi (522 sözleşme; 1 milyon $ hacim süzgecinden sonra kalanların tamamı)
 MIN_STOP = 0.015
 
 
