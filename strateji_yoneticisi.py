@@ -44,7 +44,9 @@ _D = {}
 
 
 def durum(ad):
-    """Başka işlerden (mtf.py, bolge_radar.py) okumak için: hesabın yönetici kararı ("aktif" varsayılan)."""
+    """Başka işlerden (mtf.py, bolge_radar.py) okumak için: hesabın yönetici kararı ("aktif" varsayılan).
+    Kullanıcının elle kararları (ELLE) ağdan bağımsız önce gelir: karar dosyası okunamazsa devredilen / kapatılan hesap açılmaz."""
+    if ad in ELLE: return ELLE[ad][0]
     if "k" not in _D:
         try:
             import requests

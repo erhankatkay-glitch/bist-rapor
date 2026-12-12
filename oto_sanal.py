@@ -821,6 +821,10 @@ def calistir(cikti):
         YON.update(SY.calistir(cikti, _al))
     except Exception as ex:
         print("strateji yöneticisi çalışmadı:", ex, file=sys.stderr)
+    try:   # yönetici çökse de kullanıcının elle kararları (devredilen / kapatılan hesaplar) geçerli kalır
+        import strateji_yoneticisi as SY
+        for k_, (d_, n_) in SY.ELLE.items(): YON.setdefault(k_, {"durum": d_, "neden": n_})
+    except Exception: pass
     for kaynak in ("firsat", "fibo"):
         onbellek = {}
         for ad, H in HESAP.items():

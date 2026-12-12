@@ -713,21 +713,31 @@ def _karar_haritasi(al):
     return K
 
 
+class _Kayitlar(dict):
+    """kaynak_kayitlari çıktısı; .eksik = bu tur okunamayan kaynak dosyaları (ağ / şifre hatası)."""
+    eksik = ()
+
+
 def kaynak_kayitlari(al):
-    """{sinyal id: kaynak kaydı} — strateji canlı kayıtlarının hepsi (açık + kapalı): masa pozisyonu kaynağın çıkışını buradan izler."""
-    out = {}
+    """{sinyal id: kaynak kaydı} — strateji canlı kayıtlarının hepsi (açık + kapalı): masa pozisyonu kaynağın çıkışını buradan izler.
+    Okunamayan dosya .eksik'e yazılır: o tur kaydı görünmeyen pozisyon "kaynak yok" sayılmaz (ağ kesintisi pozisyon kapattırmaz)."""
+    out = _Kayitlar(); eksik = []
     yollar = [(f"ict/kayit_kripto_{tf}.json", "ict", tf) for tf in ("G", "4S", "1S")] + [
         ("ejma/kayit_major_G.json", "major", "G"), ("ejma/kayit_kripto_G.json", "ejma", "G"), ("ejma/kayit_kripto_4S.json", "ejma", "4S"),
         ("klasik/kayit_kripto.json", "klasik", "G"), ("teknik/kayit_kripto_G.json", "teknik", "G"), ("teknik/kayit_kripto_4S.json", "teknik", "4S")]
     for yol_, kay, tf in yollar:
-        K = al(yol_) or {}
+        K = al(yol_)
+        if K is None:
+            eksik.append(yol_); K = {}
         for x in (K.get("acik") or []) + (K.get("kapali") or []):
             if x.get("id"): out[x["id"]] = {**x, "_kaynak": kay, "_tf": tf}
     # FiboAyna'nın kendi defteri (fibo_tarama.kayit_guncelle; şifreli, al() açar): FiboAyna fabrikasının seçtiği stratejilerin sinyalleri.
     # Kayıt değiştirilmez, yalnız okunur. Çıkış kuralı GÜNLÜK KAPANIŞ stopudur (kapanış stopun altı → ertesi açılış), hedef / bulut / 40 gün.
-    try: K = al("fibo/kayit_kripto.json") or {}
+    try:
+        K = al("fibo/kayit_kripto.json")
+        if K is None: eksik.append("fibo"); K = {}
     except BaseException as ex_:   # şifre yok / açılamadı: ekip durmasın, yalnız FiboAyna kaynağı bu tur yok
-        log("FiboAyna kaydı okunamadı:", type(ex_).__name__); K = {}
+        log("FiboAyna kaydı okunamadı:", type(ex_).__name__); K = {}; eksik.append("fibo")
     import hashlib
     for x in (K.get("acik") or []) + (K.get("kapali") or []):
         if not x.get("id"): continue
@@ -741,6 +751,7 @@ def kaynak_kayitlari(al):
         out[fid] = {"id": fid, "kod": kod, "yon": -1 if x.get("yon") == "sat" else 1, "giris": g, "stop": x.get("stop"), "hedef": hed,
                         "acilis": acilis, "durum": "kapandı" if x.get("sonuc_tarih") else "açık", "sebep": x.get("neden"),
                         "elendi": x.get("elendi"), "_kaynak": "fibo", "_tf": "G", "_kapanis_stop": True}
+    out.eksik = tuple(eksik)
     return out
 
 
@@ -780,6 +791,13 @@ def borsa_stopu(p):
     zarar = max(MUTLAK_USD, 1.25 * (p.get("risk_usd") or RISK_USD)); bas = (p.get("tutar") or 0) * (p.get("kaldirac") or 1) * (p.get("kalan", 1.0) or 1.0)
     if not bas: return st
     return p["giris"] * (1 - p["yon"] * zarar / bas)
+
+
+def _kaynak_x(kaynak, p):
+    """Pozisyonun kaynak kaydı; kaynak listesi hiç okunmadıysa ya da kayıt yok ama bir kaynak dosyası okunamadıysa False (bu tur bilinmiyor)."""
+    if kaynak is None or kaynak is False: return False
+    x = kaynak.get(p.get("kaynak_id"))
+    return False if x is None and getattr(kaynak, "eksik", ()) else x
 
 
 def kaynak_esitle(p, x):
@@ -1090,7 +1108,7 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None, fon=False, uc=No
             except Exception as ex: log("masa fonlama", p.get("kod"), str(ex)[:60])
         u_ = uc(p["kod"], p.get("son_kontrol") or p["acilis"]) if uc else None
         p["son_kontrol"] = simdi_iso
-        if p.get("cikis_modu") == "KAYNAK": p["_kaynak_x"] = kaynak.get(p.get("kaynak_id")) if kaynak else False
+        if p.get("cikis_modu") == "KAYNAK": p["_kaynak_x"] = _kaynak_x(kaynak, p)
         karar, pay, neden = yonet(p, f, simdi_iso, kalkan=kalkan, uc=u_)
         if karar == "CLOSE" and p.get("_cikis_px") is not None: f = p.pop("_cikis_px")
         if karar == "HOLD": p["kar_simdi"] = round(_kar(p, f) + p.get("realize", 0.0) - p.get("fonlama", 0.0), 2); kalan.append(p); continue
@@ -1115,7 +1133,7 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None, fon=False, uc=No
             f = fiyat(p["kod"])
             if not f: gk.append(p); continue
             u_ = uc(p["kod"], p.get("son_kontrol") or p["acilis"]) if uc else None; p["son_kontrol"] = simdi_iso
-            if p.get("cikis_modu") == "KAYNAK": p["_kaynak_x"] = kaynak.get(p.get("kaynak_id")) if kaynak else False
+            if p.get("cikis_modu") == "KAYNAK": p["_kaynak_x"] = _kaynak_x(kaynak, p)
             karar, pay, neden = yonet(p, f, simdi_iso, kalkan=kalkan, uc=u_)
             if karar in ("REDUCE", "TAKE PROFIT") and p.get("cikis_modu") == "KAYNAK":   # strateji gölgesi: kısmi kâr payı R'ye eklenir, kalan sürer
                 rk = abs(p["giris"] - p["stop"]) or 1e-12; kl = p.get("kalan", 1.0); parca = kl * pay
@@ -1197,7 +1215,20 @@ def _ozet(S):
 
 
 HACIM_MIN = 1e6          # 24 saatlik en az 1 milyon $ spot işlem hacmi (altı: kayma / veri kalitesi yetersiz)
-STABIL = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "EURI", "AEUR", "USD1", "BFUSD", "XUSD", "RLUSD", "USDE", "PAXG"}
+STABIL = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "EURI", "AEUR", "USD1", "BFUSD", "XUSD", "RLUSD", "USDE", "PAXG", "XAUT", "RWUSD", "PYUSD", "FRAX", "USDS"}
+
+
+def _stabil_mi(b):
+    """Dolara / euroya / altına bağlı token (sabit coin, RWUSD gibi 1:1 getiri ürünü): fiyatı oynamaz, taranmaz."""
+    b = str(b).upper()
+    return b in STABIL or b.startswith("USD") or b.endswith("USD") or b.startswith("EUR")
+
+
+def _evrene_uygun(b):
+    """Ekip evreni süzgeci (tek yerde): sabit / kaldıraçlı token, hisse tokenı, kripto olmayan vadeli değil."""
+    import bist_kripto as KR
+    b = str(b).upper()
+    return b.isalnum() and not _stabil_mi(b) and not b.endswith(("UP", "DOWN", "BULL", "BEAR")) and not KR.hisse_tokeni_mu(b) and b not in KRIPTO_DEGIL
 
 
 KRIPTO_DEGIL = {"ANTB", "ANTHROPIC", "OPENAI", "SPACEX", "SNDK",
@@ -1289,7 +1320,7 @@ def evren(al):
             sm = x.get("symbol", "")
             if not sm.endswith("USDT"): continue
             b = sm[:-4]
-            if not b.isalnum() or b in STABIL or b.endswith(("UP", "DOWN", "BULL", "BEAR")): continue
+            if not _evrene_uygun(b): continue
             if int(x.get("count") or 0) == 0: continue
             L.append((float(x.get("quoteVolume") or 0), b))
         # 12.12.2026: süzgeç aynı (≥ 1 milyon $ hacim) ama hacim = max(spot, VADELİ). Önceden yalnız Binance SPOT hacmine bakılıyordu:
@@ -1306,10 +1337,10 @@ def evren(al):
         for b, v in VH.items():
             if BUM is not None and b not in BUM: continue   # yalnız Binance'te sözleşmesi olanlar
             kabul = True if BUM is not None else (b in KS if KS is not None else False)   # Binance listesi yoksa: bilinen kripto spot piyasası şart
-            if b not in spot and kabul and b.isalnum() and b not in STABIL and not b.endswith(("UP", "DOWN", "BULL", "BEAR")):
+            if b not in spot and kabul and _evrene_uygun(b):
                 L.append((v, b)); YALNIZ_VADELI.add(b)
         # 12.12.2026: Binance'in hisse tokenları (SOXLB, NVDAB, GOOGLB …) kripto değil — karne / kapanış evreniyle aynı süzgeç
-        L = [(v, b) for v, b in L if not KR.hisse_tokeni_mu(b) and b not in KRIPTO_DEGIL]
+        L = [(v, b) for v, b in L if _evrene_uygun(b)]
         if BUM is not None: L = [(v, b) for v, b in L if b in BUM]   # Binance USDT-M sürekli vadelisi olmayan coin taranmaz
         L = [(v, b) for v, b in L if v >= HACIM_MIN]
         tek = [b for _, b in sorted(L, reverse=True)]
@@ -1318,9 +1349,10 @@ def evren(al):
     C = al("canli/kripto.json") or {}; R = al("radar/kripto.json") or {}
     adaylar = [k.split("/")[0] for k in (R.get("radar") or {}) if "@" not in k] + list((C.get("fiyat") or {}).keys())
     tek = []
-    for b in ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE"] + adaylar:
+    BUM = binance_vadeli_listesi()
+    for b in ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE"] + adaylar:   # yedek yol da aynı süzgeçten geçer (önceden süzgeçsizdi)
         b = str(b).upper()
-        if b not in tek and b.isalnum(): tek.append(b)
+        if b not in tek and _evrene_uygun(b) and (BUM is None or b in BUM): tek.append(b)
     return tek[:EVREN_MAKS]
 
 

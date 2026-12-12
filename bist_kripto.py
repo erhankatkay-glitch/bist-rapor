@@ -14,7 +14,7 @@ CG = "https://api.coingecko.com/api/v3"
 UA = {"User-Agent": "Mozilla/5.0"}
 PARITELER = ("USDT", "TRY")
 BORSALAR = ("Binance", "OKX")
-STABIL = {"USDT", "USDC", "FDUSD", "TUSD", "DAI", "BUSD", "USDP", "EUR", "EURI", "AEUR", "USD1", "XUSD", "BFUSD", "USDE", "PYUSD", "RLUSD"}
+STABIL = {"USDT", "USDC", "FDUSD", "TUSD", "DAI", "BUSD", "USDP", "EUR", "EURI", "AEUR", "USD1", "XUSD", "BFUSD", "USDE", "PYUSD", "RLUSD", "RWUSD"}   # RWUSD: Binance Earn kaydı, USDC ile 1:1 (fiyatı oynamaz)
 ESKI = {"BTC": "Bitcoin", "ETH": "Ethereum", "BNB": "BNB", "SOL": "Solana", "XRP": "XRP", "ADA": "Cardano", "DOGE": "Dogecoin",
         "AVAX": "Avalanche", "TRX": "TRON", "LINK": "Chainlink", "DOT": "Polkadot", "LTC": "Litecoin"}
 

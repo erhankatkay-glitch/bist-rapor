@@ -137,8 +137,9 @@ def ozellikler(d):
         elif ob_alt[i] == ob_alt[i] and not F["E_bos_yukari"][i] and l[i] <= ob_ust[i] and c[i] > ob_ust[i]: obr[i] = True
     F["E_ob_retest"] = obr
     lo40 = pd.Series(l).rolling(40, min_periods=20).min().to_numpy(); hi40 = pd.Series(h).rolling(40, min_periods=20).max().to_numpy()
-    F["S_iskonto"] = c <= (lo40 + hi40) / 2
-    F["S_ote"] = (c >= hi40 - 0.79 * (hi40 - lo40)) & (c <= hi40 - 0.62 * (hi40 - lo40))
+    ar40 = (hi40 - lo40) > 0                                              # sıfır aralıkta (donuk / askıdaki seri) bölge tanımsız
+    F["S_iskonto"] = ar40 & (c <= (lo40 + hi40) / 2)
+    F["S_ote"] = ar40 & (c >= hi40 - 0.79 * (hi40 - lo40)) & (c <= hi40 - 0.62 * (hi40 - lo40))
     # ---------------- F. Likidite
     F["E_ssl_supurme"] = F["E_basarisiz_kirilim"] & (alt > govde)
     eq = (abs(sd - od) <= 0.15 * A) & (sd == sd)
@@ -147,7 +148,7 @@ def ozellikler(d):
     # ---------------- G. Göstergeler (trend)
     F["S_ema20_50"] = e20 > e50; F["S_sma200_ustu"] = c > sma200
     F["E_ema20_50_kesisim"] = _yukari_kesti(e20, e50)
-    mid = (h + l) / 2; up = mid - 3 * np.nan_to_num(A); dn = mid + 3 * np.nan_to_num(A); tr_ = np.ones(n); fu_ = up.copy(); fd_ = dn.copy()
+    mid = (h + l) / 2; up = mid - 3 * np.nan_to_num(A); dn = mid + 3 * np.nan_to_num(A); tr_ = np.zeros(n); fu_ = up.copy(); fd_ = dn.copy()   # yön ilk kırılıma kadar belirsiz (0): başlangıçta uzun tarafa yanlılık yok
     for i in range(1, n):
         fu_[i] = max(up[i], fu_[i - 1]) if c[i - 1] > fu_[i - 1] else up[i]; fd_[i] = min(dn[i], fd_[i - 1]) if c[i - 1] < fd_[i - 1] else dn[i]
         tr_[i] = 1 if c[i] > fd_[i - 1] else (-1 if c[i] < fu_[i - 1] else tr_[i - 1])
@@ -209,7 +210,8 @@ def ozellikler(d):
     # ---------------- J. Hacim & emir akışı
     vo = pd.Series(v); rvol = (vo / vo.rolling(20, min_periods=10).mean().shift(1)).to_numpy()
     F["S_rvol2"] = np.nan_to_num(rvol) > 2
-    obv = np.cumsum(np.sign(np.r_[0, np.diff(c)]) * v); F["S_obv_zirve"] = obv >= pd.Series(obv).rolling(20).max().to_numpy()
+    obv = np.cumsum(np.sign(np.r_[0, np.diff(c)]) * v); ob_ = pd.Series(obv).rolling(20)
+    F["S_obv_zirve"] = (obv >= ob_.max().to_numpy()) & (obv > ob_.min().to_numpy())   # düz OBV (hacimsiz / donuk veri) zirve sayılmaz
     mf = tp * v; pos = pd.Series(np.where(tp > np.r_[tp[0], tp[:-1]], mf, 0)).rolling(14).sum(); neg = pd.Series(np.where(tp < np.r_[tp[0], tp[:-1]], mf, 0)).rolling(14).sum()
     mfi = (100 - 100 / (1 + pos / neg.replace(0, np.nan))).to_numpy(); F["E_mfi_donus"] = _yukari_kesti(mfi, np.full(n, 20))
     clv = ((c - l) - (h - c)) / rng; cmf = (pd.Series(clv * v).rolling(20).sum() / vo.rolling(20).sum().replace(0, np.nan)).to_numpy()
@@ -231,7 +233,7 @@ def ozellikler(d):
     F["E_wyckoff_spring"] = yatay & (l < lo60) & (c > lo60)
     F["E_wyckoff_sos"] = yatay & (c > hi60) & (np.nan_to_num(rvol) > 1.3)
     # ---------------- L. Fibonacci
-    F["S_altin_cep"] = (c >= hi40 - 0.65 * (hi40 - lo40)) & (c <= hi40 - 0.618 * (hi40 - lo40) + 0.25 * np.nan_to_num(A))
+    F["S_altin_cep"] = ((hi40 - lo40) > 0) & (c >= hi40 - 0.65 * (hi40 - lo40)) & (c <= hi40 - 0.618 * (hi40 - lo40) + 0.25 * np.nan_to_num(A))
     F["E_altin_cep_donus"] = F["S_altin_cep"] & bog
     # ---------------- M. Seans / zaman seviyeleri (günlük ve üstü için hafta / ay; gün içi için gün)
     t = pd.DatetimeIndex(idx)

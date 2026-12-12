@@ -833,8 +833,9 @@ def test_montecarlo_kurulum():
     assert k and k["karar"] in ("AL", "BEKLE") and k["stop"] < k["giris"] < k["hedef"][0] < k["hedef"][1]
 
 
-def test_bolge_durum_ve_hesap():
+def test_bolge_durum_ve_hesap(monkeypatch):
     import supurme as SP, bolge_radar as BRD
+    monkeypatch.setattr(__import__("strateji_yoneticisi"), "durum", lambda ad: "aktif")   # hesap mekaniği: yönetici kararından bağımsız
     fv = {"tip": "dusus", "p1": [48225.1, 44966.3], "p2": [33028.0, 29769.2]}
     e = SP.bolge_durum({"Open": 46000, "High": 46500, "Low": 43900, "Close": 45500}, fv)
     assert e and e[0]["tetik"] == "A_pda1_alt"
@@ -855,8 +856,9 @@ def test_bolge_durum_ve_hesap():
     assert not S["acik"] and S["kapali"][0]["sebep"] == "hedef-2" and S["kapali"][0]["R"] == 2.25 and S["ozet"]["ozkaynak"] > 1000
 
 
-def test_bolge_hesap_sat():
+def test_bolge_hesap_sat(monkeypatch):
     import supurme as SP, bolge_radar as BRD
+    monkeypatch.setattr(__import__("strateji_yoneticisi"), "durum", lambda ad: "aktif")   # hesap mekaniği: yönetici kararından bağımsız
     e = SP.bolge_durum({"Open": 101, "High": 102, "Low": 97, "Close": 98, "PrevClose": 101}, {"tip": "yukselis", "boga": 100.0})
     assert e and e[0]["tetik"] == "S_boga_kirilim" and e[0]["sat"]
     ku = {"yon": -1, "giris": 100.0, "stop": 104.0, "hedef": [94.0, 88.0], "mc": {"beklenen_r": 0.2}}
@@ -1761,3 +1763,29 @@ def test_formasyon_obo_ve_uclu_dip():
         c = np.r_[on, yol(nok)]; o = np.r_[c[0], c[:-1]]
         d = pd.DataFrame({"Open": o, "High": c + .3, "Low": c - .3, "Close": c, "Volume": 1e6}, index=pd.date_range("2024", periods=len(c)))
         assert list(np.flatnonzero(TK.ozellikler(d)[ad].to_numpy())) == [89]
+
+
+def test_elle_askida_agdan_bagimsiz(monkeypatch):
+    """Devredilen vadeli hesaplar: karar dosyası okunamasa da (ağ yok) askıda kalır, yeni işlem açmaz."""
+    import strateji_yoneticisi as SY, bolge_radar as BRD
+    SY._D.clear(); SY._D["k"] = {}            # karar dosyası okunamadı
+    for k in ("bolge", "firsat", "fibo", "ict", "mtf4s", "majorG"): assert SY.durum(f"{k}_kripto_vadeli") == "askıda"
+    assert SY.durum("mtf1s_kripto_vadeli") == "kapalı" and SY.durum("bolge_kripto_spot") == "aktif"
+    ku = {"yon": 1, "giris": 100.0, "stop": 96.0, "hedef": [106.0, 112.0], "mc": {"beklenen_r": 0.3}}
+    hit = {"X/USDT": {"tarih": "2026-12-01", "fiyat": 100.0, "olaylar": [{"bolge": "PDA-1", "tetik": "A_pda1_igne", "olay": "iğne", "ust": 101, "alt": 97}], "kurulum": ku}}
+    S = BRD.hesap_guncelle(None, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {}, hit, {}, "t0")
+    assert not S["acik"]
+
+
+def test_kaynak_okunamazsa_pozisyon_kapanmaz():
+    """Bir kaynak dosyası okunamadığında (ağ) kaydı görünmeyen masa pozisyonu 'kaynak yok' sayılmaz; dosyalar okununca sayılır."""
+    import kv_masa as KM
+    ok = lambda yol: {"acik": [], "kapali": []}
+    K1 = KM.kaynak_kayitlari(lambda yol: None if yol == "ict/kayit_kripto_G.json" else ok(yol))
+    assert "ict/kayit_kripto_G.json" in K1.eksik
+    p = {"kaynak_id": "yok|1"}
+    assert KM._kaynak_x(K1, p) is False
+    K2 = KM.kaynak_kayitlari(ok); assert not K2.eksik and KM._kaynak_x(K2, p) is None
+    assert KM._kaynak_x(None, p) is False
+    for _ in range(11): assert KM.kaynak_esitle(p, None) is None
+    assert KM.kaynak_esitle(p, None)[0] == "CLOSE"
