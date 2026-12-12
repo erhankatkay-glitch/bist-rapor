@@ -629,3 +629,4 @@
 - Denetim 20: Binance 'borsada stop' kapanışında kâr/zarar gerçek dolumdan (userTrades, son kısmi kapanıştan sonra); stop emri MARK_PRICE ile masa (OKX işaret) uyumlu.
 - Denetim 21: Binance kapanışlarında kar_net = gelir kaydı (REALIZED_PNL + COMMISSION + FUNDING_FEE); Telegram kartı neti gösterir.
 - Denetim 22: masa sayfasına Binance aynalama özeti (gercek/binance.json, şifreli; FiboAyna şifresiyle açılır): bakiye, açık pozisyonlar + borsadaki stop, masa kapananları net sonuçla. v170.
+- Denetim 25: masanın saatlik turu uçtan uca test (ağ sahte) eklendi: test_masa_saatlik_tur_uctan_uca.

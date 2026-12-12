@@ -1444,3 +1444,35 @@ def test_masa_avize_arada_1R_basabas():
     assert p["korundu"] and p["stop_guncel"] > 100 and p["tepe"] == 102.3
     q = dict(p, korundu=False, tepe=None, stop_guncel=98)
     assert K.yonet(q, 100.05, "2026-12-12T09:05+00:00", uc=(102.3, 100.0))[0] == "CLOSE"   # başabaş stopun altına döndü
+
+
+def test_masa_saatlik_tur_uctan_uca(monkeypatch, tmp_path):
+    """Masanın saatlik turu (ağ sahte): veri → 8 uzman → öğrenen (son_esik) → CRO → limit emir → yönetim (iğne, 72 saat) → kayıt, çökmeden."""
+    import json, datetime as dt, numpy as np, pandas as pd, kv_masa as K, oto_sanal as OS, serbest_veri as SVM, akilli_cuzdan as AC
+    rng = np.random.default_rng(3)
+    def mk(n, f, s):
+        son = pd.Timestamp.now("UTC").tz_localize(None).floor(f) - pd.tseries.frequencies.to_offset(f)
+        i = pd.date_range(end=son, periods=n, freq=f); c = s * np.exp(rng.normal(0, 0.012, n).cumsum()); o = np.r_[c[0], c[:-1]]
+        return pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.004, "Low": np.minimum(o, c) * 0.996, "Close": c, "Volume": rng.random(n) + 1,
+                             "TakerBuy": rng.random(n) * 0.5 + 0.5}, index=i)
+    monkeypatch.setattr(K, "mumlar", lambda b, a, n=300: mk(n, {"4h": "4h", "1h": "h", "15m": "15min"}[a], 50 if b != "BTC" else 90000))
+    for ad, f in (("fonlama", lambda b: 0.0001), ("acik_pozisyon", lambda b: 0.03), ("primler", lambda: {}), ("defter_dengesi", lambda b: 0.3),
+                  ("uclar", lambda kod, b: (51.0, 49.0)), ("evren", lambda al: ["AAA", "BBB", "CCC", "DDD"])):
+        monkeypatch.setattr(K, ad, f)
+    simdi = dt.datetime.now(dt.timezone.utc)
+    O = {"karar": "geçti", "kazanan": "lojistik", "ozellik_olcek": "ham", "olcek": {"mu": [0.0] * 13, "sd": [1.0] * 13}, "lojistik_w": [2.0] + [0.1] * 13,
+         "filtre_esik": 0.5, "filtre_esik_ad": "ust_30", "son_esik": {"ust_30": 0.5, "ust_20": 0.55}, "filtre": {"ust_20": {"p_esik": 0.6, "ort_R": 0.4, "t_kume": 10, "wf_arti": 6}}}
+    eski = {"kod": "AAA/USDT", "yon": 1, "giris": 50.0, "stop": 48.5, "stop_guncel": 48.5, "tutar": 60, "kaldirac": 2, "kalan": 1.0, "cikis_modu": "AVIZE", "atr_px": 0.5,
+            "risk_usd": 4, "acilis": (simdi - dt.timedelta(hours=70)).isoformat(timespec="minutes"), "id": "AAA|x", "uzman": {}, "gerekce": {}}
+    DOS = {"oto/kvmasa_kripto_vadeli.json": {"baslangic": 1000.0, "nakit": 940.0, "acik": [eski], "kapali": [], "egri": [], "alinan": [], "baslama": "2026-12-01", "bekleyen": []},
+           "degerlendirme/kv_masa.json": {"ogrenen": O, "ayar": {"gecerli": True, "en_iyi": "yapi|geri|AVIZE|filtre"}}}
+    monkeypatch.setattr(OS, "_defter", lambda y: json.loads(json.dumps(DOS[y])) if y in DOS else None)
+    monkeypatch.setattr(OS, "_al", lambda y: DOS.get(y)); monkeypatch.setattr(OS, "btc_kalkan", lambda: {"yon": 0})
+    monkeypatch.setattr(OS, "anlik_fiyat", lambda k, pz, v: 50.2); monkeypatch.setattr(OS, "vadeli_var", lambda k: True)
+    monkeypatch.setattr(SVM, "topla", lambda: {"ff_takvim": []}); monkeypatch.setattr(AC, "hesapla", lambda: {"coin": {}})
+    monkeypatch.setattr(K.requests, "get", lambda *a, **k: type("R", (), {"text": "Kod\nAAA/USDT\n"})())
+    K.calistir(str(tmp_path))
+    S = json.load(open(tmp_path / "oto" / f"{K.HESAP}.json"))
+    assert S["acik"][0]["kod"] == "AAA/USDT" and S["acik"][0].get("son_kontrol")         # yönetildi, iğne penceresi işlendi
+    assert S["ayar"]["giris"] == "geri" and S["en_iyi"] and "_ut" not in str(S["en_iyi"][0].get("gerekce", {}))
+    assert all(p["yon"] in (1, -1) and p["stop"] for p in S.get("bekleyen", []))
