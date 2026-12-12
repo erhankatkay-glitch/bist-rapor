@@ -1476,3 +1476,20 @@ def test_masa_saatlik_tur_uctan_uca(monkeypatch, tmp_path):
     assert S["acik"][0]["kod"] == "AAA/USDT" and S["acik"][0].get("son_kontrol")         # yönetildi, iğne penceresi işlendi
     assert S["ayar"]["giris"] == "geri" and S["en_iyi"] and "_ut" not in str(S["en_iyi"][0].get("gerekce", {}))
     assert all(p["yon"] in (1, -1) and p["stop"] for p in S.get("bekleyen", []))
+
+
+def test_masa_yeniden_tasarim_adaylari():
+    """Yeniden tasarlanan risk / Price Action / hacim uzmanları aday olarak hesaplanır, 0…1 pay verir, puanı değiştirmez."""
+    import numpy as np, pandas as pd, datetime as dt, kv_masa as K
+    rng = np.random.default_rng(9)
+    def mk(n, f):
+        i = pd.date_range("2026-01-01", periods=n, freq=f); c = 100 * np.exp(rng.normal(0, 0.01, n).cumsum()); o = np.r_[c[0], c[:-1]]
+        return pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.003, "Low": np.minimum(o, c) * 0.997, "Close": c, "Volume": rng.random(n) + 1,
+                             "TakerBuy": rng.random(n) * 0.5 + 0.5}, index=i)
+    V = {"4h": mk(300, "4h"), "1h": mk(300, "h"), "15m": mk(300, "15min"), "btc1": mk(300, "h")}
+    t = dt.datetime(2026, 1, 5, 8, tzinfo=dt.timezone.utc)
+    for yon in (1, -1):
+        r = K.degerlendir("X/USDT", V, {"kalkan": {}}, yon, t)
+        a = r[3]["_aday"]
+        assert {"risk_yer", "pa_geri", "hacim_yon"} <= set(a) and all(0 <= a[k] <= 1 for k in ("risk_yer", "pa_geri", "hacim_yon"))
+    assert K.u_risk_yer(V["4h"], 1e9, 0.02)[0] == 1.0   # üstte engel yok → tam pay

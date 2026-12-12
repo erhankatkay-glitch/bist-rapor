@@ -328,7 +328,47 @@ def u_risk(stop_yuzde, fon, oz, yon, px):
 # ------------------------------------------------------------------ ADAY uzmanlar (12.12.2026): KAYIT MODU — hesaplanır, kaydedilir, gerekçede
 # görünür ama PUANA GİRMEZ. kv_masa_test geçmiş testinde (göreli güç, sıkışma) ya da biriken canlı kayıtlarla (prim, emir defteri)
 # öğrenen katmana anlamlı katkı kanıtlanırsa puana alınır. Hepsi 0…1 pay + gerekçe; SHORT'ta mumlar aynalıdır (degerlendir).
-ADAY = ("goreli", "sikisma", "prim", "defter")
+ADAY = ("goreli", "sikisma", "prim", "defter", "risk_yer", "pa_geri", "hacim_yon")
+# 12.12.2026: risk_yer / pa_geri / hacim_yon — geçmiş testte "zayıf" çıkan risk, Price Action ve hacim uzmanlarının YENİDEN TASARIMI.
+# Eskilerin testteki parçaları (stop mesafesi, tek mum formasyonu, RVOL / CVD) öğrenene yeni bilgi vermiyordu; bu tasarımlar yalnız mumla
+# ölçülebilir ve önce aday olarak sınanır: katkısı gürültü payını aşan, eskisinin yerine puana alınır.
+
+
+def u_risk_yer(d4, px, stop_yuzde):
+    """Risk (yer): hedef yönündeki ilk engel (4s kesinleşmiş swing tepesi; aynalı uzayda SHORT için dip) kaç R uzakta.
+    1R'den yakın engel → 0; 3R ve üstü (ya da 90 mumda engel yok) → 1."""
+    h, l = d4["High"].to_numpy()[-90:], d4["Low"].to_numpy()[-90:]
+    T_, _ = swinglar(h, l)
+    ust = [v for _, v in T_ if v > px * 1.002]
+    oda = (min(ust) / px - 1) / max(stop_yuzde, 1e-6) if ust else 4.0
+    p = float(np.clip((oda - 1) / 2, 0, 1))
+    return p, [f"hedef yönündeki ilk 4s engeli {'yok (90 mum)' if not ust else f'{oda:.1f}R uzakta'}"]
+
+
+def u_pa_geri(d1):
+    """Price Action (geri çekilme): son 1s itkisinin (itki dibi → son swing tepesi) %30–65'i geri alınmış ve son mum işlem yönünde dönmüş."""
+    o, h, l, c = (d1[k].to_numpy() for k in ("Open", "High", "Low", "Close"))
+    T_, _ = swinglar(h, l)
+    if not T_ or T_[-1][0] < 26 or len(c) - 1 - T_[-1][0] < 2: return 0.0, []
+    iH, H = T_[-1]; L = l[iH - 24:iH].min()
+    if H <= L: return 0.0, []
+    r = (H - c[-1]) / (H - L); p, g = 0.0, []
+    if 0.3 <= r <= 0.65:
+        p = 0.6; g.append(f"1s itkisinin %{r * 100:.0f}'i geri alındı (devam bölgesi)")
+        if c[-1] > o[-1] and c[-1] > c[-2]: p = 1.0; g.append("son 1s mumu işlem yönünde döndü")
+    return p, g
+
+
+def u_hacim_yon(d1, d15):
+    """Hacim (yönlü): son 24 saatte hacmin işlem yönündeki mumlardaki payı + agresif alıcı (taker) payı son 2 saatte günlük ortalamanın üstünde."""
+    o, c, V = (d1[k].to_numpy()[-24:] for k in ("Open", "Close", "Volume")); p, g = 0.0, []
+    s_ = V[c > o].sum() / max(V.sum(), 1e-12)
+    if s_ > 0.5: p += float(min(0.6, (s_ - 0.5) * 4)); g.append(f"24 saatte hacmin %{s_ * 100:.0f}'i işlem yönündeki mumlarda")
+    if "TakerBuy" in d15:
+        tb = (d15["TakerBuy"] / d15["Volume"].replace(0, np.nan)).to_numpy()
+        son, gun = np.nanmean(tb[-8:]), np.nanmean(tb[-96:])
+        if son == son and gun == gun and son > gun + 0.02: p += 0.4; g.append("agresif alıcı payı son 2 saatte günlük ortalamanın üstünde")
+    return min(1.0, p), g
 
 
 def u_goreli(d1, btc1, yon=1):
@@ -576,7 +616,8 @@ def degerlendir(kod, V, ek, yon, simdi):
     kf, gf, pf = u_fiboayna(ek.get("fiboayna"), float(V["1h"]["Close"].iloc[-1]), yon)
     puan *= kf; gq = gq + ([f"FiboAyna uzmanı ×{kf:.2f}"] if pf is not None else []) + gf
     # aday uzmanlar: kayıt modu (puanı değiştirmez)
-    A = {"goreli": u_goreli(d1, btc1, yon), "sikisma": u_sikisma(d1), "prim": u_prim(ek.get("prim"), yon), "defter": u_defter(ek.get("defter"), yon)}
+    A = {"goreli": u_goreli(d1, btc1, yon), "sikisma": u_sikisma(d1), "prim": u_prim(ek.get("prim"), yon), "defter": u_defter(ek.get("defter"), yon),
+         "risk_yer": u_risk_yer(d4, px, stop_yuzde), "pa_geri": u_pa_geri(d1), "hacim_yon": u_hacim_yon(d1, d15)}
     gq = gq + [f"[aday] {x}" for v in A.values() for x in v[1]]
     if yon < 0:   # aynalı mumlarla hesaplanan uzmanların gerekçe metni gerçek yöne çevrilir
         for k in _TERS_UZMAN:
