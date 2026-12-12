@@ -1,0 +1,54 @@
+{
+"4S": {
+"zaman": "2026-12-12T00:12:09.994288+00:00",
+"mum": null,
+"taranan": 17,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+},
+"G": {
+"zaman": "2026-12-11T22:12:29.202291+00:00",
+"mum": "2026-12-11T00:00:00",
+"taranan": 17,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "BAKIR",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım",
+"puan": 40.5
+},
+{
+"kod": "MISIR",
+"yon": 1,
+"kurulum": "Alçalan kama – yukarı kırılım",
+"puan": 36.5
+}
+],
+"grafik": {}
+},
+"H": {
+"zaman": "2026-12-11T22:12:29.292879+00:00",
+"mum": "2026-12-11T00:00:00",
+"taranan": 17,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "PAMUK",
+"yon": 1,
+"kurulum": "Hacimli kırılım",
+"puan": 88.5
+}
+],
+"grafik": {}
+},
+"A": {
+"zaman": "2026-11-30T22:30:55.293118+00:00",
+"mum": null,
+"taranan": 16,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+}
+}

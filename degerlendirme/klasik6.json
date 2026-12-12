@@ -1,0 +1,2048 @@
+{
+ "zaman": "2026-12-11T15:28+00:00",
+ "ad": "klasik6",
+ "kaynak": "Evan Mori, '6 trading bots, 1 rule each'",
+ "strateji": {
+  "k6_ema": "EMA 12/26 kesişimi",
+  "k6_bollinger": "Bollinger alt bant dönüşü → orta bantta çık",
+  "k6_macd": "MACD histogram artıya geçer → zayıflayınca çık",
+  "k6_donchian": "Donchian: 55 gün zirvesi → 20 gün dibinde çık",
+  "k6_bosluk": "Boşluk dolumu: %2'den büyük açılış boşluğu → önceki kapanışta çık",
+  "k6_iz_stop": "SMA 200 üstü giriş + %8 izleyen stop"
+ },
+ "sonuc": [
+  {
+   "pz": "bist",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 151,
+   "islem": 4112,
+   "tum": {
+    "n": 4112,
+    "ort": 0.1491,
+    "kazanma": 0.376,
+    "kar_faktoru": 4.24,
+    "t": 11.31,
+    "ort_2x": 0.1451
+   },
+   "egitim": {
+    "n": 2481,
+    "ort": 0.1722,
+    "kazanma": 0.401,
+    "kar_faktoru": 5.29,
+    "t": 11.52
+   },
+   "sinama": {
+    "n": 1631,
+    "ort": 0.114,
+    "kazanma": 0.338,
+    "kar_faktoru": 3.08,
+    "t": 4.71
+   },
+   "wf_arti": 5,
+   "wf_pencere": [
+    -0.0074,
+    0.2068,
+    0.2395,
+    0.2245,
+    0.1606,
+    0.0709
+   ],
+   "dsr": 1.0,
+   "t_kume": 10.4,
+   "sik_neden": [],
+   "karar_sik": "geçti",
+   "rastgele_ort": 0.0876,
+   "rastgele_esik95": 0.1014,
+   "ort_sure_mum": 35.9,
+   "al_tut_ort": 17.896,
+   "karar": "geçti",
+   "neden": [],
+   "en_iyi": [
+    {
+     "kod": "ODINE",
+     "r": 18.9465,
+     "t": "2025-06-30"
+    },
+    {
+     "kod": "KTLEV",
+     "r": 18.5186,
+     "t": "2025-07-01"
+    },
+    {
+     "kod": "OZATD",
+     "r": 16.1181,
+     "t": "2026-02-11"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "CCOLA",
+     "r": -0.884,
+     "t": "2024-04-08"
+    },
+    {
+     "kod": "FENER",
+     "r": -0.7904,
+     "t": "2025-06-13"
+    },
+    {
+     "kod": "BSOKE",
+     "r": -0.7326,
+     "t": "2024-11-29"
+    }
+   ],
+   "strateji": "k6_ema",
+   "ad": "EMA 12/26 kesişimi"
+  },
+  {
+   "pz": "bist",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 151,
+   "islem": 3986,
+   "tum": {
+    "n": 3986,
+    "ort": 0.006,
+    "kazanma": 0.637,
+    "kar_faktoru": 1.16,
+    "t": 2.99,
+    "ort_2x": 0.002
+   },
+   "egitim": {
+    "n": 2473,
+    "ort": 0.0101,
+    "kazanma": 0.633,
+    "kar_faktoru": 1.3,
+    "t": 4.66
+   },
+   "sinama": {
+    "n": 1513,
+    "ort": -0.0005,
+    "kazanma": 0.644,
+    "kar_faktoru": 0.99,
+    "t": -0.13
+   },
+   "wf_arti": 3,
+   "wf_pencere": [
+    -0.0106,
+    -0.0006,
+    0.0294,
+    0.0226,
+    0.0107,
+    -0.0152
+   ],
+   "dsr": 0.806,
+   "t_kume": 1.4,
+   "sik_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 3'i artı",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.81 < 0,95",
+    "güne göre kümelenmiş t 1.40 < 2,5"
+   ],
+   "karar_sik": "kaldı",
+   "rastgele_ort": 0.0256,
+   "rastgele_esik95": 0.0314,
+   "ort_sure_mum": 15.1,
+   "al_tut_ort": 17.896,
+   "karar": "kaldı",
+   "neden": [
+    "rastgele zamanlı girişlerin %95'ini geçemedi (ort. +0.60% ≤ eşik +3.14%)",
+    "2024+ döneminde zarar (ort. -0.05%)"
+   ],
+   "en_iyi": [
+    {
+     "kod": "MIATK",
+     "r": 0.6473,
+     "t": "2026-09-23"
+    },
+    {
+     "kod": "HEKTS",
+     "r": 0.6117,
+     "t": "2021-04-22"
+    },
+    {
+     "kod": "TEHOL",
+     "r": 0.5204,
+     "t": "2025-10-14"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "OZATD",
+     "r": -0.9681,
+     "t": "2026-09-18"
+    },
+    {
+     "kod": "ODINE",
+     "r": -0.9614,
+     "t": "2026-08-24"
+    },
+    {
+     "kod": "DSTKF",
+     "r": -0.9325,
+     "t": "2026-09-22"
+    }
+   ],
+   "strateji": "k6_bollinger",
+   "ad": "Bollinger alt bant dönüşü → orta bantta çık"
+  },
+  {
+   "pz": "bist",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 151,
+   "islem": 10207,
+   "tum": {
+    "n": 10207,
+    "ort": 0.007,
+    "kazanma": 0.388,
+    "kar_faktoru": 1.32,
+    "t": 7.97,
+    "ort_2x": 0.003
+   },
+   "egitim": {
+    "n": 6234,
+    "ort": 0.0091,
+    "kazanma": 0.396,
+    "kar_faktoru": 1.45,
+    "t": 8.55
+   },
+   "sinama": {
+    "n": 3973,
+    "ort": 0.0037,
+    "kazanma": 0.376,
+    "kar_faktoru": 1.15,
+    "t": 2.43
+   },
+   "wf_arti": 5,
+   "wf_pencere": [
+    -0.0013,
+    0.0111,
+    0.0162,
+    0.0082,
+    0.0024,
+    0.0052
+   ],
+   "dsr": 1.0,
+   "t_kume": 5.7,
+   "sik_neden": [],
+   "karar_sik": "geçti",
+   "rastgele_ort": 0.0032,
+   "rastgele_esik95": 0.0044,
+   "ort_sure_mum": 4.0,
+   "al_tut_ort": 17.896,
+   "karar": "geçti",
+   "neden": [],
+   "en_iyi": [
+    {
+     "kod": "OZATD",
+     "r": 2.345,
+     "t": "2026-04-28"
+    },
+    {
+     "kod": "TGSAS",
+     "r": 1.6518,
+     "t": "2020-12-29"
+    },
+    {
+     "kod": "MRGYO",
+     "r": 1.3085,
+     "t": "2017-10-13"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "OZATD",
+     "r": -0.7742,
+     "t": "2026-10-21"
+    },
+    {
+     "kod": "INFO",
+     "r": -0.6683,
+     "t": "2020-11-20"
+    },
+    {
+     "kod": "ODINE",
+     "r": -0.5714,
+     "t": "2026-09-30"
+    }
+   ],
+   "strateji": "k6_macd",
+   "ad": "MACD histogram artıya geçer → zayıflayınca çık"
+  },
+  {
+   "pz": "bist",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 151,
+   "islem": 1937,
+   "tum": {
+    "n": 1937,
+    "ort": 0.2481,
+    "kazanma": 0.485,
+    "kar_faktoru": 5.29,
+    "t": 10.16,
+    "ort_2x": 0.2441
+   },
+   "egitim": {
+    "n": 1204,
+    "ort": 0.2661,
+    "kazanma": 0.531,
+    "kar_faktoru": 6.33,
+    "t": 10.24
+   },
+   "sinama": {
+    "n": 733,
+    "ort": 0.2185,
+    "kazanma": 0.409,
+    "kar_faktoru": 4.08,
+    "t": 4.52
+   },
+   "wf_arti": 6,
+   "wf_pencere": [
+    0.0118,
+    0.2628,
+    0.3552,
+    0.3816,
+    0.2014,
+    0.2757
+   ],
+   "dsr": 1.0,
+   "t_kume": 9.72,
+   "sik_neden": [],
+   "karar_sik": "geçti",
+   "rastgele_ort": 0.1446,
+   "rastgele_esik95": 0.1662,
+   "ort_sure_mum": 53.5,
+   "al_tut_ort": 17.896,
+   "karar": "geçti",
+   "neden": [],
+   "en_iyi": [
+    {
+     "kod": "OZATD",
+     "r": 16.8649,
+     "t": "2026-02-20"
+    },
+    {
+     "kod": "ODINE",
+     "r": 14.2341,
+     "t": "2025-07-31"
+    },
+    {
+     "kod": "KTLEV",
+     "r": 12.0073,
+     "t": "2025-08-27"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "CCOLA",
+     "r": -0.8911,
+     "t": "2024-04-09"
+    },
+    {
+     "kod": "BJKAS",
+     "r": -0.6002,
+     "t": "2020-02-20"
+    },
+    {
+     "kod": "BJKAS",
+     "r": -0.5693,
+     "t": "2024-04-22"
+    }
+   ],
+   "strateji": "k6_donchian",
+   "ad": "Donchian: 55 gün zirvesi → 20 gün dibinde çık"
+  },
+  {
+   "pz": "bist",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 151,
+   "islem": 8363,
+   "tum": {
+    "n": 8363,
+    "ort": 0.0084,
+    "kazanma": 0.552,
+    "kar_faktoru": 1.76,
+    "t": 19.14,
+    "ort_2x": 0.0044
+   },
+   "egitim": {
+    "n": 4659,
+    "ort": 0.0078,
+    "kazanma": 0.584,
+    "kar_faktoru": 1.67,
+    "t": 12.95
+   },
+   "sinama": {
+    "n": 3704,
+    "ort": 0.009,
+    "kazanma": 0.512,
+    "kar_faktoru": 1.9,
+    "t": 14.38
+   },
+   "wf_arti": 6,
+   "wf_pencere": [
+    0.0118,
+    0.0038,
+    0.0076,
+    0.0042,
+    0.0145,
+    0.0081
+   ],
+   "dsr": 1.0,
+   "t_kume": 4.33,
+   "sik_neden": [],
+   "karar_sik": "geçti",
+   "rastgele_ort": -0.0037,
+   "rastgele_esik95": -0.0031,
+   "ort_sure_mum": 0.0,
+   "al_tut_ort": 17.896,
+   "karar": "geçti",
+   "neden": [],
+   "en_iyi": [
+    {
+     "kod": "RYGYO",
+     "r": 0.2476,
+     "t": "2020-02-28"
+    },
+    {
+     "kod": "HEKTS",
+     "r": 0.2466,
+     "t": "2018-08-10"
+    },
+    {
+     "kod": "RYSAS",
+     "r": 0.246,
+     "t": "2020-02-28"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "RYGYO",
+     "r": -0.2021,
+     "t": "2020-01-29"
+    },
+    {
+     "kod": "KUYAS",
+     "r": -0.1831,
+     "t": "2019-03-27"
+    },
+    {
+     "kod": "KUYAS",
+     "r": -0.1678,
+     "t": "2020-03-12"
+    }
+   ],
+   "strateji": "k6_bosluk",
+   "ad": "Boşluk dolumu: %2'den büyük açılış boşluğu → önceki kapanışta çık"
+  },
+  {
+   "pz": "bist",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 151,
+   "islem": 2287,
+   "tum": {
+    "n": 2287,
+    "ort": 0.0638,
+    "kazanma": 0.443,
+    "kar_faktoru": 2.59,
+    "t": 9.46,
+    "ort_2x": 0.0598
+   },
+   "egitim": {
+    "n": 1296,
+    "ort": 0.0889,
+    "kazanma": 0.48,
+    "kar_faktoru": 3.32,
+    "t": 10.47
+   },
+   "sinama": {
+    "n": 991,
+    "ort": 0.031,
+    "kazanma": 0.395,
+    "kar_faktoru": 1.73,
+    "t": 2.86
+   },
+   "wf_arti": 6,
+   "wf_pencere": [
+    0.0041,
+    0.1279,
+    0.104,
+    0.087,
+    0.0485,
+    0.0115
+   ],
+   "dsr": 1.0,
+   "t_kume": 8.63,
+   "sik_neden": [],
+   "karar_sik": "geçti",
+   "rastgele_ort": 0.0416,
+   "rastgele_esik95": 0.0498,
+   "ort_sure_mum": 23.4,
+   "al_tut_ort": 17.896,
+   "karar": "geçti",
+   "neden": [],
+   "en_iyi": [
+    {
+     "kod": "KGYO",
+     "r": 9.1894,
+     "t": "2025-03-13"
+    },
+    {
+     "kod": "CRFSA",
+     "r": 3.4684,
+     "t": "2020-08-19"
+    },
+    {
+     "kod": "SKBNK",
+     "r": 2.8338,
+     "t": "2022-07-19"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "KATMR",
+     "r": -0.3289,
+     "t": "2025-04-09"
+    },
+    {
+     "kod": "SKBNK",
+     "r": -0.2543,
+     "t": "2024-05-22"
+    },
+    {
+     "kod": "SKBNK",
+     "r": -0.2254,
+     "t": "2021-03-02"
+    }
+   ],
+   "strateji": "k6_iz_stop",
+   "ad": "SMA 200 üstü giriş + %8 izleyen stop"
+  },
+  {
+   "pz": "abd",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 197,
+   "islem": 7389,
+   "tum": {
+    "n": 7389,
+    "ort": 0.0389,
+    "kazanma": 0.363,
+    "kar_faktoru": 2.14,
+    "t": 7.07,
+    "ort_2x": 0.0369
+   },
+   "egitim": {
+    "n": 5091,
+    "ort": 0.0261,
+    "kazanma": 0.373,
+    "kar_faktoru": 1.82,
+    "t": 10.36
+   },
+   "sinama": {
+    "n": 2298,
+    "ort": 0.0672,
+    "kazanma": 0.341,
+    "kar_faktoru": 2.71,
+    "t": 4.01
+   },
+   "wf_arti": 6,
+   "wf_pencere": [
+    0.0163,
+    0.0476,
+    0.0073,
+    0.0162,
+    0.0696,
+    0.0766
+   ],
+   "dsr": 1.0,
+   "t_kume": 6.33,
+   "sik_neden": [],
+   "karar_sik": "geçti",
+   "rastgele_ort": 0.0344,
+   "rastgele_esik95": 0.0385,
+   "ort_sure_mum": 34.5,
+   "al_tut_ort": 4.801,
+   "karar": "geçti",
+   "neden": [],
+   "en_iyi": [
+    {
+     "kod": "SNDK",
+     "r": 31.484,
+     "t": "2025-08-13"
+    },
+    {
+     "kod": "LITE",
+     "r": 12.6943,
+     "t": "2025-05-06"
+    },
+    {
+     "kod": "WDC",
+     "r": 9.9355,
+     "t": "2025-05-01"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "SMCI",
+     "r": -0.3742,
+     "t": "2018-09-20"
+    },
+    {
+     "kod": "SMCI",
+     "r": -0.3731,
+     "t": "2024-10-28"
+    },
+    {
+     "kod": "CRDO",
+     "r": -0.3269,
+     "t": "2023-01-18"
+    }
+   ],
+   "strateji": "k6_ema",
+   "ad": "EMA 12/26 kesişimi"
+  },
+  {
+   "pz": "abd",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 197,
+   "islem": 7477,
+   "tum": {
+    "n": 7477,
+    "ort": 0.0144,
+    "kazanma": 0.694,
+    "kar_faktoru": 1.7,
+    "t": 15.42,
+    "ort_2x": 0.0124
+   },
+   "egitim": {
+    "n": 5073,
+    "ort": 0.0109,
+    "kazanma": 0.687,
+    "kar_faktoru": 1.52,
+    "t": 9.97
+   },
+   "sinama": {
+    "n": 2404,
+    "ort": 0.0218,
+    "kazanma": 0.709,
+    "kar_faktoru": 2.08,
+    "t": 12.39
+   },
+   "wf_arti": 6,
+   "wf_pencere": [
+    0.0139,
+    0.0055,
+    0.0084,
+    0.0128,
+    0.0274,
+    0.0182
+   ],
+   "dsr": 1.0,
+   "t_kume": 5.84,
+   "sik_neden": [],
+   "karar_sik": "geçti",
+   "rastgele_ort": 0.0101,
+   "rastgele_esik95": 0.012,
+   "ort_sure_mum": 13.1,
+   "al_tut_ort": 4.801,
+   "karar": "geçti",
+   "neden": [],
+   "en_iyi": [
+    {
+     "kod": "INSM",
+     "r": 0.8988,
+     "t": "2024-05-23"
+    },
+    {
+     "kod": "INSM",
+     "r": 0.5802,
+     "t": "2017-07-31"
+    },
+    {
+     "kod": "QCOM",
+     "r": 0.3985,
+     "t": "2019-04-12"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "BE",
+     "r": -0.5433,
+     "t": "2019-07-23"
+    },
+    {
+     "kod": "PSX",
+     "r": -0.5291,
+     "t": "2019-11-26"
+    },
+    {
+     "kod": "IREN",
+     "r": -0.5205,
+     "t": "2022-11-04"
+    }
+   ],
+   "strateji": "k6_bollinger",
+   "ad": "Bollinger alt bant dönüşü → orta bantta çık"
+  },
+  {
+   "pz": "abd",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 197,
+   "islem": 17539,
+   "tum": {
+    "n": 17539,
+    "ort": 0.0002,
+    "kazanma": 0.399,
+    "kar_faktoru": 1.01,
+    "t": 0.6,
+    "ort_2x": -0.0018
+   },
+   "egitim": {
+    "n": 11626,
+    "ort": -0.0003,
+    "kazanma": 0.397,
+    "kar_faktoru": 0.98,
+    "t": -0.85
+   },
+   "sinama": {
+    "n": 5913,
+    "ort": 0.0013,
+    "kazanma": 0.403,
+    "kar_faktoru": 1.08,
+    "t": 1.8
+   },
+   "wf_arti": 2,
+   "wf_pencere": [
+    0.0006,
+    -0.0001,
+    -0.0002,
+    -0.0013,
+    0.0024,
+    -0.0
+   ],
+   "dsr": 0.069,
+   "t_kume": 0.33,
+   "sik_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 2'i artı",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.07 < 0,95",
+    "güne göre kümelenmiş t 0.33 < 2,5"
+   ],
+   "karar_sik": "kaldı",
+   "rastgele_ort": 0.0017,
+   "rastgele_esik95": 0.0024,
+   "ort_sure_mum": 3.8,
+   "al_tut_ort": 4.801,
+   "karar": "kaldı",
+   "neden": [
+    "işlem başı getiri anlamlı değil (t 0.6)",
+    "rastgele zamanlı girişlerin %95'ini geçemedi (ort. +0.02% ≤ eşik +0.24%)",
+    "maliyet iki katında zarar",
+    "≤2023 döneminde zarar (ort. -0.03%)"
+   ],
+   "en_iyi": [
+    {
+     "kod": "MRNA",
+     "r": 0.9249,
+     "t": "2026-08-11"
+    },
+    {
+     "kod": "IREN",
+     "r": 0.748,
+     "t": "2023-11-24"
+    },
+    {
+     "kod": "IONQ",
+     "r": 0.6418,
+     "t": "2026-04-09"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "IONQ",
+     "r": -0.3782,
+     "t": "2025-01-07"
+    },
+    {
+     "kod": "LITE",
+     "r": -0.3355,
+     "t": "2018-11-08"
+    },
+    {
+     "kod": "HUM",
+     "r": -0.3043,
+     "t": "2024-10-01"
+    }
+   ],
+   "strateji": "k6_macd",
+   "ad": "MACD histogram artıya geçer → zayıflayınca çık"
+  },
+  {
+   "pz": "abd",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 197,
+   "islem": 3611,
+   "tum": {
+    "n": 3611,
+    "ort": 0.0466,
+    "kazanma": 0.451,
+    "kar_faktoru": 2.13,
+    "t": 7.81,
+    "ort_2x": 0.0446
+   },
+   "egitim": {
+    "n": 2514,
+    "ort": 0.0306,
+    "kazanma": 0.45,
+    "kar_faktoru": 1.79,
+    "t": 7.78
+   },
+   "sinama": {
+    "n": 1097,
+    "ort": 0.0835,
+    "kazanma": 0.452,
+    "kar_faktoru": 2.77,
+    "t": 4.79
+   },
+   "wf_arti": 6,
+   "wf_pencere": [
+    0.023,
+    0.0433,
+    0.0282,
+    0.0121,
+    0.0563,
+    0.1172
+   ],
+   "dsr": 1.0,
+   "t_kume": 6.79,
+   "sik_neden": [],
+   "karar_sik": "kaldı",
+   "rastgele_ort": 0.0507,
+   "rastgele_esik95": 0.057,
+   "ort_sure_mum": 49.5,
+   "al_tut_ort": 4.801,
+   "karar": "kaldı",
+   "neden": [
+    "rastgele zamanlı girişlerin %95'ini geçemedi (ort. +4.66% ≤ eşik +5.70%)"
+   ],
+   "en_iyi": [
+    {
+     "kod": "SNDK",
+     "r": 9.1055,
+     "t": "2025-08-29"
+    },
+    {
+     "kod": "LITE",
+     "r": 8.4815,
+     "t": "2025-05-15"
+    },
+    {
+     "kod": "WDC",
+     "r": 7.9332,
+     "t": "2025-05-20"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "SMCI",
+     "r": -0.4473,
+     "t": "2025-02-19"
+    },
+    {
+     "kod": "AAL",
+     "r": -0.4179,
+     "t": "2020-06-08"
+    },
+    {
+     "kod": "BE",
+     "r": -0.3966,
+     "t": "2026-06-22"
+    }
+   ],
+   "strateji": "k6_donchian",
+   "ad": "Donchian: 55 gün zirvesi → 20 gün dibinde çık"
+  },
+  {
+   "pz": "abd",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 197,
+   "islem": 19232,
+   "tum": {
+    "n": 19232,
+    "ort": -0.001,
+    "kazanma": 0.518,
+    "kar_faktoru": 0.93,
+    "t": -4.01,
+    "ort_2x": -0.003
+   },
+   "egitim": {
+    "n": 11298,
+    "ort": -0.001,
+    "kazanma": 0.509,
+    "kar_faktoru": 0.92,
+    "t": -3.47
+   },
+   "sinama": {
+    "n": 7934,
+    "ort": -0.0009,
+    "kazanma": 0.532,
+    "kar_faktoru": 0.94,
+    "t": -2.16
+   },
+   "wf_arti": 2,
+   "wf_pencere": [
+    0.0008,
+    -0.0028,
+    -0.0019,
+    0.0005,
+    -0.0,
+    -0.0024
+   ],
+   "dsr": 0.0,
+   "t_kume": -0.89,
+   "sik_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 2'i artı",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.00 < 0,95",
+    "güne göre kümelenmiş t -0.89 < 2,5"
+   ],
+   "karar_sik": "kaldı",
+   "rastgele_ort": -0.0016,
+   "rastgele_esik95": -0.0013,
+   "ort_sure_mum": 0.0,
+   "al_tut_ort": 4.801,
+   "karar": "kaldı",
+   "neden": [
+    "işlem başı getiri anlamlı değil (t -4.01)",
+    "maliyet iki katında zarar",
+    "≤2023 döneminde zarar (ort. -0.10%)",
+    "2024+ döneminde zarar (ort. -0.09%)"
+   ],
+   "en_iyi": [
+    {
+     "kod": "IREN",
+     "r": 0.3388,
+     "t": "2024-08-05"
+    },
+    {
+     "kod": "MSTR",
+     "r": 0.2427,
+     "t": "2024-08-05"
+    },
+    {
+     "kod": "LNG",
+     "r": 0.2162,
+     "t": "2020-03-16"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "BE",
+     "r": -0.2328,
+     "t": "2019-08-13"
+    },
+    {
+     "kod": "IONQ",
+     "r": -0.2214,
+     "t": "2025-01-08"
+    },
+    {
+     "kod": "BE",
+     "r": -0.2168,
+     "t": "2020-03-18"
+    }
+   ],
+   "strateji": "k6_bosluk",
+   "ad": "Boşluk dolumu: %2'den büyük açılış boşluğu → önceki kapanışta çık"
+  },
+  {
+   "pz": "abd",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 197,
+   "islem": 3629,
+   "tum": {
+    "n": 3629,
+    "ort": 0.0276,
+    "kazanma": 0.419,
+    "kar_faktoru": 1.73,
+    "t": 10.0,
+    "ort_2x": 0.0256
+   },
+   "egitim": {
+    "n": 2490,
+    "ort": 0.026,
+    "kazanma": 0.428,
+    "kar_faktoru": 1.72,
+    "t": 8.38
+   },
+   "sinama": {
+    "n": 1139,
+    "ort": 0.031,
+    "kazanma": 0.4,
+    "kar_faktoru": 1.74,
+    "t": 5.55
+   },
+   "wf_arti": 6,
+   "wf_pencere": [
+    0.0178,
+    0.0302,
+    0.0133,
+    0.0358,
+    0.0659,
+    0.0025
+   ],
+   "dsr": 1.0,
+   "t_kume": 6.89,
+   "sik_neden": [],
+   "karar_sik": "kaldı",
+   "rastgele_ort": 0.0323,
+   "rastgele_esik95": 0.0359,
+   "ort_sure_mum": 41.2,
+   "al_tut_ort": 4.801,
+   "karar": "kaldı",
+   "neden": [
+    "rastgele zamanlı girişlerin %95'ini geçemedi (ort. +2.76% ≤ eşik +3.59%)"
+   ],
+   "en_iyi": [
+    {
+     "kod": "VST",
+     "r": 1.9314,
+     "t": "2023-05-01"
+    },
+    {
+     "kod": "WDC",
+     "r": 1.4788,
+     "t": "2025-05-14"
+    },
+    {
+     "kod": "CLS",
+     "r": 1.4602,
+     "t": "2025-04-10"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "SMCI",
+     "r": -0.3981,
+     "t": "2018-09-21"
+    },
+    {
+     "kod": "INTC",
+     "r": -0.2583,
+     "t": "2026-10-26"
+    },
+    {
+     "kod": "CRDO",
+     "r": -0.2248,
+     "t": "2023-01-10"
+    }
+   ],
+   "strateji": "k6_iz_stop",
+   "ad": "SMA 200 üstü giriş + %8 izleyen stop"
+  },
+  {
+   "pz": "kripto",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 58,
+   "islem": 1342,
+   "tum": {
+    "n": 1342,
+    "ort": 0.1111,
+    "kazanma": 0.303,
+    "kar_faktoru": 2.48,
+    "t": 4.5,
+    "ort_2x": 0.1091
+   },
+   "egitim": {
+    "n": 581,
+    "ort": 0.2178,
+    "kazanma": 0.36,
+    "kar_faktoru": 4.36,
+    "t": 4.17
+   },
+   "sinama": {
+    "n": 761,
+    "ort": 0.0297,
+    "kazanma": 0.259,
+    "kar_faktoru": 1.36,
+    "t": 1.73
+   },
+   "wf_arti": 4,
+   "wf_pencere": [
+    0.4993,
+    -0.0293,
+    0.1644,
+    0.0633,
+    -0.049,
+    0.0168
+   ],
+   "dsr": 1.0,
+   "t_kume": 3.99,
+   "sik_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 4'i artı"
+   ],
+   "karar_sik": "ileri test",
+   "rastgele_ort": 0.047,
+   "rastgele_esik95": 0.0713,
+   "ort_sure_mum": 26.8,
+   "al_tut_ort": 2.555,
+   "karar": "geçti",
+   "neden": [],
+   "en_iyi": [
+    {
+     "kod": "DOGE",
+     "r": 18.9921,
+     "t": "2020-11-09"
+    },
+    {
+     "kod": "SOL",
+     "r": 10.256,
+     "t": "2021-01-04"
+    },
+    {
+     "kod": "BNB",
+     "r": 9.9562,
+     "t": "2020-12-17"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "PORTAL",
+     "r": -0.8006,
+     "t": "2026-11-28"
+    },
+    {
+     "kod": "PORTAL",
+     "r": -0.6032,
+     "t": "2026-06-01"
+    },
+    {
+     "kod": "FIL",
+     "r": -0.5126,
+     "t": "2025-11-08"
+    }
+   ],
+   "strateji": "k6_ema",
+   "ad": "EMA 12/26 kesişimi"
+  },
+  {
+   "pz": "kripto",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 58,
+   "islem": 1447,
+   "tum": {
+    "n": 1447,
+    "ort": 0.0114,
+    "kazanma": 0.612,
+    "kar_faktoru": 1.19,
+    "t": 2.15,
+    "ort_2x": 0.0094
+   },
+   "egitim": {
+    "n": 603,
+    "ort": 0.0044,
+    "kazanma": 0.604,
+    "kar_faktoru": 1.07,
+    "t": 0.46
+   },
+   "sinama": {
+    "n": 844,
+    "ort": 0.0165,
+    "kazanma": 0.618,
+    "kar_faktoru": 1.3,
+    "t": 2.73
+   },
+   "wf_arti": 5,
+   "wf_pencere": [
+    0.0396,
+    -0.0317,
+    0.0002,
+    0.0251,
+    0.0088,
+    0.0263
+   ],
+   "dsr": 0.534,
+   "t_kume": 1.33,
+   "sik_neden": [
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.53 < 0,95",
+    "güne göre kümelenmiş t 1.33 < 2,5"
+   ],
+   "karar_sik": "kaldı",
+   "rastgele_ort": 0.0176,
+   "rastgele_esik95": 0.0299,
+   "ort_sure_mum": 17.0,
+   "al_tut_ort": 2.555,
+   "karar": "kaldı",
+   "neden": [
+    "rastgele zamanlı girişlerin %95'ini geçemedi (ort. +1.14% ≤ eşik +2.99%)"
+   ],
+   "en_iyi": [
+    {
+     "kod": "DOGE",
+     "r": 3.9157,
+     "t": "2021-01-28"
+    },
+    {
+     "kod": "EDEN",
+     "r": 1.6253,
+     "t": "2026-12-05"
+    },
+    {
+     "kod": "SHELL",
+     "r": 0.9277,
+     "t": "2026-12-06"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "AVAX",
+     "r": -0.7267,
+     "t": "2022-04-12"
+    },
+    {
+     "kod": "NEAR",
+     "r": -0.7097,
+     "t": "2022-04-26"
+    },
+    {
+     "kod": "INJ",
+     "r": -0.5848,
+     "t": "2022-04-12"
+    }
+   ],
+   "strateji": "k6_bollinger",
+   "ad": "Bollinger alt bant dönüşü → orta bantta çık"
+  },
+  {
+   "pz": "kripto",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 58,
+   "islem": 3179,
+   "tum": {
+    "n": 3179,
+    "ort": 0.0074,
+    "kazanma": 0.354,
+    "kar_faktoru": 1.22,
+    "t": 2.37,
+    "ort_2x": 0.0054
+   },
+   "egitim": {
+    "n": 1368,
+    "ort": 0.0149,
+    "kazanma": 0.39,
+    "kar_faktoru": 1.48,
+    "t": 3.87
+   },
+   "sinama": {
+    "n": 1811,
+    "ort": 0.0018,
+    "kazanma": 0.326,
+    "kar_faktoru": 1.05,
+    "t": 0.39
+   },
+   "wf_arti": 5,
+   "wf_pencere": [
+    0.0236,
+    0.0051,
+    0.0113,
+    0.016,
+    -0.0199,
+    0.0086
+   ],
+   "dsr": 0.655,
+   "t_kume": 1.75,
+   "sik_neden": [
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.66 < 0,95",
+    "güne göre kümelenmiş t 1.75 < 2,5"
+   ],
+   "karar_sik": "ileri test",
+   "rastgele_ort": 0.002,
+   "rastgele_esik95": 0.0059,
+   "ort_sure_mum": 4.0,
+   "al_tut_ort": 2.555,
+   "karar": "geçti",
+   "neden": [],
+   "en_iyi": [
+    {
+     "kod": "SYN",
+     "r": 5.55,
+     "t": "2026-06-16"
+    },
+    {
+     "kod": "XLM",
+     "r": 3.9589,
+     "t": "2024-11-07"
+    },
+    {
+     "kod": "AVAX",
+     "r": 1.8833,
+     "t": "2021-02-05"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "INIT",
+     "r": -0.5144,
+     "t": "2026-11-11"
+    },
+    {
+     "kod": "SOL",
+     "r": -0.3769,
+     "t": "2021-05-19"
+    },
+    {
+     "kod": "INIT",
+     "r": -0.3748,
+     "t": "2026-11-27"
+    }
+   ],
+   "strateji": "k6_macd",
+   "ad": "MACD histogram artıya geçer → zayıflayınca çık"
+  },
+  {
+   "pz": "kripto",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 58,
+   "islem": 501,
+   "tum": {
+    "n": 501,
+    "ort": 0.2901,
+    "kazanma": 0.367,
+    "kar_faktoru": 3.48,
+    "t": 2.6,
+    "ort_2x": 0.2881
+   },
+   "egitim": {
+    "n": 244,
+    "ort": 0.5628,
+    "kazanma": 0.418,
+    "kar_faktoru": 6.58,
+    "t": 2.51
+   },
+   "sinama": {
+    "n": 257,
+    "ort": 0.0312,
+    "kazanma": 0.319,
+    "kar_faktoru": 1.24,
+    "t": 0.85
+   },
+   "wf_arti": 3,
+   "wf_pencere": [
+    1.3787,
+    -0.0439,
+    0.363,
+    0.098,
+    -0.0377,
+    -0.0275
+   ],
+   "dsr": 0.906,
+   "t_kume": 2.61,
+   "sik_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 3'i artı",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.91 < 0,95"
+   ],
+   "karar_sik": "ileri test",
+   "rastgele_ort": 0.104,
+   "rastgele_esik95": 0.1826,
+   "ort_sure_mum": 49.3,
+   "al_tut_ort": 2.555,
+   "karar": "geçti",
+   "neden": [],
+   "en_iyi": [
+    {
+     "kod": "DOGE",
+     "r": 49.9313,
+     "t": "2020-11-22"
+    },
+    {
+     "kod": "BNB",
+     "r": 14.0829,
+     "t": "2020-11-25"
+    },
+    {
+     "kod": "SOL",
+     "r": 9.8906,
+     "t": "2021-01-09"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "PORTAL",
+     "r": -0.7425,
+     "t": "2026-11-28"
+    },
+    {
+     "kod": "PORTAL",
+     "r": -0.6461,
+     "t": "2026-06-01"
+    },
+    {
+     "kod": "SYN",
+     "r": -0.5726,
+     "t": "2026-01-31"
+    }
+   ],
+   "strateji": "k6_donchian",
+   "ad": "Donchian: 55 gün zirvesi → 20 gün dibinde çık"
+  },
+  {
+   "pz": "kripto",
+   "tf": "G",
+   "yon": "kisa",
+   "islem": 0,
+   "strateji": "k6_bosluk",
+   "ad": "Boşluk dolumu: %2'den büyük açılış boşluğu → önceki kapanışta çık"
+  },
+  {
+   "pz": "kripto",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 58,
+   "islem": 945,
+   "tum": {
+    "n": 945,
+    "ort": 0.0016,
+    "kazanma": 0.34,
+    "kar_faktoru": 1.03,
+    "t": 0.22,
+    "ort_2x": -0.0004
+   },
+   "egitim": {
+    "n": 402,
+    "ort": 0.0092,
+    "kazanma": 0.373,
+    "kar_faktoru": 1.17,
+    "t": 1.02
+   },
+   "sinama": {
+    "n": 543,
+    "ort": -0.0041,
+    "kazanma": 0.315,
+    "kar_faktoru": 0.94,
+    "t": -0.39
+   },
+   "wf_arti": 3,
+   "wf_pencere": [
+    0.0326,
+    -0.0294,
+    0.0174,
+    0.0275,
+    -0.0282,
+    -0.0107
+   ],
+   "dsr": 0.029,
+   "t_kume": 0.19,
+   "sik_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 3'i artı",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.03 < 0,95",
+    "güne göre kümelenmiş t 0.19 < 2,5"
+   ],
+   "karar_sik": "kaldı",
+   "rastgele_ort": 0.0126,
+   "rastgele_esik95": 0.024,
+   "ort_sure_mum": 10.4,
+   "al_tut_ort": 2.555,
+   "karar": "kaldı",
+   "neden": [
+    "işlem başı getiri anlamlı değil (t 0.22)",
+    "rastgele zamanlı girişlerin %95'ini geçemedi (ort. +0.16% ≤ eşik +2.40%)",
+    "maliyet iki katında zarar",
+    "2024+ döneminde zarar (ort. -0.41%)"
+   ],
+   "en_iyi": [
+    {
+     "kod": "XRP",
+     "r": 3.3491,
+     "t": "2024-11-07"
+    },
+    {
+     "kod": "SYN",
+     "r": 2.574,
+     "t": "2026-06-18"
+    },
+    {
+     "kod": "ADA",
+     "r": 1.3185,
+     "t": "2024-11-08"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "PORTAL",
+     "r": -0.6406,
+     "t": "2026-11-28"
+    },
+    {
+     "kod": "UMA",
+     "r": -0.3475,
+     "t": "2025-10-03"
+    },
+    {
+     "kod": "PORTAL",
+     "r": -0.3391,
+     "t": "2026-06-01"
+    }
+   ],
+   "strateji": "k6_iz_stop",
+   "ad": "SMA 200 üstü giriş + %8 izleyen stop"
+  },
+  {
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 15,
+   "islem": 650,
+   "tum": {
+    "n": 650,
+    "ort": 0.0085,
+    "kazanma": 0.325,
+    "kar_faktoru": 1.26,
+    "t": 1.63,
+    "ort_2x": 0.0065
+   },
+   "egitim": {
+    "n": 462,
+    "ort": 0.0056,
+    "kazanma": 0.323,
+    "kar_faktoru": 1.18,
+    "t": 1.04
+   },
+   "sinama": {
+    "n": 188,
+    "ort": 0.0157,
+    "kazanma": 0.33,
+    "kar_faktoru": 1.43,
+    "t": 1.27
+   },
+   "wf_arti": 3,
+   "wf_pencere": [
+    -0.0032,
+    0.0286,
+    0.0308,
+    -0.0281,
+    -0.0008,
+    0.0239
+   ],
+   "dsr": 0.305,
+   "t_kume": 1.56,
+   "sik_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 3'i artı",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.30 < 0,95",
+    "güne göre kümelenmiş t 1.56 < 2,5"
+   ],
+   "karar_sik": "kaldı",
+   "rastgele_ort": 0.011,
+   "rastgele_esik95": 0.019,
+   "ort_sure_mum": 29.0,
+   "al_tut_ort": 0.696,
+   "karar": "kaldı",
+   "neden": [
+    "işlem başı getiri anlamlı değil (t 1.63)",
+    "rastgele zamanlı girişlerin %95'ini geçemedi (ort. +0.85% ≤ eşik +1.90%)"
+   ],
+   "en_iyi": [
+    {
+     "kod": "GUMUS",
+     "r": 1.2351,
+     "t": "2025-05-22"
+    },
+    {
+     "kod": "KAKAO",
+     "r": 1.2341,
+     "t": "2024-01-12"
+    },
+    {
+     "kod": "MISIR",
+     "r": 0.9065,
+     "t": "2020-08-24"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "DOGALGAZ",
+     "r": -0.2801,
+     "t": "2026-01-23"
+    },
+    {
+     "kod": "DOGALGAZ",
+     "r": -0.2267,
+     "t": "2022-12-14"
+    },
+    {
+     "kod": "PALADYUM",
+     "r": -0.2137,
+     "t": "2023-12-19"
+    }
+   ],
+   "strateji": "k6_ema",
+   "ad": "EMA 12/26 kesişimi"
+  },
+  {
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 15,
+   "islem": 608,
+   "tum": {
+    "n": 608,
+    "ort": 0.01,
+    "kazanma": 0.679,
+    "kar_faktoru": 1.54,
+    "t": 3.33,
+    "ort_2x": 0.008
+   },
+   "egitim": {
+    "n": 435,
+    "ort": 0.0115,
+    "kazanma": 0.683,
+    "kar_faktoru": 1.64,
+    "t": 3.18
+   },
+   "sinama": {
+    "n": 173,
+    "ort": 0.0065,
+    "kazanma": 0.671,
+    "kar_faktoru": 1.31,
+    "t": 1.17
+   },
+   "wf_arti": 5,
+   "wf_pencere": [
+    0.0038,
+    -0.0003,
+    0.0302,
+    0.0084,
+    0.0179,
+    0.0003
+   ],
+   "dsr": 0.885,
+   "t_kume": 3.18,
+   "sik_neden": [
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.88 < 0,95"
+   ],
+   "karar_sik": "ileri test",
+   "rastgele_ort": 0.004,
+   "rastgele_esik95": 0.009,
+   "ort_sure_mum": 13.6,
+   "al_tut_ort": 0.696,
+   "karar": "geçti",
+   "neden": [],
+   "en_iyi": [
+    {
+     "kod": "WTI",
+     "r": 0.4938,
+     "t": "2020-04-23"
+    },
+    {
+     "kod": "PALADYUM",
+     "r": 0.4638,
+     "t": "2020-03-13"
+    },
+    {
+     "kod": "BRENT",
+     "r": 0.4264,
+     "t": "2020-04-22"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "WTI",
+     "r": -0.4408,
+     "t": "2020-02-28"
+    },
+    {
+     "kod": "BRENT",
+     "r": -0.3911,
+     "t": "2020-03-02"
+    },
+    {
+     "kod": "KAKAO",
+     "r": -0.3716,
+     "t": "2026-01-12"
+    }
+   ],
+   "strateji": "k6_bollinger",
+   "ad": "Bollinger alt bant dönüşü → orta bantta çık"
+  },
+  {
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 15,
+   "islem": 1478,
+   "tum": {
+    "n": 1478,
+    "ort": -0.0007,
+    "kazanma": 0.377,
+    "kar_faktoru": 0.95,
+    "t": -0.66,
+    "ort_2x": -0.0027
+   },
+   "egitim": {
+    "n": 1036,
+    "ort": -0.0005,
+    "kazanma": 0.377,
+    "kar_faktoru": 0.96,
+    "t": -0.38
+   },
+   "sinama": {
+    "n": 442,
+    "ort": -0.0012,
+    "kazanma": 0.376,
+    "kar_faktoru": 0.92,
+    "t": -0.6
+   },
+   "wf_arti": 2,
+   "wf_pencere": [
+    -0.001,
+    0.0038,
+    0.0005,
+    -0.0049,
+    -0.0011,
+    -0.0016
+   ],
+   "dsr": 0.004,
+   "t_kume": -0.61,
+   "sik_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 2'i artı",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.00 < 0,95",
+    "güne göre kümelenmiş t -0.61 < 2,5"
+   ],
+   "karar_sik": "kaldı",
+   "rastgele_ort": -0.0002,
+   "rastgele_esik95": 0.0015,
+   "ort_sure_mum": 3.8,
+   "al_tut_ort": 0.696,
+   "karar": "kaldı",
+   "neden": [
+    "işlem başı getiri anlamlı değil (t -0.66)",
+    "rastgele zamanlı girişlerin %95'ini geçemedi (ort. -0.07% ≤ eşik +0.15%)",
+    "maliyet iki katında zarar",
+    "≤2023 döneminde zarar (ort. -0.05%)",
+    "2024+ döneminde zarar (ort. -0.12%)"
+   ],
+   "en_iyi": [
+    {
+     "kod": "DOGALGAZ",
+     "r": 0.3704,
+     "t": "2022-07-13"
+    },
+    {
+     "kod": "BRENT",
+     "r": 0.2856,
+     "t": "2020-04-02"
+    },
+    {
+     "kod": "WTI",
+     "r": 0.2842,
+     "t": "2020-05-01"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "WTI",
+     "r": -0.2324,
+     "t": "2020-04-27"
+    },
+    {
+     "kod": "DOGALGAZ",
+     "r": -0.1684,
+     "t": "2023-01-24"
+    },
+    {
+     "kod": "DOGALGAZ",
+     "r": -0.1598,
+     "t": "2019-01-15"
+    }
+   ],
+   "strateji": "k6_macd",
+   "ad": "MACD histogram artıya geçer → zayıflayınca çık"
+  },
+  {
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 15,
+   "islem": 284,
+   "tum": {
+    "n": 284,
+    "ort": 0.0127,
+    "kazanma": 0.387,
+    "kar_faktoru": 1.29,
+    "t": 1.31,
+    "ort_2x": 0.0107
+   },
+   "egitim": {
+    "n": 204,
+    "ort": 0.0086,
+    "kazanma": 0.387,
+    "kar_faktoru": 1.21,
+    "t": 0.86
+   },
+   "sinama": {
+    "n": 80,
+    "ort": 0.0232,
+    "kazanma": 0.388,
+    "kar_faktoru": 1.46,
+    "t": 0.99
+   },
+   "wf_arti": 5,
+   "wf_pencere": [
+    -0.0028,
+    0.0035,
+    0.0457,
+    0.0028,
+    0.0055,
+    0.022
+   ],
+   "dsr": 0.201,
+   "t_kume": 1.26,
+   "sik_neden": [
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.20 < 0,95",
+    "güne göre kümelenmiş t 1.26 < 2,5"
+   ],
+   "karar_sik": "kaldı",
+   "rastgele_ort": 0.0194,
+   "rastgele_esik95": 0.0315,
+   "ort_sure_mum": 43.4,
+   "al_tut_ort": 0.696,
+   "karar": "kaldı",
+   "neden": [
+    "işlem başı getiri anlamlı değil (t 1.31)",
+    "rastgele zamanlı girişlerin %95'ini geçemedi (ort. +1.27% ≤ eşik +3.15%)"
+   ],
+   "en_iyi": [
+    {
+     "kod": "GUMUS",
+     "r": 1.0151,
+     "t": "2025-06-06"
+    },
+    {
+     "kod": "KAKAO",
+     "r": 0.8612,
+     "t": "2024-01-22"
+    },
+    {
+     "kod": "MISIR",
+     "r": 0.7448,
+     "t": "2020-09-11"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "DOGALGAZ",
+     "r": -0.5626,
+     "t": "2026-01-27"
+    },
+    {
+     "kod": "PALADYUM",
+     "r": -0.2506,
+     "t": "2023-12-20"
+    },
+    {
+     "kod": "DOGALGAZ",
+     "r": -0.2291,
+     "t": "2020-05-06"
+    }
+   ],
+   "strateji": "k6_donchian",
+   "ad": "Donchian: 55 gün zirvesi → 20 gün dibinde çık"
+  },
+  {
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 15,
+   "islem": 1303,
+   "tum": {
+    "n": 1303,
+    "ort": -0.0032,
+    "kazanma": 0.21,
+    "kar_faktoru": 0.55,
+    "t": -5.29,
+    "ort_2x": -0.0052
+   },
+   "egitim": {
+    "n": 769,
+    "ort": -0.0031,
+    "kazanma": 0.196,
+    "kar_faktoru": 0.52,
+    "t": -4.33
+   },
+   "sinama": {
+    "n": 534,
+    "ort": -0.0033,
+    "kazanma": 0.228,
+    "kar_faktoru": 0.6,
+    "t": -3.15
+   },
+   "wf_arti": 0,
+   "wf_pencere": [
+    -0.0024,
+    -0.0038,
+    -0.0037,
+    -0.0027,
+    -0.0032,
+    -0.0034
+   ],
+   "dsr": 0.0,
+   "t_kume": -4.8,
+   "sik_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 0'i artı",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.00 < 0,95",
+    "güne göre kümelenmiş t -4.80 < 2,5"
+   ],
+   "karar_sik": "kaldı",
+   "rastgele_ort": -0.0022,
+   "rastgele_esik95": -0.0014,
+   "ort_sure_mum": 0.0,
+   "al_tut_ort": 0.696,
+   "karar": "kaldı",
+   "neden": [
+    "işlem başı getiri anlamlı değil (t -5.29)",
+    "rastgele zamanlı girişlerin %95'ini geçemedi (ort. -0.32% ≤ eşik -0.14%)",
+    "maliyet iki katında zarar",
+    "≤2023 döneminde zarar (ort. -0.31%)",
+    "2024+ döneminde zarar (ort. -0.33%)"
+   ],
+   "en_iyi": [
+    {
+     "kod": "KAKAO",
+     "r": 0.1961,
+     "t": "2024-09-13"
+    },
+    {
+     "kod": "BRENT",
+     "r": 0.0895,
+     "t": "2020-04-06"
+    },
+    {
+     "kod": "PALADYUM",
+     "r": 0.088,
+     "t": "2026-02-06"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "PAMUK",
+     "r": -0.2174,
+     "t": "2022-06-24"
+    },
+    {
+     "kod": "PLATIN",
+     "r": -0.1507,
+     "t": "2026-01-30"
+    },
+    {
+     "kod": "DOGALGAZ",
+     "r": -0.1377,
+     "t": "2018-11-15"
+    }
+   ],
+   "strateji": "k6_bosluk",
+   "ad": "Boşluk dolumu: %2'den büyük açılış boşluğu → önceki kapanışta çık"
+  },
+  {
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 15,
+   "islem": 319,
+   "tum": {
+    "n": 319,
+    "ort": 0.0117,
+    "kazanma": 0.351,
+    "kar_faktoru": 1.27,
+    "t": 1.39,
+    "ort_2x": 0.0097
+   },
+   "egitim": {
+    "n": 218,
+    "ort": 0.0126,
+    "kazanma": 0.335,
+    "kar_faktoru": 1.29,
+    "t": 1.17
+   },
+   "sinama": {
+    "n": 101,
+    "ort": 0.0098,
+    "kazanma": 0.386,
+    "kar_faktoru": 1.24,
+    "t": 0.76
+   },
+   "wf_arti": 4,
+   "wf_pencere": [
+    -0.0113,
+    0.0148,
+    0.0713,
+    -0.0259,
+    0.0029,
+    0.0189
+   ],
+   "dsr": 0.225,
+   "t_kume": 1.34,
+   "sik_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 4'i artı",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.23 < 0,95",
+    "güne göre kümelenmiş t 1.34 < 2,5"
+   ],
+   "karar_sik": "kaldı",
+   "rastgele_ort": 0.0168,
+   "rastgele_esik95": 0.0298,
+   "ort_sure_mum": 38.0,
+   "al_tut_ort": 0.696,
+   "karar": "kaldı",
+   "neden": [
+    "işlem başı getiri anlamlı değil (t 1.39)",
+    "rastgele zamanlı girişlerin %95'ini geçemedi (ort. +1.17% ≤ eşik +2.98%)"
+   ],
+   "en_iyi": [
+    {
+     "kod": "DOGALGAZ",
+     "r": 0.9749,
+     "t": "2021-04-08"
+    },
+    {
+     "kod": "MISIR",
+     "r": 0.8449,
+     "t": "2020-09-01"
+    },
+    {
+     "kod": "WTI",
+     "r": 0.5744,
+     "t": "2021-11-30"
+    }
+   ],
+   "en_kotu": [
+    {
+     "kod": "DOGALGAZ",
+     "r": -0.2333,
+     "t": "2024-01-29"
+    },
+    {
+     "kod": "DOGALGAZ",
+     "r": -0.1898,
+     "t": "2022-11-30"
+    },
+    {
+     "kod": "DOGALGAZ",
+     "r": -0.1598,
+     "t": "2019-01-15"
+    }
+   ],
+   "strateji": "k6_iz_stop",
+   "ad": "SMA 200 üstü giriş + %8 izleyen stop"
+  }
+ ]
+}

@@ -1,0 +1,70 @@
+{
+ "piyasa": "kripto_tl",
+ "baslik": "Kapanış Teknik Bülteni – Kripto TL Pariteleri",
+ "uretim": "12.12.2026 03:45",
+ "kapanis": "2026-12-11",
+ "adet": 333,
+ "hata": 0,
+ "grafikler": [
+  {
+   "kod": "BTC/TRY",
+   "ad": "Bitcoin (BTC/TRY, Binance)",
+   "etiket": "GÜÇLÜ SAT",
+   "puan": 16.3,
+   "dosya": "grafik/BTC-TRY.png",
+   "yorum": "Bitcoin (BTC/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Ölüm kesişimi (SMA50 < SMA200); Yüzde stop aşağı kesişim. En yakın destek 2.100.259, en yakın direnç 2.636.175."
+  },
+  {
+   "kod": "ETH/TRY",
+   "ad": "Ethereum (ETH/TRY, Binance)",
+   "etiket": "GÜÇLÜ SAT",
+   "puan": 24.6,
+   "dosya": "grafik/ETH-TRY.png",
+   "yorum": "Ethereum (ETH/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) sat görünümde. Öne çıkan: İkili tepe – TEYİT (boyun çizgisi kırıldı); Alçalan kama – YUKARI KIRILIM. En yakın destek 69.977,00, en yakın direnç 77.788,00."
+  },
+  {
+   "kod": "U/TRY",
+   "ad": "U (U/TRY, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 79.9,
+   "dosya": "grafik/U-TRY.png",
+   "yorum": "U (U/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Fibonacci bant trend girişi. En yakın destek 51,07, en yakın direnç 51,66."
+  },
+  {
+   "kod": "PROS/TRY@OKX",
+   "ad": "PROS (PROS/TRY, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 77.8,
+   "dosya": "grafik/PROS-TRY_OKX.png",
+   "yorum": "PROS (PROS/TRY, OKX) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al görünümde. Öne çıkan: Yatay bant – YUKARI KIRILIM; İtki tutunması. En yakın destek 36,09, en yakın direnç 40,00."
+  },
+  {
+   "kod": "INIT/TRY",
+   "ad": "INIT (INIT/TRY, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 75.6,
+   "dosya": "grafik/INIT-TRY.png",
+   "yorum": "INIT (INIT/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) al görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; Fibonacci bant trend girişi. En yakın destek 6,71, en yakın direnç 7,62."
+  },
+  {
+   "kod": "BEAMX/TRY",
+   "ad": "BEAMX (BEAMX/TRY, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 75.6,
+   "dosya": "grafik/BEAMX-TRY.png",
+   "yorum": "BEAMX (BEAMX/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Alçalan kama – YUKARI KIRILIM. En yakın destek 0,1674, en yakın direnç 0,1891."
+  }
+ ],
+ "raporlar": [
+  "rapor/BTC-TRY_Teknik.pdf",
+  "rapor/ETH-TRY_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "Bitcoin (BTC/TRY, Binance)",
+  "etiket": "GÜÇLÜ SAT",
+  "puan": 16.3,
+  "fiyat": 2403115.0,
+  "degisim": 0.0026853825647907836,
+  "para": "₺"
+ }
+}

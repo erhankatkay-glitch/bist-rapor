@@ -1,0 +1,57 @@
+[
+{
+"zaman": "2026-12-07T18:36:04.120016+00:00",
+"id": "abd-DIS.US-4S-AL-202611251330",
+"metin": "✅ <b>DIS (Walt Disney Company (The) Co)</b> AL (4 saatlik) H1 görüldü: 132,34 (+%5,4) → pozisyonun yarısını kapat, stopu girişe (125,61) çek",
+"kart": {
+"tur": "hedef",
+"sol": "DIS (Walt Disney Company (The) Co) · AL · 4 saatlik",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 132,34 (+%5,4) · pozisyonun yarısını kapat, stopu girişe (125,61) çek"
+}
+},
+{
+"zaman": "2026-12-08T18:36:08.143920+00:00",
+"id": "abd-OTIS.US-4S-AL-202611241330",
+"metin": "⛔ <b>OTIS (Otis Worldwide Corporation C)</b> AL (4 saatlik) stop oldu: 75,00 · sonuç −1,00R (−%4,2)",
+"kart": {
+"tur": "stop",
+"sol": "OTIS (Otis Worldwide Corporation C) · AL · 4 saatlik",
+"sag": "−1,00R (−%4,2)",
+"alt": "Stop oldu · çıkış 75,00 · sonuç −%4,2"
+}
+},
+{
+"zaman": "2026-12-09T21:53:53.282844+00:00",
+"id": "abd-TDC.US-4S-AL-202611251330",
+"metin": "⛔ <b>TDC (Teradata Corporation Common )</b> AL (4 saatlik) stop oldu: 34,42 · sonuç −1,00R (−%8,0)",
+"kart": {
+"tur": "stop",
+"sol": "TDC (Teradata Corporation Common ) · AL · 4 saatlik",
+"sag": "−1,00R (−%8,0)",
+"alt": "Stop oldu · çıkış 34,42 · sonuç −%8,0"
+}
+},
+{
+"zaman": "2026-12-10T18:36:28.305016+00:00",
+"id": "abd-LTH.US-4S-AL-202611270930",
+"metin": "⛔ <b>LTH (Life Time Group Holdings, In)</b> AL (4 saatlik) stop oldu: 45,00 · sonuç −1,09R (−%7,0)",
+"kart": {
+"tur": "stop",
+"sol": "LTH (Life Time Group Holdings, In) · AL · 4 saatlik",
+"sag": "−1,09R (−%7,0)",
+"alt": "Stop oldu · çıkış 45,00 · sonuç −%7,0"
+}
+},
+{
+"zaman": "2026-12-11T18:35:38.171445+00:00",
+"id": "abd-SPG.US-4S-AL-202611270930",
+"metin": "⛔ <b>SPG (Simon Property Group, Inc. C)</b> AL (4 saatlik) stop oldu: 226,54 · sonuç −1,00R (−%3,7)",
+"kart": {
+"tur": "stop",
+"sol": "SPG (Simon Property Group, Inc. C) · AL · 4 saatlik",
+"sag": "−1,00R (−%3,7)",
+"alt": "Stop oldu · çıkış 226,54 · sonuç −%3,7"
+}
+}
+]

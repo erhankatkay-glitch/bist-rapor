@@ -1,0 +1,95 @@
+{
+ "piyasa": "kripto",
+ "baslik": "Kapanış Teknik Bülteni – Kripto (USDT)",
+ "uretim": "12.12.2026 03:40",
+ "kapanis": "2026-12-11",
+ "adet": 557,
+ "hata": 0,
+ "grafikler": [
+  {
+   "kod": "BTC/USDT",
+   "ad": "Bitcoin (BTC/USDT, Binance)",
+   "etiket": "GÜÇLÜ SAT",
+   "puan": 10.6,
+   "dosya": "grafik/BTC-USDT.png",
+   "yorum": "Bitcoin (BTC/USDT, Binance) teknik olarak kısa vadede (günlük) güçlü sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) güçlü sat görünümde. Öne çıkan: Ölüm kesişimi (SMA50 < SMA200); Yüzde stop aşağı kesişim. En yakın destek 40.832,87, en yakın direnç 51.100,24."
+  },
+  {
+   "kod": "ETH/USDT",
+   "ad": "Ethereum (ETH/USDT, Binance)",
+   "etiket": "SAT",
+   "puan": 28.2,
+   "dosya": "grafik/ETH-USDT.png",
+   "yorum": "Ethereum (ETH/USDT, Binance) teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Yüzde stop aşağı kesişim; Yutan boğa. En yakın destek 1.243,20, en yakın direnç 1.518,56."
+  },
+  {
+   "kod": "SOL/USDT",
+   "ad": "Solana (SOL/USDT, Binance)",
+   "etiket": "GÜÇLÜ SAT",
+   "puan": 18.2,
+   "dosya": "grafik/SOL-USDT.png",
+   "yorum": "Solana (SOL/USDT, Binance) teknik olarak kısa vadede (günlük) güçlü sat, orta vadede (haftalık) sat, uzun vadede (aylık) güçlü sat görünümde. Öne çıkan: Omuz-baş-omuz (OBO) – TEYİT (boyun çizgisi kırıldı); Ölüm kesişimi (SMA50 < SMA200). En yakın destek 52,00, en yakın direnç 60,13."
+  },
+  {
+   "kod": "XGE/USDT@OKX",
+   "ad": "XGE (XGE/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 86.4,
+   "dosya": "grafik/XGE-USDT_OKX.png",
+   "yorum": "XGE (XGE/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: İtki tutunması; Hull bandı geri çekilme alımı. En yakın destek 338,28, en yakın direnç 346,39."
+  },
+  {
+   "kod": "PDDB/USDT",
+   "ad": "PDDB (PDDB/USDT, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 84.0,
+   "dosya": "grafik/PDDB-USDT.png",
+   "yorum": "PDDB (PDDB/USDT, Binance) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Hull bandı geri çekilme alımı. En yakın destek 87,46, en yakın direnç 93,05."
+  },
+  {
+   "kod": "INIT/USDT",
+   "ad": "INIT (INIT/USDT, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 76.8,
+   "dosya": "grafik/INIT-USDT.png",
+   "yorum": "INIT (INIT/USDT, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) al görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; Fibonacci bant trend girişi. En yakın destek 0,1281, en yakın direnç 0,1499."
+  },
+  {
+   "kod": "MUUB/USDT",
+   "ad": "MUUB (MUUB/USDT, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 75.9,
+   "dosya": "grafik/MUUB-USDT.png",
+   "yorum": "MUUB (MUUB/USDT, Binance) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Ters omuz-baş-omuz (TOBO) – oluşumda; Simetrik üçgen – YUKARI KIRILIM. En yakın destek 12,24, en yakın direnç 15,92."
+  },
+  {
+   "kod": "XSHLD/USDT@OKX",
+   "ad": "XSHLD (XSHLD/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 85.4,
+   "dosya": "grafik/XSHLD-USDT_OKX.png",
+   "yorum": "XSHLD (XSHLD/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Yükselen üçgen – içinde; Boğa bayrağı – oluşumda. En yakın destek 62,12, en yakın direnç 64,66."
+  },
+  {
+   "kod": "XSNXX/USDT@OKX",
+   "ad": "XSNXX (XSNXX/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 83.4,
+   "dosya": "grafik/XSNXX-USDT_OKX.png",
+   "yorum": "XSNXX (XSNXX/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Hull bandı geri çekilme alımı; Fibonacci bant trend girişi. En yakın destek 13,03, en yakın direnç 18,55."
+  }
+ ],
+ "raporlar": [
+  "rapor/BTC-USDT_Teknik.pdf",
+  "rapor/ETH-USDT_Teknik.pdf",
+  "rapor/SOL-USDT_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "Bitcoin (BTC/USDT, Binance)",
+  "etiket": "GÜÇLÜ SAT",
+  "puan": 10.6,
+  "fiyat": 46962.88,
+  "degisim": 0.0009085629339145029,
+  "para": "$"
+ }
+}

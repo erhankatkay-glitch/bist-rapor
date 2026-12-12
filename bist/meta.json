@@ -1,0 +1,104 @@
+{
+ "piyasa": "bist",
+ "baslik": "Kapanış Teknik Bülteni – BIST",
+ "uretim": "11.12.2026 18:33",
+ "kapanis": "2026-12-11",
+ "adet": 628,
+ "hata": 1,
+ "grafikler": [
+  {
+   "kod": "XU100",
+   "ad": "BIST 100",
+   "etiket": "SAT",
+   "puan": 36.4,
+   "dosya": "grafik/XU100.png",
+   "yorum": "BIST 100 teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: Omuz-baş-omuz (OBO) – oluşumda; Yutan boğa. En yakın destek 10.618,48, en yakın direnç 10.961,70."
+  },
+  {
+   "kod": "THYAO",
+   "ad": "Türk Hava Yolları",
+   "etiket": "AL",
+   "puan": 70.9,
+   "dosya": "grafik/THYAO.png",
+   "yorum": "Türk Hava Yolları teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) al, uzun vadede (aylık) al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); İkili tepe – oluşumda. En yakın destek 327,68, en yakın direnç 344,11."
+  },
+  {
+   "kod": "ASELS",
+   "ad": "Aselsan",
+   "etiket": "AL",
+   "puan": 58.2,
+   "dosya": "grafik/ASELS.png",
+   "yorum": "Aselsan teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) nötr, uzun vadede (aylık) al görünümde. Öne çıkan: Yutan boğa; İkili tepe – oluşumda. En yakın destek 334,25, en yakın direnç 358,11."
+  },
+  {
+   "kod": "KCHOL",
+   "ad": "Koç Holding",
+   "etiket": "SAT",
+   "puan": 27.1,
+   "dosya": "grafik/KCHOL.png",
+   "yorum": "Koç Holding teknik olarak kısa vadede (günlük) güçlü sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: Ölüm kesişimi (SMA50 < SMA200); Düşen kanal – içinde. En yakın destek 172,31, en yakın direnç 182,86."
+  },
+  {
+   "kod": "AKBNK",
+   "ad": "Akbank",
+   "etiket": "SAT",
+   "puan": 25.8,
+   "dosya": "grafik/AKBNK.png",
+   "yorum": "Akbank teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Yutan boğa; Düşen kanal – içinde. En yakın destek 54,79, en yakın direnç 58,67."
+  },
+  {
+   "kod": "DOCO",
+   "ad": "DO & CO Aktiengesellschaft",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 85.3,
+   "dosya": "grafik/DOCO.png",
+   "yorum": "DO & CO Aktiengesellschaft teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Fincan formasyonu kırılımı; Yapı kırılımı yukarı (BOS). En yakın destek 13.092,50, en yakın direnç 13.535,00."
+  },
+  {
+   "kod": "ENERY",
+   "ad": "Enerya Enerji",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 84.9,
+   "dosya": "grafik/ENERY.png",
+   "yorum": "Enerya Enerji teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen kanal – içinde; 1 yıllık zirve aşıldı (52 hafta) – KIRILIM. En yakın destek 14,95."
+  },
+  {
+   "kod": "VEYAS",
+   "ad": "Vangölü Enerj",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 81.1,
+   "dosya": "grafik/VEYAS.png",
+   "yorum": "Vangölü Enerj teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Düşen kanal – YUKARI KIRILIM; Cımbız dip. En yakın destek 62,75, en yakın direnç 77,00."
+  },
+  {
+   "kod": "GMTAS",
+   "ad": "Gimat Mağazacılık",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 78.7,
+   "dosya": "grafik/GMTAS.png",
+   "yorum": "Gimat Mağazacılık teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) al görünümde. Öne çıkan: Ters omuz-baş-omuz (TOBO) – TEYİT (boyun çizgisi kırıldı); Alçalan kama – YUKARI KIRILIM. En yakın destek 45,66, en yakın direnç 49,42."
+  },
+  {
+   "kod": "OZYSR",
+   "ad": "Özyaşar Tel",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 82.2,
+   "dosya": "grafik/OZYSR.png",
+   "yorum": "Özyaşar Tel teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Altın kesişim (SMA50 > SMA200); Negatif uyumsuzluk (MACD). En yakın destek 14,29, en yakın direnç 15,27."
+  }
+ ],
+ "raporlar": [
+  "rapor/THYAO_Teknik.pdf",
+  "rapor/ASELS_Teknik.pdf",
+  "rapor/KCHOL_Teknik.pdf",
+  "rapor/AKBNK_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "BIST 100",
+  "etiket": "SAT",
+  "puan": 36.4,
+  "fiyat": 10775.9501953125,
+  "degisim": -0.005862798531989455,
+  "para": ""
+ }
+}

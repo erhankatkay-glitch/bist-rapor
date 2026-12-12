@@ -1,0 +1,112 @@
+{
+ "piyasa": "abd",
+ "baslik": "Kapanış Teknik Bülteni – ABD Borsaları",
+ "uretim": "12.12.2026 00:49",
+ "kapanis": "2026-12-11",
+ "adet": 1872,
+ "hata": 2,
+ "grafikler": [
+  {
+   "kod": "SP500",
+   "ad": "S&P 500",
+   "etiket": "SAT",
+   "puan": 34.9,
+   "dosya": "grafik/SP500.png",
+   "yorum": "S&P 500 teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: İkili tepe – oluşumda; İkili dip – oluşumda. En yakın destek 6.977,86, en yakın direnç 7.304,26."
+  },
+  {
+   "kod": "NVDA.US",
+   "ad": "NVIDIA Corporation",
+   "etiket": "SAT",
+   "puan": 25.1,
+   "dosya": "grafik/NVDA.US.png",
+   "yorum": "NVIDIA Corporation teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Ters omuz-baş-omuz (TOBO) – oluşumda; Yapı kırılımı aşağı (BOS). En yakın direnç 134,60."
+  },
+  {
+   "kod": "AAPL.US",
+   "ad": "Apple Inc.",
+   "etiket": "NÖTR",
+   "puan": 53.8,
+   "dosya": "grafik/AAPL.US.png",
+   "yorum": "Apple Inc. teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) nötr, uzun vadede (aylık) al görünümde. Öne çıkan: İkili tepe – TEYİT (boyun çizgisi kırıldı); Yükselen kama – AŞAĞI KIRILIM. En yakın destek 330,50, en yakın direnç 342,35."
+  },
+  {
+   "kod": "MSFT.US",
+   "ad": "Microsoft Corporation",
+   "etiket": "GÜÇLÜ SAT",
+   "puan": 20.9,
+   "dosya": "grafik/MSFT.US.png",
+   "yorum": "Microsoft Corporation teknik olarak kısa vadede (günlük) güçlü sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Düşen kanal – içinde; Yapı kırılımı aşağı (BOS). En yakın destek 429,97, en yakın direnç 446,13."
+  },
+  {
+   "kod": "TSLA.US",
+   "ad": "Tesla, Inc.",
+   "etiket": "SAT",
+   "puan": 41.4,
+   "dosya": "grafik/TSLA.US.png",
+   "yorum": "Tesla, Inc. teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) nötr, uzun vadede (aylık) nötr görünümde. Öne çıkan: Altın kesişim (SMA50 > SMA200); Karakter değişimi aşağı (CHoCH). En yakın destek 338,79, en yakın direnç 365,87."
+  },
+  {
+   "kod": "CNK.US",
+   "ad": "Cinemark Holdings Inc Cinemark Holdings, Inc. Common Stock",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 87.5,
+   "dosya": "grafik/CNK.US.png",
+   "yorum": "Cinemark Holdings Inc Cinemark Holdings, Inc. Common Stock teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Ters omuz-baş-omuz (TOBO) – TEYİT (boyun çizgisi kırıldı); Alçalan kama – YUKARI KIRILIM. En yakın destek 39,63, en yakın direnç 41,50."
+  },
+  {
+   "kod": "MSA.US",
+   "ad": "MSA Safety Incorporated Common Stock",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 87.3,
+   "dosya": "grafik/MSA.US.png",
+   "yorum": "MSA Safety Incorporated Common Stock teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Pivot SuperTrend al dönüşü. En yakın destek 180,00, en yakın direnç 190,23."
+  },
+  {
+   "kod": "MGNI.US",
+   "ad": "Magnite, Inc.",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 86.2,
+   "dosya": "grafik/MGNI.US.png",
+   "yorum": "Magnite, Inc. teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen kama – YUKARI KIRILIM; Yapı kırılımı yukarı (BOS). En yakın destek 29,78, en yakın direnç 31,65."
+  },
+  {
+   "kod": "UFPT.US",
+   "ad": "UFP Technologies, Inc.",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 85.7,
+   "dosya": "grafik/UFPT.US.png",
+   "yorum": "UFP Technologies, Inc. teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Alçalan üçgen – YUKARI KIRILIM. En yakın destek 312,09, en yakın direnç 326,17."
+  },
+  {
+   "kod": "ABNB.US",
+   "ad": "Airbnb, Inc.",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 90.0,
+   "dosya": "grafik/ABNB.US.png",
+   "yorum": "Airbnb, Inc. teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: İkili dip – oluşumda; Dışarıda çubuk (outside bar). En yakın destek 179,60, en yakın direnç 192,51."
+  },
+  {
+   "kod": "BIIB.US",
+   "ad": "Biogen Inc.",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 86.6,
+   "dosya": "grafik/BIIB.US.png",
+   "yorum": "Biogen Inc. teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Cımbız tepe; Cımbız dip. En yakın destek 269,89, en yakın direnç 310,84."
+  }
+ ],
+ "raporlar": [
+  "rapor/NVDA.US_Teknik.pdf",
+  "rapor/AAPL.US_Teknik.pdf",
+  "rapor/MSFT.US_Teknik.pdf",
+  "rapor/TSLA.US_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "S&P 500",
+  "etiket": "SAT",
+  "puan": 34.9,
+  "fiyat": 7066.169921875,
+  "degisim": 0.002781509038466634,
+  "para": ""
+ }
+}

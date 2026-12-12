@@ -1,0 +1,189 @@
+{
+"4S": {
+"zaman": "2026-12-12T12:02:36.671530+00:00",
+"mum": null,
+"taranan": 91,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+},
+"G": {
+"zaman": "2026-12-12T00:03:26.224807+00:00",
+"mum": "2026-12-11T00:00:00",
+"taranan": 96,
+"firsatlar": [
+{
+"kod": "AAVE/USDT",
+"ad": "AAVE",
+"para": "$",
+"piyasa": "kripto",
+"tf": "G",
+"yon": -1,
+"kurulum": "GERI",
+"kurulum_ad": "Düşüş trendinde tepki satışı + Düşüş trendinde Stokastik RSI dönüşü + Yüzde stop aşağı kesişim",
+"aciklama": "Düşen trendde EMA20 bölgesine gelen tepki satıcıyla karşılandı; önceki mumun dibi kırıldı.",
+"plan": {
+"giris": 88.53,
+"bolge": [
+87.73504761796232,
+90.91485714611305
+],
+"stop": 98.02485714611305,
+"risk": 9.494857146113048,
+"atr": 7.949523820376818,
+"hedef": [
+{
+"fiyat": 78.78495238203767,
+"etiket": "destek (1 temas)",
+"r": 1.0263501038508727
+},
+{
+"fiyat": 58.62495238203768,
+"etiket": "önceki dip (06.06.2026)",
+"r": 3.1496047973933643
+},
+{
+"fiyat": 39.071279999999994,
+"etiket": "Fib uzantı %127,2",
+"r": 5.209000961141068
+}
+],
+"engel": null,
+"uzak": false,
+"seviye": null
+},
+"puan": 68.2,
+"puan_kural": 68.2,
+"puan_kaynak": "kural",
+"tah_R": null,
+"zm": {
+"hedef": 0.533,
+"stop": 0.427,
+"yok": 0.04,
+"ort_R": 0.123,
+"medyan_getiri": 0.0462,
+"n": 10000,
+"ufuk": 20,
+"birim": "gün",
+"hedef_ad": "H1"
+},
+"fabrika": false,
+"gecmis": {
+"n": 20,
+"p1": 0.6,
+"p2": 0.05,
+"ort_R": 0.3013955473149412,
+"kazanc": 0.65
+},
+"piyasa_gecmis": {
+"n": 2352,
+"p1": 0.4217687074829932,
+"p2": 0.1598639455782313,
+"ort_R": -0.006274886697051925,
+"kazanc": 0.5012755102040817
+},
+"p1_harman": 0.5236151603498542,
+"beklenen_R": 0.16953678988122986,
+"teyit": [
+[
+"Haftalık GÜÇLÜ SAT (15)",
+true
+],
+[
+"Günlük puanı 29",
+true
+],
+[
+"Hacim 0,8x",
+false
+],
+[
+"RSI 41",
+true
+],
+[
+"ADX 35",
+true
+],
+[
+"EMA50/SMA200 trend uyumlu",
+true
+],
+[
+"BTC yönü uyumlu",
+true
+],
+[
+"Yapı: alçalan tepe",
+true
+],
+[
+"Mum teyidi",
+false
+],
+[
+"H1'e yer var",
+true
+],
+[
+"Toplu sinyal değil",
+false
+],
+[
+"WaveTrend -36 yukarı",
+false
+],
+[
+"Stok. RSI 91 K<D",
+true
+]
+],
+"risk": [],
+"balina": [],
+"ust_puan": 14.917582417582416,
+"rsi": 41.09276658750061,
+"adx": 34.69352962335314,
+"hacim_k": 0.7562902399181142,
+"mum": "2026-12-11T00:00:00",
+"ekstra": {
+"balina_canli": "canlı akış: son 1000 işlemde (~56 dk) 0 büyük işlem (≥10 bin $); büyük alış 0 bin $ / satış 0 bin $ → net anlamlı büyük işlem yok",
+"turev": "açık pozisyon 7g +%14,3 · vadeli agresif alış %49 · son tasfiyeler: long 86 bin $ / short 2 bin $"
+}
+}
+],
+"adaylar": [
+{
+"kod": "AAVE/USDT",
+"yon": -1,
+"kurulum": "Düşüş trendinde tepki satışı + Düşüş trendinde Stokastik RSI dönüşü + Yüzde stop aşağı kesişim",
+"puan": 68.2
+}
+],
+"grafik": {
+"AAVE/USDT": "grafik/G_AAVE-USDT.png"
+}
+},
+"H": {
+"zaman": "2026-12-07T00:21:10.209440+00:00",
+"mum": null,
+"taranan": 81,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+},
+"A": {
+"zaman": "2026-12-01T00:26:27.755437+00:00",
+"mum": "2026-11-30T00:00:00",
+"taranan": 47,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "TRX/USDT",
+"yon": -1,
+"kurulum": "İkili tepe – teyit + Yükselen kama – aşağı kırılım",
+"puan": 51.5
+}
+],
+"grafik": {}
+}
+}

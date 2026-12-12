@@ -1,0 +1,57 @@
+[
+{
+"zaman": "2026-12-07T11:17:44.682262+00:00",
+"id": "bist-NETGL-4S-AL-202611241400",
+"metin": "⛔ <b>NETGL</b> AL (4 saatlik) stop oldu: 10,88 · sonuç −1,00R (−%16,3)",
+"kart": {
+"tur": "stop",
+"sol": "NETGL · AL · 4 saatlik",
+"sag": "−1,00R (−%16,3)",
+"alt": "Stop oldu · çıkış 10,88 · sonuç −%16,3"
+}
+},
+{
+"zaman": "2026-12-09T11:38:42.975331+00:00",
+"id": "bist-BIGEN-4S-AL-202612081000",
+"metin": "✅ <b>BIGEN</b> AL (4 saatlik) H1 görüldü: 29,09 (+%6,0) → pozisyonun yarısını kapat, stopu girişe (27,44) çek",
+"kart": {
+"tur": "hedef",
+"sol": "BIGEN · AL · 4 saatlik",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 29,09 (+%6,0) · pozisyonun yarısını kapat, stopu girişe (27,44) çek"
+}
+},
+{
+"zaman": "2026-12-09T15:31:31.777953+00:00",
+"id": "bist-INVES-4S-AL-202612041400",
+"metin": "⛔ <b>INVES</b> AL (4 saatlik) stop oldu: 687,51 · sonuç −1,00R (−%5,4)",
+"kart": {
+"tur": "stop",
+"sol": "INVES · AL · 4 saatlik",
+"sag": "−1,00R (−%5,4)",
+"alt": "Stop oldu · çıkış 687,51 · sonuç −%5,4"
+}
+},
+{
+"zaman": "2026-12-10T11:38:04.002314+00:00",
+"id": "bist-BIGEN-4S-AL-202612081000",
+"metin": "✅ <b>BIGEN</b> AL (4 saatlik) H2 görüldü: 32,29 (+%17,7) → %30'unu kapat",
+"kart": {
+"tur": "hedef",
+"sol": "BIGEN · AL · 4 saatlik",
+"sag": "H2 görüldü",
+"alt": "H2 seviyesi 32,29 (+%17,7) · pozisyonun %30'unu kapat · kurulum tamamlandı, sonuç +1,68R (+%8,3)"
+}
+},
+{
+"zaman": "2026-12-10T11:38:04.002348+00:00",
+"id": "bist-BIGEN-4S-AL-202612081000",
+"metin": "↩️ <b>BIGEN</b> AL (4 saatlik) H1 sonrası girişte kapandı · sonuç +1,68R (+%8,3)",
+"kart": {
+"tur": "basabas",
+"sol": "BIGEN · AL · 4 saatlik",
+"sag": "+1,68R (+%8,3)",
+"alt": "İlk hedef sonrası girişte kapandı · çıkış 27,44 · sonuç +%8,3"
+}
+}
+]

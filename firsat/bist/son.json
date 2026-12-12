@@ -1,0 +1,163 @@
+{
+"4S": {
+"zaman": "2026-12-11T15:27:21.150066+00:00",
+"mum": null,
+"taranan": 533,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+},
+"G": {
+"zaman": "2026-12-11T15:34:28.798175+00:00",
+"mum": "2026-12-11T00:00:00",
+"taranan": 543,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "THYAO",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Düşen trend çizgisi kırıldı – kırılım + Hacimli kırılım + Sıkışma kırılımı + Momentum patlaması",
+"puan": 77.5
+},
+{
+"kod": "ALCAR",
+"yon": 1,
+"kurulum": "Hacimli kırılım + Momentum patlaması",
+"puan": 64.8
+},
+{
+"kod": "TAVHL",
+"yon": 1,
+"kurulum": "Trend içi geri çekilme",
+"puan": 62.5
+},
+{
+"kod": "BANVT",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Hacimli kırılım",
+"puan": 35.6
+}
+],
+"grafik": {}
+},
+"H": {
+"zaman": "2026-12-11T15:34:38.117554+00:00",
+"mum": "2026-12-11T00:00:00",
+"taranan": 523,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "AHGAZ",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım",
+"puan": 59.7
+},
+{
+"kod": "TKFEN",
+"yon": 1,
+"kurulum": "Alçalan kama – yukarı kırılım",
+"puan": 59.7
+},
+{
+"kod": "ASELS",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım + Trend içi WaveTrend dönüşü",
+"puan": 56.3
+},
+{
+"kod": "ACSEL",
+"yon": 1,
+"kurulum": "Alçalan kama – yukarı kırılım",
+"puan": 48.1
+},
+{
+"kod": "ISDMR",
+"yon": 1,
+"kurulum": "Düşen kanal – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım",
+"puan": 43.7
+},
+{
+"kod": "MPARK",
+"yon": 1,
+"kurulum": "Trend içi geri çekilme",
+"puan": 41.0
+},
+{
+"kod": "THYAO",
+"yon": 1,
+"kurulum": "Trend içi geri çekilme",
+"puan": 38.0
+},
+{
+"kod": "MSGYO",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım",
+"puan": 35.0
+},
+{
+"kod": "EDIP",
+"yon": 1,
+"kurulum": "Alçalan kama – yukarı kırılım",
+"puan": 32.7
+},
+{
+"kod": "DYOBY",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım",
+"puan": 29.2
+},
+{
+"kod": "BMSTL",
+"yon": 1,
+"kurulum": "Alçalan kama – yukarı kırılım",
+"puan": 27.1
+},
+{
+"kod": "CLEBI",
+"yon": 1,
+"kurulum": "Likidite avı dönüşü",
+"puan": 17.2
+},
+{
+"kod": "TURSG",
+"yon": 1,
+"kurulum": "Likidite avı dönüşü",
+"puan": 8.0
+}
+],
+"grafik": {}
+},
+"A": {
+"zaman": "2026-11-30T15:52:40.208051+00:00",
+"mum": "2026-11-30T00:00:00",
+"taranan": 278,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "GARAN",
+"yon": 1,
+"kurulum": "Alçalan üçgen – yukarı kırılım + Trend içi geri çekilme",
+"puan": 64.0
+},
+{
+"kod": "TAVHL",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım",
+"puan": 62.7
+},
+{
+"kod": "THYAO",
+"yon": 1,
+"kurulum": "Trend içi geri çekilme",
+"puan": 49.1
+},
+{
+"kod": "PGSUS",
+"yon": 1,
+"kurulum": "Alçalan kama – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım",
+"puan": 26.2
+}
+],
+"grafik": {}
+}
+}

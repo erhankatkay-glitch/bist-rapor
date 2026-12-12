@@ -1,0 +1,75 @@
+{
+"liste": [
+{
+"zaman": "2026-12-07T16:30:00+03:00",
+"baslik": "ECB President-Designate Hernandez de Cos Speaks",
+"ulke": "EUR",
+"beklenti": "",
+"onceki": ""
+},
+{
+"zaman": "2026-12-09T22:00:00+03:00",
+"baslik": "Federal Funds Rate",
+"ulke": "USD",
+"beklenti": "4.25%",
+"onceki": "4.00%"
+},
+{
+"zaman": "2026-12-09T22:00:00+03:00",
+"baslik": "FOMC Economic Projections",
+"ulke": "USD",
+"beklenti": "",
+"onceki": ""
+},
+{
+"zaman": "2026-12-09T22:00:00+03:00",
+"baslik": "FOMC Statement",
+"ulke": "USD",
+"beklenti": "",
+"onceki": ""
+},
+{
+"zaman": "2026-12-09T22:30:00+03:00",
+"baslik": "FOMC Press Conference",
+"ulke": "USD",
+"beklenti": "",
+"onceki": ""
+},
+{
+"zaman": "2026-12-10T16:30:00+03:00",
+"baslik": "Core CPI m/m",
+"ulke": "USD",
+"beklenti": "0.2%",
+"onceki": "0.3%"
+},
+{
+"zaman": "2026-12-10T16:30:00+03:00",
+"baslik": "Core CPI y/y",
+"ulke": "USD",
+"beklenti": "2.9%",
+"onceki": "2.6%"
+},
+{
+"zaman": "2026-12-10T16:30:00+03:00",
+"baslik": "CPI m/m",
+"ulke": "USD",
+"beklenti": "-0.1%",
+"onceki": "0.4%"
+},
+{
+"zaman": "2026-12-10T16:30:00+03:00",
+"baslik": "CPI y/y",
+"ulke": "USD",
+"beklenti": "3.7%",
+"onceki": "3.7%"
+},
+{
+"zaman": "2026-12-11T10:00:00+03:00",
+"baslik": "GDP m/m",
+"ulke": "GBP",
+"beklenti": "0.1%",
+"onceki": "0.2%"
+}
+],
+"gonderildi": "2026-12-12"
+}

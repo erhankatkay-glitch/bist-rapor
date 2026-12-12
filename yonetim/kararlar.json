@@ -1,0 +1,510 @@
+{
+ "zaman": "2026-12-12T12:29+00:00",
+ "hesaplar": {
+  "firsat_bist": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %68 aşıyor)",
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.968,
+    "tepeden_dusus": -0.032,
+    "islem": 2,
+    "ort_R": -0.831,
+    "t": -4.93,
+    "ekip_olumsuz_fark": 0.68
+   },
+   "aciklama": "yalnız 75+ puanlı sinyaller",
+   "engelli_kurulum": []
+  },
+  "firsat_abd": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.09
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "firsat_emtia": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.005,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.41
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "firsat_kripto_spot": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %76 aşıyor)",
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "yalnız 75+ puanlı sinyaller",
+   "engelli_kurulum": [
+    "Düşüş trendinde tepki satışı"
+   ]
+  },
+  "firsat_kripto_vadeli": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.461,
+    "tepeden_dusus": 0.0,
+    "islem": 3,
+    "ort_R": 1.729,
+    "t": 13.85,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": [
+    "Düşüş trendinde tepki satışı"
+   ]
+  },
+  "fibo_bist": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %68 aşıyor)",
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.985,
+    "tepeden_dusus": -0.015,
+    "islem": 3,
+    "ort_R": -1.063,
+    "t": -16.79,
+    "ekip_olumsuz_fark": 0.68
+   },
+   "aciklama": "yalnız 75+ puanlı sinyaller",
+   "engelli_kurulum": []
+  },
+  "fibo_abd": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.972,
+    "tepeden_dusus": -0.053,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.09
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "fibo_emtia": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.41
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "fibo_kripto_spot": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %76 aşıyor)",
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.971,
+    "tepeden_dusus": -0.029,
+    "islem": 1,
+    "ort_R": -1.0,
+    "t": null,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "yalnız 75+ puanlı sinyaller",
+   "engelli_kurulum": []
+  },
+  "fibo_kripto_vadeli": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.935,
+    "tepeden_dusus": -0.039,
+    "islem": 6,
+    "ort_R": 1.962,
+    "t": 3.12,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "ejmaG_bist": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %68 aşıyor)",
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.68
+   },
+   "aciklama": "bu stratejinin sinyal puanı sabit 70: piyasa olumsuz kaldıkça yeni işlem açılmaz (açık işlemler sürer)",
+   "engelli_kurulum": []
+  },
+  "ejmaG_kripto_spot": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %76 aşıyor)",
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.993,
+    "tepeden_dusus": -0.052,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "bu stratejinin sinyal puanı sabit 70: piyasa olumsuz kaldıkça yeni işlem açılmaz (açık işlemler sürer)",
+   "engelli_kurulum": []
+  },
+  "ejma4S_bist": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %68 aşıyor)",
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.68
+   },
+   "aciklama": "bu stratejinin sinyal puanı sabit 70: piyasa olumsuz kaldıkça yeni işlem açılmaz (açık işlemler sürer)",
+   "engelli_kurulum": []
+  },
+  "ejma4S_kripto_spot": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %76 aşıyor)",
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "bu stratejinin sinyal puanı sabit 70: piyasa olumsuz kaldıkça yeni işlem açılmaz (açık işlemler sürer)",
+   "engelli_kurulum": []
+  },
+  "bolge_bist": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %68 aşıyor)",
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.68
+   },
+   "aciklama": "yalnız 75+ puanlı sinyaller",
+   "engelli_kurulum": []
+  },
+  "bolge_abd": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.928,
+    "tepeden_dusus": -0.072,
+    "islem": 8,
+    "ort_R": -0.885,
+    "t": -7.7,
+    "ekip_olumsuz_fark": 0.09
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "bolge_emtia": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.989,
+    "tepeden_dusus": -0.014,
+    "islem": 1,
+    "ort_R": -1.0,
+    "t": null,
+    "ekip_olumsuz_fark": 0.41
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "bolge_kripto_spot": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %76 aşıyor)",
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.04,
+    "tepeden_dusus": -0.006,
+    "islem": 3,
+    "ort_R": 0.487,
+    "t": 1.41,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "yalnız 75+ puanlı sinyaller",
+   "engelli_kurulum": []
+  },
+  "bolge_kripto_vadeli": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.002,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "mtf1s_kripto_vadeli": {
+   "durum": "kapalı",
+   "neden": "Kullanıcı kararı (05.12.2026): testte zayıftı (−0,07R), canlıda 1.000 → 397 USDT",
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.736,
+    "tepeden_dusus": -0.264,
+    "islem": 5,
+    "ort_R": -0.68,
+    "t": -3.47,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "hesap kapatıldı",
+   "engelli_kurulum": []
+  },
+  "mtf4s_kripto_vadeli": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.058,
+    "tepeden_dusus": -0.002,
+    "islem": 6,
+    "ort_R": -0.128,
+    "t": -0.46,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "majorG_kripto_vadeli": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-05T20:15+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "ict_bist": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %68 aşıyor)",
+   "tarih": "2026-12-06T00:16+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.68
+   },
+   "aciklama": "bu stratejinin sinyal puanı sabit 70: piyasa olumsuz kaldıkça yeni işlem açılmaz (açık işlemler sürer)",
+   "engelli_kurulum": []
+  },
+  "ict_abd": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-06T00:16+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.09
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "ict_emtia": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-06T00:16+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.41
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "ict_kripto_spot": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %76 aşıyor)",
+   "tarih": "2026-12-06T00:16+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "bu stratejinin sinyal puanı sabit 70: piyasa olumsuz kaldıkça yeni işlem açılmaz (açık işlemler sürer)",
+   "engelli_kurulum": []
+  },
+  "ict_kripto_vadeli": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-06T00:16+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.902,
+    "tepeden_dusus": -0.098,
+    "islem": 5,
+    "ort_R": -0.499,
+    "t": -1.6,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "kvmasa_kripto_vadeli": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-11T11:32+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.963,
+    "tepeden_dusus": -0.037,
+    "islem": 6,
+    "ort_R": -0.89,
+    "t": -11.78,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "klasik_bist": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %68 aşıyor)",
+   "tarih": "2026-12-11T15:48+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.68
+   },
+   "aciklama": "yalnız 75+ puanlı sinyaller",
+   "engelli_kurulum": []
+  },
+  "klasik_abd": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-11T15:48+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.002,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.09
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "klasik_emtia": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-11T17:08+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.996,
+    "tepeden_dusus": -0.004,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.41
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "klasik_kripto_spot": {
+   "durum": "temkinli",
+   "neden": "uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %76 aşıyor)",
+   "tarih": "2026-12-11T17:08+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.76
+   },
+   "aciklama": "yalnız 75+ puanlı sinyaller",
+   "engelli_kurulum": []
+  }
+ },
+ "fren": {
+  "TL": {
+   "dusus": -0.0053,
+   "tepe": 600000.0,
+   "deger": 596832.04,
+   "hesap": 6
+  },
+  "USD": {
+   "dusus": -0.01,
+   "tepe": 8000.0,
+   "deger": 7920.35,
+   "hesap": 8
+  },
+  "USDT": {
+   "dusus": -0.0226,
+   "tepe": 13459.9,
+   "deger": 13155.42,
+   "hesap": 13
+  }
+ },
+ "kurallar": "(önceden yazılmış kurallar; sonuçlara bakıp sonradan değiştirilmez):\n  KAPALI   özkaynak başlangıcın %60'ının altında  ya da  ≥20 kapanan işlemde ort. R < 0 ve t ≤ −2,5\n           → açık pozisyonlar canlı fiyattan kapanır, yeni işlem açılmaz (yalnız elle geri açılır)\n  ASKIDA   tepeden düşüş ≥ %25  ya da  ≥15 işlemde ort. R < 0 ve t ≤ −2\n           → açık pozisyonlar kendi kurallarıyla sürer, yeni işlem açılmaz; 30 gün sonra kurallar yeniden bakılır\n  ENGEL    gerçeklik denetçisi bir Fırsat kurulumu için \"sapıyor\" derse o kurulumun yeni sinyalleri hesaplara alınmaz (hesap çalışır)\n  FREN     bir para birimindeki strateji hesaplarının TOPLAMI son 30 günün tepesinden %15 düşerse hepsi 3 gün askıda (FiboAyna hariç;\n           yeniden çekilmesi için düşüş 5 puan daha derinleşmeli ya da 30 gün geçmeli)\n  TEMKİNLİ uzman ekibinde piyasa görüşü belirgin olumsuz (OLUMSUZ − OLUMLU ≥ %50) ve hesap yalnız alış yapıyor (spot)\n           → yalnız 75+ puanlı sinyaller\n  AKTİF    diğerleri\nElle kararlar (kullanıcı): ELLE sözlüğü — kurallardan önce gelir.\nDENETİM KURULU (denetim_kurulu.py) haftalık / yıllık teşhisle denetim_kurulu/ayar.json'a süreli \"temkinli\" / \"askıda\" yazabilir;\nyönetici bunu yalnız kendi kararından DAHA KISITLI ise uygular. FiboAyna hesaplarına kurul ayarı uygulanmaz."
+}
