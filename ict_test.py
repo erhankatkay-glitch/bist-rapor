@@ -4,7 +4,7 @@ Kurallar: ict_kural.py. Sınama (hepsi şart, çok aday denendiği için t eşi�
   - En az 30 işlem
   - Rastgele kıyas: her işlem aynı varlıkta, RASTGELE bir mumda, aynı stop mesafesi, aynı çıkış kuralı ve aynı en uzun süreyle
     açılsa → stratejinin ortalama R'si rastgele ortalamanın tek yönlü %95 güven sınırını geçmeli (zamanlama gerçekten bir şey katıyor mu?)
-  - t ≥ 2,5 (işlem başı net R; aynı gün açılan işlemler bağımlı sayılır → güne göre kümelenmiş standart hata)
+  - t ≥ 2,5 (işlem başı net R; aynı hafta açılan işlemler bağımlı sayılır → haftaya göre kümelenmiş standart hata)
   - İki dönemde de artı: günlük veride ≤2023 / 2024+; kısa gün içi veride ilk yarı / ikinci yarı
   - Maliyet iki katında da artı
 Maliyet (gidiş-dönüş, komisyon + kayma): oto hesapların kendi maliyeti — BIST %0,4, ABD/emtia/kripto spot %0,2, kripto vadeli %0,1.

@@ -181,16 +181,18 @@ def degerlendir(veri, pz, tf, yon_mod="uzun", tohum=7, strateji="ema_jma"):
     for ad, g in (("≤2023", egitim), ("2024+", sinama)):
         if g.get("ort") is not None and g["ort"] <= 0: neden.append(f"{ad} döneminde zarar (ort. {g['ort']:+.2%})")
     # sıkı kapılar (Roan; ICT ve masa ile aynı): ileriye yürüyen 6 pencerenin ≥5'i artı · çoklu denemeye göre düzeltilmiş Sharpe (DSR) ≥ 0,95
-    # · t, aynı gün açılan işlemler bağımlı sayılarak (güne göre kümelenmiş hata) ≥ 2,5
+    # · t, aynı hafta açılan işlemler bağımlı sayılarak (haftaya göre kümelenmiş hata) ≥ 2,5
     import ict_test as IT
     sira = np.argsort(np.array([x["t"] for x in T], dtype="datetime64[ns]")); pen = [float(x.mean()) for x in np.array_split(net[sira], 6) if len(x)]
     wf = sum(1 for x in pen if x > 0); dsr = IT.dsr_hesap(net, int(os.environ.get("K6_DENEME", "30")))
-    gun = pd.Series(net - net.mean()).groupby(pd.Index([str(x["t"])[:10] for x in T])).sum().to_numpy()
-    se = math.sqrt(float((gun ** 2).sum())) / len(net); tk = float(net.mean() / se) if se > 0 else 0.0
+    # 12.12.2026: günlerce açık kalan işlemler ardışık günlerde aynı hareketi paylaşır → HAFTAYA göre kümelenmiş hata + az küme düzeltmesi
+    import kv_masa_test as KT_
+    gun = pd.Series(net - net.mean()).groupby(pd.Index([KT_._kume(x["t"]) for x in T])).sum().to_numpy(); G_ = max(len(gun), 2)
+    se = math.sqrt(float((gun ** 2).sum()) * G_ / (G_ - 1)) / len(net); tk = float(net.mean() / se) if se > 0 else 0.0
     sik = []
     if wf < 5: sik.append(f"ileriye yürüyen 6 pencerenin yalnız {wf}'i artı")
     if dsr < 0.95: sik.append(f"çoklu denemeye göre düzeltilmiş Sharpe olasılığı {dsr:.2f} < 0,95")
-    if tk < 2.5: sik.append(f"güne göre kümelenmiş t {tk:.2f} < 2,5")
+    if tk < 2.5: sik.append(f"haftaya göre kümelenmiş t {tk:.2f} < 2,5")
     karar = "kaldı" if neden else ("geçti" if not sik else "ileri test")
     return {"pz": pz, "tf": tf, "yon": yon_mod, "varlik": len(veri), "islem": int(len(T)), "tum": tum, "egitim": egitim, "sinama": sinama,
             "wf_arti": wf, "wf_pencere": [round(x, 4) for x in pen], "dsr": round(dsr, 3), "t_kume": round(tk, 2), "sik_neden": sik, "karar_sik": karar,

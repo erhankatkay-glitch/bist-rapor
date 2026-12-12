@@ -5,7 +5,7 @@ Modeller eğitilmez (hazır ağırlıklar, sıfır atış). Her coin için geçm
 1 ve 5 günlük kapanış tahmini alınır; tahminin yönü = işlem yönü.
 Kapılar (hepsi şart; ikisi de "ek bilgi" olarak masaya ancak böyle girer):
   - yön isabeti %50'nin anlamlı üstünde (z ≥ 2)
-  - yönlü getiri ortalaması artı, güne göre kümelenmiş t ≥ 2
+  - yönlü getiri ortalaması artı, haftaya göre kümelenmiş t ≥ 2
   - iki yarıda da artı
   - basit momentum tabanından (son 5 günün yönü) iyi
 Çıktı: bulten/degerlendirme/tahmin_modeli.json. Kullanım: python tahmin_modeli_test.py <cikti> [kronos timesfm]"""
@@ -96,7 +96,9 @@ def sina(V, T, ad):
         if len(satir) < 100: sonuc[f"{u}g"] = {"karar": "az veri", "n": len(satir)}; continue
         D = pd.DataFrame(satir, columns=["gun", "yon", "r", "mom", "t"]).sort_values("t")
         isabet = float((D["r"] > 0).mean()); z = (isabet - 0.5) / math.sqrt(0.25 / len(D))
-        gun = (D["r"] - D["r"].mean()).groupby(D["gun"]).sum().to_numpy(); se = math.sqrt(float((gun ** 2).sum())) / len(D)
+        # 5 günlük ufuk 4 günde bir: ardışık örnekler örtüşür → HAFTAYA göre kümelenmiş hata + az küme düzeltmesi (12.12.2026)
+        gun = (D["r"] - D["r"].mean()).groupby(pd.to_datetime(D["gun"]).dt.strftime("%G-%V")).sum().to_numpy(); G_ = max(len(gun), 2)
+        se = math.sqrt(float((gun ** 2).sum()) * G_ / (G_ - 1)) / len(D)
         t = float(D["r"].mean() / se) if se > 0 else 0.0
         y1, y2 = D["r"].iloc[: len(D) // 2].mean(), D["r"].iloc[len(D) // 2:].mean()
         neden = []

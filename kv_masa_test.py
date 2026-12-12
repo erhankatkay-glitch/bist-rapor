@@ -319,7 +319,7 @@ def ayar_arastir(K, PR):
 
 def agirlik_arastir(K):
     """Uzman ağırlıklarının geçmiş veriden yeniden ayarı (örnek dışı doğrulamalı).
-    İlk yarı: her uzmanın ham puanı (0–1) yüksekken (> 0,5) ve düşükken MOTOR çıkışlı R farkı, güne göre kümelenmiş t ile.
+    İlk yarı: her uzmanın ham puanı (0–1) yüksekken (> 0,5) ve düşükken MOTOR çıkışlı R farkı, haftaya göre kümelenmiş t ile.
     Fark artı ve t ≥ 2 → ağırlık ×1,5; eksi ve t ≤ −2 → ×0,5; aksi halde ya da testte verisi olmayan uzman (puanı hiç değişmiyor:
     formasyon / momentum / hacim canlı çıktılara dayanıyor) → aynı. Toplam yine 100.
     Kabul (ikinci yarı, görülmemiş): yeni puanın R ile sıra ilişkisi (Spearman) eskisinden yüksek VE yeni puanın en iyi %20'sinin ortalama R'si
@@ -367,7 +367,7 @@ def _t_kume(v, tl):
 
 
 def _ust20(PR, Rm, T, yari, q=0.8):
-    """İkinci (görülmemiş) yarıda olasılığın en iyi %20'si: ort. R, işlem sayısı, güne göre kümelenmiş t."""
+    """İkinci (görülmemiş) yarıda olasılığın en iyi %20'si: ort. R, işlem sayısı, haftaya göre kümelenmiş t."""
     P2, R2, T2 = PR[yari:], Rm[yari:], T[yari:]
     m = P2 >= np.quantile(P2, q); v = R2[m]
     if len(v) < 30: return {"n": int(len(v)), "ort_R": None, "t_kume": None}

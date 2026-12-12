@@ -639,3 +639,4 @@
 - Kalıcı sızıntı sınaması: her kv_masa_test önce aynı kodu rastgele yürüyüşte (MASA_RASTGELE=1, 3 coin, 120 gün, ~2 dk) çalıştırır; kapı geçerse ogrenen.sizintisiz=False, ayar.gecerli=False. Arayüzde gösterilir (v174).
 - Denetim 30: ict_test öğrenen çağrısı (zaman zorunlu oldu) düzeltildi + etiket gerçek kapanıştan sonra (ogren cozum=); ICT kural t'si haftaya göre kümelenmiş (+G/(G−1)); rastgele veri üreteci rastgele fitilli (sabit fitil yerel dip üretmiyordu). Rastgele veride ICT kuralları ve öğrenenleri kaldı.
 - Denetim 31: ogrenen_katman (formasyon süzgeci) de etiketi hemen öğreniyordu → çozüm zamanı (MAKS_BAR) ile; firsat.py ve ict_canli.py süzgeçleri yalnız 'sizintisiz' işaretli modelle açık. Mevcut (sızıntılı) süzgeçler yeniden eğitimine dek kapalı.
+- Denetim 32: strateji_test (TradingView stratejileri) ve tahmin_modeli_test de güne göre kümeliyordu → haftaya göre + G/(G−1). Bütün test modüllerinde aynı ölçüt.
