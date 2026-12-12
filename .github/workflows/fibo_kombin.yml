@@ -1,0 +1,66 @@
+name: FiboAyna kombin araştırması (FiboAyna + başka konseptler, kripto)
+
+# FiboAyna tetikleri × (FiboAyna filtreleri + ICT yapı, likidite süpürme, FVG, premium/discount, EMA 200, ADX, RSI, hacim) × çıkışlar.
+# FiboAyna fabrikasının aynı kapıları (rastgele kıyas, sahte filtre çıtası, t ≥ 3, ileri yürüyen, PBO, DSR). FiboAyna çizim / sinyal
+# kodu DEĞİŞMEZ; sonuç FiboAyna'nın canlı modeline KARIŞMAZ (ayrı şifreli dosya: fibo-sonuc/fibo-mk-<pz>.enc).
+# Herkese açık: yalnız dış konsept adları ve sonuçlar (degerlendirme/fibo_kombin_<pz>.json). Her ayın 3'ünde yenilenir.
+on:
+  schedule:
+    - cron: "0 20 3 * *"
+  workflow_dispatch:
+    inputs:
+      piyasa:
+        description: 'Piyasa'
+        required: false
+        default: 'kripto'
+      adet:
+        description: 'Sembol sayısı'
+        required: false
+        default: '400'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fibo-kombin
+  cancel-in-progress: false
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+  FIBO_ANAHTAR: ${{ secrets.FIBO_ANAHTAR }}
+
+jobs:
+  kombin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt cryptography numba
+      - name: Panel (dış konsept bitleriyle)
+        run: python -u -X faulthandler fibo_yukle.py fibo_arastirma fibo_panel ${{ inputs.piyasa || 'kripto' }} ${{ inputs.adet || '400' }} v3 > panel_log.txt 2>&1 || true; grep -c . panel_log.txt
+      - name: Fabrika (kombin modu)
+        env:
+          FIBO_KOMBIN: "1"
+        run: |
+          python -u -X faulthandler fibo_yukle.py fibo_fabrika fibo_panel ${{ inputs.piyasa || 'kripto' }} mk > kombin_log.txt 2>&1 || true
+          grep -c . kombin_log.txt; ls mk || true
+      - name: Şifreli sonuç → fibo-sonuc (kurallar burada; FiboAyna modeline karışmaz)
+        env:
+          GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+          YAYIN_DAL: fibo-sonuc
+        run: |
+          cp kombin_log.txt panel_log.txt mk/ 2>/dev/null || true
+          mkdir -p sifreli && python fibo_yukle.py sifrele mk sifreli/fibo-mk-${{ inputs.piyasa || 'kripto' }}.enc
+          python yayinla.py sifreli "FiboAyna kombin ${{ inputs.piyasa || 'kripto' }} $(date -u +%FT%H%M)"
+      - name: Herkese açık özet (kural yok) → bülten
+        env:
+          GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          mkdir -p acik/degerlendirme
+          PZ=${{ inputs.piyasa || 'kripto' }}
+          if [ -f mk/kombin_acik_$PZ.json ]; then cp mk/kombin_acik_$PZ.json acik/degerlendirme/fibo_kombin_$PZ.json; else echo '{"hata":"kombin çıktısı yok"}' > acik/degerlendirme/fibo_kombin_$PZ.json; fi
+          python yayinla.py acik "FiboAyna kombin özeti $PZ $(date -u +%FT%H%M)"

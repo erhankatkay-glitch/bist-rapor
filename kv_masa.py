@@ -645,6 +645,18 @@ def kaynak_kayitlari(al):
         K = al(yol_) or {}
         for x in (K.get("acik") or []) + (K.get("kapali") or []):
             if x.get("id"): out[x["id"]] = {**x, "_kaynak": kay, "_tf": tf}
+    # FiboAyna'nın kendi defteri (fibo_tarama.kayit_guncelle; şifreli, al() açar): FiboAyna fabrikasının seçtiği stratejilerin sinyalleri.
+    # Kayıt değiştirilmez, yalnız okunur. Çıkış kuralı GÜNLÜK KAPANIŞ stopudur (kapanış stopun altı → ertesi açılış), hedef / bulut / 40 gün.
+    K = al("fibo/kayit_kripto.json") or {}
+    for x in (K.get("acik") or []) + (K.get("kapali") or []):
+        if not x.get("id"): continue
+        kod = str(x.get("kod", "")).replace("-", "/"); kod = kod if "/" in kod else kod + "/USDT"
+        g = x.get("giris") if x.get("giris") is not None else x.get("sinyal_fiyat")
+        t_ = str(x.get("tarih") or "")[:10]
+        acilis = (pd.Timestamp(t_) + pd.Timedelta(days=1)).strftime("%Y-%m-%dT00:00+00:00") if t_ else None   # sinyal günü kapanışı → ertesi gün girilir
+        out[x["id"]] = {"id": x["id"], "kod": kod, "yon": -1 if x.get("yon") == "sat" else 1, "giris": g, "stop": x.get("stop"),
+                        "acilis": acilis, "durum": "kapandı" if x.get("sonuc_tarih") else "açık", "sebep": x.get("neden"),
+                        "elendi": x.get("elendi"), "_kaynak": "fibo", "_tf": "G", "_kapanis_stop": True}
     return out
 
 
@@ -658,21 +670,37 @@ def strateji_sinyalleri(al, simdi, KR=None):
         if kay == "ict": anahtar = ("ict", x.get("model"), tf, ys)
         elif kay == "major": anahtar = ("major", "EMAJMA", tf, ys)   # majors_canli: büyük coinlerde EMA 8-13-21 + JMA 55
         elif kay == "ejma": anahtar = ("ejma", "ema_jma", tf, ys)
+        elif kay == "fibo": anahtar = None   # FiboAyna fabrikasının seçtiği strateji: seçim kapıları (rastgele kıyas, t ≥ 3, ileri yürüyen, PBO, DSR) geçilmiş
         else: anahtar = ("klasik", x.get("strateji"), tf, ys)
-        karar = KH.get(anahtar)
+        karar = "geçti" if anahtar is None else KH.get(anahtar)
         if karar not in ("geçti", "ileri test"): continue
         try: g, st = float(x["giris"]), float(x.get("stop_guncel") or x["stop"])
         except Exception: continue
         if not (g > 0 and (g - st) * yon > 0): continue
-        ad = {"ict": f"ICT {x.get('model')} {tf}", "major": f"Büyük coinler EMA–JMA {tf}", "ejma": f"EMA–JMA {tf}", "klasik": f"Klasik {x.get('strateji')} {tf}"}[kay]
+        ad = {"ict": f"ICT {x.get('model')} {tf}", "major": f"Büyük coinler EMA–JMA {tf}", "ejma": f"EMA–JMA {tf}", "klasik": f"Klasik {x.get('strateji')} {tf}",
+              "fibo": "FiboAyna"}[kay]   # FiboAyna strateji adı gösterilmez (kullanıcı kuralı)
         out.setdefault((str(x["kod"]).split("/")[0], yon), []).append({"id": id_, "kaynak": kay, "ad": ad + (" (ileri test)" if karar != "geçti" else ""),
-                                                                     "gecti": karar == "geçti", "giris": g, "stop": st, "acilis": x.get("acilis")})
+                                                                     "gecti": karar == "geçti", "giris": g, "stop": st, "acilis": x.get("acilis"),
+                                                                     "kapanis_stop": bool(x.get("_kapanis_stop")), "kalan": float(x.get("kalan", 1.0) or 1.0)})
     return out
+
+
+def borsa_stopu(p):
+    """Gerçek hesapta borsaya konacak stop fiyatı: normalde güncel stop; kapanış stoplu kaynakta felaket sınırının fiyatı."""
+    st = p.get("stop_guncel") or p.get("stop")
+    if not p.get("kapanis_stop"): return st
+    zarar = max(MUTLAK_USD, 1.25 * (p.get("risk_usd") or RISK_USD)); bas = (p.get("tutar") or 0) * (p.get("kaldirac") or 1) * (p.get("kalan", 1.0) or 1.0)
+    if not bas: return st
+    return p["giris"] * (1 - p["yon"] * zarar / bas)
 
 
 def kaynak_esitle(p, x):
     """KAYNAK modundaki pozisyon: kaynağın son durumu → (karar, pay, neden) ya da None. p yerinde güncellenir (stop taşıma)."""
-    if not x: return None
+    if x is False: return None   # kaynak listesi bu tur okunmadı
+    if not x:
+        p["kaynak_yok"] = p.get("kaynak_yok", 0) + 1
+        return ("CLOSE", 1.0, "strateji kaydı 1 saattir bulunamıyor: çıkış izlenemez, kapatıldı") if p["kaynak_yok"] >= 12 else None
+    p.pop("kaynak_yok", None)
     y = p["yon"]
     if x.get("durum") == "kapandı":
         return "CLOSE", 1.0, f"strateji çıkışı ({p.get('kaynak_ad', '')}): {x.get('sebep') or 'kaynak kapattı'}"
@@ -683,7 +711,7 @@ def kaynak_esitle(p, x):
     except Exception: pass
     kl_k = x.get("kalan")
     if kl_k is not None:
-        kl_k = float(kl_k); kl_p = p.get("kalan", 1.0); hedef = p.get("kaynak_kalan0", 1.0) * kl_k
+        kl_k = float(kl_k); kl_p = p.get("kalan", 1.0); hedef = kl_k / max(p.get("kaynak_kalan0", 1.0), 1e-9)   # giriş anındaki kaynak payına göre
         if hedef < kl_p - 1e-6: return "TAKE PROFIT", (kl_p - hedef) / kl_p, f"strateji kısmi kâr aldı ({p.get('kaynak_ad', '')}): kalan %{kl_k * 100:.0f}"
     return None
 
@@ -844,6 +872,10 @@ def yonet(p, f, simdi_iso, mum=None, kalkan=None, uc=None):
     """Tek pozisyon için karar: HOLD / PROTECT / REDUCE / TAKE PROFIT / CLOSE → (karar, pay, neden). p yerinde güncellenir (stop, izleyen)."""
     y = p["yon"]; acik = _kar(p, f) ; top = acik + p.get("realize", 0.0)
     st = p.get("stop_guncel", p["stop"])
+    if p.get("kapanis_stop"):   # FiboAyna: stop GÜNLÜK KAPANIŞLA (testteki gibi) → kaynak kapatır; mum içinde yalnız felaket sınırı
+        if kalkan and kalkan.get("yon") == -y and str(p["kod"]).split("/")[0] != "BTC": return "CLOSE", 1.0, "PROTECT: BTC acil protokolü"
+        if acik <= -max(MUTLAK_USD, 1.25 * (p.get("risk_usd") or RISK_USD)): return "CLOSE", 1.0, f"felaket sınırı ({acik:.1f} $; kapanış stopu beklenmedi)"
+        return kaynak_esitle(p, p.pop("_kaynak_x", False)) or ("HOLD", 0.0, "")
     if (f - st) * y <= 0: return "CLOSE", 1.0, ("başabaş / izleyen stop" if p.get("korundu") else "stop") + f" ({st:g})"
     if uc:   # arada stopa değip dönen iğne: stop fiyatından kapanır (geçmiş test ve Binance stop emri gibi)
         ters = uc[1] if y > 0 else uc[0]
@@ -856,7 +888,7 @@ def yonet(p, f, simdi_iso, mum=None, kalkan=None, uc=None):
     if acik <= -mutlak: return "CLOSE", 1.0, f"mutlak zarar sınırı ({acik:.1f} $)"
     ck = p.get("cikis_modu", "MOTOR"); rk = abs(p["giris"] - p["stop"]) or 1e-12; Rf = (f - p["giris"]) * y / rk
     if ck == "KAYNAK":   # strateji pozisyonu: stop (yukarıda) + stratejinin kendi çıkışı; masanın süre / izleyen kuralı yok
-        return kaynak_esitle(p, p.pop("_kaynak_x", None)) or ("HOLD", 0.0, "")
+        return kaynak_esitle(p, p.pop("_kaynak_x", False)) or ("HOLD", 0.0, "")
     if ck != "ZAMAN48":   # 12.12.2026: geçmiş test her çıkış modunda işlemi en geç 72 saatte kapatır (kv_masa_test.TUT); canlıda sınır yoktu
         try:
             # kullanıcı kararı: süre dolunca masa yeniden değerlendirir; şimdi olsa yine girerdiyse (giriş yolu geçiyor) süre uzatılır (uzatma_son)
@@ -958,7 +990,7 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None, fon=False, uc=No
             except Exception as ex: log("masa fonlama", p.get("kod"), str(ex)[:60])
         u_ = uc(p["kod"], p.get("son_kontrol") or p["acilis"]) if uc else None
         p["son_kontrol"] = simdi_iso
-        if p.get("cikis_modu") == "KAYNAK" and kaynak is not None: p["_kaynak_x"] = kaynak.get(p.get("kaynak_id"))
+        if p.get("cikis_modu") == "KAYNAK": p["_kaynak_x"] = kaynak.get(p.get("kaynak_id")) if kaynak else False
         karar, pay, neden = yonet(p, f, simdi_iso, kalkan=kalkan, uc=u_)
         if karar == "CLOSE" and p.get("_cikis_px") is not None: f = p.pop("_cikis_px")
         if karar == "HOLD": p["kar_simdi"] = round(_kar(p, f) + p.get("realize", 0.0) - p.get("fonlama", 0.0), 2); kalan.append(p); continue
@@ -983,7 +1015,7 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None, fon=False, uc=No
             f = fiyat(p["kod"])
             if not f: gk.append(p); continue
             u_ = uc(p["kod"], p.get("son_kontrol") or p["acilis"]) if uc else None; p["son_kontrol"] = simdi_iso
-            if p.get("cikis_modu") == "KAYNAK" and kaynak is not None: p["_kaynak_x"] = kaynak.get(p.get("kaynak_id"))
+            if p.get("cikis_modu") == "KAYNAK": p["_kaynak_x"] = kaynak.get(p.get("kaynak_id")) if kaynak else False
             karar, pay, neden = yonet(p, f, simdi_iso, kalkan=kalkan, uc=u_)
             if karar in ("REDUCE", "TAKE PROFIT") and p.get("cikis_modu") == "KAYNAK":   # strateji gölgesi: kısmi kâr payı R'ye eklenir, kalan sürer
                 rk = abs(p["giris"] - p["stop"]) or 1e-12; kl = p.get("kalan", 1.0); parca = kl * pay
@@ -1270,7 +1302,7 @@ def calistir(cikti):
                     G_["acik"].append({"id": f"{kod}|{sz}|s", "kod": kod, "yon": yon, "giris": px0, "stop": sgl["stop"], "stop_guncel": sgl["stop"],
                                        "risk_yuzde": round(abs(px0 - sgl["stop"]) / px0, 5), "tutar": 100.0, "kaldirac": 1, "kalan": 1.0, "realize": 0.0,
                                        "acilis": sz, "puan": puan, "cikis_modu": "KAYNAK", "kaynak_id": sgl["id"], "kaynak_ad": sgl["ad"],
-                                       "kaynak_kalan0": 1.0, "yol": f"strateji (gölge): {sgl['ad']}"})
+                                       "kaynak_kalan0": sgl.get("kalan", 1.0), "kapanis_stop": sgl.get("kapanis_stop", False), "yol": f"strateji (gölge): {sgl['ad']}"})
                     sgl = None
                 sy_s = abs(px0 - sgl["stop"]) / px0 if sgl and yol and yol.startswith("strateji") else None
                 golge = bool(yol == "puan 75+" and PUAN75_IZLEME)
@@ -1341,7 +1373,8 @@ def calistir(cikti):
              "risk_usd": round(tutar * L * (abs(gir - st) / gir + 2 * KOM), 2), "kalan": 1.0, "realize": 0.0, "cikis_modu": AYAR[2], "atr_px": k["atr_p"] * px,
              "aday": k.get("aday"), "karar": "çok güçlü" if puan >= ESIK_GUCLU else "güçlü" if puan >= ESIK_ISLEM else "teyitli", "yol": k.get("yol"), "olasilik": k.get("olasilik")}
         if sg_:
-            p.update({"cikis_modu": "KAYNAK", "kaynak_id": sg_["id"], "kaynak_ad": sg_["ad"], "kaynak_kalan0": 1.0, "karar": "strateji"})
+            p.update({"cikis_modu": "KAYNAK", "kaynak_id": sg_["id"], "kaynak_ad": sg_["ad"], "kaynak_kalan0": sg_.get("kalan", 1.0), "karar": "strateji",
+                      "kapanis_stop": sg_.get("kapanis_stop", False)})
             S.setdefault("kaynak_alinan", []).append(sg_["id"])
         S["alinan"].append(p["id"])
         if AYAR[1] == "geri":

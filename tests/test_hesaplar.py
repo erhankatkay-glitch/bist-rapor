@@ -1648,3 +1648,20 @@ def test_kaynak_modu_stop_ve_golge():
     K.yonet_hesap(S, lambda k: 0.89, "2026-12-12T06:00+00:00", kaynak={"k1": {"durum": "açık", "kalan": 0.5}})
     R = S["golge"]["kapali"][0]["R"]
     assert abs(R - (0.5 * 2 + 0.5 * -1.1) + 0.0) < 0.01   # yarısı +2R, kalan stopun altından −1,1R (komisyon küçük)
+
+
+def test_fiboayna_kaynagi_kapanis_stopu():
+    """FiboAyna kaydı: mum içi stop yok (günlük kapanışla kaynak kapatır), felaket sınırı var; ad gizli."""
+    import datetime as dt, kv_masa as K
+    D = {"fibo/kayit_kripto.json": {"acik": [{"id": "f1", "kod": "SOL/USDT", "ad": "gizli", "tarih": "2026-12-11", "sinyal_fiyat": 100, "giris": 101, "stop": 95}]}}
+    S = K.strateji_sinyalleri(lambda y: D.get(y), dt.datetime(2026, 12, 12, 10, tzinfo=dt.timezone.utc))
+    sg = S[("SOL", 1)][0]; assert sg["gecti"] and sg["ad"] == "FiboAyna" and sg["kapanis_stop"]
+    p = {"id": "x", "kod": "SOL/USDT", "yon": 1, "giris": 100.0, "stop": 95.0, "stop_guncel": 95.0, "risk_yuzde": 0.05, "tutar": 40.0, "kaldirac": 2,
+         "acilis": "2026-12-12T00:00+00:00", "kalan": 1.0, "realize": 0.0, "cikis_modu": "KAYNAK", "kaynak_id": "f1", "kaynak_kalan0": 1.0,
+         "kapanis_stop": True, "risk_usd": 4.0}
+    St = {"acik": [p], "kapali": [], "nakit": 960.0}
+    KR = K.kaynak_kayitlari(lambda y: D.get(y))
+    K.yonet_hesap(St, lambda k: 94.5, "2026-12-12T05:00+00:00", kaynak=KR)   # mum içinde stopun altı: kapanmaz (kapanış beklenir)
+    assert St["acik"]
+    K.yonet_hesap(St, lambda k: 88.0, "2026-12-12T06:00+00:00", kaynak=KR)   # 80 $ × %12 = −9,6 $: felaket sınırı
+    assert not St["acik"] and "felaket" in St["kapali"][0]["sebep"]

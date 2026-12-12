@@ -30,8 +30,8 @@ import sys
 ELLE = {"mtf1s_kripto_vadeli": ("kapalı", "Kullanıcı kararı (05.12.2026): testte zayıftı (−0,07R), canlıda 1.000 → 397 USDT")}
 # Kullanıcı kararı (12.12.2026): kripto VADELİ tarafını yalnız Kripto Vadeli Ekibi (kv_masa) yönetir. Testi geçen stratejilerin sinyalleri
 # masaya gider (kv_masa.strateji_sinyalleri); eski vadeli hesaplar yeni işlem açmaz, açık pozisyonları kendi kuralıyla kapanır.
-# FiboAyna'nın kendi vadeli hesabına dokunulmaz (kullanıcı kuralı).
-for _k in ("firsat", "bolge", "mtf4s", "majorG", "ict"):
+# 12.12.2026 (2): kullanıcı FiboAyna'nın vadeli hesabını da ekibe taşıdı (FiboAyna sinyalleri / çizimleri değişmedi, ekibe giriş yolu).
+for _k in ("firsat", "bolge", "mtf4s", "majorG", "ict", "fibo"):
     ELLE[f"{_k}_kripto_vadeli"] = ("askıda", "Kullanıcı kararı (12.12.2026): vadeli tarafını Kripto Vadeli Ekibi yönetir; testi geçen sinyaller masaya gider")
 KAYNAKLAR = ("firsat", "fibo", "ejmaG", "ejma4S", "bolge", "mtf1s", "mtf4s", "majorG", "ict", "kvmasa", "klasik")
 ACIKLAMA = {"kapalı": "hesap kapatıldı", "askıda": "yeni işlem açılmıyor", "temkinli": "yalnız 75+ puanlı sinyaller", "aktif": "çalışıyor"}

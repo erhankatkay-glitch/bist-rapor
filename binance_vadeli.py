@@ -237,7 +237,7 @@ def tur(H, oku, D, simdi, ol=None):
             ol.append({"tip": "kapandi", **m, "cikis": f, "kar": kar, "sebep": "kaynak hesap kapattı"}); del D["poz"][k]; continue
         _, p, _ = src; s = sem.get(m["sem"]) or {"adim": 1, "tik": 0.0001}
         hedef = float(_yuvarla(m["adet0"] * (p.get("kalan") if p.get("kalan") is not None else 1.0), s["adim"]))
-        yeni_stop = p.get("stop_guncel") or p.get("stop")
+        yeni_stop = __import__("kv_masa").borsa_stopu(p)   # kapanış stoplu strateji (FiboAyna): borsada felaket sınırı
         if yeni_stop: yeni_stop = yeni_stop * m.get("carpan", 1)   # kaynak birimi → sözleşme birimi (1000PEPE gibi)
         if hedef < m["adet"] - 1e-12 and hedef >= 0:
             az = float(_yuvarla(m["adet"] - hedef, s["adim"]))
@@ -312,7 +312,7 @@ def _yeni(H, K, D, sem, gorulen, bas, simdi, ol, bakiye, kullanilabilir, sinir_a
         if not s: atla("Binance'te vadelisi yok"); continue
         yon = -1 if (p.get("yon") or 1) < 0 else 1
         kal = max(1, min(int(p.get("kaldirac") or 3), int(ayar("MAKS_KALDIRAC"))))
-        f = H.isaret(sm); stop = p.get("stop_guncel") or p.get("stop")
+        f = H.isaret(sm); stop = __import__("kv_masa").borsa_stopu(p)
         if not stop and p.get("risk_yuzde") and p.get("giris"): stop = p["giris"] * (1 - yon * p["risk_yuzde"])
         stop = stop * crp if stop else stop   # kaynak (spot birimi) → sözleşme birimi
         if not stop or (f - stop) * yon <= 0: atla("fiyat stopu geçmiş"); continue

@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v179";
+const SAYFA_SURUM = "v180";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1506,13 +1506,13 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
       ${bk.slice(-5).reverse().map(x => `<div class="not" style="font-size:11px;margin-top:3px">${net(x) >= 0 ? "✅" : "🔴"} ${esc(String(x.kod).replace("/USDT", ""))} ${x.yon > 0 ? "LONG" : "SHORT"} ${net(x) >= 0 ? "+" : "−"}$${tr(Math.abs(net(x)), 2)}${x.kar_net != null ? " (net)" : ""} · ${esc(x.sebep || "")}</div>`).join("")}
       <div class="not" style="font-size:10.5px;margin-top:4px">Son aynalama: ${esc(tarihSaat(BN.zaman))}. Net = Binance gelir kaydı (kâr/zarar + komisyon + fonlama).</div></div>`;
   }
-  { const SK = s.strateji_kaynak || {}, ESK = ["firsat", "bolge", "mtf4s", "majorG", "ict"], ED = await Promise.all(ESK.map(k => al(`oto/${k}_kripto_vadeli.json`)));
+  { const SK = s.strateji_kaynak || {}, ESK = ["firsat", "fibo", "bolge", "mtf4s", "majorG", "ict"], ED = await Promise.all(ESK.map(k => al(`oto/${k}_kripto_vadeli.json`)));
     const ak = (s.acik || []).filter(p => p.cikis_modu === "KAYNAK");
     h += `<div class="kart" style="font-size:12px"><b>🏭 Strateji fabrikası → ekip</b>
       <div class="not" style="font-size:11px;margin-top:3px">Kripto vadeli tarafını yalnız bu ekip yönetir. Sıkı testi GÜNCEL olarak geçen stratejilerin taze sinyali ekibe giriş yolu olur (risk: stopta ≈4 $, CRO vetosu, en çok 5 pozisyon, aynı yönde 2, günlük zarar sınırı); çıkış stratejinin testte ölçülen çıkışıdır. İleri testteki stratejiler gölgede (parasız) izlenir. Testler her hafta yenilenir: düşen strateji kendiliğinden çıkar, geçen girer.</div>
       <div class="not" style="font-size:11px;margin-top:4px">✅ Geçen: ${(SK.gecen || []).length ? esc(SK.gecen.join(", ")) : "şu an taze sinyal yok"}${(SK.ileri || []).length ? `<br>👻 İleri test (gölge): ${esc(SK.ileri.join(", "))}` : ""}${SK.zaman ? `<br>Son tarama: ${esc(tarihSaat(SK.zaman))}` : ""}</div>
       ${ak.length ? `<div class="not" style="font-size:11px;margin-top:4px">Strateji pozisyonları: ${ak.map(p => `${esc(p.kod.replace("/USDT", ""))} ${p.yon > 0 ? "LONG" : "SHORT"} · ${esc(p.kaynak_ad || "")}`).join(" · ")}</div>` : ""}
-      ${ED.some(d => d && (d.acik || []).length) ? `<div class="not" style="font-size:11px;margin-top:6px"><b>Devreden eski vadeli hesaplar</b> (yeni işlem açmaz, açıkları kendi kuralıyla kapanır): ${ESK.map((k, i) => ED[i] && (ED[i].acik || []).length ? `${({firsat: "Fırsatlar", bolge: "Bölge", mtf4s: "Günlük + 4 saat", majorG: "Büyük coinler", ict: "ICT"})[k]} ${ED[i].acik.length} açık` : "").filter(Boolean).join(" · ")}</div>` : ""}</div>`; }
+      ${ED.some(d => d && (d.acik || []).length) ? `<div class="not" style="font-size:11px;margin-top:6px"><b>Devreden eski vadeli hesaplar</b> (yeni işlem açmaz, açıkları kendi kuralıyla kapanır): ${ESK.map((k, i) => ED[i] && (ED[i].acik || []).length ? `${({firsat: "Fırsatlar", fibo: "FiboAyna", bolge: "Bölge", mtf4s: "Günlük + 4 saat", majorG: "Büyük coinler", ict: "ICT"})[k]} ${ED[i].acik.length} açık` : "").filter(Boolean).join(" · ")}</div>` : ""}</div>`; }
   h += await kvMasaHtml(s);
   if (SV) { const st = SV.stablecoin, ff = (SV.ff_takvim || []).filter(e => new Date(e.zaman) > Date.now() - 18e5).slice(0, 4);
     h += `<div class="kart" style="font-size:12px"><b>Ücretsiz ek veriler</b>
@@ -1555,7 +1555,7 @@ async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar s
   if (kaynak === "model" || kaynak === "fibomodel") return pfOtoModel(kaynak === "fibomodel");
   if (kaynak === "yonetici") return pfYonetici();
   const mtf = kaynak.startsWith("mtf") || kaynak === "majorG" || kaynak === "kvmasa", ejma = kaynak.startsWith("ejma");
-  const H = mtf ? ["kripto_vadeli"] : kaynak === "klasik" ? ["bist", "abd"].filter(h => !pzSec || h === pzSec) : ejma ? ["bist", "kripto_spot"].filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))) : Object.keys(OTO_AD).filter(h => (h !== "kripto_vadeli" || kaynak === "fibo") && (!pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto")))), D = await Promise.all(H.map(h => al(`oto/${kaynak}_${h}.json`)));
+  const H = mtf ? ["kripto_vadeli"] : kaynak === "klasik" ? ["bist", "abd"].filter(h => !pzSec || h === pzSec) : ejma ? ["bist", "kripto_spot"].filter(h => !pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto"))) : Object.keys(OTO_AD).filter(h => h !== "kripto_vadeli" && (!pzSec || h === pzSec || (pzSec === "kripto" && h.startsWith("kripto")))), D = await Promise.all(H.map(h => al(`oto/${kaynak}_${h}.json`)));
   const MT = mtf ? await al("mtf/test.json") : null, mt = MT && MT.mtf && MT.mtf[kaynak === "mtf1s" ? "1h" : "4h"];
   const YK = ((await al("yonetim/kararlar.json")) || {}).hesaplar || {};
   const ykRozet = ad => { const y = YK[`${kaynak}_${ad}`]; if (!y || y.durum === "aktif") return "";
