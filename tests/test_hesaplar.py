@@ -1720,6 +1720,6 @@ def test_teknik_canli_sinyal_ve_test_cikisi(monkeypatch, tmp_path):
 
 def test_yayin_teknik_dosya_bazinda(tmp_path):
     """Ayrı işlerin teknik kayıtları birbirini silmesin: teknik/ alt dosya bazında birim."""
-    import yayinla as Y
+    import os, yayinla as Y
     (tmp_path / "teknik").mkdir(); (tmp_path / "teknik" / "kayit_kripto_G.json").write_text("{}")
     assert Y.birimler(str(tmp_path)) == [os.path.join("teknik", "kayit_kripto_G.json")]
