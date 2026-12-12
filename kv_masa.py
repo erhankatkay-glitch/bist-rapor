@@ -323,6 +323,78 @@ def u_risk(stop_yuzde, fon, oz, yon, px):
     return max(0.0, p), g
 
 
+# ------------------------------------------------------------------ ADAY uzmanlar (12.12.2026): KAYIT MODU — hesaplanır, kaydedilir, gerekçede
+# görünür ama PUANA GİRMEZ. kv_masa_test geçmiş testinde (göreli güç, sıkışma) ya da biriken canlı kayıtlarla (prim, emir defteri)
+# öğrenen katmana anlamlı katkı kanıtlanırsa puana alınır. Hepsi 0…1 pay + gerekçe; SHORT'ta mumlar aynalıdır (degerlendir).
+ADAY = ("goreli", "sikisma", "prim", "defter")
+
+
+def u_goreli(d1, btc1):
+    """Göreli güç: coinin 24 saat ve 7 günlük getirisi BTC'ninkinden iyi mi (aynalı uzayda = işlem yönünde güçlü)."""
+    c, b = d1["Close"].to_numpy(), btc1["Close"].to_numpy(); p, g = 0.0, []
+    for n_, ad, w in ((24, "24 saat", 0.5), (168, "7 gün", 0.5)):
+        if len(c) > n_ and len(b) > n_:
+            fark = (c[-1] / c[-1 - n_] - 1) - (b[-1] / b[-1 - n_] - 1)
+            if fark > 0: p += w; g.append(f"BTC'ye göre güçlü ({ad}: %{fark * 100:+.1f})")
+    return p, g
+
+
+def u_sikisma(d1):
+    """Oynaklık sıkışması: 1 saatlik Bollinger (20, 2) bant genişliği son 120 mumun en dar %20'sinde mi; sıkışmadan sonra
+    bant işlem yönünde kırıldı mı (aynalı uzayda üst bant = gerçek yönde kırılım)."""
+    c = pd.Series(d1["Close"].to_numpy()); m = c.rolling(20).mean(); sd = c.rolling(20).std(); bw = (4 * sd / m).to_numpy()
+    if len(c) < 140 or np.isnan(bw[-1]): return 0.0, []
+    esik = np.nanquantile(bw[-120:], 0.2); p, g = 0.0, []
+    once = bool(np.nanmin(bw[-6:-1]) <= esik); simdi_ = bool(bw[-1] <= esik)
+    if simdi_: p += 0.4; g.append("oynaklık sıkışması (bant en dar %20'de)")
+    if once and c.iloc[-1] > (m + 2 * sd).iloc[-1]: p += 0.6; g.append("sıkışma sonrası bant işlem yönünde kırıldı")
+    return min(1.0, p), g
+
+
+def u_prim(prim, yon):
+    """Vadeli prim: işaret fiyatının endekse (spot sepeti) göre primi. Aynı yönde aşırı prim = o taraf kalabalık (geç kalınmış)."""
+    if prim is None: return None, []
+    x = prim * yon
+    if x > 0.003: return 0.2, [f"vadeli prim bu yönde aşırı (%{prim * 100:+.2f}): kalabalık"]
+    if x < -0.001: return 0.8, [f"vadeli prim ters yönde (%{prim * 100:+.2f}): karşı taraf kalabalık"]
+    return 0.5, []
+
+
+def u_defter(denge, yon):
+    """Emir defteri: fiyatın ±%1'i içindeki alış − satış miktarı / toplam (OKX vadeli). İşlem yönünde baskın taraf destek."""
+    if denge is None: return None, []
+    p = 0.5 + 0.5 * max(-1.0, min(1.0, denge * yon))
+    return p, ([f"emir defteri bu yönde ağır (denge {denge * yon:+.2f})"] if denge * yon > 0.2 else
+               [f"emir defteri ters yönde ağır (denge {denge * yon:+.2f})"] if denge * yon < -0.2 else [])
+
+
+def primler():
+    """OKX: USDT sürekli vadelilerin işaret fiyatı / endeks fiyatı − 1 → {baz: prim} (tek istek + tek istek)."""
+    try:
+        idx = {x["instId"].split("-")[0]: float(x["idxPx"]) for x in requests.get("https://www.okx.com/api/v5/market/index-tickers",
+               params={"quoteCcy": "USDT"}, timeout=15).json().get("data", []) if float(x.get("idxPx") or 0) > 0}
+        out = {}
+        for x in requests.get("https://www.okx.com/api/v5/public/mark-price", params={"instType": "SWAP"}, timeout=15).json().get("data", []):
+            b, q = x["instId"].split("-")[:2]
+            if q == "USDT" and b in idx and float(x.get("markPx") or 0) > 0: out[b] = float(x["markPx"]) / idx[b] - 1
+        return out
+    except Exception as ex:
+        log("vadeli prim alınamadı:", str(ex)[:80]); return {}
+
+
+def defter_dengesi(baz):
+    """OKX vadeli emir defteri (400 kademe): fiyatın ±%1'i içinde (alış − satış) / (alış + satış)."""
+    try:
+        d = requests.get("https://www.okx.com/api/v5/market/books", params={"instId": f"{baz}-USDT-SWAP", "sz": 400}, timeout=10).json()["data"][0]
+        a = [(float(x[0]), float(x[1])) for x in d["asks"]]; b = [(float(x[0]), float(x[1])) for x in d["bids"]]
+        if not a or not b: return None
+        orta = (a[0][0] + b[0][0]) / 2
+        al = sum(q for px, q in b if px >= orta * 0.99); sat = sum(q for px, q in a if px <= orta * 1.01)
+        return (al - sat) / (al + sat) if al + sat > 0 else None
+    except Exception:
+        return None
+
+
 def u_rejim(d4, btc4):
     a, _, _ = adx(d4); vol = float(np.std(np.diff(np.log(btc4["Close"].to_numpy()[-60:])))) * np.sqrt(6 * 365)
     return {"adx_4s": round(a, 1), "btc_yillik_oynaklik": round(vol, 2), "durum": "trend" if a >= 25 else "yatay" if a < 18 else "geçiş"}
@@ -482,10 +554,13 @@ def degerlendir(kod, V, ek, yon, simdi):
     kq, gq = u_quant(kod, yon, ek.get("alfa"), P); puan *= kq
     kf, gf, pf = u_fiboayna(ek.get("fiboayna"), float(V["1h"]["Close"].iloc[-1]), yon)
     puan *= kf; gq = gq + ([f"FiboAyna uzmanı ×{kf:.2f}"] if pf is not None else []) + gf
+    # aday uzmanlar: kayıt modu (puanı değiştirmez)
+    A = {"goreli": u_goreli(d1, btc1), "sikisma": u_sikisma(d1), "prim": u_prim(ek.get("prim"), yon), "defter": u_defter(ek.get("defter"), yon)}
+    gq = gq + [f"[aday] {x}" for v in A.values() for x in v[1]]
     if yon < 0:   # aynalı mumlarla hesaplanan uzmanların gerekçe metni gerçek yöne çevrilir
         for k in _TERS_UZMAN:
             U[k] = (U[k][0], [_ters_gerekce(x) if _aynali_metin(k, x) else x for x in U[k][1]])
-    return round(puan, 1), {k: round(AGIRLIK[k] * v[0], 1) for k, v in U.items()}, stop_yuzde, {k: v[1] for k, v in U.items()} | {"quant": gq, "_p": P}
+    return round(puan, 1), {k: round(AGIRLIK[k] * v[0], 1) for k, v in U.items()}, stop_yuzde, {k: v[1] for k, v in U.items()} | {"quant": gq, "_p": P, "_aday": {k: (None if v[0] is None else round(float(v[0]), 3)) for k, v in A.items()}}
 
 
 # ------------------------------------------------------------------ pozisyon yönetim motoru
@@ -672,6 +747,19 @@ def evren(al):
     return tek[:EVREN_MAKS]
 
 
+def ozellik_gunlugu(cikti, simdi, hepsi):
+    """Masanın taradığı her coin × yönün ham uzman puanları + aday uzmanlar + geçmişi olmayan dış veriler (fonlama, açık pozisyon,
+    long/short oranı, vadeli prim, emir defteri, balina) 4 saatte bir masa_gunluk/<tarih_saat>.json.gz'ye yazılır.
+    Amaç: geçmiş testte boş kalan uzmanları 30–60 gün sonra gerçek veriyle sınamak (sonuç = sonraki mumlardan hesaplanır)."""
+    import gzip
+    sat = [{"k": x["kod"].split("/")[0], "y": x["yon"], "p": x["puan"], "u": {u: round(v / AGIRLIK[u], 3) if AGIRLIK.get(u) else v for u, v in x["uzman"].items()},
+            "a": x.get("aday"), "h": x.get("ham"), "d": x.get("defter_ham"), "s": x["stop_yuzde"], "o": x.get("olasilik"), "yol": x.get("yol")} for x in hepsi]
+    os.makedirs(os.path.join(cikti, "masa_gunluk"), exist_ok=True)
+    with gzip.open(os.path.join(cikti, "masa_gunluk", f"{simdi:%Y-%m-%d_%H}.json.gz"), "wt", encoding="utf-8") as f:
+        json.dump({"zaman": simdi.isoformat(timespec="minutes"), "agirlik": AGIRLIK, "satir": sat}, f, ensure_ascii=False, separators=(",", ":"))
+    log("özellik günlüğü:", len(sat), "satır")
+
+
 def boyut(OS, risk_yuzde):
     """Masanın riski (stopta ≈RISK_USD) için marjin ve EN DÜŞÜK uygun kaldıraç → (tutar, kaldıraç, neden).
     12.12.2026 düzeltme: eskiden 10 $ risk için seçilen kaldıraç korunup marjin küçültülüyordu → gereğinden yüksek kaldıraç."""
@@ -743,6 +831,7 @@ def calistir(cikti):
                 gecti = bool(x.get("oto")) and not x.get("ileri")   # ict_canli'de "oto" ileri testi de kapsar; yalnız "geçti" kararı giriş yoludur
                 if a_ not in ICT_OTO: ICT[a_] = f"{x.get('model')} {tf}" + ("" if gecti else " (ileri test)")
                 if gecti: ICT_OTO.add(a_)
+    PRIM = primler(); log("vadeli prim:", len(PRIM), "coin")
     kalkan = OS.btc_kalkan()
     btc1, btc4 = mumlar("BTC", "1h"), mumlar("BTC", "4h")
     if btc1 is None or btc4 is None: log("BTC verisi yok: yeni işlem yok (CRO)"); return
@@ -786,14 +875,14 @@ def calistir(cikti):
             bolge = {}
             for e in hb.get("olaylar") or []: bolge[-1 if e.get("sat") else 1] = f"{e.get('bolge', '')} · {e.get('olay', '')}"
             L_ = lik.get(f"{b}USDT")
-            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": (CZ.get(b) or {}).get("fonlama") if (CZ.get(b) or {}).get("fonlama") is not None else fon_b, "oi": oi_b, "cz": CZ.get(b), "akilli": AKL.get(b), "stable": (SV.get("stablecoin") or None), "alfa": alfa, "fibo": fibo, "fiboayna": fva, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}}
+            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": (CZ.get(b) or {}).get("fonlama") if (CZ.get(b) or {}).get("fonlama") is not None else fon_b, "oi": oi_b, "cz": CZ.get(b), "akilli": AKL.get(b), "stable": (SV.get("stablecoin") or None), "alfa": alfa, "fibo": fibo, "fiboayna": fva, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}, "prim": PRIM.get(b)}
             for yon in (1, -1):
                 puan, uz, sy, ger = degerlendir(b + "/USDT", V, ek, yon, simdi)
                 c1 = V["1h"]["Close"].to_numpy(); atr_p = float(atr(V["1h"])[-1] / c1[-1])
                 ap = pd.Series(atr(V["1h"]) / c1); sert = bool(ap.iloc[-1] > ap.quantile(0.9))
                 sy = {"yapi": sy, "atr15": max(1.5 * atr_p, 0.006), "atr2": max(2 * atr_p, 0.008), "yapi_genis": sy + 0.5 * atr_p}.get(AYAR[0], sy)
                 tutar, L, ned = boyut(OS, sy)
-                P = ger.pop("_p", None); ictk = ek["ict"].get(yon) if (b, yon) in ICT_OTO else None   # giriş yolu: yalnız testi geçmiş kural
+                P = ger.pop("_p", None); aday = ger.pop("_aday", {}); ictk = ek["ict"].get(yon) if (b, yon) in ICT_OTO else None   # giriş yolu: yalnız testi geçmiş kural
                 fe = (OGR or {}).get("filtre_esik")
                 f20 = (((OGR or {}).get("filtre") or {}).get("ust_20") or {})
                 if fe is not None and (f20.get("ort_R") or 0) > 0 and (f20.get("t_kume") or f20.get("t") or 0) >= 2.5 and f20.get("wf_arti", 6) >= 5: fe = max(fe, f20["p_esik"])
@@ -803,13 +892,19 @@ def calistir(cikti):
                        (f"öğrenen olasılık %{P * 100:.0f} ≥ eşik" if (fe and P is not None and P >= fe and puan >= ESIK_TEYIT) else None))
                 if yol and AYAR[3] == "filtre" and sert: yol = None   # testte seçilen: sert oynaklıkta (ATR son günlerin %90'lık diliminin üstü) yeni işlem yok
                 kayit = {"kod": kod, "yon": yon, "puan": puan, "uzman": uz, "stop_yuzde": round(sy, 4), "gerekce": ger, "olasilik": None if P is None else round(P, 3),
-                         "ict": ictk, "yol": yol, "atr_p": atr_p, "sert": sert}; hepsi.append(kayit)
+                         "ict": ictk, "yol": yol, "atr_p": atr_p, "sert": sert, "aday": aday,
+                         "ham": {"fon": ek.get("fon"), "oi": oi_b, "ls": (CZ.get(b) or {}).get("ls_oran"), "prim": ek.get("prim"),
+                                 "balina": _balina_net((ek.get("oz") or {}).get("Balina")), "px": float(c1[-1])}}; hepsi.append(kayit)
                 if yol:
                     veto = cro(S, kod, yon, sy, L, simdi, takvim, kalkan, tam)
                     kayit["veto"] = veto
                     if not veto and tutar: adaylar.append((puan, kayit, tutar, L))
                     else: izleme.append(kayit)
                 elif puan >= ESIK_IZLE: izleme.append(kayit)
+            kk_ = [x for x in hepsi[-2:] if x["kod"] == kod]
+            if any(x["puan"] >= ESIK_IZLE or x["yol"] for x in kk_) and sum(1 for x in hepsi if "defter_ham" in x) < 80:
+                dd_ = defter_dengesi(b)
+                for x in kk_: x["defter_ham"] = dd_; x["aday"]["defter"] = u_defter(dd_, x["yon"])[0]
         except Exception as ex:
             log("masa", b, str(ex)[:100])
     adaylar.sort(key=lambda x: -x[0])
@@ -853,6 +948,9 @@ def calistir(cikti):
                                  f"+{8 * RISK_USD / 8:g} $ %30 · +{10 * RISK_USD / 8:g} $ %30 + izleyen stop · +{20 * RISK_USD / 8:g} $ kalanın yarısı"),
                      "ayni_yon": AYNI_YON,
                      "durum": "ileri test (sanal): ağırlıklar geçmiş veri + canlı sonuçla doğrulanana dek sabit"}
+    if simdi.hour % 4 == 0:
+        try: ozellik_gunlugu(cikti, simdi, hepsi)
+        except Exception as ex: log("özellik günlüğü yazılamadı:", str(ex)[:80])
     os.makedirs(os.path.join(cikti, "oto"), exist_ok=True)
     json.dump(S, open(os.path.join(cikti, "oto", f"{HESAP}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"),
               default=lambda x: x.item() if hasattr(x, "item") else str(x))

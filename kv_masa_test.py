@@ -24,7 +24,10 @@ import pandas as pd
 
 import kv_masa as M
 
-COINLER = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "AVAX", "LINK", "LTC", "SUI", "TRX"]
+COINLER = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "AVAX", "LINK", "LTC", "SUI", "TRX",
+           # 12.12.2026: evren genişletildi (farklı sektör / oynaklık: L1, L2, DeFi, meme, yapay zekâ)
+           "DOT", "NEAR", "APT", "ARB", "OP", "INJ", "AAVE", "UNI", "FET", "WIF", "TIA", "SEI"]
+COINLER = [c for c in os.environ.get("MASA_COIN", ",".join(COINLER)).split(",") if c]
 GUN = int(os.environ.get("MASA_GUN", "600"))   # boğa + ayı dönemleri birlikte (yalnız düşüş döneminde öğrenmesin)
 TUT = 72 * 4          # 15 dakikalık mum: 72 saat
 MAL = 0.001 + 0.002
@@ -211,6 +214,73 @@ def agirlik_arastir(K):
             "neden": None if gecerli else ("hiçbir uzmanın ilk yarıda anlamlı farkı yok" if not degisti else "görülmemiş ikinci yarıda eskisinden iyi değil")}
 
 
+def _ust20(PR, Rm, T, yari, q=0.8):
+    """İkinci (görülmemiş) yarıda olasılığın en iyi %20'si: ort. R, işlem sayısı, güne göre kümelenmiş t."""
+    P2, R2, T2 = PR[yari:], Rm[yari:], T[yari:]
+    m = P2 >= np.quantile(P2, q); v = R2[m]
+    if len(v) < 30: return {"n": int(len(v)), "ort_R": None, "t_kume": None}
+    gn = pd.Series(v - v.mean()).groupby(pd.Index([t_[:10] for t_ in T2[m]])).sum().to_numpy(); se = math.sqrt(float((gn ** 2).sum()))
+    return {"n": int(len(v)), "ort_R": round(float(v.mean()), 3), "t_kume": round(float(v.mean() * len(v) / se), 2) if se > 0 else None}
+
+
+def uzman_karnesi(K, X, y, PR):
+    """Her uzmanın GERÇEK katkısı (ablasyon): o uzmanın özelliği çıkarılıp öğrenen katman yeniden eğitilir; görülmemiş ikinci yarıda
+    en iyi %20'nin ort. R'si ne kadar düşüyor (katki_R = tam − çıkarılmış). Ayrıca tek başına gücü: yalnız o uzmanın puanına göre
+    en iyi %20'nin R'si ve puan–R sıra ilişkisi. Verisi testte olmayan uzman (puanı hiç değişmiyor) "ölçülemez" diye işaretlenir.
+    Karar: katki_R ≤ 0 → "yeniden tasarım" (ağırlığı düşürülmez; uzman yeniden kurulur ve yeni hali bu testten geçmelidir)."""
+    yari = len(K) // 2; Rm = np.array([x["R"]["MOTOR"] for x in K]); T = np.array([x["t"] for x in K])
+    tam = _ust20(PR, Rm, T, yari); out = {"tam": tam, "uzman": {}}
+    for j, u in enumerate(M.AGIRLIK0):
+        v = X[:, j]
+        if np.std(v) < 1e-9: out["uzman"][u] = {"durum": "ölçülemez (testte verisi yok)"}; continue
+        og = ogren(np.delete(X, j, axis=1), y); P_ = og.pop("_p")
+        cik = _ust20(P_, Rm, T, yari); tek = _ust20(v, Rm, T, yari)
+        sp = float(pd.Series(v[yari:]).corr(pd.Series(Rm[yari:]), method="spearman"))
+        k_ = None if tam["ort_R"] is None or cik["ort_R"] is None else round(tam["ort_R"] - cik["ort_R"], 3)
+        out["uzman"][u] = {"katki_R": k_, "cikarilinca": cik, "tek_R": tek["ort_R"], "tek_t": tek["t_kume"], "spearman": round(sp, 4),
+                           "durum": "güçlü" if (k_ or 0) >= 0.02 else "zayıf: yeniden tasarım" if (k_ or 0) <= 0 else "sınırda"}
+    return out
+
+
+def aday_karnesi(K, X, y, PR):
+    """Aday uzmanlar (kayıt modu: göreli güç, sıkışma; prim / emir defterinin geçmişi yok): tek başına güç ve öğrenen katmana EKLENİNCE
+    görülmemiş ikinci yarıda en iyi %20'nin ort. R'si ne kadar artıyor. Puana alınma ölçütü: katki_R ≥ +0,02 ve t_kume ≥ 2,5."""
+    yari = len(K) // 2; Rm = np.array([x["R"]["MOTOR"] for x in K]); T = np.array([x["t"] for x in K])
+    tam = _ust20(PR, Rm, T, yari); out = {"taban": tam}
+    for a in M.ADAY:
+        v = np.array([((x.get("aday") or {}).get(a)) if (x.get("aday") or {}).get(a) is not None else np.nan for x in K], float)
+        if np.isnan(v).mean() > 0.5 or np.nanstd(v) < 1e-9: out[a] = {"durum": "ölçülemez (geçmiş verisi yok: canlı kayıtla sınanacak)"}; continue
+        v = np.nan_to_num(v, nan=float(np.nanmean(v)))
+        og = ogren(np.c_[X, v], y); P_ = og.pop("_p"); ek_ = _ust20(P_, Rm, T, yari); tek = _ust20(v, Rm, T, yari)
+        k_ = None if tam["ort_R"] is None or ek_["ort_R"] is None else round(ek_["ort_R"] - tam["ort_R"], 3)
+        out[a] = {"katki_R": k_, "eklenince": ek_, "tek_R": tek["ort_R"], "tek_t": tek["t_kume"],
+                  "karar": "puana alınabilir" if (k_ or 0) >= 0.02 and (ek_["t_kume"] or 0) >= 2.5 else "kayıtta kalır"}
+    return out
+
+
+def agac_kiyas(K, X, y, PR):
+    """Daha güçlü model adayı: gradyan artırmalı karar ağaçları (uzmanların birlikte etkisini yakalar). İlk yarıyla eğitilir, görülmemiş
+    ikinci yarıda lojistik (önce tahmin sonra öğren) ile aynı ölçütle kıyaslanır. Yalnız rapor: canlıya ancak açıkça üstünse alınır."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+    yari = len(K) // 2; Rm = np.array([x["R"]["MOTOR"] for x in K]); T = np.array([x["t"] for x in K])
+    m = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_leaf_nodes=15, min_samples_leaf=200, l2_regularization=1.0,
+                                       random_state=7).fit(X[:yari], y[:yari])
+    Pa = np.r_[np.zeros(yari), m.predict_proba(X[yari:])[:, 1]]
+    a, l = _ust20(Pa, Rm, T, yari), _ust20(PR, Rm, T, yari)
+    return {"agac": a, "lojistik": l, "ustun": bool((a["ort_R"] or -9) > (l["ort_R"] or -9) + 0.02 and (a["t_kume"] or 0) >= 2.5)}
+
+
+def rejim_analizi(K, PR):
+    """Öğrenen katmanın en iyi %20'si (görülmemiş ikinci yarı) BTC rejimine göre: trend yukarı / trend aşağı (BTC 1s ADX ≥ 25,
+    EMA50'ye göre yön) · yatay (ADX < 18) · geçiş. Hangi piyasa ortamında masanın işe yaradığını gösterir."""
+    yari = len(K) // 2; P2 = PR[yari:]; e = np.quantile(P2, 0.8); out = {}
+    for ad, f in (("trend_yukari", lambda x: x["btc_adx"] >= 25 and x["btc_yon"] > 0), ("trend_asagi", lambda x: x["btc_adx"] >= 25 and x["btc_yon"] < 0),
+                  ("yatay", lambda x: x["btc_adx"] < 18), ("gecis", lambda x: 18 <= x["btc_adx"] < 25)):
+        v = [x["R"]["MOTOR"] for x, p in zip(K[yari:], P2) if p >= e and "btc_adx" in x and f(x)]
+        out[ad] = ist_(v) if len(v) >= 30 else {"n": len(v)}
+    return out
+
+
 def ist_(v):
     v = np.array(v); return {"n": int(len(v)), "ort_R": round(float(v.mean()), 3), "t": round(float(v.mean() / (v.std(ddof=1) / math.sqrt(len(v)))), 2) if len(v) > 2 and v.std() > 0 else None,
                              "kazanma": round(float((v > 0).mean()), 3)}
@@ -238,8 +308,9 @@ def calistir(cikti):
                 gi = int(np.searchsorted(t15, np.datetime64(kes)))
                 if gi >= len(o) - 8: continue
                 i1 = len(d1) - 1; atr1 = float(a1[V1.index.get_loc(d1.index[-1])])
+                cb_ = bb["Close"].to_numpy(); btc_adx = M.adx(bb)[0]; btc_yon = 1 if cb_[-1] > M.ema(cb_, 50)[-1] else -1
                 for yon in (1, -1):
-                    puan, uz, sy, _ = M.degerlendir(f"{b}/USDT", {"4h": d4, "1h": d1, "15m": d15, "btc1": bb},
+                    puan, uz, sy, ger_ = M.degerlendir(f"{b}/USDT", {"4h": d4, "1h": d1, "15m": d15, "btc1": bb},
                                                      {"kalkan": {}}, yon, kes.to_pydatetime().replace(tzinfo=dt.timezone.utc))
                     E = o[gi]; risk = E * sy; m = MAL / sy
                     r = {k_: cikis(o, h, l, c, gi, E, risk, yon, k_, atr1) - m for k_ in ("SABIT", "ERKEN_KES", "MOTOR")}
@@ -247,7 +318,7 @@ def calistir(cikti):
                     j1 = V1.index.get_loc(d1.index[-1])
                     K.append({"t": str(kes)[:16], "kod": b, "yon": yon, "puan": puan, "uz": uz, "stop": sy, "R": r, "gi": gi, "E": float(E), "atr1": atr1,
                               "sert": bool(atrp.iloc[j1] > atr_es.iloc[j1]) if atr_es.iloc[j1] == atr_es.iloc[j1] else False,
-                              "rsi": float(M.rsi(cc)[-1]), "adx": M.adx(d1)[0], "atr": atr1 / cc[-1]})
+                              "rsi": float(M.rsi(cc)[-1]), "adx": M.adx(d1)[0], "atr": atr1 / cc[-1], "btc_adx": btc_adx, "btc_yon": btc_yon, "aday": ger_.get("_aday") or {}})
         except Exception as ex:
             log("hata", b, str(ex)[:120])
     log("değerlendirme", len(K))
@@ -299,6 +370,14 @@ def calistir(cikti):
         out["ogrenen"]["filtre"] = esikler
         iyi = [v for v in esikler.values() if (v["n"] or 0) >= 100 and (v.get("ort") or v.get("ort_R") or 0) > 0 and (v.get("t_kume") or 0) >= 2.5 and v.get("wf_arti", 0) >= 5]
         out["ogrenen"]["filtre_esik"] = min((v["p_esik"] for v in iyi), default=None)   # artıda ve anlamlı olan en geniş dilim
+        try: out["karne"] = uzman_karnesi(K, X, y, PR); log("karne:", {u: (v.get("katki_R"), v.get("tek_R")) for u, v in out["karne"]["uzman"].items()})
+        except Exception as ex: out["karne"] = {"hata": str(ex)[:120]}
+        try: out["aday"] = aday_karnesi(K, X, y, PR); log("aday uzmanlar:", out["aday"])
+        except Exception as ex: out["aday"] = {"hata": str(ex)[:120]}
+        try: out["agac"] = agac_kiyas(K, X, y, PR); log("ağaç:", out["agac"])
+        except Exception as ex: out["agac"] = {"hata": str(ex)[:120]}
+        try: out["rejim"] = rejim_analizi(K, PR); log("rejim:", out["rejim"])
+        except Exception as ex: out["rejim"] = {"hata": str(ex)[:120]}
         try: out["ayar"] = ayar_arastir(K, PR); log("ayar:", {k_: out["ayar"].get(k_) for k_ in ("en_iyi", "en_iyi_sonuc", "varsayilan_sonuc", "gecerli")})
         except Exception as ex: out["ayar"] = {"hata": str(ex)[:120]}
     except Exception as ex: out["ogrenen"] = {"hata": str(ex)[:120]}
