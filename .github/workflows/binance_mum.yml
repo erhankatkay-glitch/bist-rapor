@@ -1,0 +1,27 @@
+name: Binance vadeli verisi (Oracle sunucusu)
+
+# Binance, ABD'deki GitHub sunucularını engelliyor: kullanıcının ücretsiz Oracle Cloud (Frankfurt) sunucusunda saatte bir
+# Binance USDT-M vadeli listesi + 24 saatlik vadeli hacim + başka ücretsiz kaynakta olmayan coinlerin vadeli mumları → vadeli_mum/
+# (Kripto Vadeli Ekibi okur). Yalnız herkese açık uçlar; anahtar kullanılmaz.
+on:
+  schedule:
+    - cron: "4 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: binance-mum
+  cancel-in-progress: true
+
+jobs:
+  mum:
+    runs-on: [self-hosted, oracle]
+    timeout-minutes: 20
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - run: rm -rf cikti && /home/runner/kk-venv/bin/python binance_mum.py cikti
+      - run: /home/runner/kk-venv/bin/python yayinla.py cikti "Binance vadeli verisi $(date -u +%FT%H%M)"

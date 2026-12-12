@@ -86,6 +86,26 @@ def mumlar_okx(baz, aralik, n=300):
 
 
 _OKX_YOK = set()
+_ORACLE = set(); _ORACLE_VERI = {}
+
+
+def mumlar_oracle(baz, aralik, n=300):
+    """Oracle sunucusunun yayınladığı Binance VADELİ mumları (vadeli_mum/<BAZ>.json.gz; başka ücretsiz kaynakta olmayan coinler)."""
+    try:
+        if baz not in _ORACLE_VERI:
+            import gzip, oto_sanal as OS
+            yol = f"vadeli_mum/{baz}.json.gz"; ham = None
+            if OS.KLON and os.path.exists(os.path.join(OS.KLON, yol)): ham = open(os.path.join(OS.KLON, yol), "rb").read()
+            else:
+                r = requests.get(OS.HAM + yol, timeout=20); ham = r.content if r.status_code == 200 else None
+            _ORACLE_VERI[baz] = json.loads(gzip.decompress(ham)) if ham else None
+        V_ = _ORACLE_VERI[baz]
+        if not V_ or not V_.get(aralik): return None
+        df = pd.DataFrame(V_[aralik], columns=["t", "Open", "High", "Low", "Close", "Volume", "TakerBuy"])
+        df.index = pd.to_datetime(df["t"], unit="ms")
+        return df[["Open", "High", "Low", "Close", "Volume", "TakerBuy"]].iloc[-n:]
+    except Exception as ex:
+        log("Oracle mum", baz, aralik, str(ex)[:60]); return None
 HL_ARALIK = {"15m": ("15m", 900), "1h": ("1h", 3600), "4h": ("4h", 14400), "1d": ("1d", 86400)}
 
 
@@ -107,6 +127,9 @@ def mumlar_hl(baz, aralik, n=300):
 
 def mumlar(baz, aralik, n=300):
     import bist_kripto as KR
+    if baz in _ORACLE:   # Binance'in kendi vadeli mumları (Oracle sunucusu); yoksa aşağıdaki yedekler
+        d_ = mumlar_oracle(baz, aralik, n)
+        if d_ is not None and len(d_): return d_
     if baz in YALNIZ_VADELI: return mumlar_okx(baz, aralik, n) if baz not in _OKX_YOK else mumlar_hl(baz, aralik, n)
     r = KR._get(f"{KR.BINANCE}/klines", symbol=f"{baz}USDT", interval=aralik, limit=n)
     if not r: return None
@@ -1191,6 +1214,15 @@ def binance_vadeli_listesi():
     aynı listesi. 1000PEPE / 1MBABYDOGE gibi paket sözleşmeler baz adına çevrilir. Liste hiç alınamazsa None."""
     if "k" in _BUM: return _BUM["k"]
     out = None
+    try:   # 1) kullanıcının Oracle sunucusundan (binance_mum.py, saatte bir): gerçek Binance listesi + gerçek vadeli hacim
+        import oto_sanal as OS
+        L_ = OS._al("vadeli_mum/liste.json") or {}
+        if L_.get("sozlesme") and (pd.Timestamp.now(tz="UTC") - pd.Timestamp(L_["zaman"])).total_seconds() < 3 * 3600:
+            out = {b: x["sembol"] for b, x in L_["sozlesme"].items()}; _BUM["hacim"] = {b: float(x.get("hacim") or 0) for b, x in L_["sozlesme"].items()}
+            _ORACLE.update(L_.get("mumlu") or []); log("Binance vadeli listesi:", len(out), "sözleşme · Oracle sunucusu ·", len(_ORACLE), "coinin mumu oradan")
+            _BUM["k"] = out; return out
+        out = None
+    except Exception as ex: log("Oracle vadeli listesi okunamadı:", str(ex)[:60]); out = None
     for u in ("https://fapi.binance.com", "https://demo-fapi.binance.com"):
         try:
             r = requests.get(u + "/fapi/v1/exchangeInfo", timeout=20)
