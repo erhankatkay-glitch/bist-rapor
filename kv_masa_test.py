@@ -113,7 +113,7 @@ DIZI = {}
 
 def sim(o, h, l, c, gi, yon, E0, risk, giris, cik, atr1):
     """Değişken giriş / çıkış ile tek işlemin R'si (kendi riskine göre, maliyetsiz). giris: piyasa | geri (stop mesafesinin %30'u lehe limit,
-    4 saat içinde dolmazsa işlem yok → None). cik: SABIT | MOTOR | AVIZE (1R'den sonra 3×ATR izleyen) | ZAMAN48 (motor, 48 saat sınırı)."""
+    4 saat içinde dolmazsa işlem yok → None). cik: SABIT | MOTOR | AVIZE (1R'de başabaş, sonra 3×ATR izleyen) | ZAMAN48 (motor, 48 saat sınırı)."""
     S = E0 - yon * risk; E = E0; bas = gi
     if giris == "geri":
         lim = E0 - yon * 0.3 * risk; bas = None
@@ -131,7 +131,9 @@ def sim(o, h, l, c, gi, yon, E0, risk, giris, cik, atr1):
         lo, hi = (l[j], h[j]) if yon > 0 else (h[j], l[j])
         if (lo - st) * yon <= 0:
             px = st if (o[j] - st) * yon > 0 or j == bas else o[j]; return (px - E) * yon / rk
-        if (hi - E) * yon >= rk: tepe = hi if tepe is None or (hi - tepe) * yon > 0 else tepe
+        if (hi - E) * yon >= rk:
+            tepe = hi if tepe is None or (hi - tepe) * yon > 0 else tepe
+            if (E - st) * yon > 0: st = E   # canlı masa ile aynı (12.12.2026): 1R görülünce stop başabaşa
         if tepe is not None:
             yeni = tepe - yon * 3 * atr1
             if (yeni - st) * yon > 0: st = yeni

@@ -1121,7 +1121,7 @@ def test_vadeli_masasi_yonetim():
     q = {"kod": "Y/USDT", "yon": -1, "giris": 100, "stop": 110, "tutar": 50, "kaldirac": 5, "kalan": 1.0}
     assert M.yonet(q, 102.2, "t", mum={"yapi_bozuldu": True})[0] == "CLOSE"           # −5 $ + yapı bozuk
     assert M.yonet(dict(q), 101, "t", kalkan={"yon": 1})[0] == "CLOSE"               # BTC acil protokolü (short'a karşı)
-    S = {"nakit": 950, "acik": [{"kod": "X/USDT", "yon": 1, "giris": 100, "stop": 98, "tutar": 50, "kaldirac": 5, "kalan": 1.0, "risk_usd": 10}],
+    S = {"nakit": 950, "acik": [{"kod": "X/USDT", "yon": 1, "giris": 100, "stop": 98, "tutar": 50, "kaldirac": 5, "kalan": 1.0, "risk_usd": 8}],
          "kapali": [], "baslangic": 1000, "egri": []}
     for f in (102.2, 103.4, 99.0): M.yonet_hesap(S, lambda k: f, "t")
     k = S["kapali"][0]; assert not S["acik"] and k["kar"] > 0 and abs(S["nakit"] - (1000 + k["kar"])) < 1e-6   # defter tutarlı
@@ -1193,3 +1193,45 @@ def test_masa_avize_1R_basabas():
     assert k == "HOLD" and p["korundu"] and p["stop_guncel"] < 100.0 + 0.2 and p["stop_guncel"] < 101.0
     k, _, n = K.yonet(p, 100.2, "2026-12-12T01:00+00:00")
     assert k == "CLOSE" and "başabaş" in n
+
+
+def test_masa_btc_uzmani_short_yonu():
+    """BTC gerçekten düşerken SHORT'a BTC puanı verilmeli, yükselirken verilmemeli (12.12.2026: çift aynalama hatası)."""
+    import numpy as np, pandas as pd, kv_masa as K
+    i = pd.date_range("2026-01-01", periods=200, freq="h")
+    def d(egim):
+        c = 100 * np.exp(np.linspace(0, egim, 200)); return pd.DataFrame({"Open": c, "High": c * 1.002, "Low": c * 0.998, "Close": c, "Volume": 1.0, "TakerBuy": 0.5}, index=i)
+    dus, yuk = d(-0.2), d(0.2)
+    p_dus, _ = K.u_btc(K._ayna(dus), K._ayna(dus), -1, {})
+    p_yuk, _ = K.u_btc(K._ayna(yuk), K._ayna(yuk), -1, {})
+    l_yuk, _ = K.u_btc(yuk, yuk, 1, {})
+    assert p_dus > 0.5 > p_yuk and l_yuk > 0.5
+
+
+def test_masa_boyut_en_dusuk_kaldirac():
+    """Masa riski (4 $) için kaldıraç, 10 $ risk için seçilenden yüksek olmamalı; stopta kayıp ≈ RISK_USD."""
+    import kv_masa as K, oto_sanal as OS
+    for r in (0.006, 0.01, 0.02, 0.05):
+        t, L, _ = K.boyut(OS, r)
+        if not t: continue
+        risk = t * L * (r + 2 * K.KOM + OS.VADELI_KAYMA)
+        assert abs(risk - K.RISK_USD) < 0.05 and t <= K.TUTAR_MAKS
+        t10, L10, _ = OS.vadeli_boyut(r, K.KOM, K.TUTAR_MAKS)
+        if L10: assert L <= L10
+
+
+def test_masa_bekleyen_emir_sinira_sayilir():
+    """Bekleyen limit girişler aynı yön / toplam / aynı coin sınırına sayılır."""
+    import datetime as dt, kv_masa as K
+    S = {"acik": [{"kod": "A/USDT", "yon": -1}], "bekleyen": [{"kod": "B/USDT", "yon": -1}], "kapali": []}
+    v = K.cro(S, "C/USDT", -1, 0.02, 3, dt.datetime(2026, 12, 12, tzinfo=dt.timezone.utc), [], {}, True)
+    assert any("aynı yönde" in x for x in v)
+    v = K.cro(S, "B/USDT", 1, 0.02, 3, dt.datetime(2026, 12, 12, tzinfo=dt.timezone.utc), [], {}, True)
+    assert any("aynı coinde" in x for x in v)
+
+
+def test_masa_short_gerekce_metni():
+    import kv_masa as K
+    assert K._ters_gerekce("CVD alıcı lehine (+0.20)") == "CVD satıcı lehine (+0.20)"
+    assert not K._aynali_metin("hacim", "fonlama karşı tarafta kalabalık (+0.010%)")
+    assert not K._aynali_metin("smc_ict", "ileri testteki ICT kuralı sinyal verdi: X G")

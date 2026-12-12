@@ -13,13 +13,14 @@ destek / direnç, kırılım, RS), likidasyon haritası (turev/ozet.json), korel
 ekonomik takvim (haber/takvim.json), OKX fonlama oranı. FiboAyna'nın kodu ve kuralları değişmez.
 
 Pozisyon yönetim motoru (giriş ekibinin fikrine bağlı kalmadan; canlı fiyatla oto_sanal her turda çağırır, mumlu kısmı saatlik):
-  Zarar merdiveni (dolar): −2 $ izleme · −3 $ erken uyarı · −5 $ yapı 1 saatlikte bozulduysa KAPAT · −7 $ momentum da tersse
-  yarısını KÜÇÜLT · −10 $ mutlak sınır KAPAT (büyüklük stopta ≈8 $ olacak şekilde; kayma payı bırakılır).
+  Çıkış modu geçmiş testle seçilir (degerlendirme/kv_masa.json → ayar): AVIZE = 1R'de stop başabaşa + en iyi fiyattan 3 × ATR(1s)
+  izleyen stop; MOTOR = aşağıdaki dolar merdiveni (8 $ risk için tasarlandı; pozisyonun kendi riskine göre ölçeklenir):
+  −5 $ yapı 1 saatlikte bozulduysa KAPAT · −7 $ momentum da tersse yarısını KÜÇÜLT · mutlak sınır KAPAT.
   Kâr merdiveni: +5 $ stop başabaşa (KORU) · +8 $ %30 kâr al · +10 $ %30 daha + izleyen stop · +20 $ kalanın yarısını realize et.
   İzleyen stop: ATR (2 × ATR 1s), yapı (son higher low / lower high) ve EMA21 (1s) içinden fiyata en yakın olanı; stop asla gevşemez.
   BTC acil protokolü: oto_sanal BTC kalkanı tetiklenirse ters yöndeki altcoin pozisyonları KAPAT (PROTECT); veri yoksa yeni işlem yok.
-Güvenlik: izole marjin, en çok 20x (aynı riskte en düşük uygun kaldıraç), aynı coinde tek pozisyon, en çok 5 pozisyon, günlük zarar
-sınırı 20 $, art arda 3 kayıpta 12 saat mola, kayıp telafisi için büyütme yok, fonlama ve komisyon net kâra dahil.
+Güvenlik: izole marjin, en çok 20x (aynı riskte en düşük uygun kaldıraç), stopta ≈4 $ risk, aynı coinde tek pozisyon, en çok 5 pozisyon
+(bekleyen limit emirler dahil), aynı yönde en çok 2, günlük zarar sınırı 10 $, art arda 3 kayıpta 12 saat mola, kayıp telafisi için büyütme yok, fonlama ve komisyon net kâra dahil.
 Öğrenme: her işlemde uzman puanları saklanır; ogrenme özeti hangi uzman olumluyken net R'nin daha iyi olduğunu gösterir.
 Ağırlıklar ancak geçmiş veri + ileriye dönük testle doğrulanınca değişir (bu sürümde sabit).
 Kullanım: python kv_masa.py <cikti>   (sanal; gerçek emir yok. Yatırım tavsiyesi değildir.)"""
@@ -160,7 +161,7 @@ def u_smc_ict(d1, d15, d4, yon, simdi, bolge, ict=None):
     s = simdi.hour
     if 7 <= s < 10 or 12 <= s < 15: p += 0.05; g.append("killzone (Londra / New York)")
     if bolge: p += 0.1; g.append(f"FiboAyna bölgesi: {bolge}")
-    if ict: p += 0.3; g.append(f"testi geçen ICT kuralı sinyal verdi: {ict}")
+    if ict: p += 0.3; g.append(f"ileri testteki ICT kuralı sinyal verdi: {ict.replace(' (ileri test)', '')}" if "(ileri test)" in ict else f"testi geçen ICT kuralı sinyal verdi: {ict}")
     return min(1.0, p), g
 
 
@@ -274,13 +275,16 @@ def u_btc(btc1, d1, yon, kalkan):
     p, g = 0.5, []
     if kalkan.get("yon") and kalkan["yon"] == -yon: return 0.0, ["BTC kalkanı ters yönde tetiklendi"]
     cb = btc1["Close"].to_numpy(); eb = ema(cb, 50)
-    if (cb[-1] > eb[-1]) == (yon > 0): p += 0.3; g.append("BTC 1s EMA50'ye göre aynı yönde")
+    # SHORT'ta btc1 aynalı gelir (degerlendir): aynalı BTC'nin EMA50 üstünde olması = gerçek BTC'nin işlem yönünde olması.
+    # 12.12.2026 düzeltme: eskiden burada yön bir kez daha ters çevriliyordu → SHORT'ta BTC yükselirken puan veriliyordu.
+    lehte = bool(cb[-1] > eb[-1])
+    if lehte: p += 0.3; g.append("BTC 1s EMA50'ye göre aynı yönde")
     else: p -= 0.3; g.append("BTC ters yönde")
     a = atr(btc1)[-1] / cb[-1]; hareket = abs(cb[-1] / cb[-2] - 1)
     if hareket > 3 * a: p -= 0.3; g.append(f"BTC ani hareket (1 saatte %{hareket * 100:.1f} > 3 ATR)")
     try:
         r1 = pd.Series(d1["Close"].to_numpy()[-168:]).pct_change(); r2 = pd.Series(cb[-168:]).pct_change(); k = r1.corr(r2)
-        if k > 0.7 and (cb[-1] > eb[-1]) != (yon > 0): p -= 0.2; g.append(f"BTC korelasyonu yüksek ({k:.2f}) ve BTC ters")
+        if k > 0.7 and not lehte: p -= 0.2; g.append(f"BTC korelasyonu yüksek ({k:.2f}) ve BTC ters")
     except Exception: pass
     return max(0.0, min(1.0, p)), g
 
@@ -293,7 +297,7 @@ def u_risk(stop_yuzde, fon, oz, yon, px):
     if stop_yuzde > 0.08: p -= 0.3; g.append(f"stop geniş (%{stop_yuzde * 100:.1f})")
     try:
         ser = float(str(oz.get("Direnç" if yon > 0 else "Destek")).replace(",", "").split()[0]) if oz else None
-        if ser and abs(ser / px - 1) < 2 * stop_yuzde: p -= 0.4; g.append("en yakın direnç 2R'den yakın")
+        if ser and abs(ser / px - 1) < 2 * stop_yuzde: p -= 0.4; g.append(f"en yakın {'direnç' if yon > 0 else 'destek'} 2R'den yakın")
     except Exception: pass
     return max(0.0, p), g
 
@@ -374,9 +378,10 @@ def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam):
         if dy in ("kapalı", "askıda"): v.append(f"strateji yöneticisi: hesap {dy}")
     except Exception: pass
     if kalkan.get("yon"): v.append("BTC acil protokolü (kalkan tetikli): yeni işlem yok")
-    if any(p["kod"] == kod for p in S["acik"]): v.append("aynı coinde açık pozisyon")
-    if len(S["acik"]) >= MAKS: v.append(f"en çok {MAKS} pozisyon")
-    if sum(1 for p in S["acik"] if p["yon"] == yon) >= AYNI_YON: v.append(f"aynı yönde en çok {AYNI_YON} (altcoinler BTC ile birlikte hareket eder: tek BTC hamlesi hepsini vurur)")
+    tum = S["acik"] + (S.get("bekleyen") or [])   # bekleyen limit girişler de sayılır (dolunca açık pozisyon olur)
+    if any(p["kod"] == kod for p in tum): v.append("aynı coinde açık pozisyon / bekleyen emir")
+    if len(tum) >= MAKS: v.append(f"en çok {MAKS} pozisyon")
+    if sum(1 for p in tum if p["yon"] == yon) >= AYNI_YON: v.append(f"aynı yönde en çok {AYNI_YON} (altcoinler BTC ile birlikte hareket eder: tek BTC hamlesi hepsini vurur)")
     bugun = simdi.date().isoformat()
     gz = sum(p.get("kar", 0) for p in S["kapali"] if str(p.get("kapanis", ""))[:10] == bugun)
     if gz <= -GUNLUK_ZARAR_USD: v.append(f"günlük zarar sınırı ({gz:.1f} $)")
@@ -397,8 +402,18 @@ def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam):
 _TERS_MUM = {"Yutan boğa": "Yutan ayı", "Çekiç": "Asılı adam", "Ters çekiç": "Kayan yıldız", "Delen mum": "Kara bulut",
              "Sabah yıldızı": "Akşam yıldızı", "Üç beyaz asker": "Üç kara karga", "Boğa haramisi": "Ayı haramisi"}
 _TERS_METIN = [("yapı yukarı", "yapı aşağı"), ("dip alındı", "tepe alındı"), ("boğa FVG", "ayı FVG"), ("eşit dipler", "eşit tepeler"),
-               ("dipten reddediş", "tepeden reddediş"), ("yukarı", "aşağı"), ("yükseliyor", "düşüyor"), ("aşırı satımdan", "aşırı alımdan"),
+               ("dipten reddediş", "tepeden reddediş"), ("alıcı lehine", "satıcı lehine"), ("birikim uyumsuzluğu", "dağıtım uyumsuzluğu"), ("yukarı", "aşağı"), ("yükseliyor", "düşüyor"), ("aşırı satımdan", "aşırı alımdan"),
                ("fiyat > EMA50 > EMA200", "fiyat < EMA50 < EMA200"), ("VWAP üstünde", "VWAP altında"), ("VIDYA 14 üstünde", "VIDYA 14 altında")]
+
+
+_TERS_UZMAN = ("smc_ict", "pa", "momentum", "trend", "hacim")
+
+
+def _aynali_metin(k, x):
+    """Bu gerekçe aynalı mumlardan mı üretildi? (FiboAyna bölgesi / ICT sinyali / hacimde dış veri metinleri zaten gerçek yönlüdür)"""
+    if x.startswith(("FiboAyna bölgesi", "testi geçen ICT", "ileri testteki ICT")): return False
+    if k == "hacim": return x.startswith(("CVD", "fiyat–CVD"))
+    return True
 
 
 def _ters_gerekce(s):
@@ -445,8 +460,8 @@ def degerlendir(kod, V, ek, yon, simdi):
     kf, gf, pf = u_fiboayna(ek.get("fiboayna"), float(V["1h"]["Close"].iloc[-1]), yon)
     puan *= kf; gq = gq + ([f"FiboAyna uzmanı ×{kf:.2f}"] if pf is not None else []) + gf
     if yon < 0:   # aynalı mumlarla hesaplanan uzmanların gerekçe metni gerçek yöne çevrilir
-        for k in ("smc_ict", "pa", "momentum", "trend"):
-            U[k] = (U[k][0], [x if x.startswith(("FiboAyna bölgesi", "testi geçen ICT")) else _ters_gerekce(x) for x in U[k][1]])
+        for k in _TERS_UZMAN:
+            U[k] = (U[k][0], [_ters_gerekce(x) if _aynali_metin(k, x) else x for x in U[k][1]])
     return round(puan, 1), {k: round(AGIRLIK[k] * v[0], 1) for k, v in U.items()}, stop_yuzde, {k: v[1] for k, v in U.items()} | {"quant": gq, "_p": P}
 
 
@@ -464,7 +479,10 @@ def yonet(p, f, simdi_iso, mum=None, kalkan=None):
     st = p.get("stop_guncel", p["stop"])
     if (f - st) * y <= 0: return "CLOSE", 1.0, ("başabaş / izleyen stop" if p.get("korundu") else "stop") + f" ({st:g})"
     if kalkan and kalkan.get("yon") == -y and str(p["kod"]).split("/")[0] != "BTC": return "CLOSE", 1.0, "PROTECT: BTC acil protokolü"
-    if acik <= -MUTLAK_USD: return "CLOSE", 1.0, f"mutlak zarar sınırı ({acik:.1f} $)"
+    ru = p.get("risk_usd") or 8.0                       # risk_usd'siz (eski) kayıt: merdivenin tasarlandığı 8 $
+    rs = ru / 8.0                                       # merdiven 8 $ risk için tasarlandı: pozisyonun kendi riskine göre ölçeklenir
+    mutlak = max(MUTLAK_USD, 1.25 * ru)
+    if acik <= -mutlak: return "CLOSE", 1.0, f"mutlak zarar sınırı ({acik:.1f} $)"
     ck = p.get("cikis_modu", "MOTOR"); rk = abs(p["giris"] - p["stop"]) or 1e-12; Rf = (f - p["giris"]) * y / rk
     if ck == "ZAMAN48":
         try:
@@ -487,18 +505,18 @@ def yonet(p, f, simdi_iso, mum=None, kalkan=None):
             if (yeni - st) * y > 0: p["stop_guncel"] = yeni; p["korundu"] = True
         return "HOLD", 0.0, ""
     m = mum or p.get("mum") or {}
-    if acik <= -5 and m.get("yapi_bozuldu"): return "CLOSE", 1.0, f"−5 $ ve 1s yapı bozuldu ({acik:.1f} $)"
-    if acik <= -7 and m.get("momentum_ters") and not p.get("kucultuldu"):
-        p["kucultuldu"] = True; return "REDUCE", 0.5, f"−7 $ ve momentum ters: yarısı kapatıldı ({acik:.1f} $)"
+    if acik <= -5 * rs and m.get("yapi_bozuldu"): return "CLOSE", 1.0, f"−{5 * rs:g} $ ve 1s yapı bozuldu ({acik:.1f} $)"
+    if acik <= -7 * rs and m.get("momentum_ters") and not p.get("kucultuldu"):
+        p["kucultuldu"] = True; return "REDUCE", 0.5, f"−{7 * rs:g} $ ve momentum ters: yarısı kapatıldı ({acik:.1f} $)"
     # kâr merdiveni (toplam = açık + realize)
-    if top >= 5 and not p.get("korundu"):
-        p["korundu"] = True; p["stop_guncel"] = p["giris"] * (1 + y * 2 * KOM); return "PROTECT", 0.0, f"+5 $: stop başabaşa ({top:.1f} $)"
-    if top >= 8 and not p.get("tp1"):
-        p["tp1"] = True; return "TAKE PROFIT", 0.3, f"+8 $: %30 kâr alındı ({top:.1f} $)"
-    if top >= 10 and not p.get("tp2"):
-        p["tp2"] = True; p["izle"] = True; return "TAKE PROFIT", 0.3, f"+10 $: %30 daha alındı, izleyen stop açık ({top:.1f} $)"
-    if top >= 20 and not p.get("tp3"):
-        p["tp3"] = True; return "TAKE PROFIT", 0.5, f"+20 $: kalanın yarısı realize ({top:.1f} $)"
+    if top >= 5 * rs and not p.get("korundu"):
+        p["korundu"] = True; p["stop_guncel"] = p["giris"] * (1 + y * 2 * KOM); return "PROTECT", 0.0, f"+{5 * rs:g} $: stop başabaşa ({top:.1f} $)"
+    if top >= 8 * rs and not p.get("tp1"):
+        p["tp1"] = True; return "TAKE PROFIT", 0.3, f"+{8 * rs:g} $: %30 kâr alındı ({top:.1f} $)"
+    if top >= 10 * rs and not p.get("tp2"):
+        p["tp2"] = True; p["izle"] = True; return "TAKE PROFIT", 0.3, f"+{10 * rs:g} $: %30 daha alındı, izleyen stop açık ({top:.1f} $)"
+    if top >= 20 * rs and not p.get("tp3"):
+        p["tp3"] = True; return "TAKE PROFIT", 0.5, f"+{20 * rs:g} $: kalanın yarısı realize ({top:.1f} $)"
     if p.get("izle") and m.get("izleyen"):
         yeni = m["izleyen"]
         if (yeni - st) * y > 0 and (f - yeni) * y > 0: p["stop_guncel"] = yeni
@@ -526,7 +544,8 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None):
         if not f: bek.append(b_); continue
         y = b_["yon"]
         if (f - b_["stop"]) * y <= 0 or simdi_iso >= b_["son"]: degisti = True; continue          # stop önce geldi / süre doldu: iptal
-        if (f - b_["giris"]) * y <= 0 and S["nakit"] >= b_["tutar"] and not any(p["kod"] == b_["kod"] for p in S["acik"]):
+        if ((f - b_["giris"]) * y <= 0 and S["nakit"] >= b_["tutar"] and not any(p["kod"] == b_["kod"] for p in S["acik"])
+                and len(S["acik"]) < MAKS and sum(1 for p in S["acik"] if p["yon"] == y) < AYNI_YON):
             p = {k_: v for k_, v in b_.items() if k_ != "son"}; p["acilis"] = simdi_iso; p["giris"] = min(f, b_["giris"]) if y > 0 else max(f, b_["giris"])
             S["nakit"] -= p["tutar"]; S["acik"].append(p); degisti = True; continue
         bek.append(b_)
@@ -629,6 +648,17 @@ def evren(al):
     return tek[:EVREN_MAKS]
 
 
+def boyut(OS, risk_yuzde):
+    """Masanın riski (stopta ≈RISK_USD) için marjin ve EN DÜŞÜK uygun kaldıraç → (tutar, kaldıraç, neden).
+    12.12.2026 düzeltme: eskiden 10 $ risk için seçilen kaldıraç korunup marjin küçültülüyordu → gereğinden yüksek kaldıraç."""
+    oran = OS.VADELI_RISK_USD / RISK_USD
+    t, L, ned = OS.vadeli_boyut(risk_yuzde, KOM, TUTAR_MAKS * oran)   # aynı koşul, ölçekli tavanla: notional/L ≤ TUTAR_MAKS
+    if not t: return None, None, ned
+    t = round(t / oran, 2)
+    if t < 5.0: return None, None, "pozisyon çok küçük (5 USDT marjinin altında)"
+    return t, L, None
+
+
 def calistir(cikti):
     import oto_sanal as OS
     simdi = dt.datetime.now(dt.timezone.utc); sz = simdi.isoformat(timespec="minutes")
@@ -636,11 +666,12 @@ def calistir(cikti):
     except Exception as ex: log("defter okunamadı, tur atlandı:", ex); return
     if not S: S = {"kaynak": "kvmasa", "hesap": "kripto_vadeli", "para": "USDT", "baslangic": 1000.0, "nakit": 1000.0, "acik": [], "kapali": [],
                    "egri": [], "alinan": [], "atlanan": [], "baslama": simdi.date().isoformat()}
-    for p_ in S.get("acik", []) + S.get("kapali", []):   # 12.12.2026 öncesi SHORT gerekçeleri aynalı metinle yazılmıştı: bir kez düzelt
-        if p_.get("yon", 1) < 0 and isinstance(p_.get("gerekce"), dict) and not p_.get("gerekce_ters"):
-            p_["gerekce"] = {k: ([x if x.startswith(("FiboAyna bölgesi", "testi geçen ICT")) else _ters_gerekce(x) for x in v]
-                                 if k in ("smc_ict", "pa", "momentum", "trend") and isinstance(v, list) else v) for k, v in p_["gerekce"].items()}
-            p_["gerekce_ters"] = True
+    for p_ in S.get("acik", []) + S.get("kapali", []) + S.get("bekleyen", []):   # 12.12.2026 öncesi SHORT gerekçeleri aynalı metinle yazılmıştı: bir kez düzelt
+        sur = 2 if p_.get("gerekce_ters") == 2 else 1 if p_.get("gerekce_ters") else 0
+        if p_.get("yon", 1) < 0 and isinstance(p_.get("gerekce"), dict) and sur < 2:
+            ks = _TERS_UZMAN if sur == 0 else ("hacim",)
+            p_["gerekce"] = {k: ([_ters_gerekce(x) if _aynali_metin(k, x) else x for x in v] if k in ks and isinstance(v, list) else v) for k, v in p_["gerekce"].items()}
+        p_["gerekce_ters"] = 2
     al = OS._al
     ozcsv = {}
     try:
@@ -680,11 +711,13 @@ def calistir(cikti):
         AKL = AKL.get("coin") or {}; log("akıllı cüzdan:", len(AKL), "coin")
     except Exception as ex:
         AKL = {}; log("akıllı cüzdan alınamadı:", str(ex)[:80])
-    ICT = {}   # testi geçen / ileri testteki ICT kurallarının son 2 gündeki açık sinyalleri (ict_canli.py): {(baz, yön): kural}
+    ICT, ICT_OTO = {}, set()   # testi geçen / ileri testteki ICT kurallarının son 2 gündeki açık sinyalleri (ict_canli.py): {(baz, yön): kural}
     for tf in ("G", "4S", "1S"):
         for x in ((al(f"ict/kayit_kripto_{tf}.json") or {}).get("acik") or []):
             if (x.get("oto") or x.get("ileri")) and not x.get("elendi") and str(x.get("acilis", ""))[:10] >= (simdi - dt.timedelta(days=2)).date().isoformat():
-                ICT[(str(x["kod"]).split("/")[0], int(x.get("yon", 1)))] = f"{x.get('model')} {tf}"
+                a_ = (str(x["kod"]).split("/")[0], int(x.get("yon", 1)))
+                if a_ not in ICT_OTO: ICT[a_] = f"{x.get('model')} {tf}" + ("" if x.get("oto") else " (ileri test)")
+                if x.get("oto"): ICT_OTO.add(a_)
     kalkan = OS.btc_kalkan()
     btc1, btc4 = mumlar("BTC", "1h"), mumlar("BTC", "4h")
     if btc1 is None or btc4 is None: log("BTC verisi yok: yeni işlem yok (CRO)"); return
@@ -734,10 +767,8 @@ def calistir(cikti):
                 c1 = V["1h"]["Close"].to_numpy(); atr_p = float(atr(V["1h"])[-1] / c1[-1])
                 ap = pd.Series(atr(V["1h"]) / c1); sert = bool(ap.iloc[-1] > ap.quantile(0.9))
                 sy = {"yapi": sy, "atr15": max(1.5 * atr_p, 0.006), "atr2": max(2 * atr_p, 0.008), "yapi_genis": sy + 0.5 * atr_p}.get(AYAR[0], sy)
-                tutar, L, ned = OS.vadeli_boyut(sy, KOM, TUTAR_MAKS)
-                if tutar:   # masanın riski: stopta ≈8 $ (mutlak 10 $)
-                    oran = RISK_USD / OS.VADELI_RISK_USD; tutar = round(tutar * oran, 2)
-                P = ger.pop("_p", None); ictk = ek["ict"].get(yon)
+                tutar, L, ned = boyut(OS, sy)
+                P = ger.pop("_p", None); ictk = ek["ict"].get(yon) if (b, yon) in ICT_OTO else None   # giriş yolu: yalnız testi geçmiş kural
                 fe = (OGR or {}).get("filtre_esik")
                 f20 = (((OGR or {}).get("filtre") or {}).get("ust_20") or {})
                 if fe is not None and (f20.get("ort_R") or 0) > 0 and (f20.get("t_kume") or f20.get("t") or 0) >= 2.5 and f20.get("wf_arti", 6) >= 5: fe = max(fe, f20["p_esik"])
@@ -758,23 +789,23 @@ def calistir(cikti):
             log("masa", b, str(ex)[:100])
     adaylar.sort(key=lambda x: -x[0])
     for puan, k, tutar, L in adaylar:
-        if any(p["kod"] == k["kod"] for p in S["acik"]) or len(S["acik"]) >= MAKS or S["nakit"] < tutar: continue
-        if sum(1 for p in S["acik"] if p["yon"] == k["yon"]) >= 3: continue
+        tum = S["acik"] + (S.get("bekleyen") or [])   # aynı turda birden çok aday: sınırlar her eklemeden sonra yeniden sayılır
+        if any(p["kod"] == k["kod"] for p in tum) or len(tum) >= MAKS or S["nakit"] < tutar: continue
+        if sum(1 for p in tum if p["yon"] == k["yon"]) >= AYNI_YON: continue
         px = OS.anlik_fiyat(k["kod"], "kripto", True)
         if not px: continue
         st = px * (1 - k["yon"] * k["stop_yuzde"]); gir = px
         if AYAR[1] == "geri":   # testte seçilen: stop mesafesinin %30'u kadar lehe limit giriş (4 saat geçerli); aynı dolar riskiyle yeniden boyut
             gir = px - 0.3 * (px - st)
-            r2 = abs(gir - st) / gir; t2, L2, _ = OS.vadeli_boyut(r2, KOM, TUTAR_MAKS)
+            r2 = abs(gir - st) / gir; t2, L2, _ = boyut(OS, r2)
             if not t2: continue
-            tutar, L = round(t2 * RISK_USD / OS.VADELI_RISK_USD, 2), L2
+            tutar, L = t2, L2
         p = {"id": f"{k['kod']}|{sz}", "kod": k["kod"], "ad": "Kripto vadeli masası", "yon": k["yon"], "giris": gir, "stop": st, "stop_guncel": st,
-             "risk_yuzde": round(abs(gir - st) / gir, 5), "tutar": tutar, "kaldirac": L, "acilis": sz, "puan": puan, "uzman": k["uzman"], "gerekce": k["gerekce"], "gerekce_ters": True,
+             "risk_yuzde": round(abs(gir - st) / gir, 5), "tutar": tutar, "kaldirac": L, "acilis": sz, "puan": puan, "uzman": k["uzman"], "gerekce": k["gerekce"], "gerekce_ters": 2,
              "risk_usd": round(tutar * L * (abs(gir - st) / gir + 2 * KOM), 2), "kalan": 1.0, "realize": 0.0, "cikis_modu": AYAR[2], "atr_px": k["atr_p"] * px,
              "karar": "çok güçlü" if puan >= ESIK_GUCLU else "güçlü" if puan >= ESIK_ISLEM else "teyitli", "yol": k.get("yol"), "olasilik": k.get("olasilik")}
         S["alinan"].append(p["id"])
         if AYAR[1] == "geri":
-            if any(b_["kod"] == p["kod"] for b_ in S.get("bekleyen") or []): continue
             p["son"] = (simdi + dt.timedelta(hours=4)).isoformat(timespec="minutes"); S.setdefault("bekleyen", []).append(p)
             log("LİMİT", k["kod"], "LONG" if k["yon"] > 0 else "SHORT", f"{gir:g}"); continue
         S["nakit"] -= tutar; S["acik"].append(p)
@@ -792,7 +823,10 @@ def calistir(cikti):
     S["kurallar"] = {"baslangic": 1000.0, "tutar": TUTAR_MAKS, "maks": MAKS, "kom": KOM, "vadeli": True, "agirlik": AGIRLIK,
                      "esik": {"islem": ESIK_ISLEM, "guclu": ESIK_GUCLU, "izleme": ESIK_IZLE},
                      "risk": f"stopta ≈{RISK_USD:g} $, mutlak {MUTLAK_USD:g} $; günlük zarar {GUNLUK_ZARAR_USD:g} $; art arda {ARD_KAYIP} kayıpta {MOLA_SAAT} saat mola",
-                     "yonetim": "−5 $ + yapı bozuk → kapat · −7 $ + momentum ters → yarısı · +5 $ başabaş · +8 $ %30 · +10 $ %30 + izleyen stop · +20 $ kalanın yarısı",
+                     "yonetim": ("1R'de stop başabaşa, sonra en iyi fiyattan 3 × ATR(1s) izleyen stop" if AYAR[2] == "AVIZE" else
+                                 f"−{5 * RISK_USD / 8:g} $ + yapı bozuk → kapat · −{7 * RISK_USD / 8:g} $ + momentum ters → yarısı · +{5 * RISK_USD / 8:g} $ başabaş · "
+                                 f"+{8 * RISK_USD / 8:g} $ %30 · +{10 * RISK_USD / 8:g} $ %30 + izleyen stop · +{20 * RISK_USD / 8:g} $ kalanın yarısı"),
+                     "ayni_yon": AYNI_YON,
                      "durum": "ileri test (sanal): ağırlıklar geçmiş veri + canlı sonuçla doğrulanana dek sabit"}
     os.makedirs(os.path.join(cikti, "oto"), exist_ok=True)
     json.dump(S, open(os.path.join(cikti, "oto", f"{HESAP}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"),
