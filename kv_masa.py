@@ -915,9 +915,14 @@ def calistir(cikti):
                 sy = {"yapi": sy, "atr15": max(1.5 * atr_p, 0.006), "atr2": max(2 * atr_p, 0.008), "yapi_genis": sy + 0.5 * atr_p}.get(AYAR[0], sy)
                 tutar, L, ned = boyut(OS, sy)
                 P = ger.pop("_p", None); aday = ger.pop("_aday", {}); ut_ = ger.pop("_ut", None); ictk = ek["ict"].get(yon) if (b, yon) in ICT_OTO else None   # giriş yolu: yalnız testi geçmiş kural
-                fe = (OGR or {}).get("filtre_esik")
+                fe = (OGR or {}).get("filtre_esik"); fad = (OGR or {}).get("filtre_esik_ad")
                 f20 = (((OGR or {}).get("filtre") or {}).get("ust_20") or {})
-                if fe is not None and (f20.get("ort_R") or 0) > 0 and (f20.get("t_kume") or f20.get("t") or 0) >= 2.5 and f20.get("wf_arti", 6) >= 5: fe = max(fe, f20["p_esik"])
+                if fe is not None and (f20.get("ort_R") or 0) > 0 and (f20.get("t_kume") or f20.get("t") or 0) >= 2.5 and f20.get("wf_arti", 6) >= 5:
+                    fe = max(fe, f20["p_esik"])
+                    if not fad or int(fad[4:]) > 20: fad = "ust_20"
+                # 12.12.2026: eşik canlıdaki SON modelin ölçeğinde (aynı dilim, ör. en iyi %20): testteki p_esik sürekli güncellenen modeldendi
+                se_ = ((OGR or {}).get("son_esik") or {}).get(fad) if fe is not None and fad else None
+                if se_ is not None: fe = se_
                 # giriş yolları (hepsinde CRO onayı şart): 1) 75+ puan  2) testi geçen ICT kuralının sinyali + masa teyidi (puan ≥ 40)
                 # 3) öğrenen katmanın örnek dışı testte artıda çıkan olasılık eşiği + puan ≥ 40
                 yol = "puan 75+" if puan >= ESIK_ISLEM else (f"ICT kuralı ({ictk}) + masa teyidi + öğrenen %{P * 100:.0f}" if ictk and puan >= ESIK_TEYIT and (fe is None or (P is not None and P >= fe)) else

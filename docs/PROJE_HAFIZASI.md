@@ -615,3 +615,4 @@
 - SHORT stop mesafesi: aynalı uzayda (px−taban)/taban (gerçek fiyat karşılığı). Geçmiş testte "geri" girişin maliyeti R birimi 0,7×stop ile.
 - Sanal masada fonlama işleniyor (`yonet_hesap(..., fon=True)`, vadeli_sim.isle; kısmi kapanışta kalan pay). Limit daha iyi dolunca risk_yuzde / risk_usd güncellenir.
 - Karne: örneği az uzman "ölçülemez" (zayıf sayılmaz). 24 coinlik test yeni kodla yeniden başlatıldı (run 48941383067).
+- Denetim 6: öğrenen giriş eşiği son modelin ölçeğinde (son_esik, filtre_esik_ad); test 48941383067 iptal, yeni kodla yeniden başlatıldı.

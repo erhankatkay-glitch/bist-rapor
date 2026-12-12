@@ -370,6 +370,14 @@ def calistir(cikti):
         out["ogrenen"]["filtre"] = esikler
         iyi = [v for v in esikler.values() if (v["n"] or 0) >= 100 and (v.get("ort") or v.get("ort_R") or 0) > 0 and (v.get("t_kume") or 0) >= 2.5 and v.get("wf_arti", 0) >= 5]
         out["ogrenen"]["filtre_esik"] = min((v["p_esik"] for v in iyi), default=None)   # artıda ve anlamlı olan en geniş dilim
+        out["ogrenen"]["filtre_esik_ad"] = min(((k_, v["p_esik"]) for k_, v in esikler.items() if v in iyi), key=lambda z: z[1], default=(None,))[0]
+        # 12.12.2026: p_esik'ler testte sürekli güncellenen modelin (önce tahmin, sonra öğren) olasılıklarından; canlı ise SON ağırlıkları
+        # kullanır → ölçek kayabilir. Aynı dilimin (ör. en iyi %20) son modeldeki karşılığı: son ağırlıklarla son yarının olasılık dağılımı.
+        try:
+            O_ = out["ogrenen"]; Zs = np.clip((X[yari:] - np.array(O_["olcek"]["mu"])) / np.array(O_["olcek"]["sd"]), -5, 5)
+            Ps = 1 / (1 + np.exp(-(np.c_[np.ones(len(Zs)), Zs] @ np.array(O_["lojistik_w"]))))
+            O_["son_esik"] = {k_: round(float(np.quantile(Ps, 1 - int(k_[4:]) / 100)), 4) for k_ in esikler}
+        except Exception as ex: log("son eşik hesaplanamadı:", str(ex)[:80])
         try: out["karne"] = uzman_karnesi(K, X, y, PR); log("karne:", {u: (v.get("katki_R"), v.get("tek_R")) for u, v in out["karne"]["uzman"].items()})
         except Exception as ex: out["karne"] = {"hata": str(ex)[:120]}
         try: out["aday"] = aday_karnesi(K, X, y, PR); log("aday uzmanlar:", out["aday"])

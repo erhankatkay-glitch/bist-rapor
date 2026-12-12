@@ -1352,3 +1352,11 @@ def test_masa_testi_geri_giris_maliyeti():
     """Geri çekilme girişinde R birimi 0,7 × stop: maliyet R cinsinden 1/0,7 kat (kv_masa_test.ayar_arastir)."""
     import inspect, kv_masa_test as T
     assert 'MAL / (sy * (0.7 if gr == "geri" else 1.0))' in inspect.getsource(T.ayar_arastir)
+
+
+def test_masa_ogrenen_esigi_son_model_olceginde():
+    """Öğrenen giriş eşiği, testteki dilimin (en iyi %20) SON modeldeki karşılığıyla (son_esik) uygulanır; yoksa eski p_esik."""
+    import inspect, kv_masa as K, kv_masa_test as T
+    src = inspect.getsource(K.calistir)
+    assert 'get("son_esik")' in src and 'fad = "ust_20"' in src
+    assert 'O_["son_esik"]' in inspect.getsource(T.calistir)
