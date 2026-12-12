@@ -65,10 +65,16 @@ def calistir(cikti, pz):
     endeks = veri.get(onder) if onder else None
     V = {k: d for k, d in veri.items() if k != onder and len(d) > 300}
     G = {k: T.gostergeler(d) for k, d in V.items()}
-    AF, SPP = {}, {}
+    AF, SPP, TKS = {}, {}, {}
+    import teknik_kutuphane as TK
     for k, d in V.items():
         try: SPP[k] = SP.puan_seri(SP.olaylar(d))
         except Exception as e: print("süpürme", k, str(e)[:60])
+        try:   # 12.12.2026 teknik kütüphane uzmanı: canlıdaki katman puanının (TK.ozet) aynısı mum mum → geçmiş IC ölçülür
+            dd = d[[c_ for c_ in ("Open", "High", "Low", "Close", "Volume") if c_ in d]].dropna(subset=["Close"])
+            if "Volume" not in dd: dd = dd.assign(Volume=1.0)
+            TKS[k] = TK.skor_serisi(dd).reindex(d.index)
+        except Exception as e: print("teknik kütüphane", k, str(e)[:60])
         try: AF[k] = AL.ozellikler(d)
         except Exception as e: print("alfa özellik", k, str(e)[:60])
     tum = sorted(set().union(*[d.index for d in V.values()]))
@@ -94,6 +100,7 @@ def calistir(cikti, pz):
         df["RS"] = (pd.to_numeric(df.get("6A değişim"), errors="coerce").rank(pct=True) * 100).round(0)
         puan = {u: [] for u in GERI}
         puan["supurme"] = [float(SPP[k].iloc[V[k].index.searchsorted(tr, side="right") - 1]) if k in SPP else None for k in kod_]
+        puan["teknik"] = [(lambda v_: None if v_ != v_ else float(v_))(TKS[k].iloc[V[k].index.searchsorted(tr, side="right") - 1]) if k in TKS else None for k in kod_]
         for _, r in df.iterrows():
             r = r.to_dict()
             for u in GERI:
@@ -107,7 +114,7 @@ def calistir(cikti, pz):
                       "puan": puan, "ileri": {u: ex[u].tolist() for u in UFUK}, "alfa_x": X.reset_index(drop=True)})
     print(pz, len(kayit), "anlık görüntü", round(time.time() - t0), "sn")
     # alfa uzmanı: çapraz uydurmayla örneklem dışı puanlar → diğer uzmanlarla aynı tablolarda ölçülür
-    UZ = list(GERI) + ["supurme"]; alfa_bilgi = None
+    UZ = list(GERI) + ["supurme", "teknik"]; alfa_bilgi = None
     if len(kayit) >= 30:
         cp, ara = AL.capraz(kayit, "orta", ambargo=-(-UFUK["uzun"] // ADIM), en_az=EN_AZ)
         if any(x is not None for x in cp):

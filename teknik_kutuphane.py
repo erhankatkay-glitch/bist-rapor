@@ -395,3 +395,19 @@ def ad_yon(k, yon):
                  ("tepesi", "dibi"), ("zirvesi", "dibi"), ("üstü", "altı"), ("yükseliyor", "düşüyor"), ("> 0", "< 0")):
         if a in s: return s.replace(a, b)
     return s + " (ayı)"
+
+
+def skor_serisi(d, son=3):
+    """ozet() ile aynı katman puanının MUM MUM serisi (geçmiş eğitim için: uzman_egitim teknik kütüphane uzmanının IC'sini ölçer).
+    Olay (E_) son `son` mumda, durum (S_) o mumda; boğa − ayı (aynalı) / katman büyüklüğü, ±1 kırpılır; toplam −2…+2."""
+    U = ozellikler(d); K_ = ozellikler(ayna(d))
+    def aktif(F):
+        return pd.DataFrame({k: (F[k].rolling(son, min_periods=1).max().astype(bool) if k.startswith("E_") else F[k]) for k in F.columns}, index=F.index)
+    au, ak = aktif(U), aktif(K_)
+    top = pd.Series(0.0, index=d.index); say = 0
+    for ad, ks in KATMAN.items():
+        ks = [k for k in ks if k in U.columns]
+        if not ks: continue
+        p = (au[ks].sum(1) - ak[ks].sum(1)) / max(4, len(ks) / 3)
+        top += p.clip(-1, 1); say += 1
+    return (2 * top / max(1, say)).clip(-2, 2)
