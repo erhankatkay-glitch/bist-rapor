@@ -103,14 +103,17 @@ def karne(s, ek):
                "zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "fiyat_zamani": str(s.get("fiyat_zamani"))[:16],
                "etiket": s["etiket"], "puan": round(s["puan"], 1), "baslik": AN.teknik_baslik(s), "yorum": AN.teknik_ozet(s),
                "senaryo": AN.teknik_senaryo(s), "tf": {tf: tf_ozet(a) for tf, a in s["tf"].items() if a}, "grafik": grafik(g),
-               "gun": {"yuksek": _f(g["h"]["High"].iloc[-1]), "dusuk": _f(g["h"]["Low"].iloc[-1])}, "ekip": e, "kutuphane": _kutuphane(g["h"])})
+               "gun": {"yuksek": _f(g["h"]["High"].iloc[-1]), "dusuk": _f(g["h"]["Low"].iloc[-1])}, "ekip": e, "kutuphane": _kutuphane(g["h"], pz)})
 
 
-def _kutuphane(h):
+def _kutuphane(h, pz=None):
     """12.12.2026: teknik kütüphanenin katman tablosu (teknik_kutuphane.ozet) — varlık sayfası ve 10 uzmanlı ekibin teknik kütüphane uzmanı için."""
     try:
         import teknik_kutuphane as TK
         d = h[[c for c in ("Open", "High", "Low", "Close", "Volume") if c in h]].dropna(subset=["Close"])
+        if pz == "kripto" and len(d):   # kripto günlük: bugünün (UTC) oluşan mumu atılır — uzman eğitimi yalnız kapanmış mumla ölçüldü
+            ix = pd.DatetimeIndex(d.index); ix = ix.tz_convert(None) if ix.tz is not None else ix
+            d = d[ix.normalize() < pd.Timestamp(dt.datetime.now(dt.timezone.utc).date())]
         if "Volume" not in d: d = d.assign(Volume=1.0)
         return TK.ozet(d) if len(d) >= 260 else None
     except Exception as x:

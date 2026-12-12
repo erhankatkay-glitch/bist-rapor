@@ -325,9 +325,10 @@ def u_teknik(r, tk=None, **_):
         p += float(kt.get("skor") or 0)
         en = sorted((kt.get("katman") or {}).items(), key=lambda z: -abs(z[1]))[:2]
         g.append("katmanlar: " + ", ".join(f"{a} {'+' if b >= 0 else '−'}{abs(b):.2f}".replace(".", ",") for a, b in en))
-    for x in tk.get("sinyal") or []:
-        p += (1.0 if x.get("gecti") else 0.25) * (1 if x.get("yon", 1) > 0 else -1)
-        g.append(f"teknik fabrika: {x.get('ad')} ({'testi geçti' if x.get('gecti') else 'ileri test'}) açık işlem")
+    for x in tk.get("sinyal") or []:   # yalnız testi GEÇEN teknik strateji, küçük katkı (uzmanın geçmiş IC'si yalnız kütüphane puanıyla ölçüldü)
+        if not x.get("gecti"): continue
+        p += 0.5 * (1 if x.get("yon", 1) > 0 else -1)
+        g.append(f"teknik fabrika: {x.get('ad')} (testi geçti) açık işlem")
     return _k(p), g[:3]
 
 
