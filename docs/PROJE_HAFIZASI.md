@@ -645,3 +645,4 @@
 - Denetim 36: Binance kısmi kapanış alt sınır (en az adet / 5 $) korumaları: reddedilince tur yarıda kalıyordu; kalan artık kalacaksa hepsi kapanır, küçük kısmi atlanır (bir kez not), stop yalnız adet gerçekten azalınca yeniden konur.
 - Denetim 37: Binance 1000'lik paket sözleşmeler (PEPE → 1000PEPEUSDT, 1MBABYDOGE…) eşlenir; stop / taşıma × çarpan, kart ve sayfa spot biriminde (v176). Eskiden 'vadelisi yok' diye atlanıyordu.
 - Denetim 38: test fonlama / türev geçmişi paket sözleşme adlarıyla da aranır (1000PEPE…); OKX yalnız son yedek (önce bütün Binance adları); arşivsiz adda 600 gün tek tek denenmez (yoklama).
+- Denetim 40: öğrenen yarışına L2 düzenlemeli, sonucu belli işlemlerle aralıklarla baştan eğitilen lojistik eklendi (lojistik_l2); tek geçişli lojistik gürültüde savruluyordu (formasyon: tabandan anlamlı kötü). Kazanan canlıda kullanılabilen iki lojistikten; kv_masa / ogrenen_katman / ict_test uyumlu.

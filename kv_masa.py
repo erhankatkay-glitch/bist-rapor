@@ -500,7 +500,7 @@ def u_rejim(d4, btc4):
 
 def ogrenen_olasilik(O, uz, yon, d1, sy):
     """Öğrenen katman (kv_masa_test.py): geçmiş testte şansı (taban oranı) anlamlı geçtiyse işlemin artıda kapanma olasılığı; yoksa None."""
-    if not O or O.get("karar") != "geçti" or O.get("kazanan") != "lojistik": return None
+    if not O or O.get("karar") != "geçti" or O.get("kazanan") not in ("lojistik", "lojistik_l2"): return None   # ikisi de aynı biçim: w · [1, z]
     if not O.get("sizintisiz"): return None   # 12.12.2026: gelecek sızıntısı düzeltilmeden (etiketin hemen öğrenilmesi) eğitilmiş model kullanılmaz
     # özellikler: uzmanların ham (0–1) puanı; eski model (ozellik_olcek yok) başlangıç ağırlıklarıyla ölçeklenmiş puanla eğitildi
     ham = O.get("ozellik_olcek") == "ham"

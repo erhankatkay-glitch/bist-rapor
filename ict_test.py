@@ -160,7 +160,7 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
             PR = og["_p"]; nn = len(PR); y2 = net[sira_]; q = float(np.quantile(PR[: nn // 2], 0.30))
             ik = slice(nn // 2, nn); tut_ = PR[ik] >= q; tum = float(y2[ik].mean()); suz = float(y2[ik][tut_].mean()) if tut_.any() else tum
             ele = float(y2[ik][~tut_].mean()) if (~tut_).any() else 0.0
-            ac = og["karar"] == "geçti" and og["lojistik"]["ikinci_yari"] < og["taban"]["ikinci_yari"] and suz > tum and suz > 0 and int((~tut_).sum()) >= 20 and ele < suz
+            ac = og["karar"] == "geçti" and og[og["kazanan"]]["ikinci_yari"] < og["taban"]["ikinci_yari"] and og["kazanan"] != "sinir_agi" and suz > tum and suz > 0 and int((~tut_).sum()) >= 20 and ele < suz
             sonuc["ogrenen"]["canli"] = {"esik": round(q, 4), "olcek": og["olcek"], "w": og["lojistik_w"], "acik": bool(ac),
                                         "ikinci_yari_tum": round(tum, 3), "ikinci_yari_suzulen": round(suz, 3), "ikinci_yari_elenen": round(ele, 3),
                                         "elenen_oran": round(float((~tut_).mean()), 3)}

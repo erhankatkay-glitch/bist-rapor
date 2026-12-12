@@ -84,10 +84,10 @@ def ogret(D):
     q = float(np.quantile(PR[: nn // 2], 0.30)); ik = slice(nn // 2, nn); tut = PR[ik] >= q
     tum, suz = float(r[ik].mean()), float(r[ik][tut].mean()) if tut.any() else float(r[ik].mean())
     ele = float(r[ik][~tut].mean()) if (~tut).any() else 0.0
-    acik = (og["karar"] == "geçti" and og["lojistik"]["ikinci_yari"] < og["taban"]["ikinci_yari"] and suz > tum and suz > 0
+    acik = (og["karar"] == "geçti" and og[og["kazanan"]]["ikinci_yari"] < og["taban"]["ikinci_yari"] and og["kazanan"] != "sinir_agi" and suz > tum and suz > 0
             and int((~tut).sum()) >= 30 and ele < suz)
     return {"n": int(nn), "sizintisiz": True, "artı_oran": og["artı_oran"], "kazanan": og["kazanan"], "tabana_fark_t": og["tabana_fark_t"], "karar": og["karar"],
-            "log_loss": {k: og[k] for k in ("taban", "lojistik", "sinir_agi")}, "acik": bool(acik), "esik": round(q, 4), "kol": kol,
+            "log_loss": {k: og[k] for k in ("taban", "lojistik", "sinir_agi", "lojistik_l2")}, "acik": bool(acik), "esik": round(q, 4), "kol": kol,
             "olcek": og["olcek"], "w": og["lojistik_w"], "ikinci_yari": {"hepsi_R": round(tum, 3), "suzulen_R": round(suz, 3), "elenen_R": round(ele, 3),
                                                                            "elenen_oran": round(float((~tut).mean()), 3)},
             "baslangic": str(D["zaman"].iloc[0])[:10], "bitis": str(D["zaman"].iloc[-1])[:10], "form_sayisi": {f: int(c) for f, c in D["form"].value_counts().head(15).items()}}

@@ -1577,3 +1577,15 @@ def test_binance_1000_paket_sozlesme(monkeypatch):
     assert ol[0]["tip"] == "acildi" and m["sem"] == "1000PEPEUSDT" and abs(m["stop"] - 0.0114) < 1e-9 and m["carpan"] == 1000
     p["stop_guncel"] = 0.0000119
     BV.tur(H, lambda y: V.get(y), D, t0 + dt.timedelta(hours=2)); assert abs(D["poz"]["ict|p1"]["stop"] - 0.0119) < 1e-9
+
+
+def test_ogrenen_l2_gurultude_savrulmaz():
+    """Sinyalsiz veride L2 lojistik taban orana yakın kalır (eski tek geçişli lojistik savruluyordu); sinyalli veride sinyali bulur ve geçer."""
+    import numpy as np, pandas as pd, kv_masa_test as T
+    rng = np.random.default_rng(3); n = 6000
+    X = rng.normal(size=(n, 6)); zam = [str(t) for t in pd.date_range("2024-01-01", periods=n, freq="2h")]
+    o = T.ogren(X, (rng.random(n) < 0.45).astype(float), zam)
+    assert o["karar"] == "kaldı" and o["lojistik_l2"]["ikinci_yari"] <= o["taban"]["ikinci_yari"] + 0.002
+    y = (rng.random(n) < 1 / (1 + np.exp(-(-0.2 + 0.5 * X[:, 0] - 0.3 * X[:, 2])))).astype(float)
+    o = T.ogren(X, y, zam)
+    assert o["karar"] == "geçti" and o["kazanan"] in ("lojistik", "lojistik_l2") and len(o["lojistik_w"]) == 7

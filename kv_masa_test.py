@@ -248,7 +248,14 @@ def ogren(X, y, zaman, cozum=None):
     tc = pd.to_datetime(pd.Series(list(cozum))).to_numpy() if cozum is not None else tz + gec
     n, k = X.shape; mu, sd = X[: max(50, n // 5)].mean(0), X[: max(50, n // 5)].std(0) + 1e-9
     Z = np.clip((X - mu) / sd, -5, 5)
-    eps = 1e-6; L = {"taban": np.zeros(n), "lojistik": np.zeros(n), "sinir_agi": np.zeros(n)}
+    eps = 1e-6; L = {"taban": np.zeros(n), "lojistik": np.zeros(n), "sinir_agi": np.zeros(n), "lojistik_l2": np.zeros(n)}
+    # 12.12.2026: tek geçişli (SGD) lojistik düzenlemesiz ve gürültüde savruluyor (sızıntısız formasyon testinde tabandan anlamlı KÖTÜ).
+    # Rakip: sonucu belli olmuş BÜTÜN işlemlerle aralıklarla baştan eğitilen L2 düzenlemeli lojistik (aynı sızıntı kuralı).
+    from sklearn.linear_model import LogisticRegression
+    w3 = None; son_fit = -10 ** 9; R_ = max(200, n // 40); PR1 = np.zeros(n); PR3 = np.zeros(n)
+    def fit3(m_):
+        if m_ < 200 or not (0 < y[:m_].mean() < 1): return None
+        lr_ = LogisticRegression(C=0.1, max_iter=300).fit(Z[:m_], y[:m_]); return np.r_[lr_.intercept_, lr_.coef_[0]]
     a, b_ = 1.0, 1.0                                         # taban: Beta(1,1) sayaç
     w = np.zeros(k + 1); lr = 0.02
     rng = np.random.default_rng(7); H = 6; W1 = rng.normal(0, 0.3, (H, k + 1)); W2 = rng.normal(0, 0.3, H + 1); lr2 = 0.01
@@ -263,19 +270,27 @@ def ogren(X, y, zaman, cozum=None):
         g2 = (t - p2); W2n = W2 + lr2 * g2 * hx; W1 = W1 + lr2 * np.outer(g2 * W2[1:] * (1 - hdn ** 2), x); W2 = W2n
     for i in range(n):
         while q < i and tc[q] <= tz[i]: ogret(q); q += 1   # yalnız kapanmış işlemler (sıra: karar zamanı; kapanışı geç olan bekletir)
+        if q - son_fit >= R_:
+            w3_ = fit3(q)
+            if w3_ is not None: w3 = w3_; son_fit = q
         x = np.r_[1.0, Z[i]]; t = y[i]
-        p0 = a / (a + b_); p1 = sig(float(w @ x)); PR[i] = p1
+        p0 = a / (a + b_); p1 = sig(float(w @ x)); PR1[i] = p1
         hdn = np.tanh(W1 @ x); hx = np.r_[1.0, hdn]; p2 = sig(float(W2 @ hx))
-        for ad, p in (("taban", p0), ("lojistik", p1), ("sinir_agi", p2)):
+        p3 = sig(float(w3 @ x)) if w3 is not None else p0; PR3[i] = p3
+        for ad, p in (("taban", p0), ("lojistik", p1), ("sinir_agi", p2), ("lojistik_l2", p3)):
             p = min(1 - eps, max(eps, p)); L[ad][i] = -(t * math.log(p) + (1 - t) * math.log(1 - p))
     while q < n: ogret(q); q += 1   # canlı model: bütün kapanmış işlemlerle
+    w3_son = fit3(n)
     yari = n // 2; out = {"ornek": int(n), "artı_oran": round(float(y.mean()), 3)}
     for ad, v in L.items(): out[ad] = {"log_loss": round(float(v.mean()), 4), "ikinci_yari": round(float(v[yari:].mean()), 4)}
-    kaz = min(("lojistik", "sinir_agi"), key=lambda m: L[m][yari:].mean())
+    # kazanan canlıda kullanılabilen iki lojistikten (sinir ağı yalnız rapor: canlı ağırlık biçimi yok; milimetrik farkla zayıf modele düşmesin)
+    kaz = min(("lojistik", "lojistik_l2"), key=lambda m: L[m][yari:].mean())
+    PR = PR3 if kaz == "lojistik_l2" else PR1   # süzgeç / dilimler kazananın olasılığıyla
     fark = L["taban"][yari:] - L[kaz][yari:]
     t = _t_kume(fark, list(zaman)[yari:]) or 0.0   # örtüşen işlemler bağımsız değil → haftaya göre kümelenmiş t
     out.update({"kazanan": kaz, "tabana_fark_t": round(t, 2), "karar": "geçti" if t >= 2 and fark.mean() > 0 else "kaldı",
-                "olcek": {"mu": mu.round(6).tolist(), "sd": sd.round(6).tolist()}, "lojistik_w": w.round(5).tolist()})
+                "olcek": {"mu": mu.round(6).tolist(), "sd": sd.round(6).tolist()},
+                "lojistik_w": (w3_son if kaz == "lojistik_l2" and w3_son is not None else w).round(5).tolist()})
     out["sizintisiz"] = True   # etiket ancak işlem kapanınca öğrenildi (canlı yalnız bunu kullanır)
     out["_p"] = PR
     return out
