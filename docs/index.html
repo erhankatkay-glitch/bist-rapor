@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v165";
+const SAYFA_SURUM = "v166";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1492,6 +1492,7 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
         <div class="not" style="font-size:10.5px">${Object.entries(p.uzman || {}).map(([k, v]) => `${UA[k] || k} ${tr(v, 0)}`).join(" · ")}</div>
         <div class="not" style="font-size:10.5px">${esc(Object.values(p.gerekce || {}).flat().slice(0, 6).join(" · "))}</div>
         ${(p.olaylar || []).slice(-3).map(e => `<div class="not" style="font-size:10.5px">↳ ${esc(e.karar)}: ${esc(e.neden)}</div>`).join("")}</div>`).join("")}
+      ${(s.bekleyen || []).map(p => `<div class="not" style="font-size:11px;margin-top:4px">⏳ ${esc(p.kod.replace("/USDT", ""))} ${p.yon > 0 ? "LONG" : "SHORT"} limit emir · giriş ${tr(p.giris, 4)} · stop ${tr(p.stop, 4)} · ${esc(tarihSaat(p.son))}'e kadar geçerli (dolmazsa iptal)</div>`).join("")}
       ${kp.slice(-5).reverse().map(x => `<div class="not" style="font-size:11px;margin-top:4px">${x.kar >= 0 ? "✅" : "🔴"} ${esc(x.kod.replace("/USDT", ""))} ${x.yon > 0 ? "LONG" : "SHORT"} ${pr(x.kar)} (${tr(x.R, 2)}R) · ${esc(x.sebep || "")}</div>`).join("")}</div>`;
   h += await kvMasaHtml(s);
   if (SV) { const st = SV.stablecoin, ff = (SV.ff_takvim || []).filter(e => new Date(e.zaman) > Date.now() - 18e5).slice(0, 4);

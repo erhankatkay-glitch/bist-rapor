@@ -616,3 +616,4 @@
 - Sanal masada fonlama işleniyor (`yonet_hesap(..., fon=True)`, vadeli_sim.isle; kısmi kapanışta kalan pay). Limit daha iyi dolunca risk_yuzde / risk_usd güncellenir.
 - Karne: örneği az uzman "ölçülemez" (zayıf sayılmaz). 24 coinlik test yeni kodla yeniden başlatıldı (run 48941383067).
 - Denetim 6: öğrenen giriş eşiği son modelin ölçeğinde (son_esik, filtre_esik_ad); test 48941383067 iptal, yeni kodla yeniden başlatıldı.
+- Denetim 7: masa sayfasında bekleyen limit emirler gösteriliyor (v166). Aynalama, CVD, çıkış benzetimi canlıyla uyumlu; hata yok.
