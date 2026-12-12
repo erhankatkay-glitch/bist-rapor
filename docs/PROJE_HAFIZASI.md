@@ -640,3 +640,4 @@
 - Denetim 30: ict_test öğrenen çağrısı (zaman zorunlu oldu) düzeltildi + etiket gerçek kapanıştan sonra (ogren cozum=); ICT kural t'si haftaya göre kümelenmiş (+G/(G−1)); rastgele veri üreteci rastgele fitilli (sabit fitil yerel dip üretmiyordu). Rastgele veride ICT kuralları ve öğrenenleri kaldı.
 - Denetim 31: ogrenen_katman (formasyon süzgeci) de etiketi hemen öğreniyordu → çozüm zamanı (MAKS_BAR) ile; firsat.py ve ict_canli.py süzgeçleri yalnız 'sizintisiz' işaretli modelle açık. Mevcut (sızıntılı) süzgeçler yeniden eğitimine dek kapalı.
 - Denetim 32: strateji_test (TradingView stratejileri) ve tahmin_modeli_test de güne göre kümeliyordu → haftaya göre + G/(G−1). Bütün test modüllerinde aynı ölçüt.
+- Denetim 33: uzman_ekibi öğrenme / Hedge ufku kriptoda takvim günü (×1,0; diğerleri ×1,4). Sızıntı yok (yalnız olgunlaşmış görüntüler).

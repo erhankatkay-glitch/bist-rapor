@@ -335,13 +335,14 @@ def _spearman(a, b):
     return float(a[m].rank().corr(b[m].rank()))
 
 
-def ogren(gecmis, fiyat_simdi):
+def ogren(gecmis, fiyat_simdi, pz=None):
     """gecmis: [{tarih, kodlar, fiyat, puan{uzman: [..]}}] → {ufuk: {uzman: {ic, n}}} ve ağırlıklar."""
     bugun = dt.date.today(); IC = {u: {k: [] for k in UK} for u in UFUK_GUN}
+    carp = 1.0 if pz == "kripto" else 1.4   # işlem günü → takvim günü (kripto 7/24: 1,0)
     for s in gecmis:
         gun = (bugun - dt.date.fromisoformat(s["tarih"])).days
         for uf, h in UFUK_GUN.items():
-            if not (h * 1.4 <= gun <= h * 1.4 + PENCERE[uf]): continue      # işlem günü ≈ takvim günü × 1,4
+            if not (h * carp <= gun <= h * carp + PENCERE[uf]): continue
             ret = [((fiyat_simdi.get(kd) or np.nan) / p - 1) if p else np.nan for kd, p in zip(s["kodlar"], s["fiyat"])]
             for k in UK:
                 v = s["puan"].get(k)
@@ -361,7 +362,7 @@ def _baskin(puanlar, gorus):
     return (max if gorus == "OLUMLU" else min)(L, key=lambda x: x[1])[0]
 
 
-def hedge_guncelle(H, gecmis, fiyat_simdi, bugun):
+def hedge_guncelle(H, gecmis, fiyat_simdi, bugun, pz=None):
     """Olgunlaşan her canlı anlık görüntü bir kez işlenir: uzmanın IC'si kadar ağırlığı çarpımsal artar/azalır (Hedge / üstel
     ağırlıklı ortalama — river.ensemble.EWARegressor ile aynı kural). Aynı anda "önceden" (prequential) karşılaştırma: güncellemeden
     ÖNCEKİ Hedge ağırlıklarıyla komitenin IC'si ile eşit ağırlıklı komitenin IC'si kaydedilir; Hedge ancak kazanıyorsa kullanılır.
@@ -370,7 +371,8 @@ def hedge_guncelle(H, gecmis, fiyat_simdi, bugun):
     for s_ in sorted(gecmis, key=lambda x: x["tarih"]):
         gun = (bugun - dt.date.fromisoformat(s_["tarih"])).days
         for uf, h in UFUK_GUN.items():
-            if not (h * 1.4 <= gun <= h * 1.4 + PENCERE[uf]) or s_["tarih"] in H["islenen"].setdefault(uf, []): continue
+            carp = 1.0 if pz == "kripto" else 1.4   # işlem günü → takvim günü (kripto 7/24)
+            if not (h * carp <= gun <= h * carp + PENCERE[uf]) or s_["tarih"] in H["islenen"].setdefault(uf, []): continue
             ret = [((fiyat_simdi.get(kd) or np.nan) / p - 1) if p else np.nan for kd, p in zip(s_["kodlar"], s_["fiyat"])]
             w = H["w"].setdefault(uf, {})
             P = {k: [np.nan if x is None else x for x in v] for k, v in s_["puan"].items() if v and any(x is not None for x in v)}
@@ -551,7 +553,7 @@ def calistir(cikti, pzl=PZ):
         # anlık görüntüde kodlar uygulamadaki biçimiyle (ABD: .US ekli) durur; şimdiki fiyat da aynı anahtarla
         _fk = lambda k: k if pz != "abd" or k.endswith(".US") else k + ".US"
         fiyat_simdi = {_fk(str(r["Kod"])): _f(r.get("Fiyat")) for _, r in D.iterrows()}
-        IC = ogren(G["anlik"], fiyat_simdi)
+        IC = ogren(G["anlik"], fiyat_simdi, pz)
         EG = al(f"ekip10/egitim_{pz}.json") or {}
         rj_ = str((RJ or {}).get("durum", ""))
         rejim = "yukselis" if rj_ in ("yukselis", "onayli_yukselis") else "dusus" if rj_ in ("duzeltme", "dusus", "baski") else None
@@ -565,7 +567,7 @@ def calistir(cikti, pzl=PZ):
         MK_ = ((yerel("makro/ozet.json") or {}).get("piyasa") or {}).get(pz)
         if MK_: MK_ = dict(MK_, dogrulandi=bool((EG.get("makro") or {}).get("dogrulandi")))
         H = al(f"ekip10/hedge_{pz}.json") or {}
-        H = hedge_guncelle(H, G["anlik"], fiyat_simdi, dt.date.fromisoformat(bugun))
+        H = hedge_guncelle(H, G["anlik"], fiyat_simdi, dt.date.fromisoformat(bugun), pz)
         HF = hafiza_birlestir(EG.get("hafiza"), H.get("hafiza"))
         W = agirliklar(IC, EG, rejim, H)
         _spe = EG.get("supurme") or {}
