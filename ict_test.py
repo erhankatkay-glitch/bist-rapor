@@ -93,7 +93,7 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
         rs = (100 - 100 / (1 + up / dn.replace(0, np.nan))).fillna(50).to_numpy(); A = IK.atr(d)
         for x in L:
             k_ = x["k"]; x["oz"] = [x["risk"], rs[k_] / 100, cc[k_] / e50[k_] - 1, A[k_] / cc[k_], float(pd.Timestamp(x["t"]).dayofweek) / 6]
-            x["kod"] = kod; T.append(x)
+            x["kod"] = kod; x["tc"] = str(d.index[min(int(x["ci"]), len(d) - 1)]); T.append(x)   # kapanış zamanı (öğrenen için)
         P.append((d, L))
     # rastgele kıyas: her işlem için aynı varlıkta rastgele mumda aynı stop %, aynı çıkış kuralı ve süre (işlem başı `kat` deneme)
     kat = int(min(200, max(8, 300_000 // max(1, len(T))))); rast = []
@@ -107,8 +107,10 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
     ozet = {"model": model, "ad": IK.AD[model], "pz": pz, "tf": tf, "yon": yon, "varlik": len(V), "islem": len(T), "maliyet": mal}
     if len(T) < 30: return {**ozet, "karar": "az işlem", "neden": [f"yalnız {len(T)} işlem"]}
     risk = np.array([x["risk"] for x in T]); r = np.array([x["r"] for x in T]); net = r - mal / risk; net2 = r - 2 * mal / risk
-    gun = pd.Series(net - net.mean()).groupby(pd.Index([str(x["t"])[:10] for x in T])).sum().to_numpy()
-    se = math.sqrt(float((gun ** 2).sum())) / len(net)          # aynı gün açılan işlemler birbirine bağlı: güne göre kümelenmiş hata
+    # 12.12.2026: günlerce açık kalan işlemler ardışık günlerde aynı fiyat hareketini paylaşır → HAFTAYA göre kümelenmiş hata (+ az küme düzeltmesi)
+    import kv_masa_test as KT_
+    gun = pd.Series(net - net.mean()).groupby(pd.Index([KT_._kume(x["t"]) for x in T])).sum().to_numpy(); G_ = max(len(gun), 2)
+    se = math.sqrt(float((gun ** 2).sum()) * G_ / (G_ - 1)) / len(net)
     t = float(net.mean() / se) if se > 0 else 0.0
     rast = np.array(rast); esik = float(rast.mean() + 1.645 * rast.std(ddof=1) / math.sqrt(len(net)))
     rr = rast
@@ -151,7 +153,8 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
         try:
             import kv_masa_test as KT
             sira_ = np.argsort(zaman); X = np.array([T[i]["oz"] for i in sira_], float); yy = (net[sira_] > 0).astype(float)
-            og = KT.ogren(X, yy); sonuc["ogrenen"] = {k_: og[k_] for k_ in ("ornek", "artı_oran", "kazanan", "tabana_fark_t", "karar")}
+            og = KT.ogren(X, yy, [str(T[i]["t"]) for i in sira_], [T[i]["tc"] for i in sira_])   # etiket ancak işlem kapanınca öğrenilir
+            sonuc["ogrenen"] = {k_: og[k_] for k_ in ("ornek", "artı_oran", "kazanan", "tabana_fark_t", "karar")}
             sonuc["ogrenen"]["ozellik"] = ["stop %", "RSI", "EMA50 uzaklığı", "ATR %", "haftanın günü"]
             # canlı süzgeç: eşik = ilk yarıdaki tahminlerin alt %30'u; görülmemiş ikinci yarıda süzülen işlemler süzülmemişlerden iyiyse açılır
             PR = og["_p"]; nn = len(PR); y2 = net[sira_]; q = float(np.quantile(PR[: nn // 2], 0.30))

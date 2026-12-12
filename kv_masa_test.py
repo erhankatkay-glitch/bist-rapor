@@ -47,8 +47,9 @@ def _rastgele_veri(baz, aralik, bas_ms):
     n = int((son - pd.Timestamp(int(bas_ms), unit="ms")) / pd.Timedelta(off)) + 1
     rng = np.random.default_rng(abs(hash((baz, aralik))) % 2**32)
     i = pd.date_range(end=son, periods=n, freq=f); c = 50 * np.exp(rng.normal(0, 0.006 if f == "15min" else 0.012, n).cumsum()); o = np.r_[c[0], c[:-1]]
-    return pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.003, "Low": np.minimum(o, c) * 0.997, "Close": c, "Volume": rng.random(n) + 1,
-                         "TakerBuy": rng.random(n) * 0.5 + 0.5, "ct": 0.0}, index=i)
+    s_ = 0.003 if f == "15min" else 0.006   # fitiller rastgele (sabit oranlı fitil yerel tepe / dip oluşturamaz: yapı uzmanları çalışmaz)
+    return pd.DataFrame({"Open": o, "High": np.maximum(o, c) * (1 + np.abs(rng.normal(0, s_, n))), "Low": np.minimum(o, c) * (1 - np.abs(rng.normal(0, s_, n))),
+                         "Close": c, "Volume": rng.random(n) + 1, "TakerBuy": rng.random(n) * 0.5 + 0.5, "ct": 0.0}, index=i)
 
 
 def rastgele_sinama():
@@ -199,13 +200,15 @@ def cikis(o, h, l, c, gi, E, risk, yon, kural, atr1=None):
 
 
 # ------------------------------------------------------------------ öğrenen katman
-def ogren(X, y, zaman):
+def ogren(X, y, zaman, cozum=None):
     """Prequential (önce tahmin, sonra öğren) yarış: taban oran, çevrimiçi lojistik, küçük sinir ağı. → özet + kazananın ağırlıkları.
     12.12.2026 SIZINTI DÜZELTMESİ: bir işlemin sonucu (etiket) ancak işlem kapanınca bilinir (en çok TUT_SAAT). Eskiden etiket HEMEN
     öğreniliyordu: aynı saatte 24 coin değerlendirildiği için model A coininin önümüzdeki 72 saatini öğrenip B coinini tahmin ediyordu
     (kripto birlikte hareket eder → geleceği görmek). Rastgele yürüyüşte bile en iyi %20 +0,35R çıkıyordu. Şimdi etiket, karar anından
     TUT_SAAT + 4 saat sonra (kesin kapanmış) öğrenilir; tahminler yalnız o ana kadar kapanmış işlemlerden öğrenilmiş modelle yapılır."""
     tz = pd.to_datetime(pd.Series(list(zaman))).to_numpy(); gec = np.timedelta64(int(M.TUT_SAAT + 4), "h")
+    # cozum: her işlemin GERÇEK kapanış zamanı (verilirse; ör. günlerce süren ICT işlemleri) — etiket ancak o andan sonra öğrenilir
+    tc = pd.to_datetime(pd.Series(list(cozum))).to_numpy() if cozum is not None else tz + gec
     n, k = X.shape; mu, sd = X[: max(50, n // 5)].mean(0), X[: max(50, n // 5)].std(0) + 1e-9
     Z = np.clip((X - mu) / sd, -5, 5)
     eps = 1e-6; L = {"taban": np.zeros(n), "lojistik": np.zeros(n), "sinir_agi": np.zeros(n)}
@@ -222,7 +225,7 @@ def ogren(X, y, zaman):
         w = w + lr * (t - p1) * x
         g2 = (t - p2); W2n = W2 + lr2 * g2 * hx; W1 = W1 + lr2 * np.outer(g2 * W2[1:] * (1 - hdn ** 2), x); W2 = W2n
     for i in range(n):
-        while q < i and tz[q] + gec <= tz[i]: ogret(q); q += 1   # yalnız kapanmış işlemler
+        while q < i and tc[q] <= tz[i]: ogret(q); q += 1   # yalnız kapanmış işlemler (sıra: karar zamanı; kapanışı geç olan bekletir)
         x = np.r_[1.0, Z[i]]; t = y[i]
         p0 = a / (a + b_); p1 = sig(float(w @ x)); PR[i] = p1
         hdn = np.tanh(W1 @ x); hx = np.r_[1.0, hdn]; p2 = sig(float(W2 @ hx))
