@@ -1177,7 +1177,8 @@ HACIM_MIN = 1e6          # 24 saatlik en az 1 milyon $ spot işlem hacmi (altı:
 STABIL = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "EURI", "AEUR", "USD1", "BFUSD", "XUSD", "RLUSD", "USDE", "PAXG"}
 
 
-KRIPTO_DEGIL = {"ANTB", "ANTHROPIC", "OPENAI", "SPACEX", "SNDK"}   # halka arz öncesi şirket / hisse tokenları (hisse listesinde olmayanlar)
+KRIPTO_DEGIL = {"ANTB", "ANTHROPIC", "OPENAI", "SPACEX", "SNDK",
+                "XAU", "XAG", "XPT", "XPD", "NATGAS", "WTI", "BRENT", "COPPER", "GOLD", "SILVER", "OIL"}   # Binance'in emtia (TradFi) vadelileri   # halka arz öncesi şirket / hisse tokenları (hisse listesinde olmayanlar)
 YALNIZ_VADELI = set()   # Binance spot paritesi olmayan, vadeli hacmiyle evrene giren coinler (mumları OKX'ten)
 
 
