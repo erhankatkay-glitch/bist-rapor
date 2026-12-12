@@ -19,6 +19,8 @@ import os
 import sys
 import time
 
+import requests
+
 import numpy as np
 import pandas as pd
 
@@ -51,6 +53,33 @@ def veri(baz, aralik, bas_ms):
     return d[["Open", "High", "Low", "Close", "Volume", "TakerBuy", "ct"]].astype(float)
 
 
+CIKIS_J, GIRIS_J = [None], [None]   # son benzetimin çıkış / giriş mumu (fonlama maliyeti için)
+FON = {}   # baz → (zaman ms dizisi, oran dizisi): Binance vadeli fonlama geçmişi
+
+
+def fonlama_gecmis(baz, bas_ms):
+    """Binance USDT-M fonlama uzlaşmaları (8 / 4 / 1 saatte bir). Alınamazsa boş (fonlama 0 sayılır, raporda belirtilir)."""
+    out, t = [], int(bas_ms)
+    try:
+        for _ in range(20):
+            r = requests.get("https://fapi.binance.com/fapi/v1/fundingRate", params={"symbol": f"{baz}USDT", "startTime": t, "limit": 1000}, timeout=20).json()
+            if not isinstance(r, list) or not r: break
+            out += [(int(x["fundingTime"]), float(x["fundingRate"])) for x in r]; t = out[-1][0] + 1
+            if len(r) < 1000: break
+            time.sleep(0.1)
+    except Exception as ex: log("fonlama geçmişi alınamadı", baz, str(ex)[:60])
+    return (np.array([a for a, _ in out], dtype=np.int64), np.array([b for _, b in out], float)) if out else None
+
+
+def fon_R(baz, t15, gi, gj, yon, sy):
+    """(giriş, çıkış] arasındaki fonlama uzlaşmalarının R cinsinden maliyeti: Σ oran × yön / stop% (artı oran uzunu öder)."""
+    F = FON.get(baz)
+    if F is None or gj is None or sy <= 0: return 0.0
+    a = int(np.datetime64(t15[gi], "ms").astype(np.int64)); b = int(np.datetime64(t15[min(gj, len(t15) - 1)], "ms").astype(np.int64)) + 15 * 60_000
+    m = (F[0] > a) & (F[0] <= b)
+    return float(F[1][m].sum()) * yon / sy
+
+
 def cikis(o, h, l, c, gi, E, risk, yon, kural, atr1=None):
     """Uzun/kısa (yon) işlemin R'si (brüt), 15 dakikalık mumlarla. risk: fiyat birimi."""
     n = min(len(o), gi + TUT); S = E - yon * risk; kalan, rg, korundu, iz = 1.0, 0.0, False, None
@@ -61,13 +90,13 @@ def cikis(o, h, l, c, gi, E, risk, yon, kural, atr1=None):
         kot = R(lo); iyi = R(hi)
         st = S if not korundu else E
         if iz is not None and (iz - st) * yon > 0: st = iz
-        if kural == "ERKEN_KES" and not yarim and kot <= -0.6: return rg + kalan * -0.6
+        if kural == "ERKEN_KES" and not yarim and kot <= -0.6: CIKIS_J[0] = j; return rg + kalan * -0.6
         if (lo - st) * yon <= 0:
             px = st if (o[j] - st) * yon > 0 or j == gi else o[j]
-            return rg + kalan * R(px)
+            CIKIS_J[0] = j; return rg + kalan * R(px)
         if kural in ("SABIT", "ERKEN_KES"):
             if not yarim and iyi >= 2: yarim = True; rg += 0.5 * 2; kalan = 0.5; korundu = True
-            if yarim and iyi >= 4: return rg + kalan * 4
+            if yarim and iyi >= 4: CIKIS_J[0] = j; return rg + kalan * 4
         else:   # MOTOR (dolar merdiveni R'ye çevrilmiş: 8 $ = 1R)
             if not korundu and iyi >= 0.625: korundu = True
             if not tp1 and iyi >= 1.0: tp1 = True; p = kalan * 0.3; rg += p * 1.0; kalan -= p
@@ -77,7 +106,7 @@ def cikis(o, h, l, c, gi, E, risk, yon, kural, atr1=None):
                 yeni = c[j] - yon * 2 * atr1
                 if iz is None or (yeni - iz) * yon > 0: iz = yeni
             if not tp3 and iyi >= 2.5: tp3 = True; p = kalan * 0.5; rg += p * 2.5; kalan -= p
-    return rg + kalan * R(c[n - 1])
+    CIKIS_J[0] = n - 1; return rg + kalan * R(c[n - 1])
 
 
 # ------------------------------------------------------------------ öğrenen katman
@@ -124,6 +153,7 @@ def sim(o, h, l, c, gi, yon, E0, risk, giris, cik, atr1):
             if (l[j] <= lim) if yon > 0 else (h[j] >= lim): bas = j; E = lim; break
             if (l[j] <= S) if yon > 0 else (h[j] >= S): return None
         if bas is None: return None
+    GIRIS_J[0] = bas
     rk = abs(E - S)
     if cik in ("SABIT", "MOTOR"): return cikis(o, h, l, c, bas, E, rk, yon, cik, atr1)
     if cik == "ZAMAN48":
@@ -133,14 +163,14 @@ def sim(o, h, l, c, gi, yon, E0, risk, giris, cik, atr1):
     for j in range(bas, n):
         lo, hi = (l[j], h[j]) if yon > 0 else (h[j], l[j])
         if (lo - st) * yon <= 0:
-            px = st if (o[j] - st) * yon > 0 or j == bas else o[j]; return (px - E) * yon / rk
+            px = st if (o[j] - st) * yon > 0 or j == bas else o[j]; CIKIS_J[0] = j; return (px - E) * yon / rk
         if (hi - E) * yon >= rk:
             tepe = hi if tepe is None or (hi - tepe) * yon > 0 else tepe
             if (E - st) * yon > 0: st = E   # canlı masa ile aynı (12.12.2026): 1R görülünce stop başabaşa
         if tepe is not None:
             yeni = tepe - yon * 3 * atr1
             if (yeni - st) * yon > 0: st = yeni
-    return (c[n - 1] - E) * yon / rk
+    CIKIS_J[0] = n - 1; return (c[n - 1] - E) * yon / rk
 
 
 def ayar_arastir(K, PR):
@@ -166,10 +196,12 @@ def ayar_arastir(K, PR):
                         if flt and x["sert"]: continue
                         E = x["E"]; atr = x["atr1"]
                         sy = {"yapi": x["stop"], "atr15": max(1.5 * atr / E, 0.006), "atr2": max(2 * atr / E, 0.008), "yapi_genis": x["stop"] + 0.5 * atr / E}[stp]
-                        o, h, l, c = DIZI[x["kod"]]
+                        o, h, l, c, t15 = DIZI[x["kod"]]
+                        CIKIS_J[0] = None; GIRIS_J[0] = x["gi"]
                         r = sim(o, h, l, c, x["gi"], x["yon"], E, E * sy, gr, ck, atr)
                         if r is None: continue
-                        r -= MAL / (sy * (0.7 if gr == "geri" else 1.0))   # 12.12.2026: geri girişte R birimi 0,7 × stop → maliyet R'de %43 daha büyük
+                        sy_ = sy * (0.7 if gr == "geri" else 1.0)
+                        r -= MAL / sy_ + fon_R(x["kod"], t15, GIRIS_J[0], CIKIS_J[0], x["yon"], sy_)   # 12.12.2026: geri girişte R birimi 0,7 × stop → maliyet R'de %43 daha büyük
                         (a if x["t"] < kes else b).append(r)
                     if len(a) >= 80 and len(b) >= 40:
                         SONUC[f"{stp}|{gr}|{ck}|{'filtre' if flt else 'hepsi'}"] = {"egitim": ist_(a), "sinama": ist_(b)}
@@ -294,7 +326,8 @@ def calistir(cikti):
         try:
             V4, V1, V15 = veri(b, "4h", bas - 40 * 86400 * 1000), veri(b, "1h", bas), veri(b, "15m", bas)
             if any(v is None or len(v) < 500 for v in (V4, V1, V15)): log("veri yok", b); continue
-            o, h, l, c = (V15[x].to_numpy() for x in ("Open", "High", "Low", "Close")); t15 = V15.index.values; DIZI[b] = (o, h, l, c)
+            o, h, l, c = (V15[x].to_numpy() for x in ("Open", "High", "Low", "Close")); t15 = V15.index.values; DIZI[b] = (o, h, l, c, t15)
+            FON[b] = fonlama_gecmis(b, bas)
             atrp = pd.Series(M.atr(V1) / V1["Close"].to_numpy(), index=V1.index); atr_es = atrp.rolling(24 * 30, min_periods=200).quantile(0.9)
             a1 = M.atr(V1)
             adimlar = [t for t in V4.index[V4.index >= V1.index[0] + pd.Timedelta(days=20)]]
@@ -313,7 +346,9 @@ def calistir(cikti):
                     puan, uz, sy, ger_ = M.degerlendir(f"{b}/USDT", {"4h": d4, "1h": d1, "15m": d15, "btc1": bb},
                                                      {"kalkan": {}}, yon, kes.to_pydatetime().replace(tzinfo=dt.timezone.utc))
                     E = o[gi]; risk = E * sy; m = MAL / sy
-                    r = {k_: cikis(o, h, l, c, gi, E, risk, yon, k_, atr1) - m for k_ in ("SABIT", "ERKEN_KES", "MOTOR")}
+                    r = {}
+                    for k_ in ("SABIT", "ERKEN_KES", "MOTOR"):   # 12.12.2026: fonlama da maliyet (canlı masada düşülüyor)
+                        CIKIS_J[0] = None; r_ = cikis(o, h, l, c, gi, E, risk, yon, k_, atr1); r[k_] = r_ - m - fon_R(b, t15, gi, CIKIS_J[0], yon, sy)
                     cc = d1["Close"].to_numpy()
                     j1 = V1.index.get_loc(d1.index[-1])
                     K.append({"t": str(kes)[:16], "kod": b, "yon": yon, "puan": puan, "uz": uz, "stop": sy, "R": r, "gi": gi, "E": float(E), "atr1": atr1,
@@ -325,7 +360,8 @@ def calistir(cikti):
     if not K: return
     K.sort(key=lambda x: x["t"])
     out = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "gun": GUN, "coin": COINLER, "degerlendirme": len(K),
-           "not": "Geçmişi olmayan ek çıktılar (FiboAyna, günlük tarama, likidasyon, fonlama) testte boş: puanlar canlıdan düşük.", "dilim": {}, "cikis": {}}
+           "not": "Geçmişi olmayan ek çıktılar (FiboAyna, günlük tarama, likidasyon, fonlama uzmanı) testte boş: puanlar canlıdan düşük. Fonlama MALİYETİ (Binance geçmişi) R'den düşülür.",
+           "fonlama_verisi": sorted(b_ for b_, v in FON.items() if v is not None), "dilim": {}, "cikis": {}}
     P = np.array([x["puan"] for x in K])
     def ist(v):
         v = np.array(v); return {"n": int(len(v)), "ort_R": round(float(v.mean()), 3) if len(v) else None,

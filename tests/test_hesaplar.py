@@ -1351,7 +1351,7 @@ def test_masa_denetim5_short_stop_limit_risk_fonlama():
 def test_masa_testi_geri_giris_maliyeti():
     """Geri çekilme girişinde R birimi 0,7 × stop: maliyet R cinsinden 1/0,7 kat (kv_masa_test.ayar_arastir)."""
     import inspect, kv_masa_test as T
-    assert 'MAL / (sy * (0.7 if gr == "geri" else 1.0))' in inspect.getsource(T.ayar_arastir)
+    assert 'sy_ = sy * (0.7 if gr == "geri" else 1.0)' in inspect.getsource(T.ayar_arastir) and "MAL / sy_" in inspect.getsource(T.ayar_arastir)
 
 
 def test_masa_ogrenen_esigi_son_model_olceginde():
@@ -1390,3 +1390,16 @@ def test_masa_gun_ici_dusus_izlenir():
     K._ozet(S)
     S["nakit"] = 880.0; o = K._ozet(S); assert o["en_buyuk_dusus"] <= -0.12
     S["nakit"] = 1000.0; o = K._ozet(S); assert o["en_buyuk_dusus"] <= -0.12   # toparlansa da gün içi dip kayıtlı kalır
+
+
+def test_masa_testi_fonlama_maliyeti():
+    """Geçmiş test fonlamayı R'den düşer: (giriş, çıkış] arasındaki uzlaşmalar × yön / stop%; çıkış mumu benzetimden."""
+    import numpy as np, kv_masa_test as T
+    t15 = np.array(["2026-01-01T00:00", "2026-01-01T00:15", "2026-01-01T00:30", "2026-01-01T00:45"], dtype="datetime64[ns]")
+    ms = lambda s: int(np.datetime64(s, "ms").astype(np.int64))
+    T.FON["X"] = (np.array([ms("2026-01-01T00:20"), ms("2026-01-01T02:00")]), np.array([0.001, 0.005]))
+    assert abs(T.fon_R("X", t15, 0, 2, 1, 0.02) - 0.05) < 1e-12      # uzun öder: 0,1% / 2% = 0,05R
+    assert abs(T.fon_R("X", t15, 0, 2, -1, 0.02) + 0.05) < 1e-12     # kısa alır
+    assert T.fon_R("Y", t15, 0, 2, 1, 0.02) == 0.0
+    o = h = l = c = np.array([100.0] * 10); h = h + 0.1; l = l - 0.1
+    T.CIKIS_J[0] = None; T.cikis(o, h, l, c, 0, 100.0, 1.0, 1, "MOTOR", 0.5); assert T.CIKIS_J[0] == 9
