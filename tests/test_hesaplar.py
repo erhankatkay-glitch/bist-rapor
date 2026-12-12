@@ -1603,3 +1603,48 @@ def test_masa_golge_pozisyon():
     K.yonet_hesap(S, lambda k: 97.5, "2026-12-12T09:10+00:00")
     assert not S["golge"]["acik"] and S["golge"]["ozet"]["n"] == 1 and S["golge"]["kapali"][0]["R"] < -1 and S["nakit"] == 1000
     assert K.PUAN75_IZLEME is True
+
+
+def test_strateji_fabrikasi_masaya_yalniz_guncel_gecen():
+    """12.12.2026: strateji sinyali masaya yalnız GÜNCEL kararı geçti ise giriş, ileri test ise gölge; kalan / bayat / kapalı sinyal yok."""
+    import datetime as dt, kv_masa as K
+    simdi = dt.datetime(2026, 12, 12, 16, tzinfo=dt.timezone.utc)
+    D = {"degerlendirme/majors.json": {"sonuc": [{"ad": "EMAJMA", "tf": "G", "yon": "uzun", "karar": "geçti"}, {"ad": "EMAJMA", "tf": "G", "yon": "kisa", "karar": "kaldı"}]},
+         "degerlendirme/klasik6.json": {"sonuc": [{"pz": "kripto", "strateji": "k6_ema", "tf": "G", "yon": "uzun", "karar": "geçti", "karar_sik": "ileri test"}]},
+         "ejma/kayit_major_G.json": {"acik": [
+             {"id": "m1", "kod": "BTC/USDT", "yon": 1, "giris": 100, "stop": 90, "acilis": "2026-12-12T01:00+00:00", "durum": "açık"},
+             {"id": "m2", "kod": "ETH/USDT", "yon": -1, "giris": 100, "stop": 110, "acilis": "2026-12-12T01:00+00:00", "durum": "açık"},   # kısa kaldı
+             {"id": "m3", "kod": "SOL/USDT", "yon": 1, "giris": 100, "stop": 90, "acilis": "2026-12-09T01:00+00:00", "durum": "açık"}]},  # bayat
+         "klasik/kayit_kripto.json": {"acik": [{"id": "k1", "kod": "ADA/USDT", "yon": 1, "giris": 1, "stop": 0.9, "acilis": "2026-12-12T02:00+00:00", "durum": "açık", "strateji": "k6_ema"}]}}
+    S = K.strateji_sinyalleri(lambda y: D.get(y), simdi)
+    assert set(S) == {("BTC", 1), ("ADA", 1)}
+    assert S[("BTC", 1)][0]["gecti"] and not S[("ADA", 1)][0]["gecti"]
+
+
+def test_kaynak_modu_stratejinin_cikisini_izler():
+    import kv_masa as K
+    p = {"id": "x", "kod": "BTC/USDT", "yon": 1, "giris": 100.0, "stop": 90.0, "stop_guncel": 90.0, "risk_yuzde": 0.1, "tutar": 20.0, "kaldirac": 2,
+         "acilis": "2026-12-01T00:00+00:00", "kalan": 1.0, "realize": 0.0, "cikis_modu": "KAYNAK", "kaynak_id": "s1", "kaynak_ad": "EMA–JMA G",
+         "kaynak_kalan0": 1.0, "risk_usd": 4.0}
+    S = {"acik": [p], "kapali": [], "nakit": 980.0}
+    KR = {"s1": {"durum": "açık", "stop": 90.0}}
+    K.yonet_hesap(S, lambda k: 105.0, "2026-12-08T00:00+00:00", kaynak=KR)   # 72 saati çok geçti: KAYNAK modunda süre kuralı yok
+    assert S["acik"] and not S["kapali"]
+    KR["s1"] = {"durum": "açık", "stop_guncel": 100.0, "kalan": 0.5}            # kaynak yarısını aldı, stopu girişe çekti
+    K.yonet_hesap(S, lambda k: 110.0, "2026-12-08T01:00+00:00", kaynak=KR)
+    assert abs(S["acik"][0]["kalan"] - 0.5) < 1e-9 and S["acik"][0]["stop_guncel"] == 100.0
+    KR["s1"] = {"durum": "kapandı", "sebep": "ters kesişim"}
+    K.yonet_hesap(S, lambda k: 112.0, "2026-12-09T00:00+00:00", kaynak=KR)
+    assert not S["acik"] and "strateji çıkışı" in S["kapali"][0]["sebep"] and S["kapali"][0]["kar"] > 0
+
+
+def test_kaynak_modu_stop_ve_golge():
+    import kv_masa as K
+    g = {"id": "g", "kod": "ADA/USDT", "yon": 1, "giris": 1.0, "stop": 0.9, "stop_guncel": 0.9, "risk_yuzde": 0.1, "tutar": 100.0, "kaldirac": 1, "kalan": 1.0,
+         "realize": 0.0, "acilis": "2026-12-12T00:00+00:00", "puan": 50, "cikis_modu": "KAYNAK", "kaynak_id": "k1", "kaynak_kalan0": 1.0}
+    S = {"acik": [], "kapali": [], "nakit": 1000.0, "golge": {"acik": [g], "kapali": []}}
+    K.yonet_hesap(S, lambda k: 1.2, "2026-12-12T05:00+00:00", kaynak={"k1": {"durum": "açık", "kalan": 0.5}})
+    assert S["golge"]["acik"] and abs(S["golge"]["acik"][0]["kalan"] - 0.5) < 1e-9
+    K.yonet_hesap(S, lambda k: 0.89, "2026-12-12T06:00+00:00", kaynak={"k1": {"durum": "açık", "kalan": 0.5}})
+    R = S["golge"]["kapali"][0]["R"]
+    assert abs(R - (0.5 * 2 + 0.5 * -1.1) + 0.0) < 0.01   # yarısı +2R, kalan stopun altından −1,1R (komisyon küçük)
