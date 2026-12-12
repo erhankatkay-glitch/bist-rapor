@@ -673,13 +673,21 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None):
 
 # ------------------------------------------------------------------ öğrenme
 def ogrenme(S):
-    """Hangi uzman olumluyken (payının yarısından fazlası) net R daha iyi? Ağırlıkları DEĞİŞTİRMEZ; yalnız rapor."""
+    """CANLI UZMAN KARNESİ: her kapanan işlemde hangi uzman olumluydu (payının yarısından fazlası) ve işlem kazandı mı?
+    isabet = olumluyken kazanan / olumlu; olumlu_R / diger_R = uzman olumluyken ve değilken ortalama R. Aday uzmanlar (kayıt modu)
+    da aynı ölçüyle izlenir (pay ≥ 0,5 = olumlu). Ağırlıkları DEĞİŞTİRMEZ; yalnız rapor (10 işlemden azsa 'az örnek')."""
     K = [x for x in S["kapali"] if x.get("uzman")]
     out = {"islem": len(K)}
-    if len(K) < 10: out["not"] = "en az 10 kapanmış işlem gerekir"; return out
+    if len(K) < 3: out["not"] = "en az 3 kapanmış işlem gerekir"; return out
+    if len(K) < 10: out["az_ornek"] = True
+    def kart(olumlu):
+        a = [x for x, o in zip(K, olumlu) if o]; b = [x for x, o in zip(K, olumlu) if o is False]
+        return {"olumlu_n": len(a), "isabet": round(sum(1 for x in a if (x.get("kar") or 0) > 0) / len(a), 3) if a else None,
+                "olumlu_R": round(float(np.mean([x["R"] for x in a])), 3) if a else None, "diger_n": len(b),
+                "diger_R": round(float(np.mean([x["R"] for x in b])), 3) if b else None}
     for u, w in AGIRLIK.items():
-        a = [x["R"] for x in K if (x["uzman"].get(u) or 0) > w / 2]; b = [x["R"] for x in K if (x["uzman"].get(u) or 0) <= w / 2]
-        out[u] = {"olumlu_n": len(a), "olumlu_R": round(float(np.mean(a)), 3) if a else None, "diger_n": len(b), "diger_R": round(float(np.mean(b)), 3) if b else None}
+        out[u] = kart([(x["uzman"].get(u) or 0) > w / 2 for x in K])
+    out["aday"] = {a: kart([None if (x.get("aday") or {}).get(a) is None else x["aday"][a] >= 0.5 for x in K]) for a in ADAY}
     return out
 
 
@@ -923,7 +931,7 @@ def calistir(cikti):
         p = {"id": f"{k['kod']}|{sz}", "kod": k["kod"], "ad": "Kripto vadeli masası", "yon": k["yon"], "giris": gir, "stop": st, "stop_guncel": st,
              "risk_yuzde": round(abs(gir - st) / gir, 5), "tutar": tutar, "kaldirac": L, "acilis": sz, "puan": puan, "uzman": k["uzman"], "gerekce": k["gerekce"], "gerekce_ters": 2,
              "risk_usd": round(tutar * L * (abs(gir - st) / gir + 2 * KOM), 2), "kalan": 1.0, "realize": 0.0, "cikis_modu": AYAR[2], "atr_px": k["atr_p"] * px,
-             "karar": "çok güçlü" if puan >= ESIK_GUCLU else "güçlü" if puan >= ESIK_ISLEM else "teyitli", "yol": k.get("yol"), "olasilik": k.get("olasilik")}
+             "aday": k.get("aday"), "karar": "çok güçlü" if puan >= ESIK_GUCLU else "güçlü" if puan >= ESIK_ISLEM else "teyitli", "yol": k.get("yol"), "olasilik": k.get("olasilik")}
         S["alinan"].append(p["id"])
         if AYAR[1] == "geri":
             p["son"] = (simdi + dt.timedelta(hours=4)).isoformat(timespec="minutes"); S.setdefault("bekleyen", []).append(p)
