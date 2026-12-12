@@ -1723,3 +1723,15 @@ def test_yayin_teknik_dosya_bazinda(tmp_path):
     import os, yayinla as Y
     (tmp_path / "teknik").mkdir(); (tmp_path / "teknik" / "kayit_kripto_G.json").write_text("{}")
     assert Y.birimler(str(tmp_path)) == [os.path.join("teknik", "kayit_kripto_G.json")]
+
+
+def test_tuzak_kirilan_seviyeye_gore():
+    """Ayı tuzağı / kırılım kabulü / geri dönüş KIRILAN seviyeye göre (kayan 20 mum seviyesine göre değil)."""
+    import numpy as np, pandas as pd, teknik_kutuphane as TK
+    c = np.r_[np.tile([100.0, 101.0], 15), 98.0, 101.0, 101.5, 101.2]; o = np.r_[c[0], c[:-1]]
+    d = pd.DataFrame({"Open": o, "High": np.maximum(o, c) + .2, "Low": np.minimum(o, c) - .2, "Close": c, "Volume": 1e6}, index=pd.date_range("2024", periods=len(c)))
+    assert list(np.flatnonzero(TK.ozellikler(d)["E_ayi_tuzagi"].to_numpy())) == [31]
+    c = np.r_[np.tile([100.0, 101.0], 15), 103.0, 103.5, 100.0]; o = np.r_[c[0], c[:-1]]
+    d = pd.DataFrame({"Open": o, "High": np.maximum(o, c) + .2, "Low": np.minimum(o, c) - .2, "Close": c, "Volume": 1e6}, index=pd.date_range("2024", periods=len(c)))
+    F = TK.ozellikler(d)
+    assert list(np.flatnonzero(F["S_kirilim_kabul_gordu"].to_numpy())) == [31] and list(np.flatnonzero(F["E_kirilim_geri_dondu"].to_numpy())) == [32]

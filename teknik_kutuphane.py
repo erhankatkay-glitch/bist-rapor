@@ -46,6 +46,16 @@ def swinglar(h, l):
     return st, sd, ot, od
 
 
+def kirilan_seviye(kirildi, seviye, pencere):
+    """Her mum için: son `pencere` mum içinde (bu mum hariç) gerçekleşen en son kırılımın KIRILAN seviyesi (kırılım anındaki değer) ve kaç
+    mum önce olduğu. 20 mumluk tepe / dip kırılımdan sonra kayar; tuzak / geri test soruları eski (kırılan) seviyeye göre sorulmalı."""
+    n = len(seviye); lv = np.full(n, np.nan); yas = np.full(n, 10 ** 6); son_k = -1; son_l = np.nan
+    for i in range(n):
+        if son_k >= 0 and i - son_k <= pencere: lv[i] = son_l; yas[i] = i - son_k
+        if kirildi[i] and seviye[i] == seviye[i]: son_k, son_l = i, seviye[i]
+    return lv, yas
+
+
 def ozellikler(d):
     """d: Open/High/Low/Close/Volume (+ isteğe bağlı TakerBuy) → bool DataFrame (UZUN yönlü E_/S_ özellikleri)."""
     o, h, l, c = (d[k].to_numpy(float) for k in ("Open", "High", "Low", "Close"))
@@ -91,9 +101,9 @@ def ozellikler(d):
     F["E_guclu_kapanis"] = bog & (c >= h - 0.1 * rng) & (rng > A)
     # ---------------- C. Destek / direnç
     F["E_20_kirilim"] = c > c20p
-    kir10 = pd.Series(c > c20p).rolling(10, min_periods=1).max().shift(1).fillna(0).to_numpy().astype(bool)
-    F["E_kirilim_retest"] = kir10 & (l <= c20p * 1.005) & (c > c20p) & ~(c > c20p * 1.03)
-    F["E_direnc_destege"] = kir10 & (abs(l - pd.Series(c20p).shift(5).to_numpy()) <= 0.3 * A) & bog
+    kir_ust = c > c20p; lv10, _ = kirilan_seviye(kir_ust, c20p, 10)
+    F["E_kirilim_retest"] = (lv10 == lv10) & (l <= lv10 * 1.005) & (c > lv10) & ~(c > lv10 * 1.03)
+    F["E_direnc_destege"] = (lv10 == lv10) & (abs(l - lv10) <= 0.3 * np.nan_to_num(A, nan=1e9)) & bog & (c > lv10)
     # ---------------- D. Piyasa yapısı (HH/HL, BOS, CHoCH)
     st, sd, ot, od = swinglar(h, l)
     yapi = np.zeros(n); s_ = 0; kul_t = kul_d = np.nan
@@ -258,12 +268,19 @@ def ozellikler(d):
     F["S_erken_boga_gecisi"] = kes10 & (c < e200)                                                      # düşüşten yükselişe erken geçiş
     F["S_asiri_uzama"] = (c - e20) > 3 * np.nan_to_num(A, nan=1e9)                                     # parabolik / tükenme riski
     # ---------------- P. TUZAK TESPİTİ (mimari belgesi §3): kırılım gerçek mi, sahte mi?
-    alti3 = pd.Series(c < l20p).rolling(3, min_periods=1).max().shift(1).fillna(0).to_numpy().astype(bool)
-    F["E_ayi_tuzagi"] = alti3 & (c > l20p) & ~(c < l20p)                       # son 3 mumda dibin altında kapanış, şimdi yeniden içeride (aynada: boğa tuzağı)
-    kir3 = pd.Series(c > c20p).rolling(3, min_periods=1).max().shift(1).fillna(0).to_numpy().astype(bool)
-    F["S_kirilim_kabul_gordu"] = kir3 & (c > pd.Series(c20p).shift(1).to_numpy()) & (pc > pd.Series(c20p).shift(2).to_numpy())   # iki kapanış üstte
-    F["S_dusuk_hacimli_kirilim"] = kir3 & (np.nan_to_num(rvol, nan=1) < 1.0)   # hacimsiz kırılım (tuzak riski)
-    F["E_kirilim_geri_dondu"] = kir3 & (c < pd.Series(c20p).shift(1).to_numpy())  # kırılım sonrası eski aralığa dönüş (aynada: sahte aşağı kırılım)
+    # 12.12.2026 düzeltme: kırılan SEVİYE kırılım anında saklanır (20 mumluk tepe / dip kırılımla kayar; kayan seviyeye bakınca tuzak her mumda tetikleniyordu)
+    l20c = pd.Series(c).rolling(20, min_periods=10).min().shift(1).to_numpy()
+    lvd, yd = kirilan_seviye(c < l20c, l20c, 3)                                 # son 3 mumda kapanışla kırılan dip
+    F["E_ayi_tuzagi"] = (lvd == lvd) & (c > lvd) & (pc <= lvd)                   # kırılan dibin üstüne geri kapanış (aynada: boğa tuzağı)
+    lvu, yu = kirilan_seviye(kir_ust, c20p, 3)                                   # son 3 mumda kapanışla kırılan tepe
+    F["S_kirilim_kabul_gordu"] = (lvu == lvu) & (yu <= 2) & (c > lvu) & (pc > lvu)   # kırılımdan sonra iki kapanış kırılan seviyenin üstünde
+    rv_k = np.r_[np.nan, np.nan_to_num(rvol, nan=1)[:-1]]
+    hacim_kir = np.full(n, np.nan); son_rv = np.nan
+    for i in range(n):
+        hacim_kir[i] = son_rv
+        if kir_ust[i]: son_rv = np.nan_to_num(rvol[i], nan=1)
+    F["S_dusuk_hacimli_kirilim"] = (lvu == lvu) & (np.nan_to_num(hacim_kir, nan=9) < 1.0)   # kırılım mumunun göreli hacmi < 1 (tuzak riski)
+    F["E_kirilim_geri_dondu"] = (lvu == lvu) & (c < lvu) & (pc >= lvu)          # kırılan tepenin altına geri kapanış (aynada: sahte aşağı kırılım)
     out = pd.DataFrame({k: np.nan_to_num(np.asarray(x, float), nan=0).astype(bool) for k, x in F.items()}, index=idx)
     return out
 
