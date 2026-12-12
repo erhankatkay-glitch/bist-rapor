@@ -38,6 +38,8 @@ AGIRLIK = {"smc_ict": 20, "pa": 15, "formasyon": 10, "momentum": 10, "trend": 15
 AGIRLIK0 = dict(AGIRLIK)   # başlangıç ağırlıkları; geçmiş test daha iyisini örnek dışında doğrularsa (kv_masa_test.agirlik_arastir) canlıda o kullanılır
 ESIK_ISLEM, ESIK_GUCLU, ESIK_IZLE = 75, 85, 65
 TUT_SAAT = 72   # en uzun tutma süresi: geçmiş testteki TUT (72 saat) ile aynı
+PUAN75_IZLEME = True   # 12.12.2026 kullanıcı kararı: "puan 75+" yolu geçmiş testte hiç oluşmuyor (puan testte 65'i geçmiyor; değeri yalnız
+#                        canlıdaki test edilmemiş ek verilere dayanıyor) → işlem açmaz, GÖLGE pozisyon olarak izlenir; canlı kayıtla kanıtlanınca açılır
 ESIK_TEYIT = 40   # testi geçen ICT sinyali ya da öğrenen eşiği varken masanın en az teyit puanı
 RISK_USD = 4.0              # stopta hedef kayıp (komisyon + kayma dahil); mutlak sınır 5 $ (12.12.2026: başlangıç döneminde 8 → 4 $, kullanıcı isteği)
 MUTLAK_USD = 5.0
@@ -835,6 +837,26 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None, fon=False, uc=No
         S["kapali"].append({**{a: b for a, b in p.items() if a not in ("mum", "kar_simdi")}, "cikis": f, "kar": kar, "R": round(kar / risk_usd, 2),
                             "getiri": round(kar / p["tutar"], 4), "sebep": neden, "kapanis": simdi_iso})
     S["acik"] = kalan
+    # gölge pozisyonlar (izlemedeki "puan 75+" yolu): parasız, aynı yönetim (stop / başabaş / izleyen / 72 saat); sonuç R olarak kaydedilir
+    G_ = S.get("golge")
+    if G_ and G_.get("acik"):
+        gk = []
+        for p in G_["acik"]:
+            f = fiyat(p["kod"])
+            if not f: gk.append(p); continue
+            u_ = uc(p["kod"], p.get("son_kontrol") or p["acilis"]) if uc else None; p["son_kontrol"] = simdi_iso
+            karar, pay, neden = yonet(p, f, simdi_iso, kalkan=kalkan, uc=u_)
+            if karar in ("CLOSE", "REDUCE", "TAKE PROFIT") :
+                fc = p.pop("_cikis_px", None) or f; rk = abs(p["giris"] - p["stop"]) or 1e-12
+                R_ = (fc - p["giris"]) * p["yon"] / rk - 2 * KOM * p["giris"] / rk
+                G_["kapali"].append({**{k_: p[k_] for k_ in ("kod", "yon", "giris", "stop", "acilis", "puan")}, "cikis": fc, "kapanis": simdi_iso,
+                                     "R": round(R_, 3), "sebep": neden}); degisti = True; continue
+            gk.append(p)
+        G_["acik"] = gk; G_["kapali"] = G_["kapali"][-300:]
+    if G_:
+        r_ = [x["R"] for x in G_.get("kapali") or []]
+        G_["ozet"] = {"n": len(r_), "ort_R": round(float(np.mean(r_)), 3) if r_ else None, "kazanma": round(float(np.mean([x > 0 for x in r_])), 3) if r_ else None,
+                      "acik": len(G_.get("acik") or [])}
     return degisti
 
 
@@ -1078,6 +1100,8 @@ def calistir(cikti):
                 yol = "puan 75+" if puan >= ESIK_ISLEM else (f"ICT kuralı ({ictk}) + masa teyidi + öğrenen %{P * 100:.0f}" if ictk and puan >= ESIK_TEYIT and (fe is None or (P is not None and P >= fe)) else
                        (f"öğrenen olasılık %{P * 100:.0f} ≥ eşik" if (fe and P is not None and P >= fe and puan >= ESIK_TEYIT) else None))
                 if yol and AYAR[3] == "filtre" and sert: yol = None   # testte seçilen: sert oynaklıkta (ATR son günlerin %90'lık diliminin üstü) yeni işlem yok
+                golge = bool(yol == "puan 75+" and PUAN75_IZLEME)
+                if golge: yol = None   # izlemede: işlem açılmaz, aşağıda gölge pozisyon
                 # açık pozisyonun devam kararı (süre sınırına 4 saatten az kaldıysa): aynı coin + yönde giriş yolu yine geçiyorsa 4 saat uzat
                 for p_ in S["acik"]:
                     if p_["kod"] == kod and p_["yon"] == yon and p_.get("cikis_modu") != "ZAMAN48":
@@ -1090,6 +1114,14 @@ def calistir(cikti):
                          "ict": ictk, "yol": yol, "atr_p": atr_p, "sert": sert, "aday": aday, "ut": ut_,
                          "ham": {"fon": ek.get("fon"), "oi": oi_b, "ls": (CZ.get(b) or {}).get("ls_oran"), "prim": ek.get("prim"),
                                  "balina": _balina_net((ek.get("oz") or {}).get("Balina")), "px": float(c1[-1])}}; hepsi.append(kayit)
+                if golge:
+                    kayit["golge"] = "puan 75+ (izlemede)"; izleme.append(kayit)
+                    G_ = S.setdefault("golge", {"acik": [], "kapali": []})
+                    if not any(g["kod"] == kod and g["yon"] == yon for g in G_["acik"]):
+                        px_ = float(V["1h"]["Close"].iloc[-1]); st_ = px_ * (1 - yon * sy)
+                        G_["acik"].append({"id": f"{kod}|{sz}|g", "kod": kod, "yon": yon, "giris": px_, "stop": st_, "stop_guncel": st_, "risk_yuzde": round(sy, 5),
+                                           "tutar": 100.0, "kaldirac": 1, "kalan": 1.0, "realize": 0.0, "acilis": sz, "puan": puan, "cikis_modu": AYAR[2],
+                                           "atr_px": atr_p * px_, "risk_usd": round(100.0 * (sy + 2 * KOM), 2), "yol": "puan 75+ (gölge)"})
                 if yol:
                     veto = cro(S, kod, yon, sy, L, simdi, takvim, kalkan, tam)
                     kayit["veto"] = veto

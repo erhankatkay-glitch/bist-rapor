@@ -846,7 +846,7 @@ def calistir(cikti):
             degisti_ = KM.yonet_hesap(S, lambda k: anlik_fiyat(k, "kripto", True), simdi, btc_kalkan(), fon=True, uc=KM.uclar)
             dd0 = S.get("dd_min"); S["ozet"] = KM._ozet(S)
             # 12.12.2026: değişiklik olmasa da anlık kâr / fonlama / gün içi en derin düşüş (Binance kapısı) her 5 dakikada kaydedilir
-            if degisti_ or S.get("acik") or S.get("dd_min") != dd0:
+            if degisti_ or S.get("acik") or (S.get("golge") or {}).get("acik") or S.get("dd_min") != dd0:
                 if len(S["kapali"]) > n0: OLAYLAR.append(("kvmasa", "kripto_vadeli", HESAP["kripto_vadeli"], {"acilan": [], "kapanan": S["kapali"][n0:]}))
                 json.dump(S, open(os.path.join(cikti, "oto", f"{KM.HESAP}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), default=str)
                 print("masa yönetimi", S["ozet"])

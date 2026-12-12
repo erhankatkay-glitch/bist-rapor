@@ -646,3 +646,4 @@
 - Denetim 37: Binance 1000'lik paket sözleşmeler (PEPE → 1000PEPEUSDT, 1MBABYDOGE…) eşlenir; stop / taşıma × çarpan, kart ve sayfa spot biriminde (v176). Eskiden 'vadelisi yok' diye atlanıyordu.
 - Denetim 38: test fonlama / türev geçmişi paket sözleşme adlarıyla da aranır (1000PEPE…); OKX yalnız son yedek (önce bütün Binance adları); arşivsiz adda 600 gün tek tek denenmez (yoklama).
 - Denetim 40: öğrenen yarışına L2 düzenlemeli, sonucu belli işlemlerle aralıklarla baştan eğitilen lojistik eklendi (lojistik_l2); tek geçişli lojistik gürültüde savruluyordu (formasyon: tabandan anlamlı kötü). Kazanan canlıda kullanılabilen iki lojistikten; kv_masa / ogrenen_katman / ict_test uyumlu.
+- 12.12 kullanıcı kararı: 'puan 75+' yolu izlemede (PUAN75_IZLEME): işlem açmaz, S.golge'de parasız gölge pozisyon (aynı yönetim) → golge.ozet (n, ort_R, kazanma) sayfada. Geçmiş testte puan 65'i geçmiyor (184 bin değerlendirmede 3 adet 55–65). v177.

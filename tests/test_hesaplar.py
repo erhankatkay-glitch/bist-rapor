@@ -1589,3 +1589,17 @@ def test_ogrenen_l2_gurultude_savrulmaz():
     y = (rng.random(n) < 1 / (1 + np.exp(-(-0.2 + 0.5 * X[:, 0] - 0.3 * X[:, 2])))).astype(float)
     o = T.ogren(X, y, zam)
     assert o["karar"] == "geçti" and o["kazanan"] in ("lojistik", "lojistik_l2") and len(o["lojistik_w"]) == 7
+
+
+def test_masa_golge_pozisyon():
+    """İzlemedeki 'puan 75+' yolu: gölge pozisyon parasız yönetilir, stopta R ≈ −1 olarak kaydedilir; nakit değişmez."""
+    import kv_masa as K
+    S = {"nakit": 1000, "acik": [], "kapali": [], "baslangic": 1000, "egri": [],
+         "golge": {"acik": [{"id": "g", "kod": "X/USDT", "yon": 1, "giris": 100.0, "stop": 98.0, "stop_guncel": 98.0, "risk_yuzde": 0.02, "tutar": 100.0,
+                             "kaldirac": 1, "kalan": 1.0, "realize": 0.0, "acilis": "2026-12-12T09:00+00:00", "puan": 80, "cikis_modu": "AVIZE", "atr_px": 1.0,
+                             "risk_usd": 2.2}], "kapali": []}}
+    K.yonet_hesap(S, lambda k: 100.5, "2026-12-12T09:05+00:00")
+    assert S["golge"]["acik"] and S["golge"]["ozet"]["n"] == 0
+    K.yonet_hesap(S, lambda k: 97.5, "2026-12-12T09:10+00:00")
+    assert not S["golge"]["acik"] and S["golge"]["ozet"]["n"] == 1 and S["golge"]["kapali"][0]["R"] < -1 and S["nakit"] == 1000
+    assert K.PUAN75_IZLEME is True
