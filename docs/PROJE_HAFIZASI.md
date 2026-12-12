@@ -641,3 +641,4 @@
 - Denetim 31: ogrenen_katman (formasyon süzgeci) de etiketi hemen öğreniyordu → çozüm zamanı (MAKS_BAR) ile; firsat.py ve ict_canli.py süzgeçleri yalnız 'sizintisiz' işaretli modelle açık. Mevcut (sızıntılı) süzgeçler yeniden eğitimine dek kapalı.
 - Denetim 32: strateji_test (TradingView stratejileri) ve tahmin_modeli_test de güne göre kümeliyordu → haftaya göre + G/(G−1). Bütün test modüllerinde aynı ölçüt.
 - Denetim 33: uzman_ekibi öğrenme / Hedge ufku kriptoda takvim günü (×1,0; diğerleri ×1,4). Sızıntı yok (yalnız olgunlaşmış görüntüler).
+- Denetim 35: test evreni canlıyı temsil etmiyordu (24 büyük coin; canlı adaylar küçük / yeni: CHIP, BARD, ROBO…) → canlı evrenden hacme göre 20 ek coin (MASA_EK_COIN), evren_kiyas (büyükler / ek ayrı en iyi %20). v175.

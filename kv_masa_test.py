@@ -449,7 +449,14 @@ def calistir(cikti):
     bas = int((time.time() - (GUN + 60) * 86400) * 1000)
     btc1 = veri("BTC", "1h", bas)
     K = []
-    for b in COINLER:
+    # 12.12.2026: canlı masa ağırlıkla küçük / yeni coinlerde işlem arıyor (CHIP, BARD, ROBO…); test yalnız büyüklerle ölçülürse eşikler
+    # canlıyı temsil etmez → canlı evrenden (hacme göre) büyük listede olmayan en çok EK_COIN coin eklenir (geçmişi kısa olan, olduğu kadarıyla).
+    EK = []
+    if not RASTGELE and int(os.environ.get("MASA_EK_COIN", "20")) > 0 and "MASA_COIN" not in os.environ:
+        try: EK = [b for b in M.evren(lambda y: None) if b not in COINLER][: int(os.environ.get("MASA_EK_COIN", "20"))]
+        except Exception as ex: log("canlı evren alınamadı:", str(ex)[:80])
+        log("canlı evrenden eklenen:", EK)
+    for b in COINLER + EK:
         try:
             V4, V1, V15 = veri(b, "4h", bas - 40 * 86400 * 1000), veri(b, "1h", bas), veri(b, "15m", bas)
             if any(v is None or len(v) < 500 for v in (V4, V1, V15)): log("veri yok", b); continue
@@ -492,7 +499,7 @@ def calistir(cikti):
     out = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "gun": GUN, "coin": COINLER, "degerlendirme": len(K),
            "not": "Geçmişi olmayan ek çıktılar (FiboAyna, günlük tarama, likidasyon, fonlama uzmanı) testte boş: puanlar canlıdan düşük. Fonlama MALİYETİ (Binance geçmişi) R'den düşülür.",
            "fonlama_verisi": sorted(b_ for b_, v in FON.items() if v is not None),
-           "turev_verisi": sorted(b_ for b_, v in TUREV.items() if v is not None), "dilim": {}, "cikis": {}}
+           "turev_verisi": sorted(b_ for b_, v in TUREV.items() if v is not None), "ek_coin": EK, "dilim": {}, "cikis": {}}
     P = np.array([x["puan"] for x in K])
     def ist(v):
         v = np.array(v); return {"n": int(len(v)), "ort_R": round(float(v.mean()), 3) if len(v) else None,
@@ -550,6 +557,14 @@ def calistir(cikti):
         except Exception as ex: out["aday"] = {"hata": str(ex)[:120]}
         try: out["agac"] = agac_kiyas(K, X, y, PR); log("ağaç:", out["agac"])
         except Exception as ex: out["agac"] = {"hata": str(ex)[:120]}
+        try:   # görülmemiş ikinci yarının en iyi %20'si: büyük coinler / canlı evrenden eklenen küçük-yeni coinler ayrı
+            yari_ = len(K) // 2; e_ = float(np.quantile(PR[yari_:], 0.8)); out["evren_kiyas"] = {}
+            for ad_, f_ in (("buyukler", lambda x: x["kod"] in COINLER), ("canli_evren_ek", lambda x: x["kod"] in EK)):
+                v_ = np.array([K[i]["R"]["MOTOR"] for i in range(yari_, len(K)) if PR[i] >= e_ and f_(K[i])])
+                tl_ = [K[i]["t"] for i in range(yari_, len(K)) if PR[i] >= e_ and f_(K[i])]
+                out["evren_kiyas"][ad_] = {"n": int(len(v_)), "ort_R": round(float(v_.mean()), 3) if len(v_) else None, "t_kume": _t_kume(v_, tl_) if len(v_) > 2 else None}
+            log("evren kıyas:", out["evren_kiyas"])
+        except Exception as ex: out["evren_kiyas"] = {"hata": str(ex)[:120]}
         try: out["rejim"] = rejim_analizi(K, PR); log("rejim:", out["rejim"])
         except Exception as ex: out["rejim"] = {"hata": str(ex)[:120]}
         try: out["ayar"] = ayar_arastir(K, PR); log("ayar:", {k_: out["ayar"].get(k_) for k_ in ("en_iyi", "en_iyi_sonuc", "varsayilan_sonuc", "gecerli")})
