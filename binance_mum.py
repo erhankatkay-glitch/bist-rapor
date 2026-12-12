@@ -97,4 +97,5 @@ def calistir(cikti):
 
 
 if __name__ == "__main__":
-    (isaret if len(sys.argv) > 2 and sys.argv[2] == "isaret" else calistir)(sys.argv[1] if len(sys.argv) > 1 else "cikti")
+    mod = sys.argv[2] if len(sys.argv) > 2 else "tam"
+    (isaret if mod == "isaret" else calistir)(sys.argv[1] if len(sys.argv) > 1 else "cikti")
