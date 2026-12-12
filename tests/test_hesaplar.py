@@ -1282,7 +1282,7 @@ def test_masa_ogrenen_ozellikleri_gercek_fiyattan():
     import numpy as np, pandas as pd, kv_masa as K
     i = pd.date_range("2026-01-01", periods=200, freq="h"); c = 100 * np.exp(np.linspace(0, 0.3, 200))
     d = pd.DataFrame({"Open": c, "High": c * 1.002, "Low": c * 0.998, "Close": c, "Volume": 1.0, "TakerBuy": 0.5}, index=i)
-    O = {"karar": "geçti", "kazanan": "lojistik", "ozellik_olcek": "ham", "olcek": {"mu": [0] * 13, "sd": [1] * 13},
+    O = {"karar": "geçti", "kazanan": "lojistik", "sizintisiz": True, "ozellik_olcek": "ham", "olcek": {"mu": [0] * 13, "sd": [1] * 13},
          "lojistik_w": [0] * 10 + [1.0, 0, 0, 0]}   # yalnız RSI'ye bakan sahte model
     uz = {k: 0.0 for k in K.AGIRLIK0}
     assert abs(K.ogrenen_olasilik(O, uz, -1, d, 0.02) - K.ogrenen_olasilik(O, uz, 1, d, 0.02)) < 1e-12
@@ -1329,7 +1329,7 @@ def test_masa_ogrenen_girdisi_gecmis_testle_ayni():
         return pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.003, "Low": np.minimum(o, c) * 0.997, "Close": c, "Volume": rng.random(n) + 1,
                              "TakerBuy": rng.random(n) * 0.5 + 0.5}, index=i)
     V = {"4h": mk(300, "4h"), "1h": mk(300, "h"), "15m": mk(300, "15min"), "btc1": mk(300, "h")}
-    O = {"karar": "geçti", "kazanan": "lojistik", "ozellik_olcek": "ham", "olcek": {"mu": [0.0] * 13, "sd": [1.0] * 13}, "lojistik_w": [0.0] + [1.0] * 8 + [0.0] * 5}
+    O = {"karar": "geçti", "kazanan": "lojistik", "sizintisiz": True, "ozellik_olcek": "ham", "olcek": {"mu": [0.0] * 13, "sd": [1.0] * 13}, "lojistik_w": [0.0] + [1.0] * 8 + [0.0] * 5}
     t = dt.datetime(2026, 1, 5, 8, tzinfo=dt.timezone.utc)
     p1 = K.degerlendir("X/USDT", V, {"kalkan": {}, "ogrenen": O}, 1, t)[3]["_p"]
     ek = {"kalkan": {}, "ogrenen": O, "oz": {"Formasyon +": "İkili dip – TEYİT", "Balina": "Balina alımı", "Mum +": "Yutan boğa", "Yapı": "YÜKSELEN"},
@@ -1460,7 +1460,7 @@ def test_masa_saatlik_tur_uctan_uca(monkeypatch, tmp_path):
                   ("uclar", lambda kod, b: (51.0, 49.0)), ("evren", lambda al: ["AAA", "BBB", "CCC", "DDD"])):
         monkeypatch.setattr(K, ad, f)
     simdi = dt.datetime.now(dt.timezone.utc)
-    O = {"karar": "geçti", "kazanan": "lojistik", "ozellik_olcek": "ham", "olcek": {"mu": [0.0] * 13, "sd": [1.0] * 13}, "lojistik_w": [2.0] + [0.1] * 13,
+    O = {"karar": "geçti", "kazanan": "lojistik", "sizintisiz": True, "ozellik_olcek": "ham", "olcek": {"mu": [0.0] * 13, "sd": [1.0] * 13}, "lojistik_w": [2.0] + [0.1] * 13,
          "filtre_esik": 0.5, "filtre_esik_ad": "ust_30", "son_esik": {"ust_30": 0.5, "ust_20": 0.55}, "filtre": {"ust_20": {"p_esik": 0.6, "ort_R": 0.4, "t_kume": 10, "wf_arti": 6}}}
     eski = {"kod": "AAA/USDT", "yon": 1, "giris": 50.0, "stop": 48.5, "stop_guncel": 48.5, "tutar": 60, "kaldirac": 2, "kalan": 1.0, "cikis_modu": "AVIZE", "atr_px": 0.5,
             "risk_usd": 4, "acilis": (simdi - dt.timedelta(hours=70)).isoformat(timespec="minutes"), "id": "AAA|x", "uzman": {}, "gerekce": {}}
@@ -1518,3 +1518,13 @@ def test_masa_ogrenen_gelecegi_gormez():
     p1, p0 = T.ogren(X, y1, zam)["_p"], T.ogren(X, y0, zam)["_p"]
     assert p1[61] == p0[61]          # 61. örnek, aynı anda değerlendirilen 60.'nın sonucunu bilemez
     assert p1[62] != p0[62]          # 4 gün sonra 60.'nın sonucu belli: öğrenilmiş olmalı
+
+
+def test_masa_sizintili_model_canlida_kullanilmaz():
+    import numpy as np, pandas as pd, kv_masa as K
+    O = {"karar": "geçti", "kazanan": "lojistik", "ozellik_olcek": "ham", "olcek": {"mu": [0.0] * 13, "sd": [1.0] * 13}, "lojistik_w": [0.0] * 14}
+    d1 = pd.DataFrame({"Open": np.ones(60), "High": np.ones(60) * 1.01, "Low": np.ones(60) * 0.99, "Close": np.ones(60)})
+    assert K.ogrenen_olasilik(O, {u: 0.5 for u in K.AGIRLIK0}, 1, d1, 0.02) is None
+    assert K.ogrenen_olasilik({**O, "sizintisiz": True}, {u: 0.5 for u in K.AGIRLIK0}, 1, d1, 0.02) is not None
+    f = {"n": 100, "ort_R": 0.3, "t_kume": 5, "wf_arti": 6, "long": {"ort_R": 0.2}, "short": {"ort_R": 0.2}}
+    assert K.yol_testi(f, True) and not K.yol_testi(f, False)

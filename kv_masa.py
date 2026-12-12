@@ -487,6 +487,7 @@ def u_rejim(d4, btc4):
 def ogrenen_olasilik(O, uz, yon, d1, sy):
     """Öğrenen katman (kv_masa_test.py): geçmiş testte şansı (taban oranı) anlamlı geçtiyse işlemin artıda kapanma olasılığı; yoksa None."""
     if not O or O.get("karar") != "geçti" or O.get("kazanan") != "lojistik": return None
+    if not O.get("sizintisiz"): return None   # 12.12.2026: gelecek sızıntısı düzeltilmeden (etiketin hemen öğrenilmesi) eğitilmiş model kullanılmaz
     # özellikler: uzmanların ham (0–1) puanı; eski model (ozellik_olcek yok) başlangıç ağırlıklarıyla ölçeklenmiş puanla eğitildi
     ham = O.get("ozellik_olcek") == "ham"
     c = d1["Close"].to_numpy(); x = np.array([uz[u] if ham else uz[u] * AGIRLIK0[u] for u in AGIRLIK0] + [yon, rsi(c)[-1], adx(d1)[0], atr(d1)[-1] / c[-1], sy], float)
@@ -843,21 +844,21 @@ def ogrenme(S):
     return out
 
 
-def yol_testi(f):
-    """Öğrenen katman giriş yolunun (en iyi %20) geçmiş test kapısı."""
-    return bool((f.get("n") or 0) >= 30 and (f.get("ort_R") or 0) > 0 and (f.get("t_kume") or 0) >= 2.5 and (f.get("wf_arti") or 0) >= 5
+def yol_testi(f, sizintisiz=True):
+    """Öğrenen katman giriş yolunun (en iyi %20) geçmiş test kapısı (sızıntısız testten gelmeli)."""
+    return bool(sizintisiz and (f.get("n") or 0) >= 30 and (f.get("ort_R") or 0) > 0 and (f.get("t_kume") or 0) >= 2.5 and (f.get("wf_arti") or 0) >= 5
                 and ((f.get("long") or {}).get("ort_R") or 0) > 0 and ((f.get("short") or {}).get("ort_R") or 0) > 0)
 
 
 def binance_hazir(oku):
     """Gerçek Binance hesabına bağlanma kapıları (uygulamadaki 🧠 Masa sayfasıyla aynı): geçmiş test — masanın asıl giriş yolu olan
-    öğrenen katmanın en iyi %20'si (≥30 işlem, ort. R > 0, güne göre kümelenmiş t ≥ 2,5, 6 dönemin ≥5'i artı, long ve short ayrı ayrı artı),
+    öğrenen katmanın en iyi %20'si (≥30 işlem, ort. R > 0, haftaya göre kümelenmiş t ≥ 2,5, sızıntısız test, 6 dönemin ≥5'i artı, long ve short ayrı ayrı artı),
     öğrenen katman şansı geçti, ≥30 gün (kullanıcı kararı 11.12.2026) ve ≥30 kapanmış sanal işlem, sanal ort. R > 0, en büyük düşüş %10'dan az. → (hazır mı, eksikler)"""
     S = oku(f"oto/{HESAP}.json") or {}; T = oku("degerlendirme/kv_masa.json") or {}
     f = (((T.get("ogrenen") or {}).get("filtre") or {}).get("ust_20")) or {}; kp = S.get("kapali") or []; o = S.get("ozet") or {}
     gun = (dt.date.today() - dt.date.fromisoformat(S["baslama"])).days if S.get("baslama") else 0
     ortR = float(np.mean([x.get("R") or 0 for x in kp])) if kp else None
-    K = [("geçmiş testte öğrenen katman yolu (en iyi %20) artıda değil", yol_testi(f)),
+    K = [("geçmiş testte öğrenen katman yolu (en iyi %20) artıda değil", yol_testi(f, bool((T.get("ogrenen") or {}).get("sizintisiz")))),
          ("öğrenen katman şansı geçmedi", (T.get("ogrenen") or {}).get("karar") == "geçti"),
          (f"sanal süre {gun} gün < 30", gun >= 30), (f"kapanmış sanal işlem {len(kp)} < 30", len(kp) >= 30),
          ("sanal ortalama R artıda değil", ortR is not None and ortR > 0), ("en büyük düşüş %10'u aştı", (o.get("en_buyuk_dusus") or 0) > -0.10)]

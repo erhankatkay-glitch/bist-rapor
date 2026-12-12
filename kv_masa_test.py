@@ -203,6 +203,7 @@ def ogren(X, y, zaman):
     t = _t_kume(fark, list(zaman)[yari:]) or 0.0   # örtüşen işlemler bağımsız değil → haftaya göre kümelenmiş t
     out.update({"kazanan": kaz, "tabana_fark_t": round(t, 2), "karar": "geçti" if t >= 2 and fark.mean() > 0 else "kaldı",
                 "olcek": {"mu": mu.round(6).tolist(), "sd": sd.round(6).tolist()}, "lojistik_w": w.round(5).tolist()})
+    out["sizintisiz"] = True   # etiket ancak işlem kapanınca öğrenildi (canlı yalnız bunu kullanır)
     out["_p"] = PR
     return out
 
