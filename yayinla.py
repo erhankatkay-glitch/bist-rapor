@@ -8,7 +8,7 @@ alt klasör/dosya bazında değiştirilir (diğer piyasaların durumu korunur).
 Kullanım: python yayinla.py <cikti_klasoru> "<mesaj>"   (GH_URL ortam değişkeni: kimlikli depo adresi)"""
 import os, sys, shutil, subprocess, tempfile, time, random
 
-ALT_BIRIM = {"firsat", "durum", "donem", "tarama", "rejim", "karne", "canli", "temel", "pdf", "fibo", "oto", "yz", "f17", "model", "f18", "gerceklik", "srwt", "ana", "arsiv", "turev", "ekip10", "ptg", "cot", "faktor", "denetim", "havuz", "ekip_karne", "alfa", "makro", "radar", "mtf", "ejma", "degerlendirme", "yonetim", "ict", "plan", "denetim_kurulu", "gercek", "klasik", "masa_gunluk"}
+ALT_BIRIM = {"firsat", "durum", "donem", "tarama", "rejim", "karne", "canli", "temel", "pdf", "fibo", "oto", "yz", "f17", "model", "f18", "gerceklik", "srwt", "ana", "arsiv", "turev", "ekip10", "ptg", "cot", "faktor", "denetim", "havuz", "ekip_karne", "alfa", "makro", "radar", "mtf", "ejma", "degerlendirme", "yonetim", "ict", "plan", "denetim_kurulu", "gercek", "klasik", "masa_gunluk", "teknik"}   # teknik/: kayit_<pz>_<tf>.json ayrı işlerden, kutuphane_<pz>.json karneden (12.12.2026)
 
 
 def sh(*a, cwd=None, kontrol=True):
