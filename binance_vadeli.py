@@ -64,6 +64,17 @@ class Binance:
         return j
 
 
+def teshis(key, gizli, ortam):
+    """Anahtar hatasında sorunun yerini ayırır; anahtarın hiçbir parçasını yazmaz: anahtar bu ortamda tanınıyor mu
+    (imzasız, yalnız API-key isteyen uç) ve anahtar ile gizli aynı değer mi."""
+    print(f"teşhis: ortam {ortam}, anahtar ile gizli aynı mı: {'EVET (yanlış)' if key == gizli else 'hayır'}")
+    try:
+        r = requests.post(ADRES[ortam] + "/fapi/v1/listenKey", headers={"X-MBX-APIKEY": key}, timeout=20)
+        if r.status_code < 400: print("teşhis: API anahtarı bu ortamda TANINIYOR → sorun gizli anahtar (Secret) ya da vadeli işlem izni")
+        else: print("teşhis: API anahtarı bu ortamda TANINMIYOR (yanlış kutuda ya da başka ortamın anahtarı)")
+    except Exception as ex: print("teşhis yapılamadı:", type(ex).__name__)
+
+
 class HataBinance(Exception):
     def __init__(self, kod, msg): super().__init__(f"{kod}: {msg}"); self.kod = kod
 
@@ -294,7 +305,9 @@ def calistir(cikti):
     try:
         ol = tur(H, PL.al, D, dt.datetime.now(dt.timezone.utc))
     except HataBinance as h:
-        print("Binance hatası:", str(h)[:160]); return   # hata metni (ör. bölge engeli, geçersiz anahtar); tutar / bakiye günlüğe yazılmaz
+        print("Binance hatası:", str(h)[:160])
+        if h.kod in (-2015, -2014, -1022): teshis(key, gizli, ortam)
+        return   # hata metni (ör. bölge engeli, geçersiz anahtar); tutar / bakiye günlüğe yazılmaz
     os.makedirs(os.path.join(cikti, "gercek"), exist_ok=True)
     json.dump(D, open(os.path.join(cikti, DEFTER), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"Binance ({ortam}): {len(D['poz'])} açık, bu tur {sum(o['tip'] == 'acildi' for o in ol)} açıldı, {sum(o['tip'] == 'kapandi' for o in ol)} kapandı")
