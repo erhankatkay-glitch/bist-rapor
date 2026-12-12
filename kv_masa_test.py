@@ -58,17 +58,46 @@ FON = {}   # baz → (zaman ms dizisi, oran dizisi): Binance vadeli fonlama geç
 
 
 def fonlama_gecmis(baz, bas_ms):
-    """Binance USDT-M fonlama uzlaşmaları (8 / 4 / 1 saatte bir). Alınamazsa boş (fonlama 0 sayılır, raporda belirtilir)."""
-    out, t = [], int(bas_ms)
+    """Binance USDT-M fonlama uzlaşmaları (8 / 4 / 1 saatte bir). Kaynak sırası: fapi (ABD sunucularında kapalı) → Binance açık veri arşivi
+    (data.binance.vision aylık CSV) + son ayların boşluğu için OKX geçmişi. Hiçbiri yoksa None (fonlama 0 sayılır; raporda listelenir)."""
+    out = []
     try:
+        t = int(bas_ms)
         for _ in range(20):
-            r = requests.get("https://fapi.binance.com/fapi/v1/fundingRate", params={"symbol": f"{baz}USDT", "startTime": t, "limit": 1000}, timeout=20).json()
+            r = requests.get("https://fapi.binance.com/fapi/v1/fundingRate", params={"symbol": f"{baz}USDT", "startTime": t, "limit": 1000}, timeout=20)
+            if r.status_code != 200: break
+            r = r.json()
             if not isinstance(r, list) or not r: break
             out += [(int(x["fundingTime"]), float(x["fundingRate"])) for x in r]; t = out[-1][0] + 1
             if len(r) < 1000: break
             time.sleep(0.1)
-    except Exception as ex: log("fonlama geçmişi alınamadı", baz, str(ex)[:60])
-    return (np.array([a for a, _ in out], dtype=np.int64), np.array([b for _, b in out], float)) if out else None
+    except Exception: out = []
+    if not out:   # açık veri arşivi: aylık zip (başlık: calc_time, funding_interval_hours, last_funding_rate)
+        import io, zipfile
+        ay = pd.Timestamp(int(bas_ms), unit="ms").to_period("M"); son = pd.Timestamp.utcnow().tz_localize(None).to_period("M")
+        while ay < son:
+            try:
+                r = requests.get(f"https://data.binance.vision/data/futures/um/monthly/fundingRate/{baz}USDT/{baz}USDT-fundingRate-{ay}.zip", timeout=30)
+                if r.status_code == 200:
+                    z = zipfile.ZipFile(io.BytesIO(r.content)); d = pd.read_csv(z.open(z.namelist()[0]))
+                    out += [(int(a_), float(b_)) for a_, b_ in zip(d.iloc[:, 0], d.iloc[:, -1])]
+            except Exception: pass
+            ay += 1
+        try:   # arşivde olmayan son günler: OKX (yaklaşık son 3 ay)
+            sonm = max((a_ for a_, _ in out), default=int(bas_ms)); after = None
+            for _ in range(10):
+                p = {"instId": f"{baz}-USDT-SWAP", "limit": 100}
+                if after: p["after"] = after
+                d = requests.get("https://www.okx.com/api/v5/public/funding-rate-history", params=p, timeout=15).json().get("data") or []
+                if not d: break
+                out += [(int(x["fundingTime"]), float(x.get("realizedRate") or x["fundingRate"])) for x in d if int(x["fundingTime"]) > sonm]
+                after = d[-1]["fundingTime"]
+                if int(after) <= sonm: break
+                time.sleep(0.1)
+        except Exception: pass
+    if not out: log("fonlama geçmişi yok:", baz); return None
+    out = sorted(set(out))
+    return np.array([a_ for a_, _ in out], dtype=np.int64), np.array([b_ for _, b_ in out], float)
 
 
 def fon_R(baz, t15, gi, gj, yon, sy):

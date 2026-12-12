@@ -623,3 +623,4 @@
 - Denetim 10: en büyük düşüş gün içi de izlenir (S.oz_tepe / S.dd_min, _ozet); oto_sanal masa defterini açık pozisyon varken her 5 dk kaydeder.
 - Denetim 12: geçmiş teste Binance fonlama geçmişi maliyeti eklendi (fon_R; çıkış mumu CIKIS_J). Test yeniden başlatıldı.
 - Denetim 13: masa_gunluk yayında son 120 gün tutulur (yayinla.py). İş sıraları (oto-sanal grubu) ve yayın birimleri yarışsız.
+- Denetim 14: fapi GitHub (ABD) sunucularında kapalı (oto hesaplarda fon_kaynak hep OKX) → masa testi fonlaması data.binance.vision aylık arşiv + OKX son aylar. Test yeniden başlatıldı.
