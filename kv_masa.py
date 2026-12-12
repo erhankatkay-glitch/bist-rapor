@@ -304,7 +304,8 @@ def u_btc(btc1, d1, yon, kalkan):
     a = atr(btc1)[-1] / cb[-1]; hareket = abs(cb[-1] / cb[-2] - 1)
     if hareket > 3 * a: p -= 0.3; g.append(f"BTC ani hareket (1 saatte %{hareket * 100:.1f} > 3 ATR)")
     try:
-        r1 = pd.Series(d1["Close"].to_numpy()[-168:]).pct_change(); r2 = pd.Series(cb[-168:]).pct_change(); k = r1.corr(r2)
+        bh = btc1["Close"].reindex(d1.index)   # aynı saatler (eksik mumlu coinde kaymasın)
+        r1 = d1["Close"].iloc[-168:].pct_change(); r2 = bh.iloc[-168:].pct_change(); k = r1.corr(r2)
         if k > 0.7 and not lehte: p -= 0.2; g.append(f"BTC korelasyonu yüksek ({k:.2f}) ve BTC ters")
     except Exception: pass
     return max(0.0, min(1.0, p)), g
@@ -329,13 +330,15 @@ def u_risk(stop_yuzde, fon, oz, yon, px):
 ADAY = ("goreli", "sikisma", "prim", "defter")
 
 
-def u_goreli(d1, btc1):
-    """Göreli güç: coinin 24 saat ve 7 günlük getirisi BTC'ninkinden iyi mi (aynalı uzayda = işlem yönünde güçlü)."""
-    c, b = d1["Close"].to_numpy(), btc1["Close"].to_numpy(); p, g = 0.0, []
+def u_goreli(d1, btc1, yon=1):
+    """Göreli güç: coinin 24 saat ve 7 günlük getirisi BTC'ninkinden iyi mi (aynalı uzayda = işlem yönünde güçlü: SHORT'ta BTC'den zayıf).
+    BTC serisi coinin mum saatlerine hizalanır (eksik mumlu coinde kayma olmasın). Metin gerçek yönle."""
+    b_ = btc1["Close"].reindex(d1.index).ffill(); ok = b_.notna().to_numpy()
+    c, b = d1["Close"].to_numpy()[ok], b_.to_numpy()[ok]; p, g = 0.0, []
     for n_, ad, w in ((24, "24 saat", 0.5), (168, "7 gün", 0.5)):
         if len(c) > n_ and len(b) > n_:
             fark = (c[-1] / c[-1 - n_] - 1) - (b[-1] / b[-1 - n_] - 1)
-            if fark > 0: p += w; g.append(f"BTC'ye göre güçlü ({ad}: %{fark * 100:+.1f})")
+            if fark > 0: p += w; g.append(f"BTC'ye göre {'güçlü' if yon > 0 else 'zayıf'} ({ad})")
     return p, g
 
 
@@ -530,14 +533,17 @@ def degerlendir(kod, V, ek, yon, simdi):
     fibo = ek.get("fibo") or {}
     if yon < 0 and fibo: fibo = {"wt1": -fibo.get("wt1", 0), "wt2": -fibo.get("wt2", 0), "srK": 100 - fibo.get("srK", 50), "srD": 100 - fibo.get("srD", 50),
                                   "v14": (1 / fibo["v14"]) if fibo.get("v14") else None}
-    U = {}
-    U["smc_ict"] = u_smc_ict(d1, d15, d4, yon, simdi, ek.get("bolge", {}).get(yon), (ek.get("ict") or {}).get(yon))
-    U["pa"] = u_pa(d1, d15, yon, ek.get("oz"))
-    U["formasyon"] = u_formasyon(ek.get("oz"), yon, d1)
-    U["momentum"] = u_momentum(d1, fibo, ek.get("oz"), yon)
-    U["trend"] = u_trend(d4, d1, d15, fibo, ek.get("oz"), yon)
-    U["hacim"] = u_hacim(d1, yon, ek.get("lik"), ek.get("fon"), {**(ek.get("oz") or {}), "_oi": ek.get("oi"), "_akilli": ek.get("akilli"), "_stable": ek.get("stable"), "_cz": ek.get("cz")} if yon > 0 else {"Balina": (ek.get("oz") or {}).get("Balina"), "_oi": ek.get("oi"), "_akilli": ek.get("akilli"), "_stable": ek.get("stable"), "_cz": ek.get("cz")})
-    U["btc"] = u_btc(btc1, d1, yon, ek.get("kalkan", {}))
+    def uzmanlar(e, fb):   # mum dışı girdiler e'den (canlı: hepsi; öğrenen girdisi: geçmiş testteki gibi yalnız mumlar)
+        U = {}
+        U["smc_ict"] = u_smc_ict(d1, d15, d4, yon, simdi, (e.get("bolge") or {}).get(yon), (e.get("ict") or {}).get(yon))
+        U["pa"] = u_pa(d1, d15, yon, e.get("oz"))
+        U["formasyon"] = u_formasyon(e.get("oz"), yon, d1)
+        U["momentum"] = u_momentum(d1, fb, e.get("oz"), yon)
+        U["trend"] = u_trend(d4, d1, d15, fb, e.get("oz"), yon)
+        U["hacim"] = u_hacim(d1, yon, e.get("lik"), e.get("fon"), {**(e.get("oz") or {}), "_oi": e.get("oi"), "_akilli": e.get("akilli"), "_stable": e.get("stable"), "_cz": e.get("cz")} if yon > 0 else {"Balina": (e.get("oz") or {}).get("Balina"), "_oi": e.get("oi"), "_akilli": e.get("akilli"), "_stable": e.get("stable"), "_cz": e.get("cz")})
+        U["btc"] = u_btc(btc1, d1, yon, e.get("kalkan", {}))
+        return U
+    U = uzmanlar(ek, fibo)
     # stop: 15 dakikalık son swing dibi − ¼ ATR(1s) (aynalı uzayda) → gerçek fiyata çevrilir
     l15 = d15["Low"].to_numpy(); a1 = atr(d1)[-1]; px = d1["Close"].iloc[-1]
     _, D = swinglar(d15["High"].to_numpy(), l15)
@@ -548,19 +554,24 @@ def degerlendir(kod, V, ek, yon, simdi):
     stop_yuzde = float(np.clip(max(stop_yuzde, 1.2 * a1 / px, MIN_STOP), MIN_STOP, 0.15))
     U["risk"] = u_risk(stop_yuzde, ek.get("fon"), ek.get("oz"), yon, V["1h"]["Close"].iloc[-1])
     puan = sum(AGIRLIK[k] * U[k][0] for k in AGIRLIK)
-    U_ = {k: round(AGIRLIK[k] * v[0], 2) for k, v in U.items()}
-    # 12.12.2026: öğrenen katman (kv_masa_test) RSI / ADX / ATR'yi GERÇEK fiyattan öğrendi; SHORT'ta aynalı d1 verilince RSI ≈ 100 − RSI oluyordu
-    P = ogrenen_olasilik(ek.get("ogrenen"), {k: v[0] for k, v in U.items()}, yon, V["1h"], stop_yuzde)
+    # 12.12.2026: öğrenen katman (kv_masa_test) uzmanları YALNIZ MUMLARLA görerek öğrendi (günlük tarama, FiboAyna, likidasyon, fonlama,
+    # ICT sinyali, bölge geçmiş testte boş). Canlıda bu ek veriler uzman puanını yükseltir → olasılık şişer. Öğrenen katmana geçmiş testteki
+    # koşulla aynı (yalnız mum) uzman puanları verilir; ek veriler masanın puanında ve gerekçede kalır. RSI / ADX / ATR de gerçek fiyattan.
+    if ek.get("ogrenen"):
+        Ut = uzmanlar({"kalkan": ek.get("kalkan", {})}, {}); Ut["risk"] = u_risk(stop_yuzde, None, None, yon, V["1h"]["Close"].iloc[-1])
+    else: Ut = U
+    P = ogrenen_olasilik(ek.get("ogrenen"), {k: v[0] for k, v in Ut.items()}, yon, V["1h"], stop_yuzde)
     kq, gq = u_quant(kod, yon, ek.get("alfa"), P); puan *= kq
     kf, gf, pf = u_fiboayna(ek.get("fiboayna"), float(V["1h"]["Close"].iloc[-1]), yon)
     puan *= kf; gq = gq + ([f"FiboAyna uzmanı ×{kf:.2f}"] if pf is not None else []) + gf
     # aday uzmanlar: kayıt modu (puanı değiştirmez)
-    A = {"goreli": u_goreli(d1, btc1), "sikisma": u_sikisma(d1), "prim": u_prim(ek.get("prim"), yon), "defter": u_defter(ek.get("defter"), yon)}
+    A = {"goreli": u_goreli(d1, btc1, yon), "sikisma": u_sikisma(d1), "prim": u_prim(ek.get("prim"), yon), "defter": u_defter(ek.get("defter"), yon)}
     gq = gq + [f"[aday] {x}" for v in A.values() for x in v[1]]
     if yon < 0:   # aynalı mumlarla hesaplanan uzmanların gerekçe metni gerçek yöne çevrilir
         for k in _TERS_UZMAN:
             U[k] = (U[k][0], [_ters_gerekce(x) if _aynali_metin(k, x) else x for x in U[k][1]])
-    return round(puan, 1), {k: round(AGIRLIK[k] * v[0], 1) for k, v in U.items()}, stop_yuzde, {k: v[1] for k, v in U.items()} | {"quant": gq, "_p": P, "_aday": {k: (None if v[0] is None else round(float(v[0]), 3)) for k, v in A.items()}}
+    return round(puan, 1), {k: round(AGIRLIK[k] * v[0], 1) for k, v in U.items()}, stop_yuzde, {k: v[1] for k, v in U.items()} | {"quant": gq, "_p": P, "_aday": {k: (None if v[0] is None else round(float(v[0]), 3)) for k, v in A.items()},
+                                                                                                    "_ut": {k: round(float(v[0]), 3) for k, v in Ut.items()}}
 
 
 # ------------------------------------------------------------------ pozisyon yönetim motoru
@@ -761,7 +772,7 @@ def ozellik_gunlugu(cikti, simdi, hepsi):
     Amaç: geçmiş testte boş kalan uzmanları 30–60 gün sonra gerçek veriyle sınamak (sonuç = sonraki mumlardan hesaplanır)."""
     import gzip
     sat = [{"k": x["kod"].split("/")[0], "y": x["yon"], "p": x["puan"], "u": {u: round(v / AGIRLIK[u], 3) if AGIRLIK.get(u) else v for u, v in x["uzman"].items()},
-            "a": x.get("aday"), "h": x.get("ham"), "d": x.get("defter_ham"), "s": x["stop_yuzde"], "o": x.get("olasilik"), "yol": x.get("yol")} for x in hepsi]
+            "a": x.get("aday"), "ut": x.get("ut"), "h": x.get("ham"), "d": x.get("defter_ham"), "s": x["stop_yuzde"], "o": x.get("olasilik"), "yol": x.get("yol")} for x in hepsi]
     os.makedirs(os.path.join(cikti, "masa_gunluk"), exist_ok=True)
     with gzip.open(os.path.join(cikti, "masa_gunluk", f"{simdi:%Y-%m-%d_%H}.json.gz"), "wt", encoding="utf-8") as f:
         json.dump({"zaman": simdi.isoformat(timespec="minutes"), "agirlik": AGIRLIK, "satir": sat}, f, ensure_ascii=False, separators=(",", ":"))
@@ -861,7 +872,7 @@ def calistir(cikti):
 
     def _veri(b):   # ağ işleri paralel (6 iş parçacığı): mumlar, fonlama, açık pozisyon, FiboAyna serisi
         try:
-            return b, {"4h": mumlar(b, "4h"), "1h": mumlar(b, "1h"), "15m": mumlar(b, "15m")}, fonlama(b), acik_pozisyon(b), al(f"fibo/s_kripto/{b}-USDT.json")
+            return b, {"4h": mumlar(b, "4h"), "1h": mumlar(b, "1h", 760), "15m": mumlar(b, "15m")}, fonlama(b), acik_pozisyon(b), al(f"fibo/s_kripto/{b}-USDT.json")
         except Exception as ex:
             return b, None, None, None, None
     t_v = time.time()
@@ -872,7 +883,8 @@ def calistir(cikti):
         try:
             M_, fon_b, oi_b, fibo_s = VERI.get(b) or (None, None, None, None)
             if not M_: continue
-            V = {**M_, "btc1": btc1}
+            h_uzun = M_["1h"]   # 760 mum: sert piyasa filtresi geçmiş testteki gibi son 30 güne (720 saat) göre; uzmanlar son 300 mumu görür
+            V = {**M_, "1h": h_uzun.iloc[-300:] if h_uzun is not None else None, "btc1": btc1}
             tam = all(v is not None and len(v) > 120 for v in V.values())
             if not tam: log("veri eksik", b, {a_: (None if v is None else len(v)) for a_, v in V.items()}); continue
             taranan += 1
@@ -887,10 +899,12 @@ def calistir(cikti):
             for yon in (1, -1):
                 puan, uz, sy, ger = degerlendir(b + "/USDT", V, ek, yon, simdi)
                 c1 = V["1h"]["Close"].to_numpy(); atr_p = float(atr(V["1h"])[-1] / c1[-1])
-                ap = pd.Series(atr(V["1h"]) / c1); sert = bool(ap.iloc[-1] > ap.quantile(0.9))
+                # sert oynaklık: kv_masa_test ile aynı tanım — ATR% son 30 günün (720 saat, en az 200) %90'lık diliminin üstünde
+                ap = pd.Series(atr(h_uzun) / h_uzun["Close"].to_numpy()); es_ = ap.rolling(24 * 30, min_periods=200).quantile(0.9).iloc[-1]
+                sert = bool(ap.iloc[-1] > es_) if es_ == es_ else False
                 sy = {"yapi": sy, "atr15": max(1.5 * atr_p, 0.006), "atr2": max(2 * atr_p, 0.008), "yapi_genis": sy + 0.5 * atr_p}.get(AYAR[0], sy)
                 tutar, L, ned = boyut(OS, sy)
-                P = ger.pop("_p", None); aday = ger.pop("_aday", {}); ictk = ek["ict"].get(yon) if (b, yon) in ICT_OTO else None   # giriş yolu: yalnız testi geçmiş kural
+                P = ger.pop("_p", None); aday = ger.pop("_aday", {}); ut_ = ger.pop("_ut", None); ictk = ek["ict"].get(yon) if (b, yon) in ICT_OTO else None   # giriş yolu: yalnız testi geçmiş kural
                 fe = (OGR or {}).get("filtre_esik")
                 f20 = (((OGR or {}).get("filtre") or {}).get("ust_20") or {})
                 if fe is not None and (f20.get("ort_R") or 0) > 0 and (f20.get("t_kume") or f20.get("t") or 0) >= 2.5 and f20.get("wf_arti", 6) >= 5: fe = max(fe, f20["p_esik"])
@@ -900,7 +914,7 @@ def calistir(cikti):
                        (f"öğrenen olasılık %{P * 100:.0f} ≥ eşik" if (fe and P is not None and P >= fe and puan >= ESIK_TEYIT) else None))
                 if yol and AYAR[3] == "filtre" and sert: yol = None   # testte seçilen: sert oynaklıkta (ATR son günlerin %90'lık diliminin üstü) yeni işlem yok
                 kayit = {"kod": kod, "yon": yon, "puan": puan, "uzman": uz, "stop_yuzde": round(sy, 4), "gerekce": ger, "olasilik": None if P is None else round(P, 3),
-                         "ict": ictk, "yol": yol, "atr_p": atr_p, "sert": sert, "aday": aday,
+                         "ict": ictk, "yol": yol, "atr_p": atr_p, "sert": sert, "aday": aday, "ut": ut_,
                          "ham": {"fon": ek.get("fon"), "oi": oi_b, "ls": (CZ.get(b) or {}).get("ls_oran"), "prim": ek.get("prim"),
                                  "balina": _balina_net((ek.get("oz") or {}).get("Balina")), "px": float(c1[-1])}}; hepsi.append(kayit)
                 if yol:

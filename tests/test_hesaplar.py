@@ -1302,3 +1302,22 @@ def test_masa_uzman_guclendirme():
     assert a > b > 0
     _, gm = K.u_momentum(d, {}, {"Sinyal −": "Gizli negatif uyumsuzluk (RSI)"}, -1)
     assert any("negatif uyumsuzluk" in x for x in gm)
+
+
+def test_masa_ogrenen_girdisi_gecmis_testle_ayni():
+    """Öğrenen katmanın olasılığı canlıya özgü ek verilerden (günlük tarama, fonlama, likidasyon, ICT sinyali) etkilenmez:
+    model bu verileri hiç görmeden eğitildi (12.12.2026)."""
+    import numpy as np, pandas as pd, datetime as dt, kv_masa as K
+    rng = np.random.default_rng(5)
+    def mk(n, f):
+        i = pd.date_range("2026-01-01", periods=n, freq=f); c = 100 * np.exp(rng.normal(0, 0.01, n).cumsum()); o = np.r_[c[0], c[:-1]]
+        return pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.003, "Low": np.minimum(o, c) * 0.997, "Close": c, "Volume": rng.random(n) + 1,
+                             "TakerBuy": rng.random(n) * 0.5 + 0.5}, index=i)
+    V = {"4h": mk(300, "4h"), "1h": mk(300, "h"), "15m": mk(300, "15min"), "btc1": mk(300, "h")}
+    O = {"karar": "geçti", "kazanan": "lojistik", "ozellik_olcek": "ham", "olcek": {"mu": [0.0] * 13, "sd": [1.0] * 13}, "lojistik_w": [0.0] + [1.0] * 8 + [0.0] * 5}
+    t = dt.datetime(2026, 1, 5, 8, tzinfo=dt.timezone.utc)
+    p1 = K.degerlendir("X/USDT", V, {"kalkan": {}, "ogrenen": O}, 1, t)[3]["_p"]
+    ek = {"kalkan": {}, "ogrenen": O, "oz": {"Formasyon +": "İkili dip – TEYİT", "Balina": "Balina alımı", "Mum +": "Yutan boğa", "Yapı": "YÜKSELEN"},
+          "fon": -0.001, "ict": {1: "IFVG G"}, "bolge": {1: "Boğa Çizgisi"}}
+    r2 = K.degerlendir("X/USDT", V, ek, 1, t)
+    assert abs(r2[3]["_p"] - p1) < 1e-12 and r2[0] > K.degerlendir("X/USDT", V, {"kalkan": {}, "ogrenen": O}, 1, t)[0]
