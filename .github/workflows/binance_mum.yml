@@ -5,14 +5,15 @@ name: Binance vadeli verisi (Oracle sunucusu)
 # (Kripto Vadeli Ekibi okur). Yalnız herkese açık uçlar; anahtar kullanılmaz.
 on:
   schedule:
-    - cron: "4 * * * *"
+    - cron: "4 * * * *"        # saatlik: liste + hacim + eksik coin mumları (+ işaret fiyatı)
+    - cron: "*/5 * * * *"      # 5 dk: yalnız işaret fiyatları (tek istek)
   workflow_dispatch: {}
 
 permissions:
   contents: write
 
 concurrency:
-  group: binance-mum
+  group: binance-mum-${{ github.event.schedule || 'elle' }}
   cancel-in-progress: true
 
 jobs:
@@ -23,5 +24,5 @@ jobs:
       GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v4
-      - run: rm -rf cikti && /home/runner/kk-venv/bin/python binance_mum.py cikti
+      - run: rm -rf cikti && /home/runner/kk-venv/bin/python binance_mum.py cikti ${{ github.event.schedule == '*/5 * * * *' && 'isaret' || 'tam' }}
       - run: /home/runner/kk-venv/bin/python yayinla.py cikti "Binance vadeli verisi $(date -u +%FT%H%M)"

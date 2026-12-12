@@ -37,8 +37,25 @@ def baz_adi(b):
     return b, 1
 
 
+def isaret(cikti):
+    """5 dakikada bir: bütün Binance USDT-M işaret fiyatları tek istekte (/fapi/v1/premiumIndex) → vadeli_mum/isaret.json.
+    ABD sunucusundaki ekip, yalnız Binance vadelide olan coinlerin fiyatını buradan alır (stop / giriş için)."""
+    os.makedirs(os.path.join(cikti, "vadeli_mum"), exist_ok=True)
+    P = _get(F + "/fapi/v1/premiumIndex") or []
+    out = {}
+    for x in P:
+        sm = str(x.get("symbol", ""))
+        if not sm.endswith("USDT"): continue
+        b, c = baz_adi(sm[:-4]); px = float(x.get("markPrice") or 0)
+        if px > 0: out[b] = px / c
+    json.dump({"zaman": time.strftime("%Y-%m-%dT%H:%M:%S+00:00", time.gmtime()), "isaret": out}, open(os.path.join(cikti, "vadeli_mum", "isaret.json"), "w"),
+              separators=(",", ":"))
+    print("işaret fiyatı", len(out))
+
+
 def calistir(cikti):
     t0 = time.time(); os.makedirs(os.path.join(cikti, "vadeli_mum"), exist_ok=True)
+    isaret(cikti)
     ex = _get(F + "/fapi/v1/exchangeInfo")
     if not ex: print("Binance vadeli listesi alınamadı"); return
     sem = {}
@@ -80,4 +97,4 @@ def calistir(cikti):
 
 
 if __name__ == "__main__":
-    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti")
+    (isaret if len(sys.argv) > 2 and sys.argv[2] == "isaret" else calistir)(sys.argv[1] if len(sys.argv) > 1 else "cikti")

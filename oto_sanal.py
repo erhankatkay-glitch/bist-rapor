@@ -338,6 +338,14 @@ def anlik_fiyat(kod, pz, vadeli):
                     C["isaret"][b] = float(x["markPx"])
             except Exception as ex:
                 print("OKX canlı fiyat alınamadı:", str(ex)[:80])
+            try:   # 12.12.2026: Binance'in kendi işaret fiyatları (Oracle sunucusu, 5 dk'da bir) — yalnız Binance vadelide olan coinler için
+                I_ = _al("vadeli_mum/isaret.json") or {}
+                if I_.get("isaret") and (dt.datetime.now(dt.timezone.utc) - dt.datetime.fromisoformat(I_["zaman"])).total_seconds() < 15 * 60:
+                    for b, px in I_["isaret"].items():
+                        sp = (C["fiyat"].get(b) or [None])[0]
+                        if b not in C["isaret"] and not (sp and abs(px / sp - 1) > SAPMA_MAKS): C["isaret"][b] = float(px)
+            except Exception as ex:
+                print("Binance işaret fiyatı (Oracle) okunamadı:", str(ex)[:80])
     C = _ANLIK[pz]
     if pz == "kripto":
         b = str(kod).split("/")[0]
