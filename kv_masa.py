@@ -600,7 +600,8 @@ def uclar(kod, bas_iso):
         b = int(pd.Timestamp(bas_iso).timestamp() * 1000)
         d = requests.get("https://www.okx.com/api/v5/market/mark-price-candles", params={"instId": f"{str(kod).split('/')[0]}-USDT-SWAP", "bar": "1m", "limit": 100},
                          timeout=10).json().get("data") or []
-        x = [(float(r[2]), float(r[3])) for r in d if int(r[0]) + 60_000 > b]   # [ts, o, h, l, c, ...]; kontrol anından sonra biten mumlar
+        # [ts, o, h, l, c, ...]: yalnız son kontrolden SONRA başlayan mumlar (önceki dakika, o kontrolde taşınan stopu geriye dönük tetiklemesin)
+        x = [(float(r[2]), float(r[3])) for r in d if int(r[0]) >= b]
         return (max(a for a, _ in x), min(z for _, z in x)) if x else None
     except Exception:
         return None
