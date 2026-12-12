@@ -156,6 +156,15 @@ class Hesap:
         except Exception:
             return None
 
+    def net_kar(self, sem, bas_ms):
+        """bas_ms'den bu yana sembolün NET sonucu: gerçekleşen kâr + komisyon + fonlama (Binance gelir kaydı) → $ ya da None."""
+        try:
+            T = self.B.istek("GET", "/fapi/v1/income", {"symbol": sem, "startTime": int(bas_ms), "limit": 1000})
+            x = [float(t["income"]) for t in T if t.get("incomeType") in ("REALIZED_PNL", "COMMISSION", "FUNDING_FEE")]
+            return round(sum(x), 4) if x else None
+        except Exception:
+            return None
+
     def stop_iptal(self, algo_id):
         try: self.B.istek("DELETE", "/fapi/v1/algoOrder", {"algoId": algo_id})
         except HataBinance: pass
@@ -206,7 +215,7 @@ def tur(H, oku, D, simdi, ol=None):
             # 12.12.2026: gerçek dolum fiyatı (stop piyasa emri kayabilir); okunamazsa stop seviyesi
             f = H.dolum(m["sem"], m["yon"], m.get("son_kapat_ms") or _ms_(m["acilis"])) or m["stop"]
             kar = m.get("gerceklesen", 0) + (f - m["giris"]) * m["yon"] * m["adet"]   # kademeli alınan kâr dahil
-            D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "cikis": f, "kar": round(kar, 4), "sebep": "borsada stop"})
+            D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "kar_net": H.net_kar(m["sem"], _ms_(m["acilis"]) - 60_000), "cikis": f, "kar": round(kar, 4), "sebep": "borsada stop"})
             ol.append({"tip": "kapandi", **m, "cikis": f, "kar": kar, "sebep": "borsada stop"}); del D["poz"][k]; continue
         src = K.get(k)
         if src is None:   # kaynak kapattı
@@ -217,7 +226,7 @@ def tur(H, oku, D, simdi, ol=None):
                 r = {}                                        # borsada zaten kapanmış
             H.stop_iptal(m["stop_id"])
             f = _ort_fiyat(r, H.isaret(m["sem"])); kar = m.get("gerceklesen", 0) + (f - m["giris"]) * m["yon"] * m["adet"]
-            D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "cikis": f, "kar": round(kar, 4), "sebep": "kaynak kapattı"})
+            D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "kar_net": H.net_kar(m["sem"], _ms_(m["acilis"]) - 60_000), "cikis": f, "kar": round(kar, 4), "sebep": "kaynak kapattı"})
             ol.append({"tip": "kapandi", **m, "cikis": f, "kar": kar, "sebep": "kaynak hesap kapattı"}); del D["poz"][k]; continue
         _, p, _ = src; s = sem.get(m["sem"]) or {"adim": 1, "tik": 0.0001}
         hedef = float(_yuvarla(m["adet0"] * (p.get("kalan") if p.get("kalan") is not None else 1.0), s["adim"]))
@@ -230,7 +239,7 @@ def tur(H, oku, D, simdi, ol=None):
                 m["son_kapat_ms"] = int(time.time() * 1000) + 1000   # sonraki stop dolumu bu kısmi kapanışla karışmasın
                 ol.append({"tip": "kar", **m, "cikis": f, "kar": kar, "pay": az / m["adet0"]})
         if m["adet"] <= 0:
-            H.stop_iptal(m["stop_id"]); D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "kar": m.get("gerceklesen", 0), "sebep": "kademeli kapandı"})
+            H.stop_iptal(m["stop_id"]); D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "kar_net": H.net_kar(m["sem"], _ms_(m["acilis"]) - 60_000), "kar": m.get("gerceklesen", 0), "sebep": "kademeli kapandı"})
             del D["poz"][k]; continue
         if (yeni_stop and abs(yeni_stop - m["stop"]) > s["tik"] / 2) or hedef < m.get("stop_adet", m["adet"]) - 1e-12:
             fs = float(_yuvarla(yeni_stop or m["stop"], s["tik"], asagi=False))
@@ -241,7 +250,7 @@ def tur(H, oku, D, simdi, ol=None):
                 if (H.isaret(m["sem"]) - fs) * m["yon"] <= 0:   # fiyat yeni stopu çoktan geçmiş (emir hemen tetiklenirdi): piyasadan kapat
                     r = H.kapat(m["sem"], m["yon"], _yuvarla(m["adet"], s["adim"])); H.stop_iptal(m["stop_id"]); f = _ort_fiyat(r, H.isaret(m["sem"]))
                     kar = m.get("gerceklesen", 0) + (f - m["giris"]) * m["yon"] * m["adet"]
-                    D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "cikis": f, "kar": round(kar, 4), "sebep": "stop seviyesi geçildi"})
+                    D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "kar_net": H.net_kar(m["sem"], _ms_(m["acilis"]) - 60_000), "cikis": f, "kar": round(kar, 4), "sebep": "stop seviyesi geçildi"})
                     ol.append({"tip": "kapandi", **m, "cikis": f, "kar": kar, "sebep": "stop seviyesi geçildi"}); del D["poz"][k]; continue
                 ol.append({"tip": "not", "metin": f"stop taşınamadı ({h.kod}), eski stop duruyor"})
             if yeni: H.stop_iptal(m["stop_id"]); m["stop_id"] = yeni; m["stop"] = fs; m["stop_adet"] = m["adet"]
@@ -320,6 +329,9 @@ def telegram(ol, D):
                         "alt": f"AÇILDI · giriş {OB._sayi(o['giris'])} · borsada stop {OB._sayi(o['stop'])} · kaynak {OB.KAYNAK.get(o['kaynak'], o['kaynak'])}"})
         else:
             k = o.get("kar") or 0
+            if o["tip"] == "kapandi":   # Binance gelir kaydındaki NET sonuç (komisyon + fonlama dahil) varsa o gösterilir
+                kn = next((x.get("kar_net") for x in reversed(D.get("kapali") or []) if x.get("id") == o.get("id") and x.get("kaynak") == o.get("kaynak")), None)
+                if kn is not None: k = kn
             sat.append({"sol": f"{OB._kod(o['kod'])} {y}", "sag": ("+" if k >= 0 else "−") + f"${abs(k):.2f}", "sag_renk": K.C["yesil"] if k >= 0 else K.C["kirmizi"],
                         "nokta": K.C["altin"] if o["tip"] == "kar" else (K.C["yesil"] if k >= 0 else K.C["kirmizi"]), "logo": (o["kod"], "kripto"),
                         "alt": ("KÂR ALINDI · %" + f"{o['pay'] * 100:.0f} kapandı" if o["tip"] == "kar" else f"KAPANDI · {o.get('sebep', '')}") + f" · {OB._sayi(o.get('cikis'))}"})

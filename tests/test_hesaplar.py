@@ -1046,6 +1046,7 @@ class _SahteBinance:
             if y == "DELETE": self.algo[p["algoId"]]["algoStatus"] = "CANCELED"; return {}
             return {"algoStatus": self.algo[p["algoId"]]["algoStatus"]}
         if yol == "/fapi/v1/userTrades": return getattr(self, "dolumlar", [])
+        if yol == "/fapi/v1/income": return getattr(self, "gelir", [])
         raise AssertionError(yol)
 
 
@@ -1057,6 +1058,9 @@ def test_binance_stop_gercek_dolum():
                   {"side": "SELL", "qty": "0.2", "price": "800", "time": 1000}]
     assert abs(H.dolum("ZECUSDT", -1, 1500) - 886.0) < 1e-9
     B.dolumlar = []; assert H.dolum("ZECUSDT", -1, 1500) is None
+    B.gelir = [{"incomeType": "REALIZED_PNL", "income": "-8.5"}, {"incomeType": "COMMISSION", "income": "-0.16"}, {"incomeType": "FUNDING_FEE", "income": "0.02"},
+               {"incomeType": "TRANSFER", "income": "100"}]
+    assert H.net_kar("ZECUSDT", 0) == -8.64
 
 
 def test_binance_aynalama(monkeypatch):

@@ -627,3 +627,4 @@
 - Denetim 17: sanal masa 5 dk anlık fiyat arasında stopa / limite değen iğneyi görmüyordu → OKX işaret fiyatı 1 dk mumlarıyla (son_kontrol'den beri) stop stoptan kapatır, limit dolar (kv_masa.uclar).
 - Denetim 19: AVIZE başabaş / izleyen stop kontroller arasındaki en iyi fiyatı (1 dk işaret mumları) da kullanır; yeni stopun gerisindeyse hemen kapanır (testte sonraki mum açılışı).
 - Denetim 20: Binance 'borsada stop' kapanışında kâr/zarar gerçek dolumdan (userTrades, son kısmi kapanıştan sonra); stop emri MARK_PRICE ile masa (OKX işaret) uyumlu.
+- Denetim 21: Binance kapanışlarında kar_net = gelir kaydı (REALIZED_PNL + COMMISSION + FUNDING_FEE); Telegram kartı neti gösterir.
