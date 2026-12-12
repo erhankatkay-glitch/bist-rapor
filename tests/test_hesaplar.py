@@ -1870,3 +1870,41 @@ def test_rejim_gelecege_bakmaz_ve_kimlik():
     K = TF._rejim_kimligi(tek, "2023-01-01")
     assert K["yükseliş"]["ort_R"] == 1.0 and (K["düşüş"]["ort_R"] in (None, -1.0)) and sum(v["n"] for v in K.values()) == len(tek)
     assert TK.ad_yon("S_rejim_dusus", -1) == TK.AD["S_rejim_dusus"]
+
+
+def test_karsi_olgu_defteri():
+    """Alınmayan strateji sinyali nedeniyle kaydedilir; sonuç kaynağın kendi R'sinden; alınan sonradan veto görse de 'alındı' kalır; uygulama farkı."""
+    import datetime as dt, kv_masa as KM
+    t0 = dt.datetime(2026, 12, 13, 10, tzinfo=dt.timezone.utc)
+    sg = lambda i, g=True: {"id": i, "kaynak": "ict", "ad": "ICT X G", "gecti": g, "giris": 100.0, "stop": 105.0}
+    STR = {("AAA", -1): [sg("a1"), sg("a2")], ("BBB", -1): [sg("b1")], ("CCC", 1): [sg("c1", False)], ("DDD", -1): [sg("d1")]}
+    KR = KM._Kayitlar({"a1": {"durum": "açık"}, "a2": {"durum": "açık"}, "b1": {"durum": "açık"}, "d1": {"durum": "açık"},
+                       "e1": {"durum": "açık", "elendi": "meta", "acilis": "2026-12-13T09:00+00:00", "_tf": "G", "_kaynak": "ict", "kod": "EEE/USDT", "yon": -1}})
+    S = {"kapali": [], "kaynak_alinan": []}
+    KM.karsi_olgu_guncelle(S, STR, KR, {"a1": KM.KO_ALINDI, "a2": "aynı coinde başka strateji sinyali seçildi", "b1": "veto: korelasyonlu toplam risk 7.2 $"}, t0)
+    L = S["karsi_olgu"]
+    assert L["a1"]["alindi"] and L["b1"]["neden"].startswith("veto") and "c1" not in L and L["d1"]["neden"].startswith("masa değerlendirmedi")
+    assert L["e1"]["neden"] == "öğrenen katman eledi"
+    KM.karsi_olgu_guncelle(S, STR, KR, {"a1": "veto: x"}, t0 + dt.timedelta(hours=1))          # sonradan veto: alındı kalır
+    assert L["a1"]["neden"] == KM.KO_ALINDI
+    for k, r in (("a1", 1.5), ("a2", -1.0), ("b1", 2.0), ("d1", -1.0), ("e1", -1.0)): KR[k].update(durum="kapandı", R=r)
+    S["kapali"] = [{"kaynak_id": "a1", "R": 1.2}]
+    KM.karsi_olgu_guncelle(S, {}, KR, {}, t0 + dt.timedelta(days=2))
+    O = S["karsi_olgu_ozet"]
+    assert O["neden"]["veto: korelasyonlu toplam risk"]["ort_R"] == 2.0 and O["neden"]["öğrenen katman eledi"]["n"] == 1
+    assert O["uygulama_farki"] == {"n": 1, "masa_R": 1.2, "kaynak_R": 1.5, "fark_R": -0.3} and O["bekleyen"] == 0
+    assert O["alinan_vs_alinmayan"]["alinan_R"] == 1.5 and O["alinan_vs_alinmayan"]["alinmayan_R"] == -0.25
+
+
+def test_saglik_karnesi_kumeleme_ve_durum():
+    """Aynı gün kapanan işlemler tek olay sayılır; erken / uyumlu / sapma / bozuldu eşikleri bağımsız olay sayısıyla."""
+    import saglik as SG
+    c = SG.canli_ozet([(-1.0, "2026-12-10T01:31"), (-1.0, "2026-12-10T01:31"), (-1.0, "2026-12-10T05:00"), (2.0, "2026-12-11T01:00")])
+    assert c["n"] == 4 and c["olay"] == 2 and c["ort_R"] == -0.25
+    assert SG.durum("kaldı", 0.2, c)[0] == "testte kaldı" and SG.durum("geçti", 0.2, {"n": 0})[0] == "canlı veri yok"
+    assert SG.durum("geçti", 0.2, c)[0] == "erken"
+    iyi = SG.canli_ozet([(0.3 + (0.5 if i % 2 else -0.5), f"2026-11-{i + 1:02d}") for i in range(24)])
+    assert SG.durum("geçti", 0.25, iyi)[0] == "uyumlu"
+    kotu = SG.canli_ozet([(-0.6 + (0.3 if i % 2 else -0.3), f"2026-11-{i + 1:02d}") for i in range(24)])
+    d, z = SG.durum("geçti", 0.25, kotu); assert d == "bozuldu" and z <= -2
+    d2, _ = SG.durum("geçti", 0.25, kotu, ayni_birim=False); assert d2 == "uyumlu"   # birim farklıysa sapma hesaplanmaz

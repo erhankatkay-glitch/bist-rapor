@@ -57,14 +57,19 @@ jobs:
           import datetime as dt, json, os
           n = dt.datetime.now(dt.timezone.utc)
           def eski(yol):
-              try: z = dt.datetime.fromisoformat(json.load(open(os.path.join("onceki", yol)))["zaman"])
-              except Exception: return True
+              # 13.12.2026: masa defteri şifreli (sifre.KORUNAN) → zaman alanı ancak şifre çözülünce görünür; önceden her tur "eski" sayılıp
+              # masa saatte bir yerine 10 dakikada bir tarıyordu (testteki saatlik değerlendirmeyle uyumsuz)
+              try:
+                  import sifre
+                  z = dt.datetime.fromisoformat(sifre.acik(json.load(open(os.path.join("onceki", yol))))["zaman"])
+              except BaseException: return True
               return (n - z).total_seconds() > 55 * 60
           print(("mtf " if eski("oto/mtf4s_kripto_vadeli.json") else "") + ("masa" if eski("oto/kvmasa_kripto_vadeli.json") else ""))
           P
           cat saatlik.txt
           if grep -q mtf saatlik.txt; then python -u mtf.py canli cikti || true; fi
           if grep -q masa saatlik.txt; then python -u kv_masa.py cikti || true; fi
+          if grep -q masa saatlik.txt; then python -u saglik.py cikti || true; fi   # modül sağlık karnesi (saatte bir, masa turundan sonra)
       - name: 🔔 Oto işlem bildirimleri (bu işin bütün hesap değişiklikleri, tek kart)
         continue-on-error: true
         run: python oto_bildirim.py cikti onceki

@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v187";
+const SAYFA_SURUM = "v188";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -3084,11 +3084,33 @@ function plHesap(h) {   // denetlenecek oto hesap: değer, getiri, endeks, açı
       <b class="${rk(p.kar)}">${p.kar == null ? "–" : (p.kar >= 0 ? "+" : "") + plPara(p.kar, h.para, 2)} <span style="font-size:10.5px">${yz(p.getiri, 1)}</span></b></div>`).join("") || `<div class="not" style="font-size:11.5px;padding:4px 0">Açık işlem yok.</div>`}
     ${ok ? `<button class="btn" data-plh="${esc(h.kaynak)}" style="margin-top:8px;width:100%;border:none;font-size:12px">Hesap sayfasını aç</button>` : ""}</details>`;
 }
+async function saglikHtml() {   // 🩺 modül sağlık karnesi (saglik.py): test kararı · canlı sonuç · test–canlı sapması · veri tazeliği
+  const K = await al("saglik/karne.json"); if (!K || !K.moduller) return "";
+  const RN = {"uyumlu": "#22C55E", "erken": "#9CA3AF", "canlı veri yok": "#6B7280", "sapma": "#F59E0B", "bozuldu": "#EF4444", "testte kaldı": "#6B7280"};
+  const sy = Object.entries(K.sayim || {}).map(([d, n]) => `<span style="color:${RN[d] || "#9CA3AF"}">${esc(d)} ${n}</span>`).join(" · ");
+  const sat = m => { const c = m.canli || {}, t = m.test || {};
+    const tst = t.birim === "R" ? `test ${t.n ?? "–"} işlem ${t.ort_R == null ? "–" : tr(t.ort_R, 2) + "R"}` : t.birim === "getiri" ? `test ${t.n ?? "–"} işlem ${t.ort == null ? "–" : yz(t.ort, 1)}/işlem` : "test –";
+    const cn = c.n ? `canlı ${c.n} işlem (${c.olay ?? "–"} bağımsız gün) ${tr(c.ort_R, 2)}R` : "canlı işlem yok";
+    return `<div style="font-size:11.5px;padding:4px 0;border-top:1px solid var(--s3)"><span style="color:${RN[m.durum] || "#9CA3AF"}">●</span> <b>${esc(m.ad)}</b><div class="not" style="font-size:10.5px">${esc(m.durum)} · ${tst} · ${cn}${m.z != null ? ` · sapma z ${tr(m.z, 2)}` : ""}</div></div>`; };
+  const M = K.masa || {}, KO = (M.karsi_olgu || {}).neden || {}, UF = (M.karsi_olgu || {}).uygulama_farki;
+  const ko = Object.entries(KO).map(([n, v]) => `${esc(n)}: ${v.n} sinyal, alınsaydı ort. ${tr(v.ort_R, 2)}R (toplam ${tr(v.toplam_R, 1)}R)`).join("<br>");
+  const og = (K.ogrenen || []).map(o => `${esc(o.ad)}: <b>${esc(String(o.karar ?? "–"))}</b>${o.t != null ? ` (t ${tr(o.t, 2)})` : ""}${o.fark_R != null ? ` · süzgeç farkı ${tr(o.fark_R, 3)}R` : ""}`).join("<br>");
+  const tz = (K.tazelik || []).filter(t => t.durum !== "taze").map(t => `${esc(t.ad)}: ${esc(t.durum)}${typeof t.yas_saat === "number" ? ` (${tr(t.yas_saat, 1)} saat)` : ""}`).join(" · ");
+  return `<details class="kart" style="font-size:12px;margin-bottom:8px"><summary><b>🩺 Modül sağlık karnesi</b> <span class="not" style="font-size:10.5px">${tarihSaat(K.zaman)}</span><div class="not" style="font-size:11px;margin-top:3px">${sy}${(K.bayat || []).length ? ` · <span style="color:#EF4444">bayat veri: ${esc(K.bayat.join(", "))}</span>` : ""}</div></summary>
+    <div class="not" style="font-size:10.5px;margin:4px 0">Her modülün geçmiş testteki sonucu ile canlı (sanal) sonucu karşılaştırılır. Aynı gün kapanan işlemler tek olay sayılır (aynı piyasa hareketi); 10 bağımsız günden önce "erken". Sapma: canlı ortalama testin anlamlı altında (z ≤ −2).</div>
+    ${K.moduller.map(sat).join("")}
+    ${M.strateji_yolu ? `<div class="not" style="font-size:11px;margin-top:6px"><b>Kripto Vadeli Ekibi</b>: strateji yolu canlı ${M.strateji_yolu.n || 0} işlem${M.strateji_yolu.n ? ` (${M.strateji_yolu.olay} gün) ${tr(M.strateji_yolu.ort_R, 2)}R` : ""} · gölge ${(M.golge || {}).n || 0} işlem${(M.golge || {}).n ? ` ${tr(M.golge.ort_R, 2)}R` : ""} · gerçek hesap kapıları: ${(M.binance_kapilari || {}).hazir ? "✅ hazır" : "kapalı (" + esc(((M.binance_kapilari || {}).eksik || []).slice(0, 2).join("; ")) + ")"}</div>` : ""}
+    ${ko ? `<div class="not" style="font-size:11px;margin-top:6px"><b>Karşı-olgu defteri</b> (alınmayan sinyaller, kaynağın gerçekleşen sonucu):<br>${ko}${UF ? `<br>Uygulama farkı (alınanlarda masa − kaynak): ${tr(UF.fark_R, 2)}R (${UF.n} işlem)` : ""}</div>` : `<div class="not" style="font-size:11px;margin-top:6px"><b>Karşı-olgu defteri</b>: alınmayan sinyallerin sonuçları kapandıkça burada birikecek.</div>`}
+    ${og ? `<div class="not" style="font-size:11px;margin-top:6px"><b>Öğrenen katmanlar</b><br>${og}</div>` : ""}
+    ${tz ? `<div class="not" style="font-size:11px;margin-top:6px"><b>Veri tazeliği</b>: ${tz}</div>` : `<div class="not" style="font-size:11px;margin-top:6px">Veri tazeliği: hepsi taze ✅</div>`}
+  </details>`;
+}
+
 async function plan() {
   const el = document.getElementById("s-plan"), pz = LS.get("kk_plan_pz", "bist");
   el.innerHTML = `<div class="bos">Plan yükleniyor…</div>`;
   const [P, F, PF, FP, DK, DH] = await Promise.all([al(`plan/${pz}.json`), al(`plan/fibo_${pz}.json`), al("plan/performans.json"), al("plan/fibo_performans.json"), al("denetim_kurulu/ozet.json"), al("denetim_kurulu/haftalik.json")]);
-  let h = `<h2>📋 Plan</h2><a href="#masa" class="kart" style="display:block;text-decoration:none;color:inherit;font-size:12.5px;margin-bottom:8px">🧠 <b>Kripto Vadeli Ekibi</b> · 8 puan + 11 aday uzman, risk sorumlusu, öğrenen katman, strateji fabrikaları <span style="float:right">›</span></a><div class="cip">${["bist", "abd", "emtia", "kripto"].map(p => `<button data-plp="${p}" class="${p === pz ? "s" : ""}">${PZ_AD[p]}</button>`).join("")}</div>`;
+  let h = `<h2>📋 Plan</h2>${await saglikHtml()}<a href="#masa" class="kart" style="display:block;text-decoration:none;color:inherit;font-size:12.5px;margin-bottom:8px">🧠 <b>Kripto Vadeli Ekibi</b> · 8 puan + 11 aday uzman, risk sorumlusu, öğrenen katman, strateji fabrikaları <span style="float:right">›</span></a><div class="cip">${["bist", "abd", "emtia", "kripto"].map(p => `<button data-plp="${p}" class="${p === pz ? "s" : ""}">${PZ_AD[p]}</button>`).join("")}</div>`;
   if (!P) { el.innerHTML = h + `<div class="bos">Plan birazdan oluşacak (oto hesaplar her 5 dakikada bir güncellenir).</div>`; plBagla(el); return; }
   h += `<div class="not" style="font-size:11px;margin:-2px 2px 6px">Son güncelleme ${new Date(P.zaman).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} · 🤖 oto hesapta açık · ⚠️ temel risk (Altman Z'' sıkıntı bölgesi ya da Beneish M kâr makyajı şüphesi)</div>` + fiboKilitHtml();
   h += `<h2>Ne alacağım</h2>`;

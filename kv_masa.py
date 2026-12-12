@@ -753,7 +753,7 @@ def kaynak_kayitlari(al):
         acilis = (pd.Timestamp(t_) + pd.Timedelta(days=1)).strftime("%Y-%m-%dT00:00+00:00") if t_ else None   # sinyal günü kapanışı → ertesi gün girilir
         out[fid] = {"id": fid, "kod": kod, "yon": -1 if x.get("yon") == "sat" else 1, "giris": g, "stop": x.get("stop"), "hedef": hed,
                         "acilis": acilis, "durum": "kapandı" if x.get("sonuc_tarih") else "açık", "sebep": x.get("neden"),
-                        "elendi": x.get("elendi"), "_kaynak": "fibo", "_tf": "G", "_kapanis_stop": True}
+                        "elendi": x.get("elendi"), "R": x.get("R"), "_kaynak": "fibo", "_tf": "G", "_kapanis_stop": True}
     out.eksik = tuple(eksik)
     return out
 
@@ -784,6 +784,65 @@ def strateji_sinyalleri(al, simdi, KR=None):
                                                                      "gecti": karar == "geçti", "giris": g, "stop": st, "acilis": x.get("acilis"),
                                                                      "kapanis_stop": bool(x.get("_kapanis_stop")), "kalan": float(x.get("kalan", 1.0) or 1.0),
                                                                      "hedef": x.get("hedef")})
+    return out
+
+
+KO_ALINDI = "alındı"
+
+
+def karsi_olgu_guncelle(S, STR, KR, NED, simdi):
+    """KARŞI-OLGU DEFTERİ: testi geçen her strateji sinyali (alınsın alınmasın) kaydedilir; alınmadıysa SON nedeni yazılır.
+    Sonuç, kaynak stratejinin KENDİ kaydından okunur (sinyal alınsaydı ne olurdu = kaynağın gerçekleşen R'si). Böylece her süzgecin / vetonun
+    para kazandırıp kaybettirdiği ölçülür. Alınanlarda masanın R'si ile kaynağın R'si karşılaştırılır (uygulama farkı)."""
+    sz = simdi.isoformat(timespec="minutes"); L = S.setdefault("karsi_olgu", {}); ALN = set(S.get("kaynak_alinan") or [])
+    for (b, yon), lst in STR.items():
+        for sg in lst:
+            if not sg["gecti"]: continue   # ileri testtekiler zaten gölgede izleniyor
+            e = L.setdefault(sg["id"], {"kod": f"{b}/USDT", "yon": yon, "kaynak": sg["kaynak"], "ad": sg["ad"], "ilk": sz, "neden": None, "alindi": False})
+            n = NED.get(sg["id"]) or (KO_ALINDI if sg["id"] in ALN else None)
+            if n == KO_ALINDI: e["alindi"] = True; e["neden"] = KO_ALINDI
+            elif not e["alindi"]:
+                if n: e["neden"] = n                                                    # bu turdaki somut neden (son geçerli olan)
+                elif not e.get("neden"): e["neden"] = "masa değerlendirmedi (evren dışı / veri eksik)"   # genel neden somut nedeni ezmez
+            e["son"] = sz
+    for sid, x in KR.items():   # öğrenen katmanın (ICT kural süzgeci / meta-etiketleme) elediği taze sinyaller
+        if x.get("elendi") and x.get("durum") != "kapandı" and sid not in L:
+            sinir = (simdi - dt.timedelta(hours=TAZE_SAAT.get(x.get("_tf"), 2))).isoformat(timespec="minutes")
+            if str(x.get("acilis") or "") >= sinir:
+                L[sid] = {"kod": str(x.get("kod")), "yon": int(x.get("yon", 1)), "kaynak": x.get("_kaynak"), "ilk": sz, "son": sz, "alindi": False,
+                          "neden": "öğrenen katman eledi", "ad": "FiboAyna" if x.get("_kaynak") == "fibo" else str(x.get("ad") or x.get("model") or "")[:60]}
+    eski = (simdi - dt.timedelta(days=45)).isoformat(timespec="minutes")
+    for sid, e in L.items():
+        if e.get("R") is not None or e.get("kayip"): continue
+        x = KR.get(sid)
+        if x is not None and x.get("durum") == "kapandı" and x.get("R") is not None:
+            try: e["R"] = round(float(x["R"]), 3); e["kapanis"] = sz
+            except Exception: pass
+        elif x is None and not getattr(KR, "eksik", ()) and str(e.get("ilk", "")) < eski: e["kayip"] = True   # kaynak kaydı silinmiş: sonuç bilinmiyor
+    if len(L) > 1500:
+        for k in sorted(L, key=lambda k: str(L[k].get("ilk", "")))[: len(L) - 1500]: L.pop(k)
+    S["karsi_olgu_ozet"] = karsi_olgu_ozet(S)
+
+
+def karsi_olgu_ozet(S):
+    """Neden başına: kapanmış sinyal sayısı, kaynağın ortalama R'si (alınsaydı), toplam R. Alınanlarda masa R − kaynak R (uygulama farkı)."""
+    L = S.get("karsi_olgu") or {}; gr = {}
+    for e in L.values():
+        if e.get("R") is None: continue
+        n = e.get("neden") or "?"
+        if n.startswith("veto:"):   # veto metnindeki sayılar (tutar, oran) her olayda farklı: kural adına göre grupla
+            import re as _re
+            t_ = _re.sub(r"\([^)]*\)", "", n[5:]); t_ = _re.sub(r"[-−≤≥<>]?\s*\d[\d.,]*\s*\$?", "", t_)
+            n = "veto: " + _re.sub(r"\s+", " ", t_.split(":")[0]).strip(" :;,")[:50]
+        gr.setdefault(n, []).append(e["R"])
+    out = {"neden": {k: {"n": len(v), "ort_R": round(float(np.mean(v)), 3), "toplam_R": round(float(np.sum(v)), 2)} for k, v in sorted(gr.items(), key=lambda kv: -len(kv[1]))},
+           "bekleyen": sum(1 for e in L.values() if e.get("R") is None and not e.get("kayip")), "toplam": len(L)}
+    mk = {p.get("kaynak_id"): p.get("R") for p in S.get("kapali", []) if p.get("kaynak_id") and p.get("R") is not None}
+    fk = [(mk[k], e["R"]) for k, e in L.items() if k in mk and e.get("R") is not None]
+    if fk: out["uygulama_farki"] = {"n": len(fk), "masa_R": round(float(np.mean([a for a, _ in fk])), 3), "kaynak_R": round(float(np.mean([b for _, b in fk])), 3),
+                                    "fark_R": round(float(np.mean([a - b for a, b in fk])), 3)}
+    al = gr.get(KO_ALINDI, []); alm = [r for k, v in gr.items() if k != KO_ALINDI for r in v]
+    if al and alm: out["alinan_vs_alinmayan"] = {"alinan_R": round(float(np.mean(al)), 3), "alinmayan_R": round(float(np.mean(alm)), 3)}
     return out
 
 
@@ -1504,6 +1563,7 @@ def calistir(cikti):
         return fiyatlar[kod]
     TEMEL = {str(k).split("/")[0]: t.get("Temel puan") for k, t in ((al("temel/kripto.json") or {}).get("satirlar") or {}).items()}
     KR = kaynak_kayitlari(al); STR = strateji_sinyalleri(al, simdi, KR)   # strateji fabrikası → masa
+    NED = {}   # karşı-olgu defteri: bu turda her strateji sinyalinin alınma / alınmama nedeni
     log("strateji sinyali (taze, güncel kararı geçti / ileri test):", sum(len(v) for v in STR.values()), sorted(STR)[:10])
     # 12.12.2026: GEÇERSİZ GİRİŞ YOLU — testi geçmediği anlaşılan / kapatılan yoldan açılmış pozisyon tutulmaz (girişin dayanağı kalmadı).
     # Eski ICT yolu (kural masa çıkışıyla değil kendi çıkışıyla test edilmişti), sızıntılı öğrenen, izlemeye alınan puan 75+.
@@ -1575,8 +1635,11 @@ def calistir(cikti):
                 for sg in sorted(STR.get((b, yon)) or [], key=lambda z: not z["gecti"]):
                     if sg["id"] in KA_: continue
                     rk_ = abs(sg["giris"] - sg["stop"])
-                    if (px0 - sg["stop"]) * yon <= 0 or (px0 - sg["giris"]) * yon > KOVALAMA * rk_: continue   # stop geçilmiş / fiyat kaçmış
+                    if (px0 - sg["stop"]) * yon <= 0: NED[sg["id"]] = "stop geçilmiş (sinyal geç görüldü)"; continue
+                    if (px0 - sg["giris"]) * yon > KOVALAMA * rk_: NED[sg["id"]] = f"fiyat kaçmış (girişten {KOVALAMA:g}R'den uzak)"; continue
                     sgl = sg; break
+                for sg in STR.get((b, yon)) or []:
+                    if sgl and sg["id"] != sgl["id"] and sg["id"] not in NED and sg["id"] not in KA_: NED[sg["id"]] = "aynı coinde başka strateji sinyali seçildi"
                 if sgl and sgl["gecti"]:   # testi geçen strateji önceliklidir (puan 75+ gölgesi / öğrenen yolu yerine; sert süzgeç testinde yoktu)
                     yol = f"strateji: {sgl['ad']}"
                 elif sgl and not sgl["gecti"]:   # ileri testteki strateji: gölgede (parasız), kaynağın çıkışıyla izlenir
@@ -1617,6 +1680,9 @@ def calistir(cikti):
                 if yol:
                     veto = cro(S, kod, yon, sy_s if sy_s is not None else sy, L, simdi, takvim, kalkan, tam, VERI)
                     kayit["veto"] = veto
+                    if sy_s is not None and sgl:
+                        if veto: NED[sgl["id"]] = "veto: " + veto[0]
+                        elif not tutar: NED[sgl["id"]] = "boyut / güvenli kaldıraç yok"
                     if not veto and tutar: adaylar.append((puan, kayit, tutar, L))
                     else: izleme.append(kayit)
                 elif puan >= ESIK_IZLE: izleme.append(kayit)
@@ -1633,18 +1699,21 @@ def calistir(cikti):
     adaylar.sort(key=lambda x: -x[0])
     for puan, k, tutar, L in adaylar:
         tum = S["acik"] + (S.get("bekleyen") or [])   # aynı turda birden çok aday: sınırlar her eklemeden sonra yeniden sayılır
-        if any(p["kod"] == k["kod"] for p in tum) or len(tum) >= MAKS or S["nakit"] < tutar: continue
-        if sum(1 for p in tum if p["yon"] == k["yon"]) >= AYNI_YON: continue
-        if kor_risk(tum, k["kod"], k["yon"], VERI)[0] > KOR_RISK_MAKS * RISK_USD: continue   # aynı turda eklenenlerle korelasyonlu risk yeniden
+        sid_ = (k.get("kaynak") or {}).get("id")
+        def ned_(n):
+            if sid_: NED[sid_] = n
+        if any(p["kod"] == k["kod"] for p in tum) or len(tum) >= MAKS or S["nakit"] < tutar: ned_("limit: pozisyon sayısı / nakit (aynı turda)"); continue
+        if sum(1 for p in tum if p["yon"] == k["yon"]) >= AYNI_YON: ned_(f"limit: aynı yönde en çok {AYNI_YON} (aynı turda)"); continue
+        if kor_risk(tum, k["kod"], k["yon"], VERI)[0] > KOR_RISK_MAKS * RISK_USD: ned_("limit: korelasyonlu toplam risk (aynı turda)"); continue   # aynı turda eklenenlerle korelasyonlu risk yeniden
         px = OS.anlik_fiyat(k["kod"], "kripto", True)
-        if not px: continue
+        if not px: ned_("anlık fiyat yok"); continue
         st = px * (1 - k["yon"] * k["stop_yuzde"]); gir = px
         sg_ = k.get("kaynak")
         if sg_:   # strateji yolu: stratejinin stop FİYATI (testteki gibi), piyasadan giriş; stop geçildiyse girilmez
             st = sg_["stop"]
-            if (px - st) * k["yon"] <= 0: continue
+            if (px - st) * k["yon"] <= 0: ned_("stop geçilmiş (sinyal geç görüldü)"); continue
             t2, L2, _ = boyut(OS, abs(px - st) / px)
-            if not t2: continue
+            if not t2: ned_("boyut / güvenli kaldıraç yok"); continue
             tutar, L = t2, L2
         if AYAR[1] == "geri" and not sg_:   # testte seçilen: stop mesafesinin %30'u kadar lehe limit giriş (4 saat geçerli); aynı dolar riskiyle yeniden boyut
             gir = px - 0.3 * (px - st)
@@ -1658,13 +1727,15 @@ def calistir(cikti):
         if sg_:
             p.update({"cikis_modu": "KAYNAK", "kaynak_id": sg_["id"], "kaynak_ad": sg_["ad"], "kaynak_kalan0": sg_.get("kalan", 1.0), "karar": "strateji",
                       "kapanis_stop": sg_.get("kapanis_stop", False), "hedef": sg_.get("hedef")})
-            S.setdefault("kaynak_alinan", []).append(sg_["id"])
+            S.setdefault("kaynak_alinan", []).append(sg_["id"]); NED[sg_["id"]] = KO_ALINDI
         S["alinan"].append(p["id"])
         if AYAR[1] == "geri":
             p["son"] = (simdi + dt.timedelta(hours=4)).isoformat(timespec="minutes"); S.setdefault("bekleyen", []).append(p)
             log("LİMİT", k["kod"], "LONG" if k["yon"] > 0 else "SHORT", f"{gir:g}"); continue
         S["nakit"] -= tutar; S["acik"].append(p)
         log("AÇ", k["kod"], "LONG" if k["yon"] > 0 else "SHORT", puan, f"{L}x", tutar)
+    try: karsi_olgu_guncelle(S, STR, KR, NED, simdi)
+    except Exception as ex: log("karşı-olgu defteri:", str(ex)[:100])
     S["izleme"] = sorted(izleme, key=lambda x: -x["puan"])[:20]
     S["en_iyi"] = sorted(hepsi, key=lambda x: -x["puan"])[:10]; S["taranan"] = taranan
     log("taranan", taranan, "en iyi:", [(x["kod"], x["yon"], x["puan"]) for x in S["en_iyi"][:6]])
