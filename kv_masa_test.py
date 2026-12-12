@@ -89,8 +89,23 @@ CIKIS_J, GIRIS_J = [None], [None]   # son benzetimin çıkış / giriş mumu (fo
 FON = {}   # baz → (zaman ms dizisi, oran dizisi): Binance vadeli fonlama geçmişi
 
 
+PAKET = ("", "1000", "1M", "1000000")   # Binance vadeli paket sözleşmeleri: PEPE → 1000PEPEUSDT, BABYDOGE → 1MBABYDOGEUSDT
+
+
 def fonlama_gecmis(baz, bas_ms):
+    """Fonlama geçmişi; spot adıyla bulunamazsa paket sözleşme adlarıyla (1000PEPE…) denenir (oranlar çarpandan bağımsız)."""
     if RASTGELE: return None
+    for on in PAKET:   # önce Binance (fapi / arşiv) bütün adlarla; arşive girmemiş son haftalar OKX'ten (öneksiz ad) eklenir
+        F = _fonlama_gecmis(on + baz, bas_ms, okx=False)
+        if F is not None:
+            G = _okx_fonlama(baz, bas_ms, list(zip(F[0].tolist(), F[1].tolist())))
+            return G if G is not None else F
+    F = _okx_fonlama(baz, bas_ms, [])   # arşivsiz coin: yalnız OKX (yaklaşık son 3 ay)
+    if F is None: log("fonlama geçmişi yok:", baz)
+    return F
+
+
+def _fonlama_gecmis(baz, bas_ms, okx=True):
     """Binance USDT-M fonlama uzlaşmaları (8 / 4 / 1 saatte bir). Kaynak sırası: fapi (ABD sunucularında kapalı) → Binance açık veri arşivi
     (data.binance.vision aylık CSV) + son ayların boşluğu için OKX geçmişi. Hiçbiri yoksa None (fonlama 0 sayılır; raporda listelenir)."""
     out = []
@@ -108,6 +123,9 @@ def fonlama_gecmis(baz, bas_ms):
     if not out:   # açık veri arşivi: aylık zip (başlık: calc_time, funding_interval_hours, last_funding_rate)
         import io, zipfile
         ay = pd.Timestamp(int(bas_ms), unit="ms").to_period("M"); son = pd.Timestamp.utcnow().tz_localize(None).to_period("M")
+        try:   # bu adla arşiv var mı (son tam ay): yoksa ayları tek tek denemeden OKX'e geç
+            if requests.head(f"https://data.binance.vision/data/futures/um/monthly/fundingRate/{baz}USDT/{baz}USDT-fundingRate-{son - 1}.zip", timeout=15).status_code != 200: ay = son
+        except Exception: pass
         while ay < son:
             try:
                 r = requests.get(f"https://data.binance.vision/data/futures/um/monthly/fundingRate/{baz}USDT/{baz}USDT-fundingRate-{ay}.zip", timeout=30)
@@ -116,7 +134,16 @@ def fonlama_gecmis(baz, bas_ms):
                     out += [(int(a_), float(b_)) for a_, b_ in zip(d.iloc[:, 0], d.iloc[:, -1])]
             except Exception: pass
             ay += 1
-        try:   # arşivde olmayan son günler: OKX (yaklaşık son 3 ay)
+        if okx: out = _okx_fonlama(baz, bas_ms, out)
+    if not out: return None
+    out = sorted(set(out))
+    return np.array([a_ for a_, _ in out], dtype=np.int64), np.array([b_ for _, b_ in out], float)
+
+
+def _okx_fonlama(baz, bas_ms, out):
+    """Arşivde olmayan son günler (ya da arşivsiz coin): OKX fonlama geçmişi (yaklaşık son 3 ay). baz paket öneki olmadan (PEPE-USDT-SWAP)."""
+    if True:   # baz paket öneksiz verilir (yalnız fonlama_gecmis çağırır)
+        try:
             sonm = max((a_ for a_, _ in out), default=int(bas_ms)); after = None
             for _ in range(10):
                 p = {"instId": f"{baz}-USDT-SWAP", "limit": 100}
@@ -128,7 +155,7 @@ def fonlama_gecmis(baz, bas_ms):
                 if int(after) <= sonm: break
                 time.sleep(0.1)
         except Exception: pass
-    if not out: log("fonlama geçmişi yok:", baz); return None
+    if not out: return None
     out = sorted(set(out))
     return np.array([a_ for a_, _ in out], dtype=np.int64), np.array([b_ for _, b_ in out], float)
 
@@ -137,6 +164,15 @@ TUREV = {}   # baz → tablo (oi, taker, ls; 5 dk): Binance açık veri arşivi 
 
 
 def turev_gecmis(baz, bas_ms):
+    """Vadeli piyasa metrics geçmişi; spot adıyla yoksa paket sözleşme adlarıyla (oranlar ve USD açık pozisyon çarpandan bağımsız)."""
+    if RASTGELE: return None
+    for on in PAKET:
+        T_ = _turev_gecmis(on + baz, bas_ms)
+        if T_ is not None: return T_
+    log("türev geçmişi yok:", baz); return None
+
+
+def _turev_gecmis(baz, bas_ms):
     """Binance USDT-M günlük metrics arşivi (5 dk: sum_open_interest_value, sum_taker_long_short_vol_ratio, count_long_short_ratio) →
     tablo (oi, taker, ls) saatlik örneklenmiş; alınamazsa None. Canlıda aynı ölçümler OKX rubik'ten (kv_masa.turev_okx)."""
     if RASTGELE: return None
@@ -150,8 +186,9 @@ def turev_gecmis(baz, bas_ms):
             z = zipfile.ZipFile(io.BytesIO(r.content)); return pd.read_csv(z.open(z.namelist()[0]))
         except Exception:
             return None
+    if bir(gunler[-1]) is None and bir(gunler[-3]) is None: return None   # bu adla arşiv yok: 600 günü tek tek denemeden geç
     with ThreadPoolExecutor(12) as ex: P = [x for x in ex.map(bir, gunler) if x is not None and len(x)]
-    if not P: log("türev geçmişi yok:", baz); return None
+    if not P: return None
     d = pd.concat(P); d["t"] = pd.to_datetime(d["create_time"])
     d = d.set_index("t").sort_index()
     out = pd.DataFrame({"oi": pd.to_numeric(d["sum_open_interest_value"], errors="coerce"), "taker": pd.to_numeric(d["sum_taker_long_short_vol_ratio"], errors="coerce"),

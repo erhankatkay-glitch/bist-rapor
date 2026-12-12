@@ -644,3 +644,4 @@
 - Denetim 35: test evreni canlıyı temsil etmiyordu (24 büyük coin; canlı adaylar küçük / yeni: CHIP, BARD, ROBO…) → canlı evrenden hacme göre 20 ek coin (MASA_EK_COIN), evren_kiyas (büyükler / ek ayrı en iyi %20). v175.
 - Denetim 36: Binance kısmi kapanış alt sınır (en az adet / 5 $) korumaları: reddedilince tur yarıda kalıyordu; kalan artık kalacaksa hepsi kapanır, küçük kısmi atlanır (bir kez not), stop yalnız adet gerçekten azalınca yeniden konur.
 - Denetim 37: Binance 1000'lik paket sözleşmeler (PEPE → 1000PEPEUSDT, 1MBABYDOGE…) eşlenir; stop / taşıma × çarpan, kart ve sayfa spot biriminde (v176). Eskiden 'vadelisi yok' diye atlanıyordu.
+- Denetim 38: test fonlama / türev geçmişi paket sözleşme adlarıyla da aranır (1000PEPE…); OKX yalnız son yedek (önce bütün Binance adları); arşivsiz adda 600 gün tek tek denenmez (yoklama).
