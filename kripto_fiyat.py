@@ -24,7 +24,10 @@ def main(cikti):
     pozisyon = set()
     for ad in [f"{k}_kripto_{h}" for k in KAYNAKLAR for h in ("spot", "vadeli")]:   # bütün oto hesapların kripto pozisyonları
         try:
-            for p in requests.get(H + f"oto/{ad}.json", timeout=15).json().get("acik", []):
+            j_ = requests.get(H + f"oto/{ad}.json", timeout=15).json()
+            try: j_ = __import__("sifre").acik(j_)   # şifreli defter (FiboAyna / ekip)
+            except BaseException: j_ = {}
+            for p in (j_ or {}).get("acik", []):
                 pozisyon.add(str(p["kod"]).split("/")[0])
         except Exception:
             pass

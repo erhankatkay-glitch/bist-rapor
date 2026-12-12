@@ -647,7 +647,9 @@ def kaynak_kayitlari(al):
             if x.get("id"): out[x["id"]] = {**x, "_kaynak": kay, "_tf": tf}
     # FiboAyna'nın kendi defteri (fibo_tarama.kayit_guncelle; şifreli, al() açar): FiboAyna fabrikasının seçtiği stratejilerin sinyalleri.
     # Kayıt değiştirilmez, yalnız okunur. Çıkış kuralı GÜNLÜK KAPANIŞ stopudur (kapanış stopun altı → ertesi açılış), hedef / bulut / 40 gün.
-    K = al("fibo/kayit_kripto.json") or {}
+    try: K = al("fibo/kayit_kripto.json") or {}
+    except BaseException as ex_:   # şifre yok / açılamadı: ekip durmasın, yalnız FiboAyna kaynağı bu tur yok
+        log("FiboAyna kaydı okunamadı:", type(ex_).__name__); K = {}
     import hashlib
     for x in (K.get("acik") or []) + (K.get("kapali") or []):
         if not x.get("id"): continue
@@ -1143,7 +1145,10 @@ def ozellik_gunlugu(cikti, simdi, hepsi):
     Son 120 gün tutulur (yayinla.py). Amaç: geçmiş testte boş kalan uzmanları 30–60 gün sonra gerçek veriyle sınamak (sonuç = sonraki mumlardan hesaplanır)."""
     import gzip
     sat = [{"k": x["kod"].split("/")[0], "y": x["yon"], "p": x["puan"], "u": {u: round(v / AGIRLIK[u], 3) if AGIRLIK.get(u) else v for u, v in x["uzman"].items()},
-            "a": x.get("aday"), "ut": x.get("ut"), "h": x.get("ham"), "d": x.get("defter_ham"), "s": x["stop_yuzde"], "o": x.get("olasilik"), "yol": x.get("yol")} for x in hepsi]
+            "a": x.get("aday"), "ut": x.get("ut"), "h": x.get("ham"), "d": x.get("defter_ham"), "o": x.get("olasilik"),
+            # FiboAyna kaynaklı satır: herkese açık günlükte FiboAyna sinyali (yol adı, FiboAyna stop mesafesi) görünmez → masanın kendi stopu
+            "s": x.get("stop_masa", x["stop_yuzde"]) if "FiboAyna" in str(x.get("yol") or "") else x["stop_yuzde"],
+            "yol": "strateji" if "FiboAyna" in str(x.get("yol") or "") else x.get("yol")} for x in hepsi]
     os.makedirs(os.path.join(cikti, "masa_gunluk"), exist_ok=True)
     with gzip.open(os.path.join(cikti, "masa_gunluk", f"{simdi:%Y-%m-%d_%H}.json.gz"), "wt", encoding="utf-8") as f:
         json.dump({"zaman": simdi.isoformat(timespec="minutes"), "agirlik": AGIRLIK, "satir": sat}, f, ensure_ascii=False, separators=(",", ":"))
@@ -1329,7 +1334,7 @@ def calistir(cikti):
                 if sy_s is not None:   # strateji yolu: stratejinin kendi stopu ve boyutu (stopta ≈ RISK_USD)
                     tutar, L, ned = boyut(OS, sy_s)
                 kayit = {"kod": kod, "yon": yon, "puan": puan, "uzman": uz, "stop_yuzde": round(sy_s if sy_s is not None else sy, 4), "gerekce": ger, "olasilik": None if P is None else round(P, 3),
-                         "kaynak": sgl if sy_s is not None else None,
+                         "kaynak": sgl if sy_s is not None else None, "stop_masa": round(sy, 4),
                          "ict": ictk, "yol": yol, "atr_p": atr_p, "sert": sert, "aday": aday, "ut": ut_,
                          "ham": {"fon": ek.get("fon"), "oi": oi_b, "ls": (CZ.get(b) or {}).get("ls_oran"), "prim": ek.get("prim"),
                                  "balina": _balina_net((ek.get("oz") or {}).get("Balina")), "px": float(c1[-1])}}; hepsi.append(kayit)

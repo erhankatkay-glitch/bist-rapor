@@ -16,7 +16,8 @@ import sys
 
 TUR = 250_000
 KORUNAN = ("fibo/bist.json", "fibo/abd.json", "fibo/kripto.json", "fibo/emtia.json", "fibo/ana.json", "fibo/kayit_*.json",
-           "oto/fibo_*.json", "oto/fibomodel_*.json", "model/fibo_*.json", "arsiv/fibo_*.json", "arsiv/fibomodel_*.json", "ekip10/*.json", "plan/fibo_*.json", "gercek/*.json")
+           "oto/fibo_*.json", "oto/fibomodel_*.json", "model/fibo_*.json", "arsiv/fibo_*.json", "arsiv/fibomodel_*.json", "ekip10/*.json", "plan/fibo_*.json", "gercek/*.json",
+           "oto/kvmasa_*.json")   # 12.12.2026: ekip FiboAyna sinyalleriyle de işlem açar → defteri FiboAyna giriş / stop / hedef seviyelerini içerir
 
 
 def sifre():

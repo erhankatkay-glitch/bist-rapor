@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v180";
+const SAYFA_SURUM = "v181";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1245,6 +1245,7 @@ const OTO_KISA = {bist: "BIST", abd: "ABD", emtia: "Emtia", kripto_spot: "Kripto
 async function pfYonetici() {
   const Y = (await al("yonetim/kararlar.json")) || {}, H = Y.hesaplar || {}, K = Object.fromEntries(OTO_KAYNAK);
   const T = (await al("degerlendirme/ict.json")) || {}, ileri = new Set((T.sonuc || []).filter(x => x.karar === "ileri test").map(x => x.pz));
+  Object.assign(K, {majorG: "Büyük coinler", mtf1s: "Günlük + 1 saat", mtf4s: "Günlük + 4 saat"});   // çipten kalkan (artık ekipte) eski kaynak adları
   const adlar = Object.keys(H);
   const D = await Promise.all(adlar.map(a => al(`oto/${a}.json`)));
   const say = {}; adlar.forEach(a => say[H[a].durum] = (say[H[a].durum] || 0) + 1);
@@ -1471,7 +1472,7 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
   const el = document.getElementById("s-masa"); el.innerHTML = `<div class="bos">Masa yükleniyor…</div>`;
   const kilit0 = FIBO_KILIT;   // Binance defteri şifreli: açılamazsa genel kilit durumu değişmesin (başka sayfada yersiz şifre uyarısı çıkmasın)
   const [S, T, I, SV, BN] = await Promise.all([al("oto/kvmasa_kripto_vadeli.json"), al("degerlendirme/kv_masa.json"), al("degerlendirme/ict.json"), al("turev/serbest.json"), al("gercek/binance.json")]);
-  const bnKilit = !BN && FIBO_KILIT; FIBO_KILIT = kilit0;
+  const bnKilit = !BN && FIBO_KILIT, masaKilit = !S && FIBO_KILIT; FIBO_KILIT = kilit0;   // 12.12.2026: ekip defteri de şifreli (FiboAyna sinyallerini içerir)
   const s = S || {}, o = s.ozet || {}, pr = v => (v >= 0 ? "+" : "−") + "$" + tr(Math.abs(v || 0), 2);
   const UA = {smc_ict: "SMC/ICT", pa: "PA", formasyon: "Formasyon", momentum: "Momentum", trend: "Trend", hacim: "Hacim", btc: "BTC", risk: "Risk"};
   const ist = x => !x || x.n == null ? "–" : `${x.n} işlem · ort. ${x.ort_R == null ? "–" : tr(x.ort_R, 2) + "R"}${x.t != null ? " · t " + tr(x.t, 1) : ""}${x.kazanma != null ? " · isabet %" + tr(x.kazanma * 100, 0) : ""}`;
@@ -1485,7 +1486,7 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
     [`En az 30 gün sanal işlem (${gun} gün)`, gun >= 30], [`En az 30 kapanmış sanal işlem (${kp.length})`, kp.length >= 30],
     ["Sanal işlemlerde ortalama R > 0", ortR != null && ortR > 0], ["En büyük düşüş %10'dan az", (o.en_buyuk_dusus || 0) > -0.10]];
   const hazir = kapi.every(k => k[1]);
-  let h = `<h2>🧠 Kripto Vadeli Masası</h2>
+  let h = (masaKilit ? `<div class="uyari">🔒 Ekip defteri FiboAyna sinyallerini içerdiği için şifreli. FiboAyna şifresini girince pozisyonlar görünür.</div>` : "") + `<h2>🧠 Kripto Vadeli Masası</h2>
     <div class="kart" style="font-size:12px;border:1px solid ${hazir ? "#22C55E" : "#F59E0B"}"><b>${hazir ? "✅ Binance'e bağlanmaya hazır" : "⏳ Binance'e bağlanmadı: kapılar geçilmedi"}</b>
       <div class="not" style="font-size:11px;margin-top:3px">Gerçek otomatik işlemler yalnız bu masanın kararlarıyla ve bütün kapılar geçilince açılır; önce bütçenin %1–2'siyle pilot.</div>
       ${kapi.map(([a, ok]) => `<div style="font-size:11.5px;margin-top:3px">${ok ? "✅" : "⬜"} ${esc(a)}</div>`).join("")}</div>
