@@ -343,10 +343,15 @@ def _kar_koru(p, vadeli=True):
     k = p.get("kar_simdi") or 0; y = p["yon"]; g = p["giris"]; L = p.get("kaldirac") or 1; kl = p.get("kalan", 1.0) or 1.0
     e1, e2 = (5.0, 10.0) if vadeli else (0.025 * p["tutar"], 0.05 * p["tutar"])
     yeni = None
-    if k >= e2:
-        f = g * (1 + y * (k / (p["tutar"] * L * kl)))       # yaklaşık o anki fiyat
-        yeni = g + (f - g) * 0.5
+    # o anki fiyat R'den (12.12.2026 düzeltme): eskiden kar_simdi (kesinleşmiş kademe kârı + komisyon + fonlama dahil) kalan paya
+    # bölünüyordu → kademeli kâr alınmış pozisyonda fiyat şişiyor, kilit güncel fiyatın ötesine konup pozisyon olmayan fiyattan kapanıyordu
+    r = p.get("risk_yuzde") or 0
+    if r and p.get("R_simdi") is not None: f = g * (1 + y * ((float(p["R_simdi"]) - float(p.get("R_gercek") or 0)) / kl) * r)
+    else: f = g * (1 + y * (k / (p["tutar"] * L * kl)))   # R yoksa (eski kayıt) kâr tutarından yaklaşık
+    if k >= e2 and f is not None and (f - g) * y > 0:
+        yeni = g + (f - g) * 0.5                            # kârın yarısı kilitli (fiyat hareketinin yarısı)
     elif k >= e1: yeni = g * (1 + y * 0.001)
+    if yeni is not None and f is not None and (f - yeni) * y <= 0: yeni = None   # kilit asla güncel fiyatın ötesine konmaz
     if yeni is not None and (p.get("kilit") is None or (yeni - p["kilit"]) * y > 0): p["kilit"] = round(yeni, 10)
     if p.get("kilit") is not None:
         st = p.get("stop_guncel") or p.get("stop") or g * (1 - y * p.get("risk_yuzde", 0.05))

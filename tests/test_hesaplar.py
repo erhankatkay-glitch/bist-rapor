@@ -1271,3 +1271,13 @@ def test_masa_ogrenen_ozellikleri_gercek_fiyattan():
          "lojistik_w": [0] * 10 + [1.0, 0, 0, 0]}   # yalnız RSI'ye bakan sahte model
     uz = {k: 0.0 for k in K.AGIRLIK0}
     assert abs(K.ogrenen_olasilik(O, uz, -1, d, 0.02) - K.ogrenen_olasilik(O, uz, 1, d, 0.02)) < 1e-12
+
+
+def test_kar_koru_kademeli_kar_fiyati_sisirmez():
+    """Kademeli kâr alınmış pozisyonda kâr kilidi güncel fiyatın ötesine konmaz (12.12.2026)."""
+    import oto_sanal as OS
+    # giriş 100, risk %2 (stop 98), yarısı 2R'de alınmış (R_gercek 1.0), fiyat şimdi 102 → kalan kısmın R'si 1 → R_simdi 1.5
+    p = {"yon": 1, "giris": 100.0, "risk_yuzde": 0.02, "tutar": 200.0, "kaldirac": 5, "kalan": 0.5, "R_gercek": 1.0, "R_simdi": 1.5,
+         "kar_simdi": 25.0, "stop": 98.0}
+    OS._kar_koru(p, True)
+    assert p["kilit"] < 102.0 and abs(p["kilit"] - 101.0) < 1e-9   # hareketin yarısı: 101
