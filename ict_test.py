@@ -76,6 +76,19 @@ def yf_ici(sem, aralik, sure, tz):
 
 
 # ------------------------------------------------------------------ sınama
+TERS = os.environ.get("ICT_TERS") == "1"   # 12.12.2026 kullanıcı fikri: kuralın kurulumunda TERS yöne işlem (aynı giriş, aynı stop mesafesi karşıda,
+#                                          aynı hedef çarpanı ve süre). Sonuçlar ayrı dosyaya (ict_ters.json); canlıyı etkilemez.
+
+
+def _ters_r(o, h, l, c, x):
+    """Kurulumun ters işlemi: uzun uzayda kısa = aynalı (1/fiyat) uzayda uzun. Stop % aynı, ERL hedefi aynı R çarpanıyla karşı tarafta."""
+    om, hm, lm, cm = 1 / o, 1 / l, 1 / h, 1 / c
+    Em = 1 / x["E"]; rf = x["risk"]; Sm = Em / (1 + rf)
+    hd = None if not x.get("hR") else (Em / (1 - x["hR"] * rf) if x["hR"] * rf < 0.95 else None)
+    res = IK.braket(om, hm, lm, cm, x["gi"], Em, Sm, x.get("son", min(x["gi"] + x["m"], len(o) - 1)), limit=bool(x.get("lim")), hedef=hd)
+    return None if res is None else (res[0], (Em - Sm) / Em, res[1])
+
+
 def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=None, saat=None):
     rng = rng or np.random.default_rng(5); T, P = [], []
     for kod, d0 in V.items():
@@ -88,6 +101,13 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
         except Exception as x:
             log("model", model, kod, str(x)[:80]); continue
         if not L: continue
+        if TERS:   # her kurulumun ters işlemi (aynı giriş anı)
+            o_, h_, l_, c_ = IK.diziler(d); L2 = []
+            for x in L:
+                tr_ = _ters_r(o_, h_, l_, c_, x)
+                if tr_ is not None: L2.append({**x, "r": tr_[0], "risk": tr_[1], "ci": tr_[2]})   # çıkış mumu da tersin kendi çıkışı
+            L = L2
+            if not L: continue
         cc = d["Close"].to_numpy(float); e50 = pd.Series(cc).ewm(span=50, adjust=False).mean().to_numpy()
         dd = pd.Series(cc).diff(); up = dd.clip(lower=0).ewm(alpha=1 / 14).mean(); dn = (-dd.clip(upper=0)).ewm(alpha=1 / 14).mean()
         rs = (100 - 100 / (1 + up / dn.replace(0, np.nan))).fillna(50).to_numpy(); A = IK.atr(d)
@@ -101,6 +121,10 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
         o, h, l, c = IK.diziler(d); n = len(o)
         for x in L:
             for b in rng.integers(30, max(31, n - x["m"] - 1), size=kat):
+                if TERS:   # rastgele kıyas da ters yönde (aynı stop %, aynı süre)
+                    E = 1 / o[b]; hd = E / (1 - x["hR"] * x["risk"]) if x.get("hR") and x["hR"] * x["risk"] < 0.95 else None
+                    res = IK.braket(1 / o, 1 / l, 1 / h, 1 / c, b, E, E / (1 + x["risk"]), min(b + x["m"], n - 1), hedef=hd)
+                    rast.append((res[0] if res else 0.0) - mal / x["risk"]); continue
                 E = o[b]; hd = E * (1 + x["hR"] * x["risk"]) if x.get("hR") else None
                 res = IK.braket(o, h, l, c, b, E, E * (1 - x["risk"]), min(b + x["m"], n - 1), hedef=hd)
                 rast.append((res[0] if res else 0.0) - mal / x["risk"])
@@ -238,7 +262,7 @@ def calistir(cikti):
     import firsat_fabrika as FF
     rng = np.random.default_rng(17); S, G = [], {}
     SADECE = {x.strip() for x in os.environ.get("ICT_SADECE", "").split(",") if x.strip()}
-    if SADECE:   # yalnız istenen piyasa:zaman dilimleri; diğer sonuçlar yayındaki dosyadan korunur
+    if SADECE and not TERS:   # yalnız istenen piyasa:zaman dilimleri; diğer sonuçlar yayındaki dosyadan korunur
         import requests
         try: O = requests.get("https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/degerlendirme/ict.json", timeout=30).json()
         except Exception: O = {}
@@ -250,7 +274,7 @@ def calistir(cikti):
     ist = lambda pz, tf: not SADECE or f"{pz}:{tf}" in SADECE
     yaz = lambda: (os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True), json.dump(
         {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "kaynak": "İleri Seviye ICT Eğitimi (Ekin Yüzbaşıoğlu) Bölüm 1–18 + Universal Model",
-         "kurallar": IK.__doc__, "sonuc": S, "gozlem": G}, open(os.path.join(cikti, "degerlendirme", "ict.json"), "w", encoding="utf-8"),
+         "kurallar": IK.__doc__, "sonuc": S, "gozlem": G, "ters": TERS}, open(os.path.join(cikti, "degerlendirme", "ict_ters.json" if TERS else "ict.json"), "w", encoding="utf-8"),
         ensure_ascii=False, indent=1, default=str))
 
     def kos(V, modeller, pz, tf, donem, saat=None, vm=None):

@@ -150,7 +150,7 @@ def uygula(d, K):
         r, ci, seb, yr = braket(o, h, l, c, gi, E, S, son, limit=lim, hedef=hd)
         acik = seb == "süre doldu" and not yetti          # veri bitti, işlem sürüyor (canlı tarayıcı için)
         out.append({"gi": gi, "ci": ci, "E": E, "S": S, "r": r, "risk": (E - S) / E, "m": max(1, son - gi), "t": ix[gi], "k": k["k"],
-                    "sebep": seb, "yarim": yr, "acik": acik, "ad": k.get("ad"),
+                    "sebep": seb, "yarim": yr, "acik": acik, "ad": k.get("ad"), "son": son, "lim": lim,
                     "hR": None if hd is None else (hd - E) / (E - S)})
         mesgul = ci
     return out
