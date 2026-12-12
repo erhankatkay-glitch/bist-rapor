@@ -328,10 +328,50 @@ def u_risk(stop_yuzde, fon, oz, yon, px):
 # ------------------------------------------------------------------ ADAY uzmanlar (12.12.2026): KAYIT MODU — hesaplanır, kaydedilir, gerekçede
 # görünür ama PUANA GİRMEZ. kv_masa_test geçmiş testinde (göreli güç, sıkışma) ya da biriken canlı kayıtlarla (prim, emir defteri)
 # öğrenen katmana anlamlı katkı kanıtlanırsa puana alınır. Hepsi 0…1 pay + gerekçe; SHORT'ta mumlar aynalıdır (degerlendir).
-ADAY = ("goreli", "sikisma", "prim", "defter", "risk_yer", "pa_geri", "hacim_yon")
+ADAY = ("goreli", "sikisma", "prim", "defter", "risk_yer", "pa_geri", "hacim_yon", "turev")
 # 12.12.2026: risk_yer / pa_geri / hacim_yon — geçmiş testte "zayıf" çıkan risk, Price Action ve hacim uzmanlarının YENİDEN TASARIMI.
 # Eskilerin testteki parçaları (stop mesafesi, tek mum formasyonu, RVOL / CVD) öğrenene yeni bilgi vermiyordu; bu tasarımlar yalnız mumla
 # ölçülebilir ve önce aday olarak sınanır: katkısı gürültü payını aşan, eskisinin yerine puana alınır.
+
+
+def u_turev(T, d1, yon):
+    """Türev (vadeli piyasa akışı) — KENDİ geçmişine göre ölçülür (borsalar arası seviye farkı karışmasın):
+    · açık pozisyon (OI) 24 saatte artıyor VE fiyat işlem yönünde → yeni para bu yönde (+0,35); OI düşerken yön hareketi (kapatma) → 0
+    · agresif alıcı / satıcı hacim oranı son 4 saatte 7 günlük ortalamasından işlem yönünde belirgin sapmış (+0,3)
+    · hesapların long / short oranı 7 günlük z-skoruyla KARŞI tarafa yığılmış (kalabalık ters: +0,35); işlem tarafına aşırı yığılma (−0,2)
+    T: zaman dizinli (UTC, saat dilimsiz) tablo; sütunlar oi, taker (alış / satış), ls (long / short hesap oranı). Yoksa (None, [])."""
+    if T is None or len(T) < 48: return None, []
+    p, g = 0.0, []; t_son = T.index[-1]
+    try:
+        o24 = T["oi"].asof(t_son - pd.Timedelta(hours=24)); doi = T["oi"].iloc[-1] / o24 - 1 if o24 and o24 == o24 else None
+        fy = d1["Close"].iloc[-1] / d1["Close"].iloc[-25] - 1 if len(d1) > 25 else 0.0   # aynalı uzayda: işlem yönünde hareket > 0
+        if doi is not None and doi > 0.03 and fy > 0: p += 0.35; g.append(f"açık pozisyon 24 saatte %{doi * 100:+.0f} ve fiyat işlem yönünde (yeni para)")
+        hf = T[T.index > t_son - pd.Timedelta(days=7)]
+        tk4 = np.log(hf["taker"][hf.index > t_son - pd.Timedelta(hours=4)].clip(lower=1e-6)).mean(); tk7 = np.log(hf["taker"].clip(lower=1e-6)).mean()
+        if tk4 == tk4 and tk7 == tk7 and (tk4 - tk7) * yon > 0.05: p += 0.3; g.append("agresif hacim son 4 saatte işlem yönüne kaydı")
+        ls = np.log(hf["ls"].clip(lower=1e-6)); z = (ls.iloc[-1] - ls.mean()) / ls.std() if ls.std() > 0 else 0.0
+        if z * yon < -1: p += 0.35; g.append("hesaplar karşı tarafa yığılmış (kalabalık ters)")
+        elif z * yon > 1.5: p -= 0.2; g.append("hesaplar bu tarafa aşırı yığılmış")
+    except Exception:
+        return None, []
+    return float(np.clip(p, 0, 1)), g
+
+
+def turev_okx(baz):
+    """Canlı türev verisi (OKX rubik, saatlik, ~7+ gün): oi (USD), taker (alış / satış), ls (long / short hesap oranı) → tablo ya da None."""
+    try:
+        def al_(yol, **p):
+            d = requests.get("https://www.okx.com/api/v5/rubik/stat/" + yol, params={"ccy": baz, "period": "1H", **p}, timeout=10).json().get("data") or []
+            time.sleep(0.45); return d
+        oi = {int(r[0]): float(r[1]) for r in al_("contracts/open-interest-volume")}
+        tk = {int(r[0]): float(r[2]) / max(float(r[1]), 1e-9) for r in al_("taker-volume", instType="CONTRACTS")}
+        ls = {int(r[0]): float(r[1]) for r in al_("contracts/long-short-account-ratio")}
+        ts = sorted(set(oi) & set(tk) & set(ls))
+        if len(ts) < 48: return None
+        return pd.DataFrame({"oi": [oi[t] for t in ts], "taker": [tk[t] for t in ts], "ls": [ls[t] for t in ts]},
+                            index=pd.to_datetime(ts, unit="ms"))
+    except Exception:
+        return None
 
 
 def u_risk_yer(d4, px, stop_yuzde):
@@ -617,7 +657,7 @@ def degerlendir(kod, V, ek, yon, simdi):
     puan *= kf; gq = gq + ([f"FiboAyna uzmanı ×{kf:.2f}"] if pf is not None else []) + gf
     # aday uzmanlar: kayıt modu (puanı değiştirmez)
     A = {"goreli": u_goreli(d1, btc1, yon), "sikisma": u_sikisma(d1), "prim": u_prim(ek.get("prim"), yon), "defter": u_defter(ek.get("defter"), yon),
-         "risk_yer": u_risk_yer(d4, px, stop_yuzde), "pa_geri": u_pa_geri(d1), "hacim_yon": u_hacim_yon(d1, d15)}
+         "risk_yer": u_risk_yer(d4, px, stop_yuzde), "pa_geri": u_pa_geri(d1), "hacim_yon": u_hacim_yon(d1, d15), "turev": u_turev(ek.get("turev"), d1, yon)}
     gq = gq + [f"[aday] {x}" for v in A.values() for x in v[1]]
     if yon < 0:   # aynalı mumlarla hesaplanan uzmanların gerekçe metni gerçek yöne çevrilir
         for k in _TERS_UZMAN:
@@ -1045,6 +1085,10 @@ def calistir(cikti):
             if any(x["puan"] >= ESIK_IZLE or x["yol"] for x in kk_) and sum(1 for x in hepsi if "defter_ham" in x) < 80:
                 dd_ = defter_dengesi(b)
                 for x in kk_: x["defter_ham"] = dd_; x["aday"]["defter"] = u_defter(dd_, x["yon"])[0]
+                tv_ = turev_okx(b)   # türev adayı (OKX rubik): yalnız izlenen / yolu açılan coinlerde (istek sınırı)
+                for x in kk_:
+                    d1x = V["1h"] if x["yon"] > 0 else _ayna(V["1h"])
+                    v_ = u_turev(tv_, d1x, x["yon"])[0]; x["aday"]["turev"] = None if v_ is None else round(v_, 3)
         except Exception as ex:
             log("masa", b, str(ex)[:100])
     adaylar.sort(key=lambda x: -x[0])

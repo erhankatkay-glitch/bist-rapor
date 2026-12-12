@@ -1493,3 +1493,28 @@ def test_masa_yeniden_tasarim_adaylari():
         a = r[3]["_aday"]
         assert {"risk_yer", "pa_geri", "hacim_yon"} <= set(a) and all(0 <= a[k] <= 1 for k in ("risk_yer", "pa_geri", "hacim_yon"))
     assert K.u_risk_yer(V["4h"], 1e9, 0.02)[0] == 1.0   # üstte engel yok → tam pay
+
+
+def test_masa_turev_uzmani():
+    """Türev adayı: OI artışı + yön hareketi, agresif hacim kayması, karşı tarafa yığılmış hesaplar; veri yoksa ölçülemez."""
+    import numpy as np, pandas as pd, kv_masa as K
+    i = pd.date_range("2026-01-01", periods=200, freq="h")
+    T = pd.DataFrame({"oi": np.r_[np.full(176, 100.0), np.linspace(100, 110, 24)], "taker": np.r_[np.full(196, 1.0), np.full(4, 1.3)],
+                      "ls": np.r_[np.full(199, 1.0) + np.random.default_rng(1).normal(0, 0.02, 199), 0.8]}, index=i)
+    d1 = pd.DataFrame({"Close": np.linspace(100, 105, 60)})
+    p, g = K.u_turev(T, d1, 1)
+    assert abs(p - 1.0) < 1e-9 and len(g) == 3
+    assert K.u_turev(None, d1, 1) == (None, []) and K.u_turev(T.iloc[:10], d1, 1)[0] is None
+    assert K.u_turev(T, d1, -1)[0] < p
+
+
+def test_masa_ogrenen_gelecegi_gormez():
+    """Sızıntı sınaması: etiket (işlem sonucu) karar anından TUT_SAAT+4 saat önce ÖĞRENİLEMEZ. Aynı anda değerlendirilen iki örnekten
+    birinin etiketi ötekinin tahminini etkilememeli; 80 saat sonraki örnek ise etkilenmeli."""
+    import numpy as np, kv_masa_test as T
+    X = np.array([[1.0, 0.0]] * 60 + [[1.0, 0.0], [1.0, 0.0], [1.0, 0.0]])
+    zam = ["2026-01-01 00:00"] * 60 + ["2026-01-10 00:00", "2026-01-10 00:00", "2026-01-14 00:00"]
+    y1 = np.array([0] * 60 + [1, 1, 1]); y0 = np.array([0] * 60 + [0, 1, 1])
+    p1, p0 = T.ogren(X, y1, zam)["_p"], T.ogren(X, y0, zam)["_p"]
+    assert p1[61] == p0[61]          # 61. örnek, aynı anda değerlendirilen 60.'nın sonucunu bilemez
+    assert p1[62] != p0[62]          # 4 gün sonra 60.'nın sonucu belli: öğrenilmiş olmalı

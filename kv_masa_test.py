@@ -100,6 +100,33 @@ def fonlama_gecmis(baz, bas_ms):
     return np.array([a_ for a_, _ in out], dtype=np.int64), np.array([b_ for _, b_ in out], float)
 
 
+TUREV = {}   # baz → tablo (oi, taker, ls; 5 dk): Binance açık veri arşivi "metrics"
+
+
+def turev_gecmis(baz, bas_ms):
+    """Binance USDT-M günlük metrics arşivi (5 dk: sum_open_interest_value, sum_taker_long_short_vol_ratio, count_long_short_ratio) →
+    tablo (oi, taker, ls) saatlik örneklenmiş; alınamazsa None. Canlıda aynı ölçümler OKX rubik'ten (kv_masa.turev_okx)."""
+    import io, zipfile
+    from concurrent.futures import ThreadPoolExecutor
+    gunler = pd.date_range(pd.Timestamp(int(bas_ms), unit="ms").normalize(), pd.Timestamp.now("UTC").tz_localize(None).normalize() - pd.Timedelta(days=1))
+    def bir(g):
+        try:
+            r = requests.get(f"https://data.binance.vision/data/futures/um/daily/metrics/{baz}USDT/{baz}USDT-metrics-{g:%Y-%m-%d}.zip", timeout=30)
+            if r.status_code != 200: return None
+            z = zipfile.ZipFile(io.BytesIO(r.content)); return pd.read_csv(z.open(z.namelist()[0]))
+        except Exception:
+            return None
+    with ThreadPoolExecutor(12) as ex: P = [x for x in ex.map(bir, gunler) if x is not None and len(x)]
+    if not P: log("türev geçmişi yok:", baz); return None
+    d = pd.concat(P); d["t"] = pd.to_datetime(d["create_time"])
+    d = d.set_index("t").sort_index()
+    out = pd.DataFrame({"oi": pd.to_numeric(d["sum_open_interest_value"], errors="coerce"), "taker": pd.to_numeric(d["sum_taker_long_short_vol_ratio"], errors="coerce"),
+                        "ls": pd.to_numeric(d["count_long_short_ratio"], errors="coerce")}).dropna()
+    out = out[~out.index.duplicated()].resample("1h").last().dropna()   # canlıdaki OKX saatlik ile aynı sıklık
+    log("türev", baz, len(out), "saat")
+    return out
+
+
 def fon_R(baz, t15, gi, gj, yon, sy):
     """(giriş, çıkış] arasındaki fonlama uzlaşmalarının R cinsinden maliyeti: Σ oran × yön / stop% (artı oran uzunu öder)."""
     F = FON.get(baz)
@@ -139,8 +166,13 @@ def cikis(o, h, l, c, gi, E, risk, yon, kural, atr1=None):
 
 
 # ------------------------------------------------------------------ öğrenen katman
-def ogren(X, y, zaman=None):
-    """Prequential (önce tahmin, sonra öğren) yarış: taban oran, çevrimiçi lojistik, küçük sinir ağı. → özet + kazananın ağırlıkları"""
+def ogren(X, y, zaman):
+    """Prequential (önce tahmin, sonra öğren) yarış: taban oran, çevrimiçi lojistik, küçük sinir ağı. → özet + kazananın ağırlıkları.
+    12.12.2026 SIZINTI DÜZELTMESİ: bir işlemin sonucu (etiket) ancak işlem kapanınca bilinir (en çok TUT_SAAT). Eskiden etiket HEMEN
+    öğreniliyordu: aynı saatte 24 coin değerlendirildiği için model A coininin önümüzdeki 72 saatini öğrenip B coinini tahmin ediyordu
+    (kripto birlikte hareket eder → geleceği görmek). Rastgele yürüyüşte bile en iyi %20 +0,35R çıkıyordu. Şimdi etiket, karar anından
+    TUT_SAAT + 4 saat sonra (kesin kapanmış) öğrenilir; tahminler yalnız o ana kadar kapanmış işlemlerden öğrenilmiş modelle yapılır."""
+    tz = pd.to_datetime(pd.Series(list(zaman))).to_numpy(); gec = np.timedelta64(int(M.TUT_SAAT + 4), "h")
     n, k = X.shape; mu, sd = X[: max(50, n // 5)].mean(0), X[: max(50, n // 5)].std(0) + 1e-9
     Z = np.clip((X - mu) / sd, -5, 5)
     eps = 1e-6; L = {"taban": np.zeros(n), "lojistik": np.zeros(n), "sinir_agi": np.zeros(n)}
@@ -148,24 +180,27 @@ def ogren(X, y, zaman=None):
     w = np.zeros(k + 1); lr = 0.02
     rng = np.random.default_rng(7); H = 6; W1 = rng.normal(0, 0.3, (H, k + 1)); W2 = rng.normal(0, 0.3, H + 1); lr2 = 0.01
     sig = lambda z: 1 / (1 + math.exp(-max(-30, min(30, z))))
-    PR = np.zeros(n)
+    PR = np.zeros(n); q = 0
+    def ogret(j):   # j. işlemin (kapanmış) sonucunu öğren
+        nonlocal a, b_, w, W1, W2
+        x = np.r_[1.0, Z[j]]; t = y[j]
+        p1 = sig(float(w @ x)); hdn = np.tanh(W1 @ x); hx = np.r_[1.0, hdn]; p2 = sig(float(W2 @ hx))
+        a += t; b_ += 1 - t
+        w = w + lr * (t - p1) * x
+        g2 = (t - p2); W2n = W2 + lr2 * g2 * hx; W1 = W1 + lr2 * np.outer(g2 * W2[1:] * (1 - hdn ** 2), x); W2 = W2n
     for i in range(n):
+        while q < i and tz[q] + gec <= tz[i]: ogret(q); q += 1   # yalnız kapanmış işlemler
         x = np.r_[1.0, Z[i]]; t = y[i]
         p0 = a / (a + b_); p1 = sig(float(w @ x)); PR[i] = p1
         hdn = np.tanh(W1 @ x); hx = np.r_[1.0, hdn]; p2 = sig(float(W2 @ hx))
         for ad, p in (("taban", p0), ("lojistik", p1), ("sinir_agi", p2)):
             p = min(1 - eps, max(eps, p)); L[ad][i] = -(t * math.log(p) + (1 - t) * math.log(1 - p))
-        a += t; b_ += 1 - t
-        w += lr * (t - p1) * x
-        g2 = (t - p2); W2 += lr2 * g2 * hx; W1 += lr2 * np.outer(g2 * W2[1:] * (1 - hdn ** 2), x)
+    while q < n: ogret(q); q += 1   # canlı model: bütün kapanmış işlemlerle
     yari = n // 2; out = {"ornek": int(n), "artı_oran": round(float(y.mean()), 3)}
     for ad, v in L.items(): out[ad] = {"log_loss": round(float(v.mean()), 4), "ikinci_yari": round(float(v[yari:].mean()), 4)}
     kaz = min(("lojistik", "sinir_agi"), key=lambda m: L[m][yari:].mean())
     fark = L["taban"][yari:] - L[kaz][yari:]
-    if zaman is not None:   # 12.12.2026: örtüşen işlemler bağımsız değil → haftaya göre kümelenmiş t (rastgele veride eskisi t ≈ 2 veriyordu)
-        t = _t_kume(fark, list(zaman)[yari:]) or 0.0
-    else:
-        t = float(fark.mean() / (fark.std(ddof=1) / math.sqrt(len(fark)))) if len(fark) > 10 and fark.std() > 0 else 0.0
+    t = _t_kume(fark, list(zaman)[yari:]) or 0.0   # örtüşen işlemler bağımsız değil → haftaya göre kümelenmiş t
     out.update({"kazanan": kaz, "tabana_fark_t": round(t, 2), "karar": "geçti" if t >= 2 and fark.mean() > 0 else "kaldı",
                 "olcek": {"mu": mu.round(6).tolist(), "sd": sd.round(6).tolist()}, "lojistik_w": w.round(5).tolist()})
     out["_p"] = PR
@@ -315,7 +350,7 @@ def uzman_karnesi(K, X, y, PR):
     for j, u in enumerate(M.AGIRLIK0):
         v = X[:, j]
         if np.std(v) < 1e-9: out["uzman"][u] = {"durum": "ölçülemez (testte verisi yok)"}; continue
-        og = ogren(np.delete(X, j, axis=1), y); P_ = og.pop("_p")
+        og = ogren(np.delete(X, j, axis=1), y, T); P_ = og.pop("_p")
         cik = _ust20(P_, Rm, T, yari); tek = _ust20(v, Rm, T, yari)
         sp = float(pd.Series(v[yari:]).corr(pd.Series(Rm[yari:]), method="spearman"))
         k_ = None if tam["ort_R"] is None or cik["ort_R"] is None else round(tam["ort_R"] - cik["ort_R"], 3)
@@ -337,7 +372,7 @@ def aday_karnesi(K, X, y, PR):
         v = np.array([((x.get("aday") or {}).get(a)) if (x.get("aday") or {}).get(a) is not None else np.nan for x in K], float)
         if np.isnan(v).mean() > 0.5 or np.nanstd(v) < 1e-9: out[a] = {"durum": "ölçülemez (geçmiş verisi yok: canlı kayıtla sınanacak)"}; continue
         v = np.nan_to_num(v, nan=float(np.nanmean(v)))
-        og = ogren(np.c_[X, v], y); P_ = og.pop("_p"); ek_ = _ust20(P_, Rm, T, yari); tek = _ust20(v, Rm, T, yari)
+        og = ogren(np.c_[X, v], y, T); P_ = og.pop("_p"); ek_ = _ust20(P_, Rm, T, yari); tek = _ust20(v, Rm, T, yari)
         k_ = None if tam["ort_R"] is None or ek_["ort_R"] is None else round(ek_["ort_R"] - tam["ort_R"], 3)
         out[a] = {"katki_R": k_, "eklenince": ek_, "tek_R": tek["ort_R"], "tek_t": tek["t_kume"],
                   "karar": "ölçülemez (örnek az)" if k_ is None else "puana alınabilir" if k_ >= esik_ and (ek_["t_kume"] or 0) >= 2.5 else "kayıtta kalır"}
@@ -349,8 +384,9 @@ def agac_kiyas(K, X, y, PR):
     ikinci yarıda lojistik (önce tahmin sonra öğren) ile aynı ölçütle kıyaslanır. Yalnız rapor: canlıya ancak açıkça üstünse alınır."""
     from sklearn.ensemble import HistGradientBoostingClassifier
     yari = len(K) // 2; Rm = np.array([x["R"]["MOTOR"] for x in K]); T = np.array([x["t"] for x in K])
+    sinir = pd.Timestamp(str(T[yari])) - pd.Timedelta(hours=M.TUT_SAAT + 4); eg = np.array([pd.Timestamp(str(z)) < sinir for z in T[:yari]])
     m = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_leaf_nodes=15, min_samples_leaf=200, l2_regularization=1.0,
-                                       random_state=7).fit(X[:yari], y[:yari])
+                                       random_state=7).fit(X[:yari][eg], y[:yari][eg])
     Pa = np.r_[np.zeros(yari), m.predict_proba(X[yari:])[:, 1]]
     a, l = _ust20(Pa, Rm, T, yari), _ust20(PR, Rm, T, yari)
     return {"agac": a, "lojistik": l, "ustun": bool((a["ort_R"] or -9) > (l["ort_R"] or -9) + 0.02 and (a["t_kume"] or 0) >= 2.5)}
@@ -381,7 +417,7 @@ def calistir(cikti):
             V4, V1, V15 = veri(b, "4h", bas - 40 * 86400 * 1000), veri(b, "1h", bas), veri(b, "15m", bas)
             if any(v is None or len(v) < 500 for v in (V4, V1, V15)): log("veri yok", b); continue
             o, h, l, c = (V15[x].to_numpy() for x in ("Open", "High", "Low", "Close")); t15 = V15.index.values; DIZI[b] = (o, h, l, c, t15)
-            FON[b] = fonlama_gecmis(b, bas)
+            FON[b] = fonlama_gecmis(b, bas); TUREV[b] = turev_gecmis(b, bas); TV = TUREV[b]; tvi = TV.index.values if TV is not None else None
             atrp = pd.Series(M.atr(V1) / V1["Close"].to_numpy(), index=V1.index); atr_es = atrp.rolling(24 * 30, min_periods=200).quantile(0.9)
             a1 = M.atr(V1)
             adimlar = [t for t in V4.index[V4.index >= V1.index[0] + pd.Timedelta(days=20)]]
@@ -393,12 +429,15 @@ def calistir(cikti):
                 bb = btc1[btc1.index + pd.Timedelta(hours=1) <= kes].iloc[-300:]
                 if min(len(d4), len(d1), len(d15), len(bb)) < 150: continue
                 gi = int(np.searchsorted(t15, np.datetime64(kes)))
-                if gi >= len(o) - 8: continue
+                if gi >= len(o) - TUT: continue   # 72 saatlik sonucu henüz tamamlanmamış karar anı (etiketi eksik ufuklu olurdu)
                 i1 = len(d1) - 1; atr1 = float(a1[V1.index.get_loc(d1.index[-1])])
                 cb_ = bb["Close"].to_numpy(); btc_adx = M.adx(bb)[0]; btc_yon = 1 if cb_[-1] > M.ema(cb_, 50)[-1] else -1
+                tv_ = None
+                if tvi is not None:   # karar anına kadar (kes dahil değil: saatlik kayıt saat başı) son 8 gün
+                    j_ = int(np.searchsorted(tvi, np.datetime64(kes), side="left")); tv_ = TV.iloc[max(0, j_ - 192):j_] if j_ > 48 else None
                 for yon in (1, -1):
                     puan, uz, sy, ger_ = M.degerlendir(f"{b}/USDT", {"4h": d4, "1h": d1, "15m": d15, "btc1": bb},
-                                                     {"kalkan": {}}, yon, kes.to_pydatetime().replace(tzinfo=dt.timezone.utc))
+                                                     {"kalkan": {}, "turev": tv_}, yon, kes.to_pydatetime().replace(tzinfo=dt.timezone.utc))
                     E = o[gi]; risk = E * sy; m = MAL / sy
                     r = {}
                     for k_ in ("SABIT", "ERKEN_KES", "MOTOR"):   # 12.12.2026: fonlama da maliyet (canlı masada düşülüyor)
@@ -415,7 +454,8 @@ def calistir(cikti):
     K.sort(key=lambda x: x["t"])
     out = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "gun": GUN, "coin": COINLER, "degerlendirme": len(K),
            "not": "Geçmişi olmayan ek çıktılar (FiboAyna, günlük tarama, likidasyon, fonlama uzmanı) testte boş: puanlar canlıdan düşük. Fonlama MALİYETİ (Binance geçmişi) R'den düşülür.",
-           "fonlama_verisi": sorted(b_ for b_, v in FON.items() if v is not None), "dilim": {}, "cikis": {}}
+           "fonlama_verisi": sorted(b_ for b_, v in FON.items() if v is not None),
+           "turev_verisi": sorted(b_ for b_, v in TUREV.items() if v is not None), "dilim": {}, "cikis": {}}
     P = np.array([x["puan"] for x in K])
     def ist(v):
         v = np.array(v); return {"n": int(len(v)), "ort_R": round(float(v.mean()), 3) if len(v) else None,
