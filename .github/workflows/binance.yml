@@ -3,10 +3,7 @@ name: Binance vadeli aynalama (Oracle sunucusu)
 # Binance, ABD'deki GitHub sunucularını engelliyor: bu iş kullanıcının Oracle Cloud (Frankfurt) sunucusunda çalışır
 # (self-hosted runner, etiket "oracle"). Oto hesaplar her güncellendiğinde masanın işlemleri Binance'e (demo / gerçek) aynalanır.
 on:
-  workflow_run:
-    workflows: ["Otomatik sanal hesaplar"]
-    types: [completed]
-  workflow_dispatch: {}
+  workflow_dispatch: {}   # 12.12.2026: aynalama Oracle nöbetçisinin İÇİNDE her oto turundan sonra (oracle_nobetci.py); tek çalıştırıcı bloklanmasın diye bu iş yalnız elle
 
 permissions:
   contents: write

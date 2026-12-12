@@ -4,9 +4,7 @@ name: Binance vadeli verisi (Oracle sunucusu)
 # Binance USDT-M vadeli listesi + 24 saatlik vadeli hacim + başka ücretsiz kaynakta olmayan coinlerin vadeli mumları → vadeli_mum/
 # (Kripto Vadeli Ekibi okur). Yalnız herkese açık uçlar; anahtar kullanılmaz.
 on:
-  schedule:
-    - cron: "4 * * * *"        # saatlik: liste + hacim + eksik coin mumları (+ işaret fiyatı). 5 dakikalık işaret fiyatı binance.yml içinde
-  workflow_dispatch: {}
+  workflow_dispatch: {}   # 12.12.2026: saatlik yenileme Oracle nöbetçisinin içinde (oracle_nobetci.py); bu iş yalnız elle
 
 permissions:
   contents: write

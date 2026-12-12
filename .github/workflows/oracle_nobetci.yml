@@ -1,0 +1,38 @@
+name: Oracle nöbetçisi (10 dk'da bir oto turu + Binance aynalama)
+
+# GitHub "*/5" zamanlamasını pratikte saatte bire indiriyor. Kullanıcının ücretsiz Oracle sunucusunda ~5 sa 40 dk süren bu iş
+# her 10 dakikada bir oto hesap turunu tetikler (GitHub'ın iş anahtarıyla; dış zamanlayıcı / kişisel anahtar gerekmez), tur bitince
+# Binance aynalaması + işaret fiyatlarını, saatte bir Binance vadeli listesi + eksik coin mumlarını çalıştırır. Saatlik zamanlama
+# bir sonrakini sıraya koyar: biri bitince diğeri hemen başlar.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: oracle-nobetci
+  cancel-in-progress: false
+
+jobs:
+  nobet:
+    runs-on: [self-hosted, oracle]
+    timeout-minutes: 360
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      GH_TOKEN: ${{ github.token }}
+      NOBET_DK: "10"
+      FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      BINANCE_KEY: ${{ secrets.BINANCE_KEY }}
+      BINANCE_SECRET: ${{ secrets.BINANCE_SECRET }}
+      BINANCE_ORTAM: ${{ vars.BINANCE_ORTAM || 'testnet' }}
+      BINANCE_BUTCE: ${{ vars.BINANCE_BUTCE }}
+      BINANCE_TEMINAT: ${{ vars.BINANCE_TEMINAT }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: /home/runner/kk-venv/bin/python oracle_nobetci.py
