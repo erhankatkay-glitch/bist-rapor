@@ -64,6 +64,9 @@ def calistir(cikti, tf="G", pz="kripto"):
     if pz == "kripto":   # vadeli ekibinin evreni (Binance USDT-M); mumlar Binance / OKX
         EV = KM.evren(OS._al); BUM = KM.binance_vadeli_listesi()
         if BUM is not None: EV = [b for b in EV if b in BUM]
+        # testteki evrenle aynı: o anda hacme göre ilk 70 coin (KM.evren hacme göre sıralı; fabrika her tarihte ilk 70'i sınadı).
+        # Daha küçük / sığ coinlerde strateji hiç sınanmadı → canlıda da sinyal yok
+        EV = EV[:70]
         mum = lambda b: KM.mumlar(b, ARALIK[tf], 600); tam = lambda b: f"{b}/USDT"
     else:   # BIST / ABD / emtia: fırsat fabrikasının evreni ve verisi (günlük; son mum kapanmış gün)
         import firsat_fabrika as FF
