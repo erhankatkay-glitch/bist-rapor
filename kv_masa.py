@@ -37,6 +37,7 @@ import requests
 AGIRLIK = {"smc_ict": 20, "pa": 15, "formasyon": 10, "momentum": 10, "trend": 15, "hacim": 15, "btc": 10, "risk": 5}
 AGIRLIK0 = dict(AGIRLIK)   # başlangıç ağırlıkları; geçmiş test daha iyisini örnek dışında doğrularsa (kv_masa_test.agirlik_arastir) canlıda o kullanılır
 ESIK_ISLEM, ESIK_GUCLU, ESIK_IZLE = 75, 85, 65
+TUT_SAAT = 72   # en uzun tutma süresi: geçmiş testteki TUT (72 saat) ile aynı
 ESIK_TEYIT = 40   # testi geçen ICT sinyali ya da öğrenen eşiği varken masanın en az teyit puanı
 RISK_USD = 4.0              # stopta hedef kayıp (komisyon + kayma dahil); mutlak sınır 5 $ (12.12.2026: başlangıç döneminde 8 → 4 $, kullanıcı isteği)
 MUTLAK_USD = 5.0
@@ -603,6 +604,10 @@ def yonet(p, f, simdi_iso, mum=None, kalkan=None):
     mutlak = max(MUTLAK_USD, 1.25 * ru)
     if acik <= -mutlak: return "CLOSE", 1.0, f"mutlak zarar sınırı ({acik:.1f} $)"
     ck = p.get("cikis_modu", "MOTOR"); rk = abs(p["giris"] - p["stop"]) or 1e-12; Rf = (f - p["giris"]) * y / rk
+    if ck != "ZAMAN48":   # 12.12.2026: geçmiş test her çıkış modunda işlemi en geç 72 saatte kapatır (kv_masa_test.TUT); canlıda sınır yoktu
+        try:
+            if (pd.Timestamp(simdi_iso) - pd.Timestamp(p["acilis"])).total_seconds() >= TUT_SAAT * 3600: return "CLOSE", 1.0, f"{TUT_SAAT} saat doldu (geçmiş testteki en uzun tutma süresi)"
+        except Exception: pass
     if ck == "ZAMAN48":
         try:
             if (pd.Timestamp(simdi_iso) - pd.Timestamp(p["acilis"])).total_seconds() >= 48 * 3600: return "CLOSE", 1.0, "48 saat doldu (zaman sınırı)"
@@ -990,7 +995,8 @@ def calistir(cikti):
                      "risk": f"stopta ≈{RISK_USD:g} $, mutlak {MUTLAK_USD:g} $; günlük zarar {GUNLUK_ZARAR_USD:g} $; art arda {ARD_KAYIP} kayıpta {MOLA_SAAT} saat mola",
                      "yonetim": ("1R'de stop başabaşa, sonra en iyi fiyattan 3 × ATR(1s) izleyen stop" if AYAR[2] == "AVIZE" else
                                  f"−{5 * RISK_USD / 8:g} $ + yapı bozuk → kapat · −{7 * RISK_USD / 8:g} $ + momentum ters → yarısı · +{5 * RISK_USD / 8:g} $ başabaş · "
-                                 f"+{8 * RISK_USD / 8:g} $ %30 · +{10 * RISK_USD / 8:g} $ %30 + izleyen stop · +{20 * RISK_USD / 8:g} $ kalanın yarısı"),
+                                 f"+{8 * RISK_USD / 8:g} $ %30 · +{10 * RISK_USD / 8:g} $ %30 + izleyen stop · +{20 * RISK_USD / 8:g} $ kalanın yarısı")
+                                 + ("" if AYAR[2] == "ZAMAN48" else f" · en çok {TUT_SAAT} saat tutulur (geçmiş testteki süre)"),
                      "ayni_yon": AYNI_YON,
                      "durum": "ileri test (sanal): ağırlıklar geçmiş veri + canlı sonuçla doğrulanana dek sabit"}
     if simdi.hour % 4 == 0:

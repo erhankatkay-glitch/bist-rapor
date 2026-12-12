@@ -1369,3 +1369,13 @@ def test_masa_ayni_coin_yon_4_saat_bekleme():
     assert any("4 saat" in v for v in K.cro(S, "X/USDT", 1, 0.02, 3, t, [], {}, True))
     assert not any("4 saat" in v for v in K.cro(S, "X/USDT", -1, 0.02, 3, t, [], {}, True))
     assert not any("4 saat" in v for v in K.cro(S, "X/USDT", 1, 0.02, 3, t + dt.timedelta(hours=3), [], {}, True))
+
+
+def test_masa_72_saat_tutma_suresi():
+    """Geçmiş test her işlemi en geç 72 saatte kapatır; canlı masa da (ZAMAN48 dışında) aynı."""
+    import kv_masa as K, kv_masa_test as T
+    assert T.TUT == K.TUT_SAAT * 4
+    p = {"kod": "X/USDT", "yon": 1, "giris": 100, "stop": 97, "tutar": 50, "kaldirac": 3, "kalan": 1.0, "cikis_modu": "AVIZE", "atr_px": 1, "risk_usd": 4,
+         "acilis": "2026-12-09T10:00+00:00"}
+    assert K.yonet(dict(p), 100.5, "2026-12-12T09:00+00:00")[0] == "HOLD"
+    assert "72 saat" in K.yonet(dict(p), 100.5, "2026-12-12T10:00+00:00")[2]

@@ -29,7 +29,7 @@ COINLER = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "AVAX", "LINK", "LT
            "DOT", "NEAR", "APT", "ARB", "OP", "INJ", "AAVE", "UNI", "FET", "WIF", "TIA", "SEI"]
 COINLER = [c for c in os.environ.get("MASA_COIN", ",".join(COINLER)).split(",") if c]
 GUN = int(os.environ.get("MASA_GUN", "600"))   # boğa + ayı dönemleri birlikte (yalnız düşüş döneminde öğrenmesin)
-TUT = 72 * 4          # 15 dakikalık mum: 72 saat
+TUT = M.TUT_SAAT * 4   # 15 dakikalık mum: 72 saat (canlı masa da aynı sürede kapatır)
 MAL = 0.001 + 0.002
 
 
