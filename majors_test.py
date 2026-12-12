@@ -105,7 +105,13 @@ def degerlendir(V, ad, yon, tf, rng):
             rast.append(o[np.minimum(bb + ds, n - 1)] / o[bb] - 1 - MAL)
     if len(T) < 20: return {"ad": ad, "yon": yon, "tf": tf, "islem": len(T), "karar": "az işlem"}
     r = np.array([x["r"] for x in T]) - MAL; yil = np.array([x["t"].year for x in T])
-    t = float(r.mean() / (r.std(ddof=1) / math.sqrt(len(r)))) if r.std(ddof=1) > 0 else 0.0
+    t_iid = float(r.mean() / (r.std(ddof=1) / math.sqrt(len(r)))) if r.std(ddof=1) > 0 else 0.0
+    # 12.12.2026: aynı hafta açılan işlemler (5 büyük coin birlikte hareket eder) bağımsız değil → haftaya göre kümelenmiş t; ikisinin küçüğü
+    import kv_masa_test as KT_, ict_test as IT_
+    tl = [str(x["t"]) for x in T]; tk = KT_._t_kume(r, tl); t = min(t_iid, tk) if tk is not None else t_iid
+    # çoklu deneme düzeltmesi (FiboAyna fabrikası / ICT ile aynı DSR): 8 strateji × 2 yön × 2 grafik = 32 deneme, etkin örnek sayısıyla
+    dsr = IT_.dsr_hesap(r, int(os.environ.get("MAJORS_DENEME", "32")), tl)
+    sira = np.argsort(np.array([x["t"] for x in T], dtype="datetime64[ns]")); wf = sum(1 for z in np.array_split(r[sira], 6) if len(z) and z.mean() > 0)
     rr = np.concatenate(rast, axis=1).mean(axis=1); esik = float(np.quantile(rr, 0.95))
     e, s_ = r[yil <= 2023], r[yil >= 2024]
     neden = []
@@ -114,8 +120,11 @@ def degerlendir(V, ad, yon, tf, rng):
     if len(e) and e.mean() <= 0: neden.append(f"≤2023 eksi ({e.mean():+.2%})")
     if len(s_) and s_.mean() <= 0: neden.append(f"2024+ eksi ({s_.mean():+.2%})")
     if (r - MAL).mean() <= 0: neden.append("2 kat maliyette eksi")
+    if dsr < 0.95: neden.append(f"çoklu denemeye göre düzeltilmiş Sharpe olasılığı {dsr:.2f} < 0,95")
+    if wf < 5: neden.append(f"ileriye yürüyen 6 dönemin yalnız {wf}'i artı")
     stop = float(np.median([x["stop"] for x in T]))
-    return {"ad": ad, "yon": yon, "tf": tf, "islem": len(T), "ort": round(float(r.mean()), 4), "t": round(t, 2), "kazanma": round(float((r > 0).mean()), 3),
+    return {"ad": ad, "yon": yon, "tf": tf, "islem": len(T), "ort": round(float(r.mean()), 4), "t": round(t, 2), "t_bagimsiz": round(t_iid, 2),
+            "t_kume": None if tk is None else round(tk, 2), "dsr": round(dsr, 3), "wf_arti": wf, "kazanma": round(float((r > 0).mean()), 3),
             "rastgele_esik": round(esik, 4), "egitim": round(float(e.mean()), 4) if len(e) else None, "sinama": round(float(s_.mean()), 4) if len(s_) else None,
             "sinama_n": int(len(s_)), "ortanca_stop": round(stop, 4), "ort_sure_mum": round(float(np.mean([x["ci"] - x["gi"] for x in T])), 1),
             "coin": {b: round(float(np.mean([x["r"] - MAL for x in T if x["b"] == b])), 4) for b in V if any(x["b"] == b for x in T)},

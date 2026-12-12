@@ -140,9 +140,22 @@ def islemler(d, sin, yon_mod="uzun"):
     return out
 
 
+EVREN_N = 70   # kripto: her tarihte son 30 günlük dolar hacmine göre ilk 70 (o tarihteki evren)
+
+
+def tarihteki_evren(veri, n=EVREN_N):
+    """12.12.2026 HAYATTA KALMA YANLILIĞI düzeltmesi: bugünün en hacimli coinleriyle 2019'dan test etmek, sonradan büyüyen kazananların
+    erken yükselişini teste katar (SOL 2020'de 1 $). Her mumda yalnız O TARİHTE son 30 günlük dolar hacmine göre ilk n coin işlem açabilir.
+    → {kod: bool dizisi (mum sırasıyla)}. Not: Binance'ten silinmiş coinler havuzda yok (bu yanlılığın kalan kısmı)."""
+    dv = pd.DataFrame({k: (d["Close"] * d["Volume"]).rolling(30, min_periods=20).mean() for k, d in veri.items() if "Volume" in d}).sort_index()
+    sira = dv.shift(1).rank(axis=1, ascending=False)   # karar anında bilinen (önceki mumlara kadar) hacim
+    return {k: (sira[k] <= n).reindex(veri[k].index).fillna(False).to_numpy() for k in dv.columns}
+
+
 def degerlendir(veri, pz, tf, yon_mod="uzun", tohum=7, strateji="ema_jma"):
     mal = MALIYET[pz]; rng = np.random.default_rng(tohum)
     T, rast, bh, sure = [], [], [], 0
+    EV = tarihteki_evren(veri) if pz == "kripto" else None
     for k, d in veri.items():
         d = d.dropna(subset=["Open", "Close"])
         if len(d) < 300: continue
@@ -151,6 +164,11 @@ def degerlendir(veri, pz, tf, yon_mod="uzun", tohum=7, strateji="ema_jma"):
             _, sin = (K6[strateji][0](d) if strateji in K6 else ema_jma_sinyal(d))
             if yon_mod == "kisa" and strateji in K6: sin = []   # klasik kurallar yalnız uzun tanımlı (boşluk dolumu hariç)
             L = islemler(d, sin, yon_mod)
+        if EV is not None:   # yalnız o tarihte evrende olan coinin işlemi (giriş mumunda)
+            ev_ = EV.get(k)
+            if ev_ is None: continue
+            ev_ = ev_[: len(d)] if len(ev_) >= len(d) else np.r_[ev_, np.zeros(len(d) - len(ev_), bool)]
+            L = [x for x in L if ev_[x["gi"]]]
         o = d["Open"].to_numpy(float); n = len(o)
         bh.append(float(d["Close"].iloc[-1] / d["Close"].iloc[120] - 1))
         for x in L:
@@ -158,6 +176,9 @@ def degerlendir(veri, pz, tf, yon_mod="uzun", tohum=7, strateji="ema_jma"):
         if L:   # rastgele: aynı süreler, rastgele başlangıç (200 tekrar), aynı varlık → her tekrar tüm varlıkların işlemleri birlikte
             ds = np.array([x["ci"] - x["gi"] for x in L])
             b = rng.integers(120, np.maximum(121, n - ds), size=(200, len(ds)))
+            if EV is not None:   # rastgele kıyas da yalnız evrende olunan mumlardan
+                uyg = np.nonzero(ev_[120:])[0] + 120
+                if len(uyg): b = uyg[rng.integers(0, len(uyg), size=(200, len(ds)))]; b = np.minimum(b, np.maximum(120, n - 1 - ds))
             if strateji == "k6_bosluk":   # gün içi işlem: rastgele günde açılıştan kapanışa
                 cc = d["Close"].to_numpy(float); rast.append((cc[b] / o[b] - 1) * (1 if yon_mod == "uzun" else -1) - mal)
             else:
@@ -208,7 +229,7 @@ def calistir(cikti, ad="ema_jma"):
     sonuc = []
     for pz, tf in (("bist", "G"), ("abd", "G"), ("kripto", "G"), ("emtia", "G"), ("kripto", "4S"), ("bist", "4S")):
         try:
-            v = FF.veri(pz, tf); veri = v[0] if isinstance(v, tuple) else v
+            v = FF.veri(pz, tf, kripto_n=150) if pz == "kripto" else FF.veri(pz, tf); veri = v[0] if isinstance(v, tuple) else v
             for ym in (("uzun", "kisa") if pz == "kripto" else ("uzun",)):
                 s = degerlendir(veri, pz, tf, ym); sonuc.append(s)
                 print(pz, tf, ym, s.get("islem"), s.get("tum"), s.get("karar"), s.get("neden"), flush=True)
@@ -228,7 +249,7 @@ def calistir_k6(cikti):
     sonuc = []
     for pz, tf in (("bist", "G"), ("abd", "G"), ("kripto", "G"), ("emtia", "G")):
         try:
-            v = FF.veri(pz, tf); veri = v[0] if isinstance(v, tuple) else v
+            v = FF.veri(pz, tf, kripto_n=150) if pz == "kripto" else FF.veri(pz, tf); veri = v[0] if isinstance(v, tuple) else v
         except Exception as x:
             print("veri", pz, x, file=sys.stderr); continue
         for st in K6:

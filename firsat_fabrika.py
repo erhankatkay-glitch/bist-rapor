@@ -85,11 +85,11 @@ def _resample(veri, kural):
     return {k: d[list(agg)].resample(kural).agg(agg).dropna(subset=["Close"]) for k, d in veri.items()}
 
 
-def veri(pz, tf):
+def veri(pz, tf, kripto_n=70):
     if pz == "kripto":
         import kapanis as K
         ev = sorted(K.kripto_evren(), key=lambda e: -e["hacim"])
-        ev = [e for e in ev if e["borsa"] == "Binance"][:70]
+        ev = [e for e in ev if e["borsa"] == "Binance"][:kripto_n]   # strateji testi daha geniş havuz alır (o tarihteki evren için)
         out = {}
         for e in ev + [{"baz": "BTC"}]:
             try:
