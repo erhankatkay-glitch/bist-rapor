@@ -1235,3 +1235,28 @@ def test_masa_short_gerekce_metni():
     assert K._ters_gerekce("CVD alıcı lehine (+0.20)") == "CVD satıcı lehine (+0.20)"
     assert not K._aynali_metin("hacim", "fonlama karşı tarafta kalabalık (+0.010%)")
     assert not K._aynali_metin("smc_ict", "ileri testteki ICT kuralı sinyal verdi: X G")
+
+
+def test_binance_gercek_ortam_ilk_turda_kapi_ve_hata_kaydi(monkeypatch):
+    """Gerçek ortamda ilk turda da masa kapıları uygulanır (D['ortam'] henüz yokken); stop konamaz ve kapatılamazsa uyarı + kayıt."""
+    import datetime as dt, binance_vadeli as BV
+    B = _SahteBinance(); B.ortam = "gercek"; H = BV.Hesap(B)
+    t0 = dt.datetime(2026, 12, 6, 12, tzinfo=dt.timezone.utc)
+    p = {"id": "m1", "kod": "ZEC/USDT", "yon": 1, "kaldirac": 2, "giris": 800.0, "stop": 780.0, "acilis": "2026-12-06T12:30+00:00", "kalan": 1.0, "risk_usd": 4}
+    V = {"oto/kvmasa_kripto_vadeli.json": {"acik": [p]}, "yonetim/kararlar.json": {"hesaplar": {}}}
+    D = {"baslama": "2026-12-06T12:00+00:00"}
+    ol = BV.tur(H, V.get, D, t0 + dt.timedelta(hours=1))
+    assert not D["poz"] and ol[0]["tip"] == "atlandi" and "kapıları" in ol[0]["neden"]
+    # demo ortam: stop emri ve kapatma reddedilirse korumasız pozisyon defterde kalır + uyarı
+    B2 = _SahteBinance(); H2 = BV.Hesap(B2); asil = B2.istek; sayac = {"emir": 0}
+    def ret(y, yol, p_=None, imzali=True):
+        if yol == "/fapi/v1/algoOrder" and y == "POST": raise BV.HataBinance(-2021, "would trigger")
+        if yol == "/fapi/v1/order":
+            sayac["emir"] += 1
+            if sayac["emir"] > 1: raise BV.HataBinance(-1001, "x")
+        return asil(y, yol, p_, imzali)
+    B2.istek = ret
+    D2 = {"baslama": "2026-12-06T12:00+00:00"}
+    ol = BV.tur(H2, V.get, D2, t0 + dt.timedelta(hours=1))
+    assert "kvmasa|m1" in D2["poz"] and any(o["tip"] == "uyari" for o in ol)
+    m = D2["poz"]["kvmasa|m1"]; assert m["adet"] * (800 - 780) <= 4 + 1e-9   # stopta kayıp kaynağın riskini (4 $) aşmaz

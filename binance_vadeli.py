@@ -173,9 +173,9 @@ def kaynak_pozisyonlari(oku, YK):
     return out
 
 
-def tur(H, oku, D, simdi):
-    """Bir aynalama turu. D: defter (yerinde güncellenir). → olay listesi (Telegram için)."""
-    ol = []
+def tur(H, oku, D, simdi, ol=None):
+    """Bir aynalama turu. D: defter (yerinde güncellenir). → olay listesi (Telegram için). Hata olursa o ana dek yapılanlar D ve ol'da kalır."""
+    ol = [] if ol is None else ol
     D.setdefault("baslama", simdi.isoformat(timespec="minutes")); D.setdefault("poz", {}); D.setdefault("kapali", []); D.setdefault("gorulen", [])
     YK = (oku("yonetim/kararlar.json") or {}).get("hesaplar") or {}
     K = kaynak_pozisyonlari(oku, YK)
@@ -188,13 +188,18 @@ def tur(H, oku, D, simdi):
         st = H.stop_durum(m["stop_id"]) if m.get("stop_id") else None
         ps = H._ps(m["yon"]); miktar = abs(canli.get((m["sem"], ps), 0.0))
         if st in ("TRIGGERED", "FINISHED") or miktar == 0:
-            f = m["stop"]; kar = (f - m["giris"]) * m["yon"] * m["adet"]
+            f = m["stop"]; kar = m.get("gerceklesen", 0) + (f - m["giris"]) * m["yon"] * m["adet"]   # kademeli alınan kâr dahil
             D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "cikis": f, "kar": round(kar, 4), "sebep": "borsada stop"})
             ol.append({"tip": "kapandi", **m, "cikis": f, "kar": kar, "sebep": "borsada stop"}); del D["poz"][k]; continue
         src = K.get(k)
         if src is None:   # kaynak kapattı
-            r = H.kapat(m["sem"], m["yon"], m["adet"]); H.stop_iptal(m["stop_id"])
-            f = _ort_fiyat(r, H.isaret(m["sem"])); kar = (f - m["giris"]) * m["yon"] * m["adet"]
+            s0 = sem.get(m["sem"]) or {"adim": 1}
+            try: r = H.kapat(m["sem"], m["yon"], _yuvarla(m["adet"], s0["adim"]))
+            except HataBinance as h:
+                if miktar > 0: raise                          # pozisyon duruyor ve kapanmadı: tur durur, defter kaydedilir, sonraki tur yeniden dener
+                r = {}                                        # borsada zaten kapanmış
+            H.stop_iptal(m["stop_id"])
+            f = _ort_fiyat(r, H.isaret(m["sem"])); kar = m.get("gerceklesen", 0) + (f - m["giris"]) * m["yon"] * m["adet"]
             D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "cikis": f, "kar": round(kar, 4), "sebep": "kaynak kapattı"})
             ol.append({"tip": "kapandi", **m, "cikis": f, "kar": kar, "sebep": "kaynak hesap kapattı"}); del D["poz"][k]; continue
         _, p, _ = src; s = sem.get(m["sem"]) or {"adim": 1, "tik": 0.0001}
@@ -211,13 +216,32 @@ def tur(H, oku, D, simdi):
             del D["poz"][k]; continue
         if (yeni_stop and abs(yeni_stop - m["stop"]) > s["tik"] / 2) or hedef < m.get("stop_adet", m["adet"]) - 1e-12:
             fs = float(_yuvarla(yeni_stop or m["stop"], s["tik"], asagi=False))
-            yeni = H.stop_koy(m["sem"], m["yon"], _yuvarla(m["adet"], s["adim"]), fs)
+            try:
+                yeni = H.stop_koy(m["sem"], m["yon"], _yuvarla(m["adet"], s["adim"]), fs)
+            except HataBinance as h:
+                yeni = None
+                if (H.isaret(m["sem"]) - fs) * m["yon"] <= 0:   # fiyat yeni stopu çoktan geçmiş (emir hemen tetiklenirdi): piyasadan kapat
+                    r = H.kapat(m["sem"], m["yon"], _yuvarla(m["adet"], s["adim"])); H.stop_iptal(m["stop_id"]); f = _ort_fiyat(r, H.isaret(m["sem"]))
+                    kar = m.get("gerceklesen", 0) + (f - m["giris"]) * m["yon"] * m["adet"]
+                    D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "cikis": f, "kar": round(kar, 4), "sebep": "stop seviyesi geçildi"})
+                    ol.append({"tip": "kapandi", **m, "cikis": f, "kar": kar, "sebep": "stop seviyesi geçildi"}); del D["poz"][k]; continue
+                ol.append({"tip": "not", "metin": f"stop taşınamadı ({h.kod}), eski stop duruyor"})
             if yeni: H.stop_iptal(m["stop_id"]); m["stop_id"] = yeni; m["stop"] = fs; m["stop_adet"] = m["adet"]
     # 2) yeni pozisyonlar
     sinir_alti = bakiye < D["bakiye0"] * (1 - ayar("ZARAR_SINIRI"))
     if sinir_alti and not D.get("sinir_uyari"):
         D["sinir_uyari"] = simdi.isoformat(timespec="minutes"); ol.append({"tip": "uyari", "metin": "bakiye zarar sınırının altında: yeni işlem açılmıyor"})
     gorulen = set(D["gorulen"]); bas = _t(D["baslama"])
+    try:
+        _yeni(H, K, D, sem, gorulen, bas, simdi, ol, bakiye, kullanilabilir, sinir_alti, oku)
+    finally:
+        D["gorulen"] = sorted(gorulen)[-3000:]; D["kapali"] = D["kapali"][-1000:]
+        D["bakiye"] = bakiye; D["zaman"] = simdi.isoformat(timespec="minutes"); D["ortam"] = H.B.ortam
+    return ol
+
+
+def _yeni(H, K, D, sem, gorulen, bas, simdi, ol, bakiye, kullanilabilir, sinir_alti, oku):
+    """Kaynakta yeni açılan pozisyonları aynalar (tur'un 2. adımı)."""
     for k, (kay, p, durum) in K.items():
         if k in D["poz"] or k in gorulen: continue
         gorulen.add(k)
@@ -225,7 +249,7 @@ def tur(H, oku, D, simdi):
         if not ac_t or ac_t < bas or (simdi - ac_t).total_seconds() > ayar("GEC_SAAT") * 3600:
             continue                                            # başlamadan önce ya da çok önce açılmış: aynalanmaz
         def atla(neden): ol.append({"tip": "atlandi", "kaynak": kay, "kod": p["kod"], "neden": neden})
-        if D.get("ortam") == "gercek" and kay == "kvmasa":
+        if H.B.ortam == "gercek" and kay == "kvmasa":   # 12.12.2026: D["ortam"] ilk gerçek turda henüz yoktu → kapı atlanabilirdi
             hz, eksik = __import__("kv_masa").binance_hazir(oku)
             if not hz: atla("masa kapıları geçilmedi: " + "; ".join(eksik[:3])); continue
         if sinir_alti: atla("zarar sınırı"); continue
@@ -243,7 +267,8 @@ def tur(H, oku, D, simdi):
         if not stop or (f - stop) * yon <= 0: atla("fiyat stopu geçmiş"); continue
         if abs(f / stop - 1) * kal >= 0.8: kal = max(1, int(0.8 / abs(f / stop - 1)))     # stop tasfiyeden önce gelmeli
         # stop gelirse kayıp en çok bütçenin %2'si (oto_sanal.RISK_MAKS ile aynı kural); teminat en çok TEMINAT
-        risk_usd = min(0.02 * max(bakiye, ayar("BUTCE") * 0.5), __import__("oto_sanal").VADELI_RISK_USD)   # en çok 10 $ (kullanıcı kararı)
+        # 12.12.2026: kaynak pozisyonun kendi riski (masa: ≈4 $) esas; yoksa eski kural. Hep bütçenin %2'si ve 10 $ ile sınırlı.
+        risk_usd = min(float(p.get("risk_usd") or 1e9), 0.02 * max(bakiye, ayar("BUTCE") * 0.5), __import__("oto_sanal").VADELI_RISK_USD)
         teminat = min(ayar("TEMINAT"), risk_usd / (abs(f / stop - 1) * kal))
         adet = _yuvarla(teminat * kal / f, s["adim"])
         if float(adet) < s["min_adet"] or float(adet) * f < s["min_tutar"]: atla("tutar Binance alt sınırının altında"); continue
@@ -255,13 +280,12 @@ def tur(H, oku, D, simdi):
         try:
             sid = H.stop_koy(sm, yon, adet, fs)
         except HataBinance as h:
-            H.kapat(sm, yon, adet); atla(f"stop konamadı ({h.kod}): pozisyon hemen kapatıldı"); continue
+            try: H.kapat(sm, yon, adet); atla(f"stop konamadı ({h.kod}): pozisyon hemen kapatıldı"); continue
+            except HataBinance as h2:   # kapatma da olmadı: stopsuz kayıt (sonraki turda kaynak kapanınca / yeniden denenir), uyarı
+                sid = None; ol.append({"tip": "uyari", "metin": f"{p['kod']}: stop konamadı ({h.kod}) ve kapatılamadı ({h2.kod}) — elle kontrol edin"})
         m = {"kaynak": kay, "id": p["id"], "kod": p["kod"], "sem": sm, "yon": yon, "kaldirac": kal, "adet": float(adet), "adet0": float(adet), "giris": giris,
              "stop": fs, "stop_id": sid, "stop_adet": float(adet), "acilis": simdi.isoformat(timespec="minutes"), "teminat": round(teminat, 2)}
         D["poz"][k] = m; kullanilabilir -= teminat; ol.append({"tip": "acildi", **m})
-    D["gorulen"] = sorted(gorulen)[-3000:]; D["kapali"] = D["kapali"][-1000:]
-    D["bakiye"] = bakiye; D["zaman"] = simdi.isoformat(timespec="minutes"); D["ortam"] = H.B.ortam
-    return ol
 
 
 def telegram(ol, D):
@@ -302,12 +326,14 @@ def calistir(cikti):
     D = PL.al(DEFTER) or {}
     ortam = (os.environ.get("BINANCE_ORTAM") or "testnet").strip()
     H = Hesap(Binance(key, gizli, ortam))
+    ol = []
     try:
-        ol = tur(H, PL.al, D, dt.datetime.now(dt.timezone.utc))
+        tur(H, PL.al, D, dt.datetime.now(dt.timezone.utc), ol)
     except HataBinance as h:
-        print("Binance hatası:", str(h)[:160])
+        print("Binance hatası:", str(h)[:160])   # hata metni (ör. bölge engeli, geçersiz anahtar); tutar / bakiye günlüğe yazılmaz
         if h.kod in (-2015, -2014, -1022): teshis(key, gizli, ortam)
-        return   # hata metni (ör. bölge engeli, geçersiz anahtar); tutar / bakiye günlüğe yazılmaz
+        if not ol and not D.get("poz"): return
+        # 12.12.2026: tur yarıda kesildiyse de o ana dek açılan / kapanan pozisyonlar deftere yazılır (yoksa borsada izlenmeyen pozisyon kalabilir)
     os.makedirs(os.path.join(cikti, "gercek"), exist_ok=True)
     json.dump(D, open(os.path.join(cikti, DEFTER), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     print(f"Binance ({ortam}): {len(D['poz'])} açık, bu tur {sum(o['tip'] == 'acildi' for o in ol)} açıldı, {sum(o['tip'] == 'kapandi' for o in ol)} kapandı")
