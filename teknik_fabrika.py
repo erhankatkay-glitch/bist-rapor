@@ -197,6 +197,21 @@ def calistir(cikti, tf="G", pz="kripto"):
         fz = s_ - taban_s
         tk_s = KT._t_kume(fz, tl_s) if len(s_) >= 10 else None
         dsr = IT.dsr_hesap(fz, SEC_K, tl_s) if len(s_) >= 10 else 0.0
+        # SALDIRI EKİBİ (mimari belgesi §4D): stratejiyi düşürmeye çalışır
+        hafta = pd.to_datetime(pd.Series(tl_s)).dt.to_period("W").astype(str).to_numpy() if len(tl_s) else np.array([])
+        boot = None
+        if len(fz) >= 20:   # haftalık blok önyükleme: haftalar yeniden örneklenir (aynı haftanın işlemleri birlikte) → fazla getirinin %5 alt sınırı
+            gr = pd.Series(fz).groupby(hafta); ws, wn = gr.sum().to_numpy(), gr.count().to_numpy(); rng_ = np.random.default_rng(11)
+            ix = rng_.integers(0, len(ws), size=(2000, len(ws))); boot = float(np.quantile(ws[ix].sum(1) / wn[ix].sum(1), 0.05))
+        sira_s = np.argsort(np.array(tl_s, dtype="datetime64[ns]")) if len(tl_s) else np.array([], int)
+        eg_ = np.cumsum(s_[sira_s]) if len(s_) else np.array([0.0]); dd_R = float((eg_ - np.maximum.accumulate(np.r_[0, eg_])[1:]).min()) if len(s_) else 0.0
+        seri = 0; en_seri = 0
+        for v_ in s_[sira_s]: seri = seri + 1 if v_ <= 0 else 0; en_seri = max(en_seri, seri)
+        diger = "IZ" if a["cikis"] == "R3" else "R3"   # parametre kararlılığı: aynı kurulum diğer çıkışla da rastgeleden iyi mi?
+        Rd = D["R_" + diger].to_numpy(float); mk_ = m & np.isfinite(Rd) & (pd.to_datetime(D["_t"]) > SINIR).to_numpy()
+        mb2 = mb & np.isfinite(Rd)
+        diger_fark = float(Rd[mk_].mean() - Rd[mb2].mean()) if mk_.sum() >= 20 and mb2.sum() >= 30 else None
+        if boot is None or boot <= 0: neden.append(f"saldırı testi: haftalık önyüklemede fazla getirinin %5 alt sınırı {boot if boot is None else round(boot, 3)} ≤ 0 (kırılgan)")
         if (tk_s or 0) < 2: neden.append(f"sınamada fazla getirinin haftaya göre kümelenmiş t'si {tk_s if tk_s is None else round(tk_s, 2)} < 2")
         if dsr < 0.95: neden.append(f"sınamada fazla getirinin çoklu deneme ({SEC_K} aday) düzeltilmiş Sharpe olasılığı {dsr:.2f} < 0,95")
         if len(s_) and (s_ - mal_r[sn_m]).mean() <= 0: neden.append("sınamada 2 kat maliyette eksi")
@@ -206,7 +221,8 @@ def calistir(cikti, tf="G", pz="kripto"):
                     "cikis_ad": CIKIS_AD[a["cikis"]], "n": int(len(r)), "ort_R": round(float(r.mean()), 3), "t_kume": None if tk is None else round(tk, 2),
                     "t_sinama": None if tk_s is None else round(tk_s, 2), "dsr": round(dsr, 3), "egitim": round(float(e.mean()), 3) if len(e) else None, "sinama": round(float(s_.mean()), 3) if len(s_) else None,
                     "sinama_n": int(len(s_)), "wf_arti": wf, "fark_R": round(a["fark"], 3), "kazanma": round(float((r > 0).mean()), 3),
-                    "fark_sinama_R": round(fark_s, 3),
+                    "fark_sinama_R": round(fark_s, 3), "onyukleme_alt_R": None if boot is None else round(boot, 3),
+                    "sinama_dusus_R": round(dd_R, 2), "en_uzun_kayip_serisi": int(en_seri), "diger_cikis_fark_R": None if diger_fark is None else round(diger_fark, 3),
                     "karar": "geçti" if not neden else ("ileri test" if (len(s_) and s_.mean() > 0 and fark_s >= 0.05 and (tk_s or 0) >= 2 and dsr >= 0.5 and len(neden) <= 2) else "kaldı"), "neden": neden})
     # aynı tetik + yön için yalnız en iyisi (benzer adaylar aynı işlemleri sayar)
     gor, sec = set(), []

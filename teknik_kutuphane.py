@@ -240,6 +240,30 @@ def ozellikler(d):
     boyun = pd.Series(h).rolling(20, min_periods=10).max().shift(1).to_numpy()
     F["E_ikili_dip"] = ikili & _yukari_kesti(c, boyun)
     F["E_bayrak_boga"] = (pd.Series(c).pct_change(10).shift(5).to_numpy() > 0.15) & (pd.Series(rng).rolling(5).mean().to_numpy() < 0.8 * np.nan_to_num(A, nan=1e9)) & (c > pd.Series(h).rolling(5).max().shift(1).to_numpy())
+    # ---------------- O. PİYASA REJİMİ (12.12.2026; mimari belgesi §2): fabrika bu durumları süzgeç olarak dener → "hangi rejimde hangi
+    # strateji" sorusunu ölçerek cevaplar (rejime uymayan strateji sınamada elenir). Yönsüz ölçüler aynalı veride de aynıdır.
+    ch = pd.Series(c); r1 = ch.pct_change()
+    er = (ch.diff(20).abs() / ch.diff().abs().rolling(20).sum().replace(0, np.nan)).to_numpy()            # Kaufman verimlilik oranı
+    F["S_verimli_trend"] = np.nan_to_num(er) > 0.4
+    tr1 = pd.Series(np.maximum(h - l, np.maximum(abs(h - pc), abs(l - pc))))
+    chop = (100 * np.log10(tr1.rolling(14).sum() / (pd.Series(h).rolling(14).max() - pd.Series(l).rolling(14).min()).replace(0, np.nan)) / np.log10(14)).to_numpy()
+    F["S_dalgali_piyasa"] = np.nan_to_num(chop) > 61.8                                                   # Choppiness endeksi
+    atrp_r = pd.Series(atrp).rolling(250, min_periods=120).rank(pct=True).to_numpy()
+    F["S_oynaklik_sikismis"] = np.nan_to_num(atrp_r, nan=0.5) < 0.2; F["S_oynaklik_genislemis"] = np.nan_to_num(atrp_r, nan=0.5) > 0.8
+    vr = (np.log(ch).diff(10).rolling(120, min_periods=80).var() / (10 * np.log(ch).diff().rolling(120, min_periods=80).var()).replace(0, np.nan)).to_numpy()
+    F["S_kalici_hareket"] = np.nan_to_num(vr, nan=1) > 1.15; F["S_ortalamaya_donen"] = np.nan_to_num(vr, nan=1) < 0.85   # varyans oranı (Hurst yaklaşığı)
+    e200 = ema(c, 200).to_numpy(); e50s = pd.Series(e50)
+    F["S_guclu_boga_trendi"] = (c > e50) & (e50 > e200) & (e50s.diff(10).to_numpy() > 0)
+    kes10 = pd.Series(F["E_ema20_50_kesisim"]).rolling(10, min_periods=1).max().to_numpy().astype(bool)
+    F["S_erken_boga_gecisi"] = kes10 & (c < e200)                                                      # düşüşten yükselişe erken geçiş
+    F["S_asiri_uzama"] = (c - e20) > 3 * np.nan_to_num(A, nan=1e9)                                     # parabolik / tükenme riski
+    # ---------------- P. TUZAK TESPİTİ (mimari belgesi §3): kırılım gerçek mi, sahte mi?
+    alti3 = pd.Series(c < l20p).rolling(3, min_periods=1).max().shift(1).fillna(0).to_numpy().astype(bool)
+    F["E_ayi_tuzagi"] = alti3 & (c > l20p) & ~(c < l20p)                       # son 3 mumda dibin altında kapanış, şimdi yeniden içeride (aynada: boğa tuzağı)
+    kir3 = pd.Series(c > c20p).rolling(3, min_periods=1).max().shift(1).fillna(0).to_numpy().astype(bool)
+    F["S_kirilim_kabul_gordu"] = kir3 & (c > pd.Series(c20p).shift(1).to_numpy()) & (pc > pd.Series(c20p).shift(2).to_numpy())   # iki kapanış üstte
+    F["S_dusuk_hacimli_kirilim"] = kir3 & (np.nan_to_num(rvol, nan=1) < 1.0)   # hacimsiz kırılım (tuzak riski)
+    F["E_kirilim_geri_dondu"] = kir3 & (c < pd.Series(c20p).shift(1).to_numpy())  # kırılım sonrası eski aralığa dönüş (aynada: sahte aşağı kırılım)
     out = pd.DataFrame({k: np.nan_to_num(np.asarray(x, float), nan=0).astype(bool) for k, x in F.items()}, index=idx)
     return out
 
@@ -276,7 +300,12 @@ AD = {   # Türkçe açıklama (kullanıcıya gösterilecek; UZUN adı — kısa
     "E_satis_doruklugu": "Satış doruğu (climax)", "E_hacimli_kirilim": "Hacimli kırılım", "E_wyckoff_spring": "Wyckoff spring", "E_wyckoff_sos": "Wyckoff güç işareti (SOS)",
     "S_altin_cep": "Altın cep (%61,8–65)", "E_altin_cep_donus": "Altın cepte dönüş", "E_onceki_hafta_tepesi_kirildi": "Önceki hafta tepesi kırıldı",
     "E_onceki_hafta_dibi_supurme": "Önceki hafta dibi süpürüldü", "E_onceki_ay_tepesi_kirildi": "Önceki ay tepesi kırıldı", "E_onceki_ay_dibi_supurme": "Önceki ay dibi süpürüldü",
-    "E_pdh_kirildi": "Önceki gün tepesi kırıldı", "E_pdl_supurme": "Önceki gün dibi süpürüldü", "E_ikili_dip": "İkili dip (boyun kırılımı)", "E_bayrak_boga": "Boğa bayrağı"}
+    "E_pdh_kirildi": "Önceki gün tepesi kırıldı",
+    "S_verimli_trend": "Verimli trend (Kaufman ER > 0,4)", "S_dalgali_piyasa": "Dalgalı piyasa (Choppiness > 61,8)", "S_oynaklik_sikismis": "Oynaklık sıkışmış (alt %20)",
+    "S_oynaklik_genislemis": "Oynaklık genişlemiş (üst %20)", "S_kalici_hareket": "Kalıcı hareket (varyans oranı > 1,15)", "S_ortalamaya_donen": "Ortalamaya dönen piyasa (VR < 0,85)",
+    "S_guclu_boga_trendi": "Güçlü boğa trendi (fiyat > EMA50 > EMA200, eğim yukarı)", "S_erken_boga_gecisi": "Erken boğa geçişi (EMA200 altında 20/50 kesişimi)",
+    "S_asiri_uzama": "Aşırı uzama (EMA20'nin 3 ATR üstü)", "E_ayi_tuzagi": "Ayı tuzağı (dip altı kapanış geri alındı)", "S_kirilim_kabul_gordu": "Kırılım kabul gördü (2 kapanış üstte)",
+    "S_dusuk_hacimli_kirilim": "Hacimsiz kırılım (tuzak riski)", "E_kirilim_geri_dondu": "Kırılım geri döndü (sahte kırılım)", "E_pdl_supurme": "Önceki gün dibi süpürüldü", "E_ikili_dip": "İkili dip (boyun kırılımı)", "E_bayrak_boga": "Boğa bayrağı"}
 
 
 KATMAN = {   # listedeki profesyonel çerçevenin katmanları (rejim ayrıca: piyasa rejimi uzmanı)
@@ -292,6 +321,8 @@ KATMAN = {   # listedeki profesyonel çerçevenin katmanları (rejim ayrıca: pi
                         "S_adx_trend_yukari", "S_aroon_yukari", "S_vortex_yukari", "S_hma_yukselen", "S_psar_alti", "E_rsi_30_donus", "S_rsi_50_ustu",
                         "E_stochrsi_dipten", "E_macd_kesisim", "S_macd_pozitif", "E_cci_donus", "E_williams_donus", "S_tsi_sinyal_ustu", "E_uo_donus",
                         "E_ao_sifir", "S_trix_pozitif", "S_roc20_pozitif", "E_bb_alt_geri_alma", "E_sikisma_kirilim", "E_keltner_kirilim"),
+    "Piyasa rejimi": ("S_verimli_trend", "S_kalici_hareket", "S_guclu_boga_trendi", "S_erken_boga_gecisi"),
+    "Tuzak tespiti": ("E_ayi_tuzagi", "S_kirilim_kabul_gordu", "E_kirilim_geri_dondu"),
     "Wyckoff / Fibonacci / seviyeler / formasyon": ("E_wyckoff_spring", "E_wyckoff_sos", "S_altin_cep", "E_altin_cep_donus", "E_onceki_hafta_tepesi_kirildi",
                                                     "E_onceki_ay_tepesi_kirildi", "E_pdh_kirildi", "E_ikili_dip", "E_bayrak_boga")}
 
@@ -319,7 +350,9 @@ def ozet(d, son=3):
     return {"skor": round(float(np.clip(2 * top / max(1, len(kat)), -2, 2)), 2), "katman": kat, "mum": str(d.index[-1])[:16]}
 
 
-_KISA_OZEL = {"S_adx_trend_yukari": "ADX > 25, −DI üstte", "E_bos_yukari": "BOS aşağı (yapı kırılımı)", "E_choch_yukari": "CHoCH aşağı",
+_KISA_OZEL = {"S_guclu_boga_trendi": "Güçlü ayı trendi (fiyat < EMA50 < EMA200, eğim aşağı)", "S_erken_boga_gecisi": "Erken ayı geçişi (EMA200 üstünde 20/50 aşağı kesişim)",
+              "S_asiri_uzama": "Aşırı uzama aşağı (EMA20'nin 3 ATR altı)", "E_ayi_tuzagi": "Boğa tuzağı (tepe üstü kapanış geri verildi)",
+              "S_kirilim_kabul_gordu": "Aşağı kırılım kabul gördü", "E_kirilim_geri_dondu": "Aşağı kırılım geri döndü (sahte kırılım)", "S_adx_trend_yukari": "ADX > 25, −DI üstte", "E_bos_yukari": "BOS aşağı (yapı kırılımı)", "E_choch_yukari": "CHoCH aşağı",
               "S_hh_hl": "LH + LL dizisi", "E_fvg_olustu": "Ayı FVG oluştu", "E_fvg_retest": "Ayı FVG geri testi", "E_ifvg": "IFVG (boğa FVG aşağı kırıldı)",
               "E_ob_retest": "Ayı order block geri testi", "S_ote": "OTE (yukarıdan %62–79)", "E_cekic": "Asılı adam", "E_ters_cekic": "Kayan yıldız", "E_yusufcuk_doji": "Mezar taşı doji", "E_delen_mum": "Kara bulut",
               "E_sabah_yildizi": "Akşam yıldızı", "E_uc_beyaz_asker": "Üç kara karga", "E_uc_iceride_yukari": "Three inside down",
