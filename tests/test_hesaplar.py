@@ -1656,8 +1656,9 @@ def test_fiboayna_kaynagi_kapanis_stopu():
     D = {"fibo/kayit_kripto.json": {"acik": [{"id": "f1", "kod": "SOL/USDT", "ad": "gizli", "tarih": "2026-12-11", "sinyal_fiyat": 100, "giris": 101, "stop": 95}]}}
     S = K.strateji_sinyalleri(lambda y: D.get(y), dt.datetime(2026, 12, 12, 10, tzinfo=dt.timezone.utc))
     sg = S[("SOL", 1)][0]; assert sg["gecti"] and sg["ad"] == "FiboAyna" and sg["kapanis_stop"]
+    assert "gizli" not in sg["id"] and sg["id"].startswith("fibo-")   # FiboAyna strateji adı kimlikte sızmaz
     p = {"id": "x", "kod": "SOL/USDT", "yon": 1, "giris": 100.0, "stop": 95.0, "stop_guncel": 95.0, "risk_yuzde": 0.05, "tutar": 40.0, "kaldirac": 2,
-         "acilis": "2026-12-12T00:00+00:00", "kalan": 1.0, "realize": 0.0, "cikis_modu": "KAYNAK", "kaynak_id": "f1", "kaynak_kalan0": 1.0,
+         "acilis": "2026-12-12T00:00+00:00", "kalan": 1.0, "realize": 0.0, "cikis_modu": "KAYNAK", "kaynak_id": sg["id"], "kaynak_kalan0": 1.0,
          "kapanis_stop": True, "risk_usd": 4.0}
     St = {"acik": [p], "kapali": [], "nakit": 960.0}
     KR = K.kaynak_kayitlari(lambda y: D.get(y))
@@ -1665,3 +1666,19 @@ def test_fiboayna_kaynagi_kapanis_stopu():
     assert St["acik"]
     K.yonet_hesap(St, lambda k: 88.0, "2026-12-12T06:00+00:00", kaynak=KR)   # 80 $ × %12 = −9,6 $: felaket sınırı
     assert not St["acik"] and "felaket" in St["kapali"][0]["sebep"]
+
+
+def test_fiboayna_hedef_ve_tazelik():
+    import datetime as dt, kv_masa as K
+    D = {"fibo/kayit_kripto.json": {"acik": [{"id": "SOL|x|2026-12-11", "kod": "SOL/USDT", "ad": "x", "tarih": "2026-12-11", "giris": 100, "stop": 95, "hedef": 110, "cikis": "r2"}]},
+         "ict/kayit_kripto_1S.json": {"acik": [{"id": "i1", "kod": "ETH/USDT", "yon": 1, "model": "PO3", "giris": 10, "stop": 9, "acilis": "2026-12-12T01:00+00:00", "durum": "açık"}]},
+         "degerlendirme/ict.json": {"sonuc": [{"pz": "kripto", "model": "PO3", "tf": "1S", "yon": "uzun", "karar": "geçti"}]}}
+    S = K.strateji_sinyalleri(lambda y: D.get(y), dt.datetime(2026, 12, 12, 10, tzinfo=dt.timezone.utc))
+    assert ("ETH", 1) not in S   # saatlik kurulum 9 saat sonra bayat
+    sg = S[("SOL", 1)][0]; assert sg["hedef"] == 110
+    p = {"id": "x", "kod": "SOL/USDT", "yon": 1, "giris": 100.0, "stop": 95.0, "stop_guncel": 95.0, "risk_yuzde": 0.05, "tutar": 40.0, "kaldirac": 2,
+         "acilis": "2026-12-12T00:00+00:00", "kalan": 1.0, "realize": 0.0, "cikis_modu": "KAYNAK", "kaynak_id": sg["id"], "kaynak_kalan0": 1.0,
+         "kapanis_stop": True, "hedef": 110, "risk_usd": 4.0}
+    St = {"acik": [p], "kapali": [], "nakit": 960.0}
+    K.yonet_hesap(St, lambda k: 108.0, "2026-12-12T11:00+00:00", kaynak=K.kaynak_kayitlari(lambda y: D.get(y)), uc=lambda k, b: (110.5, 104.0))
+    assert not St["acik"] and St["kapali"][0]["cikis"] == 110 and "hedef" in St["kapali"][0]["sebep"]
