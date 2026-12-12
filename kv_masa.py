@@ -1143,6 +1143,7 @@ HACIM_MIN = 1e6          # 24 saatlik en az 1 milyon $ spot işlem hacmi (altı:
 STABIL = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "EURI", "AEUR", "USD1", "BFUSD", "XUSD", "RLUSD", "USDE", "PAXG"}
 
 
+KRIPTO_DEGIL = {"ANTB", "ANTHROPIC", "OPENAI", "SPACEX", "SNDK"}   # halka arz öncesi şirket / hisse tokenları (hisse listesinde olmayanlar)
 YALNIZ_VADELI = set()   # Binance spot paritesi olmayan, vadeli hacmiyle evrene giren coinler (mumları OKX'ten)
 
 
@@ -1184,8 +1185,15 @@ def evren(al):
         # spotu zayıf ama vadelisi çok işlem gören coinler ve Binance'te spot paritesi hiç olmayan (yalnız vadeli) coinler hiç taranmıyordu.
         VH = vadeli_hacimler(); spot = {b for _, b in L}
         L = [(max(v, VH.get(b, 0.0)), b) for v, b in L]
+        # yalnız vadeli coin: bilinen bir kripto SPOT piyasası olmalı (Binance ya da OKX; kripto karnesiyle aynı liste) — OKX / Hyperliquid'deki
+        # hisse (NVDA, SOXL), halka arz öncesi şirket (ANTHROPIC) ve emtia vadelileri kripto değildir
+        try: KS = set(KR.evren()["Kod"].astype(str).str.upper())
+        except Exception as ex: KS = None; log("kripto listesi alınamadı (yalnız vadeli coinler alınmaz):", str(ex)[:60])
         for b, v in VH.items():
-            if b not in spot and b.isalnum() and b not in STABIL and not b.endswith(("UP", "DOWN", "BULL", "BEAR")): L.append((v, b)); YALNIZ_VADELI.add(b)
+            if KS is not None and b not in spot and b in KS and b.isalnum() and b not in STABIL and not b.endswith(("UP", "DOWN", "BULL", "BEAR")):
+                L.append((v, b)); YALNIZ_VADELI.add(b)
+        # 12.12.2026: Binance'in hisse tokenları (SOXLB, NVDAB, GOOGLB …) kripto değil — karne / kapanış evreniyle aynı süzgeç
+        L = [(v, b) for v, b in L if not KR.hisse_tokeni_mu(b) and b not in KRIPTO_DEGIL]
         L = [(v, b) for v, b in L if v >= HACIM_MIN]
         tek = [b for _, b in sorted(L, reverse=True)]
         if len(tek) >= 20: return tek[:EVREN_MAKS]
