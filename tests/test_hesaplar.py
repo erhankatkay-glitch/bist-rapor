@@ -1747,3 +1747,17 @@ def test_teknik_canli_hafta_sonu_girisi():
     x = {"yon": 1, "cikis": "R3", "giris_ayna": float(c[i]), "risk_ayna": 5.0, "sinyal_mum": str(pzt), "giris_mum": str(pzt + (pzt - idx[i - 1]))}
     TC.yonet(x, d.iloc[: i + 3], np.full(i + 3, 1.0))
     assert x["giris_doldu"] and abs(x["giris_ayna"] - o[i + 1]) < 1e-9   # salı açılışı
+
+
+def test_formasyon_obo_ve_uclu_dip():
+    """Ters omuz-baş-omuz ve üçlü dip: boyun (araya düşen tepe) kapanışla ilk kırıldığı mumda; geleceğe bakmaz."""
+    import numpy as np, pandas as pd, teknik_kutuphane as TK
+    def yol(nok):
+        c = []
+        for a, b in zip(nok[:-1], nok[1:]): c += list(np.linspace(a, b, 8, endpoint=False))
+        return np.array(c + [nok[-1]])
+    on = list(np.linspace(120, 100, 40))
+    for ad, nok in (("E_ters_obo", [100, 90, 100, 80, 100, 90, 100, 106]), ("E_uclu_dip", [100, 90, 100, 90.2, 100, 89.9, 100, 106])):
+        c = np.r_[on, yol(nok)]; o = np.r_[c[0], c[:-1]]
+        d = pd.DataFrame({"Open": o, "High": c + .3, "Low": c - .3, "Close": c, "Volume": 1e6}, index=pd.date_range("2024", periods=len(c)))
+        assert list(np.flatnonzero(TK.ozellikler(d)[ad].to_numpy())) == [89]

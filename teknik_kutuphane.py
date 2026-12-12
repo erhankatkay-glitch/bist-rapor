@@ -250,6 +250,113 @@ def ozellikler(d):
     boyun = pd.Series(h).rolling(20, min_periods=10).max().shift(1).to_numpy()
     F["E_ikili_dip"] = ikili & _yukari_kesti(c, boyun)
     F["E_bayrak_boga"] = (pd.Series(c).pct_change(10).shift(5).to_numpy() > 0.15) & (pd.Series(rng).rolling(5).mean().to_numpy() < 0.8 * np.nan_to_num(A, nan=1e9)) & (c > pd.Series(h).rolling(5).max().shift(1).to_numpy())
+    # ---------------- Q. EK HAREKETLİ ORTALAMALAR / GÖSTERGELER (12.12.2026: listenin kalan ölçülebilir başlıkları)
+    cs = pd.Series(c); vs = pd.Series(v)
+    vwma = ((cs * vs).rolling(20).sum() / vs.rolling(20).sum().replace(0, np.nan)).to_numpy(); F["S_vwma_ustu"] = c > vwma
+    er10 = (cs.diff(10).abs() / cs.diff().abs().rolling(10).sum().replace(0, np.nan)).fillna(0).to_numpy()
+    sc = (er10 * (2 / 3 - 2 / 31) + 2 / 31) ** 2; kama = np.full(n, np.nan)
+    for i in range(n):
+        kama[i] = c[i] if i == 0 or kama[i - 1] != kama[i - 1] else kama[i - 1] + sc[i] * (c[i] - kama[i - 1])
+    F["S_kama_yukselen"] = (c > kama) & (kama > np.r_[kama[0], kama[:-1]])
+    e1 = ema(c, 20); e2 = ema(e1, 20); e3 = ema(e2, 20)
+    dema = (2 * e1 - e2).to_numpy(); tema = (3 * e1 - 3 * e2 + e3).to_numpy()
+    F["S_dema_ustu"] = c > dema; F["S_tema_yukselen"] = tema > np.r_[tema[0], tema[:-1]]
+    zl = ema(cs + (cs - cs.shift(9)), 20).to_numpy(); F["S_zlema_ustu"] = c > zl
+    w_ = np.exp(-((np.arange(9) - 0.85 * 8) ** 2) / (2 * (9 / 6) ** 2)); w_ /= w_.sum()
+    alma = cs.rolling(9).apply(lambda x: float(np.dot(x, w_)), raw=True).to_numpy(); F["S_alma_ustu"] = c > alma
+    lo14 = pd.Series(l).rolling(14).min(); hi14 = pd.Series(h).rolling(14).max()
+    stk = (100 * (cs - lo14) / (hi14 - lo14).replace(0, np.nan)).rolling(3).mean(); std_ = stk.rolling(3).mean()
+    F["E_stokastik_dipten"] = _yukari_kesti(stk.to_numpy(), std_.to_numpy()) & (np.nan_to_num(std_.to_numpy(), nan=50) < 20)
+    ppo = (100 * (ema(c, 12) - ema(c, 26)) / ema(c, 26)).to_numpy(); ppos = ema(ppo, 9).to_numpy()
+    F["S_ppo_pozitif"] = np.nan_to_num(ppo) > 0; F["E_ppo_kesisim"] = _yukari_kesti(ppo, ppos)
+    dpo = c - cs.rolling(20).mean().shift(11).to_numpy(); F["S_dpo_pozitif"] = np.nan_to_num(dpo) > 0      # nedensel DPO (geçmiş ortalama)
+    hl_e = ema(h - l, 10); F["S_chaikin_oynaklik_artiyor"] = np.nan_to_num((hl_e / hl_e.shift(10) - 1).to_numpy()) > 0
+    F["S_hacim_osilatoru_pozitif"] = (ema(v, 5) - ema(v, 20)).to_numpy() > 0
+    # ---------------- R. HACİM PROFİLİ (POC / VAH / VAL; son 100 mum, önceki mumlara kadar) + ÇAPALI VWAP (son swing dibinden)
+    poc = np.full(n, np.nan); vah = np.full(n, np.nan); val = np.full(n, np.nan); tp_ = (h + l + c) / 3
+    for i in range(60, n):
+        a0 = max(0, i - 100); px = tp_[a0:i]; vv = v[a0:i]
+        lo_, hi_ = px.min(), px.max()
+        if not hi_ > lo_: continue
+        k_ = np.minimum(((px - lo_) / (hi_ - lo_) * 30).astype(int), 29); hist = np.bincount(k_, weights=vv, minlength=30)
+        if hist.sum() <= 0: continue
+        pb = int(hist.argmax()); top = hist[pb]; lo_b = hi_b = pb
+        while top < 0.7 * hist.sum() and (lo_b > 0 or hi_b < 29):   # değer alanı: POC'tan iki yana, hacmin %70'i
+            sol = hist[lo_b - 1] if lo_b > 0 else -1; sag = hist[hi_b + 1] if hi_b < 29 else -1
+            if sag >= sol: hi_b += 1; top += sag
+            else: lo_b -= 1; top += sol
+        bw = (hi_ - lo_) / 30; poc[i] = lo_ + (pb + 0.5) * bw; vah[i] = lo_ + (hi_b + 1) * bw; val[i] = lo_ + lo_b * bw
+    F["S_poc_ustu"] = c > poc; F["E_val_geri_alma"] = (l < val) & (c > val); F["E_vah_kirilim"] = _yukari_kesti(c, vah)
+    avw = np.full(n, np.nan); sv_ = sp_ = 0.0; son_d = np.nan
+    for i in range(n):
+        if sd[i] == sd[i] and sd[i] != son_d: son_d = sd[i]; sv_ = sp_ = 0.0   # yeni (kesinleşmiş) swing dibi: çapa
+        sv_ += v[i]; sp_ += tp_[i] * v[i]; avw[i] = sp_ / sv_ if sv_ > 0 else np.nan
+    F["S_capali_vwap_ustu"] = c > avw
+    # ---------------- S. KLASİK FORMASYONLAR (kesinleşmiş swinglerle; boyun / çizgi kırılımı kapanışla)
+    T_, D_ = [], []   # (indeks, fiyat) kesinleşmiş swing tepe / dipleri
+    ters_obo = np.zeros(n, bool); y_ucgen = np.zeros(n, bool); s_ucgen = np.zeros(n, bool); d_kama = np.zeros(n, bool)
+    uclu = np.zeros(n, bool); trend_kir = np.zeros(n, bool)
+    for i in range(2, n):
+        if h[i - 1] > h[i - 2] and h[i - 1] > h[i]: T_.append((i - 1, h[i - 1]))
+        if l[i - 1] < l[i - 2] and l[i - 1] < l[i]: D_.append((i - 1, l[i - 1]))
+        a_ = A[i] if A[i] == A[i] else 0.0
+        if not a_ or len(T_) < 2 or len(D_) < 2: continue
+        sonT = max(p for _, p in T_[-2:])
+        kir = c[i] > sonT and pc[i] <= sonT
+        if len(D_) >= 3:
+            (i1, l1), (i2, l2), (i3, l3) = D_[-3:]
+            ara = [p for j, p in T_ if i1 < j < i3]
+            if ara and abs(l1 - l3) <= 1.5 * a_ and l2 < min(l1, l3) - 0.5 * a_:            # ters omuz-baş-omuz
+                boyun = max(ara); ters_obo[i] = c[i] > boyun and pc[i] <= boyun
+            if max(l1, l2, l3) - min(l1, l2, l3) <= 0.5 * a_ and ara:                       # üçlü dip
+                boyun = max(ara); uclu[i] = c[i] > boyun and pc[i] <= boyun
+        if len(T_) >= 3 and len(D_) >= 3:
+            th = [p for _, p in T_[-3:]]; dl = [p for _, p in D_[-3:]]
+            duz_tepe = max(th) - min(th) <= 0.6 * a_; yuk_dip = dl[0] < dl[1] < dl[2]; dus_tepe = th[0] > th[1] > th[2]; dus_dip = dl[0] > dl[1] > dl[2]
+            y_ucgen[i] = duz_tepe and yuk_dip and kir                                          # yükselen üçgen kırılımı
+            s_ucgen[i] = dus_tepe and yuk_dip and kir                                           # simetrik üçgen yukarı kırılımı
+            d_kama[i] = dus_tepe and dus_dip and (th[0] - th[2]) > (dl[0] - dl[2]) and kir      # düşen kama (daralan) yukarı kırılımı
+        (j1, p1), (j2, p2) = T_[-2:]
+        if p2 < p1 and j2 > j1:   # düşen trend çizgisi (son iki tepe): kapanışla üstüne çıkış
+            egim = (p2 - p1) / (j2 - j1); cz = p2 + egim * (i - j2); czo = p2 + egim * (i - 1 - j2)
+            trend_kir[i] = c[i] > cz and pc[i] <= czo and i - j2 <= 60
+    F["E_ters_obo"] = ters_obo; F["E_uclu_dip"] = uclu; F["E_yukselen_ucgen"] = y_ucgen; F["E_simetrik_ucgen"] = s_ucgen
+    F["E_dusen_kama"] = d_kama; F["E_trend_cizgisi_kirilim"] = trend_kir
+    rim = pd.Series(h).rolling(20).max().shift(40).to_numpy(); dip_ = pd.Series(l).rolling(40).min().shift(10).to_numpy()
+    kulp = pd.Series(l).rolling(10).min().shift(1).to_numpy(); tepe_son = pd.Series(h).rolling(10).max().shift(1).to_numpy()
+    derin = (rim - dip_) / rim
+    F["E_fincan_kulp"] = (derin > 0.12) & (derin < 0.5) & (abs(tepe_son - rim) <= 0.05 * rim) & ((tepe_son - kulp) < 0.5 * (rim - dip_)) & (c > np.fmax(rim, tepe_son)) & (pc <= np.fmax(rim, tepe_son))
+    r30h = pd.Series(h).rolling(30).max().shift(1).to_numpy(); r30l = pd.Series(l).rolling(30).min().shift(1).to_numpy()
+    dar = (r30h - r30l) < 4 * np.nan_to_num(A, nan=1e9)
+    dok_u = pd.Series(h >= r30h - 0.3 * np.nan_to_num(A)).rolling(30).sum().shift(1).to_numpy(); dok_a = pd.Series(l <= r30l + 0.3 * np.nan_to_num(A)).rolling(30).sum().shift(1).to_numpy()
+    F["E_dikdortgen_kirilim"] = dar & (np.nan_to_num(dok_u) >= 2) & (np.nan_to_num(dok_a) >= 2) & (c > r30h) & (pc <= r30h)
+    # ---------------- T. YUVARLAK / PSİKOLOJİK SEVİYELER
+    adim = 5 * 10 ** (np.floor(np.log10(np.where(c > 0, c, 1))) - 1)
+    sev = np.floor(c / adim) * adim
+    F["E_yuvarlak_seviye_kirilim"] = (pc < sev) & (c >= sev)
+    F["S_yuvarlak_seviye_yakin"] = np.minimum(c - sev, sev + adim - c) < 0.3 * np.nan_to_num(A, nan=0)
+    # ---------------- U. EK MUM / VSA
+    F["E_topac"] = (govde <= 0.3 * rng) & (ust >= 0.25 * rng) & (alt >= 0.25 * rng) & dusus5
+    F["E_yuksek_dalga"] = (govde <= 0.15 * rng) & (ust >= 0.35 * rng) & (alt >= 0.35 * rng) & (rng > 1.5 * np.nan_to_num(A, nan=1e9)) & dusus5
+    hp2, lp2 = np.r_[h[:2], h[:-2]], np.r_[l[:2], l[:-2]]
+    F["E_terk_edilmis_bebek"] = np.r_[False, False, ayi[:-2]] & (np.r_[0, govde[:-1]] <= 0.1 * np.r_[1, rng[:-1]]) & (ph < lp2) & bog & (l > ph)
+    big4 = np.r_[np.zeros(4, bool), (bog & (govde > np.nan_to_num(A, nan=1e9)))[:-4]]
+    o4, c4, h4, l4 = (np.r_[x[:4], x[:-4]] for x in (o, c, h, l))
+    kucuk3 = np.ones(n, bool)
+    for k in (1, 2, 3):
+        hk, lk, gk = np.r_[h[:k], h[:-k]], np.r_[l[:k], l[:-k]], np.r_[govde[:k], govde[:-k]]
+        kucuk3 &= (hk <= h4) & (lk >= l4) & (gk < 0.5 * np.maximum(c4 - o4, 1e-12))
+    F["E_yukselen_uc_metot"] = big4 & kucuk3 & bog & (c > c4)
+    mat = big4 & (np.r_[o[:3], o[:-3]] > c4)
+    for k in (1, 2, 3): mat &= np.r_[l[:k], l[:-k]] > (o4 + c4) / 2
+    F["E_mat_hold"] = mat & bog & (c > pd.Series(h).rolling(4).max().shift(1).to_numpy())
+    v2 = np.minimum(np.r_[v[0], v[:-1]], np.r_[v[:2], v[:-2]])
+    F["E_arz_yok"] = ayi & (rng < 0.7 * np.nan_to_num(A, nan=0)) & (v < v2) & (c > e50)        # VSA: düşüş mumu, dar, hacim azalıyor, yükseliş içinde
+    # ---------------- V. AÇILIŞ ARALIĞI (gün içi veride: günün ilk mumu; ORB / initial balance)
+    if len(t) > 1 and (t[1] - t[0]) < pd.Timedelta(days=1):
+        gun = t.floor("D"); g = pd.DataFrame({"h": h, "l": l, "g": gun}, index=idx)
+        ilk_h = g.groupby("g")["h"].transform("first").to_numpy(); ilk_mi = gun != pd.DatetimeIndex(np.r_[[pd.NaT], gun[:-1]])
+        F["E_orb_kirilim"] = ~ilk_mi & _yukari_kesti(c, ilk_h) & (pd.DatetimeIndex(idx) - gun < pd.Timedelta(hours=12))
     # ---------------- O. PİYASA REJİMİ (12.12.2026; mimari belgesi §2): fabrika bu durumları süzgeç olarak dener → "hangi rejimde hangi
     # strateji" sorusunu ölçerek cevaplar (rejime uymayan strateji sınamada elenir). Yönsüz ölçüler aynalı veride de aynıdır.
     ch = pd.Series(c); r1 = ch.pct_change()
@@ -318,6 +425,16 @@ AD = {   # Türkçe açıklama (kullanıcıya gösterilecek; UZUN adı — kısa
     "S_altin_cep": "Altın cep (%61,8–65)", "E_altin_cep_donus": "Altın cepte dönüş", "E_onceki_hafta_tepesi_kirildi": "Önceki hafta tepesi kırıldı",
     "E_onceki_hafta_dibi_supurme": "Önceki hafta dibi süpürüldü", "E_onceki_ay_tepesi_kirildi": "Önceki ay tepesi kırıldı", "E_onceki_ay_dibi_supurme": "Önceki ay dibi süpürüldü",
     "E_pdh_kirildi": "Önceki gün tepesi kırıldı",
+    "S_vwma_ustu": "VWMA (20) üstü", "S_kama_yukselen": "KAMA yükseliyor, fiyat üstünde", "S_dema_ustu": "DEMA (20) üstü", "S_tema_yukselen": "TEMA (20) yükseliyor",
+    "S_zlema_ustu": "ZLEMA (20) üstü", "S_alma_ustu": "ALMA (9) üstü", "E_stokastik_dipten": "Stokastik osilatör dipten kesişim", "S_ppo_pozitif": "PPO > 0",
+    "E_ppo_kesisim": "PPO sinyal kesişimi", "S_dpo_pozitif": "DPO > 0", "S_chaikin_oynaklik_artiyor": "Chaikin oynaklığı artıyor", "S_hacim_osilatoru_pozitif": "Hacim osilatörü > 0",
+    "S_poc_ustu": "Hacim profili POC üstü", "E_val_geri_alma": "Değer alanı dibi (VAL) geri alındı", "E_vah_kirilim": "Değer alanı tepesi (VAH) kırıldı",
+    "S_capali_vwap_ustu": "Çapalı VWAP (son swing dibinden) üstü", "E_ters_obo": "Ters omuz-baş-omuz (boyun kırılımı)", "E_uclu_dip": "Üçlü dip (boyun kırılımı)",
+    "E_yukselen_ucgen": "Yükselen üçgen kırılımı", "E_simetrik_ucgen": "Simetrik üçgen yukarı kırılımı", "E_dusen_kama": "Düşen kama yukarı kırılımı",
+    "E_trend_cizgisi_kirilim": "Düşen trend çizgisi kırılımı", "E_fincan_kulp": "Fincan-kulp kırılımı", "E_dikdortgen_kirilim": "Dikdörtgen (yatay kanal) yukarı kırılımı",
+    "E_yuvarlak_seviye_kirilim": "Yuvarlak / psikolojik seviye kırılımı", "S_yuvarlak_seviye_yakin": "Yuvarlak seviyeye yakın", "E_topac": "Topaç (spinning top) dipte",
+    "E_yuksek_dalga": "Yüksek dalga mumu dipte", "E_terk_edilmis_bebek": "Terk edilmiş bebek (boğa)", "E_yukselen_uc_metot": "Yükselen üç metot", "E_mat_hold": "Mat hold (boğa)",
+    "E_arz_yok": "VSA: arz yok (yükselişte dar, hacimsiz düşüş mumu)", "E_orb_kirilim": "Açılış aralığı (ORB / initial balance) kırılımı",
     "S_verimli_trend": "Verimli trend (Kaufman ER > 0,4)", "S_dalgali_piyasa": "Dalgalı piyasa (Choppiness > 61,8)", "S_oynaklik_sikismis": "Oynaklık sıkışmış (alt %20)",
     "S_oynaklik_genislemis": "Oynaklık genişlemiş (üst %20)", "S_kalici_hareket": "Kalıcı hareket (varyans oranı > 1,15)", "S_ortalamaya_donen": "Ortalamaya dönen piyasa (VR < 0,85)",
     "S_guclu_boga_trendi": "Güçlü boğa trendi (fiyat > EMA50 > EMA200, eğim yukarı)", "S_erken_boga_gecisi": "Erken boğa geçişi (EMA200 altında 20/50 kesişimi)",
@@ -326,21 +443,23 @@ AD = {   # Türkçe açıklama (kullanıcıya gösterilecek; UZUN adı — kısa
 
 
 KATMAN = {   # listedeki profesyonel çerçevenin katmanları (rejim ayrıca: piyasa rejimi uzmanı)
-    "Piyasa yapısı": ("E_bos_yukari", "E_choch_yukari", "S_yapi_yukari", "S_hh_hl", "E_20_kirilim", "E_kirilim_retest", "E_direnc_destege"),
+    "Piyasa yapısı": ("E_trend_cizgisi_kirilim", "E_yuvarlak_seviye_kirilim", "E_bos_yukari", "E_choch_yukari", "S_yapi_yukari", "S_hh_hl", "E_20_kirilim", "E_kirilim_retest", "E_direnc_destege"),
     "Likidite & SMC / ICT": ("E_fvg_olustu", "E_fvg_retest", "E_ifvg", "S_acik_fvg", "E_ob_retest", "S_iskonto", "S_ote", "E_ssl_supurme",
                              "E_esit_dip_supurme", "E_basarisiz_kirilim", "E_itki_mumu", "E_onceki_hafta_dibi_supurme", "E_onceki_ay_dibi_supurme", "E_pdl_supurme"),
-    "Price action & mum": ("E_cekic", "E_ters_cekic", "E_yusufcuk_doji", "E_yutan_boga", "E_harami_boga", "E_delen_mum", "E_cimbiz_dip", "E_kicker_boga",
+    "Price action & mum": ("E_topac", "E_yuksek_dalga", "E_terk_edilmis_bebek", "E_yukselen_uc_metot", "E_mat_hold", "E_cekic", "E_ters_cekic", "E_yusufcuk_doji", "E_yutan_boga", "E_harami_boga", "E_delen_mum", "E_cimbiz_dip", "E_kicker_boga",
                            "E_dis_bar_boga", "E_sabah_yildizi", "E_uc_beyaz_asker", "E_uc_iceride_yukari", "E_uc_disarida_yukari", "E_marubozu_boga",
                            "E_uc_cizgi_vurus", "E_pin_bar", "E_ic_bar_kirilim", "E_nr7_kirilim", "E_nr4_kirilim", "E_sikisma_sonrasi_genisleme", "E_guclu_kapanis"),
-    "Hacim & akış": ("S_rvol2", "S_obv_zirve", "E_mfi_donus", "S_cmf_pozitif", "S_ad_yukselen", "S_force_pozitif", "S_vwap_ustu", "S_cvd_yukselen",
+    "Hacim & akış": ("S_poc_ustu", "E_val_geri_alma", "E_vah_kirilim", "S_capali_vwap_ustu", "S_hacim_osilatoru_pozitif", "E_arz_yok", "S_rvol2", "S_obv_zirve", "E_mfi_donus", "S_cmf_pozitif", "S_ad_yukselen", "S_force_pozitif", "S_vwap_ustu", "S_cvd_yukselen",
                      "E_cvd_ayrisma", "E_satis_doruklugu", "E_hacimli_kirilim"),
-    "Gösterge teyidi": ("S_ema20_50", "S_sma200_ustu", "E_ema20_50_kesisim", "S_supertrend", "E_supertrend_don", "S_ichimoku_bulut_ustu", "E_tenkan_kijun",
+    "Gösterge teyidi": ("S_vwma_ustu", "S_kama_yukselen", "S_dema_ustu", "S_tema_yukselen", "S_zlema_ustu", "S_alma_ustu", "E_stokastik_dipten", "S_ppo_pozitif",
+                        "E_ppo_kesisim", "S_dpo_pozitif", "S_ema20_50", "S_sma200_ustu", "E_ema20_50_kesisim", "S_supertrend", "E_supertrend_don", "S_ichimoku_bulut_ustu", "E_tenkan_kijun",
                         "S_adx_trend_yukari", "S_aroon_yukari", "S_vortex_yukari", "S_hma_yukselen", "S_psar_alti", "E_rsi_30_donus", "S_rsi_50_ustu",
                         "E_stochrsi_dipten", "E_macd_kesisim", "S_macd_pozitif", "E_cci_donus", "E_williams_donus", "S_tsi_sinyal_ustu", "E_uo_donus",
                         "E_ao_sifir", "S_trix_pozitif", "S_roc20_pozitif", "E_bb_alt_geri_alma", "E_sikisma_kirilim", "E_keltner_kirilim"),
     "Piyasa rejimi": ("S_verimli_trend", "S_kalici_hareket", "S_guclu_boga_trendi", "S_erken_boga_gecisi"),
     "Tuzak tespiti": ("E_ayi_tuzagi", "S_kirilim_kabul_gordu", "E_kirilim_geri_dondu"),
-    "Wyckoff / Fibonacci / seviyeler / formasyon": ("E_wyckoff_spring", "E_wyckoff_sos", "S_altin_cep", "E_altin_cep_donus", "E_onceki_hafta_tepesi_kirildi",
+    "Wyckoff / Fibonacci / seviyeler / formasyon": ("E_ters_obo", "E_uclu_dip", "E_yukselen_ucgen", "E_simetrik_ucgen", "E_dusen_kama", "E_fincan_kulp",
+                                                    "E_dikdortgen_kirilim", "E_orb_kirilim", "E_wyckoff_spring", "E_wyckoff_sos", "S_altin_cep", "E_altin_cep_donus", "E_onceki_hafta_tepesi_kirildi",
                                                     "E_onceki_ay_tepesi_kirildi", "E_pdh_kirildi", "E_ikili_dip", "E_bayrak_boga")}
 
 
@@ -367,7 +486,13 @@ def ozet(d, son=3):
     return {"skor": round(float(np.clip(2 * top / max(1, len(kat)), -2, 2)), 2), "katman": kat, "mum": str(d.index[-1])[:16]}
 
 
-_KISA_OZEL = {"S_guclu_boga_trendi": "Güçlü ayı trendi (fiyat < EMA50 < EMA200, eğim aşağı)", "S_erken_boga_gecisi": "Erken ayı geçişi (EMA200 üstünde 20/50 aşağı kesişim)",
+_KISA_OZEL = {"E_ters_obo": "Omuz-baş-omuz (boyun kırılımı)", "E_uclu_dip": "Üçlü tepe (boyun kırılımı)", "E_yukselen_ucgen": "Alçalan üçgen kırılımı",
+              "E_simetrik_ucgen": "Simetrik üçgen aşağı kırılımı", "E_dusen_kama": "Yükselen kama aşağı kırılımı", "E_trend_cizgisi_kirilim": "Yükselen trend çizgisi kırılımı",
+              "E_fincan_kulp": "Ters fincan-kulp kırılımı", "E_dikdortgen_kirilim": "Dikdörtgen aşağı kırılımı", "E_yuvarlak_seviye_kirilim": "Yuvarlak seviye aşağı kırılımı",
+              "E_topac": "Topaç tepede", "E_yuksek_dalga": "Yüksek dalga mumu tepede", "E_terk_edilmis_bebek": "Terk edilmiş bebek (ayı)", "E_yukselen_uc_metot": "Düşen üç metot",
+              "E_mat_hold": "Mat hold (ayı)", "E_arz_yok": "VSA: talep yok (düşüşte dar, hacimsiz yükseliş mumu)", "E_orb_kirilim": "Açılış aralığı aşağı kırılımı",
+              "E_val_geri_alma": "Değer alanı tepesi (VAH) geri verildi", "E_vah_kirilim": "Değer alanı dibi (VAL) kırıldı", "S_poc_ustu": "Hacim profili POC altı",
+              "S_capali_vwap_ustu": "Çapalı VWAP (son swing tepesinden) altı", "E_stokastik_dipten": "Stokastik osilatör tepeden kesişim", "S_guclu_boga_trendi": "Güçlü ayı trendi (fiyat < EMA50 < EMA200, eğim aşağı)", "S_erken_boga_gecisi": "Erken ayı geçişi (EMA200 üstünde 20/50 aşağı kesişim)",
               "S_asiri_uzama": "Aşırı uzama aşağı (EMA20'nin 3 ATR altı)", "E_ayi_tuzagi": "Boğa tuzağı (tepe üstü kapanış geri verildi)",
               "S_kirilim_kabul_gordu": "Aşağı kırılım kabul gördü", "E_kirilim_geri_dondu": "Aşağı kırılım geri döndü (sahte kırılım)", "S_adx_trend_yukari": "ADX > 25, −DI üstte", "E_bos_yukari": "BOS aşağı (yapı kırılımı)", "E_choch_yukari": "CHoCH aşağı",
               "S_hh_hl": "LH + LL dizisi", "E_fvg_olustu": "Ayı FVG oluştu", "E_fvg_retest": "Ayı FVG geri testi", "E_ifvg": "IFVG (boğa FVG aşağı kırıldı)",
