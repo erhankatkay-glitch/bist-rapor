@@ -24,6 +24,9 @@ import pandas as pd
 import teknik_kutuphane as TK
 
 MAL = 0.002
+EGITIM_SON = 2023      # adaylar YALNIZ bu yıla kadarki veriyle seçilir; 2024+ hiç görülmemiş sınamadır
+NMIN_E = 0.6           # eğitim döneminde en az NMIN × bu kadar olay
+SEC_K = 40             # sınamaya çıkarılan aday (tetik × yön başına en iyisi) — sınamadaki çoklu deneme düzeltmesi bu sayıyla
 CIKIS = {"R3": (1.5, 3.0, 30, False), "IZ": (2.0, None, 60, True)}
 CIKIS_AD = {"R3": "stop 1,5 ATR · hedef 3R · en çok 30 mum", "IZ": "stop 2 ATR · 3 ATR izleyen stop · en çok 60 mum"}
 NMIN = {"G": 150, "4S": 300}
@@ -118,14 +121,15 @@ def calistir(cikti, tf="G", pz="kripto"):
         TET = [c for c in D.columns if c.startswith("E_") and D[c].sum() >= NMIN[tf]]
         SUZ = [c for c in D.columns if c.startswith("S_") and 0.05 < D[c].mean() < 0.95]
         Sm = D[SUZ].to_numpy(np.float64)
+        egit = pd.to_datetime(D["_t"]).dt.year.to_numpy() <= EGITIM_SON
         for ck in CIKIS:
-            R = D["R_" + ck].to_numpy(float); ok = np.isfinite(R); Rz = np.where(ok, R, 0.0); Sk = Sm * ok[:, None]
+            R = D["R_" + ck].to_numpy(float); ok = np.isfinite(R) & egit; Rz = np.where(ok, R, 0.0); Sk = Sm * ok[:, None]
             # taban: yalnız süzgeç (her mumda giriş) — tekli ve ikili süzgeç için n, ΣR
             n1 = Sk.sum(0); s1 = (Sk * Rz[:, None]).sum(0); n2 = Sk.T @ Sm; s2 = (Sk * Rz[:, None]).T @ Sm
             n0, s0 = ok.sum(), Rz.sum()
             for t in TET:
                 m = D[t].to_numpy(bool) & ok
-                if m.sum() < NMIN[tf]: continue
+                if m.sum() < NMIN_E * NMIN[tf]: continue
                 Ss = Sm[m]; r = Rz[m]; r2 = r * r
                 tn1 = Ss.sum(0); ts1 = (Ss * r[:, None]).sum(0); tq1 = (Ss * r2[:, None]).sum(0)
                 tn2 = Ss.T @ Ss; ts2 = (Ss * r[:, None]).T @ Ss; tq2 = (Ss * r2[:, None]).T @ Ss
@@ -135,13 +139,21 @@ def calistir(cikti, tf="G", pz="kripto"):
                     for b in range(a + 1, len(SUZ)): komb.append(((a, b), tn2[a, b], ts2[a, b], tq2[a, b], n2[a, b], s2[a, b]))
                 for fl, n, s, q, bn, bs in komb:
                     tum += 1
-                    if n < NMIN[tf]: continue
+                    if n < NMIN_E * NMIN[tf]: continue
                     ort, tt = _t(n, s, q); taban = bs / bn if bn > 0 else 0.0
-                    if ort > 0 and ort - taban >= 0.05 and tt >= 3.5:
-                        aday.append({"yon": yon, "tetik": t, "suzgec": [SUZ[i] for i in fl], "cikis": ck, "n": int(n), "ort_R": ort, "t": tt, "fark": ort - taban})
+                    # ön eleme ve sıralama FARK t'siyle (rastgele girişe göre katkı / standart hata): eğilim tek başına aday öne çıkarmasın
+                    tf_ = tt * (ort - taban) / ort if ort > 0 else 0.0
+                    if ort > 0 and ort - taban >= 0.05 and tf_ >= 3:
+                        aday.append({"yon": yon, "tetik": t, "suzgec": [SUZ[i] for i in fl], "cikis": ck, "n": int(n), "ort_R": ort, "t": tf_, "t_ham": tt, "fark": ort - taban})
     print("aday", tum, "ön elemeyi geçen", len(aday), round(time.time() - t0), "sn", flush=True)
-    aday.sort(key=lambda x: -x["t"]); son = []
-    for a in aday[:400]:
+    aday.sort(key=lambda x: -x["t"]); gor0, secilen = set(), []
+    for a in aday:
+        k0 = (a["yon"], a["tetik"])
+        if k0 in gor0: continue
+        gor0.add(k0); secilen.append(a)
+        if len(secilen) >= SEC_K: break
+    son = []
+    for a in secilen:
         D = satir[YONLER.index(a["yon"])]
         m = D[a["tetik"]].to_numpy(bool).copy()
         for f in a["suzgec"]: m &= D[f].to_numpy(bool)
@@ -152,23 +164,37 @@ def calistir(cikti, tf="G", pz="kripto"):
             son_j[kod] = j; tek.append((t_, r, mm))
         if len(tek) < NMIN[tf] // 2: continue
         tl = [str(x[0]) for x in tek]; r = np.array([x[1] for x in tek]); yil = np.array([pd.Timestamp(x[0]).year for x in tek])
-        tk = KT._t_kume(r, tl); dsr = IT.dsr_hesap(r, tum, tl)
+        mal_r = np.array([x[2] for x in tek])   # işlemin maliyeti R cinsinden
+        # sınamada rastgele giriş kıyası: aynı süzgeçler + aynı çıkışla 2024+ HER mumda giriş
+        mb = np.ones(len(D), bool)
+        for f in a["suzgec"]: mb &= D[f].to_numpy(bool)
+        Rb = D["R_" + a["cikis"]].to_numpy(float); mb &= np.isfinite(Rb) & (pd.to_datetime(D["_t"]).dt.year.to_numpy() > EGITIM_SON)
+        taban_s = float(Rb[mb].mean()) if mb.sum() >= 30 else 0.0
+        eg_m, sn_m = yil <= EGITIM_SON, yil > EGITIM_SON; e, s_ = r[eg_m], r[sn_m]; tl_s = [t for t, m_ in zip(tl, sn_m) if m_]
+        tk = KT._t_kume(r, tl)
         sira = np.argsort(np.array(tl, dtype="datetime64[ns]")); wf = sum(1 for z in np.array_split(r[sira], 6) if len(z) and z.mean() > 0)
-        e, s_ = r[yil <= 2023], r[yil >= 2024]; mal_r = np.array([x[2] for x in tek])   # işlemin maliyeti R cinsinden
         neden = []
-        if r.mean() <= 0: neden.append("tekil işlemlerde eksi")
-        if (tk or 0) < 3: neden.append(f"haftaya göre kümelenmiş t {tk if tk is None else round(tk, 2)} < 3")
-        if dsr < 0.95: neden.append(f"çoklu deneme ({tum} aday) düzeltilmiş Sharpe olasılığı {dsr:.2f} < 0,95")
-        if not len(e) or e.mean() <= 0: neden.append("eğitim (≤2023) eksi")
-        if not len(s_) or s_.mean() <= 0: neden.append("sınama (2024+) eksi")
+        if not len(e) or e.mean() <= 0: neden.append("eğitim (≤2023, tekil işlem) eksi")
+        if len(s_) < max(30, NMIN[tf] // 5): neden.append(f"sınamada (2024+) az işlem ({len(s_)})")
+        if not len(s_) or s_.mean() <= 0: neden.append("sınama (2024+, görülmemiş) eksi")
+        fark_s = float(s_.mean() - taban_s) if len(s_) else 0.0
+        if fark_s < 0.05: neden.append(f"sınamada rastgele girişten fark {fark_s:+.2f}R < +0,05R")
+        # t ve DSR FAZLA getiriyle (işlem R'si − aynı süzgeç + çıkışla rastgele giriş ortalaması): piyasanın genel yükselişi (kripto uzun
+        # eğilimi) tek başına t'yi şişirmesin — rastgele veride uzun eğilim 40 adaydan 6–7'sini "ileri test"e taşıyordu
+        fz = s_ - taban_s
+        tk_s = KT._t_kume(fz, tl_s) if len(s_) >= 10 else None
+        dsr = IT.dsr_hesap(fz, SEC_K, tl_s) if len(s_) >= 10 else 0.0
+        if (tk_s or 0) < 2: neden.append(f"sınamada fazla getirinin haftaya göre kümelenmiş t'si {tk_s if tk_s is None else round(tk_s, 2)} < 2")
+        if dsr < 0.95: neden.append(f"sınamada fazla getirinin çoklu deneme ({SEC_K} aday) düzeltilmiş Sharpe olasılığı {dsr:.2f} < 0,95")
+        if len(s_) and (s_ - mal_r[sn_m]).mean() <= 0: neden.append("sınamada 2 kat maliyette eksi")
         if wf < 5: neden.append(f"ileriye yürüyen 6 dönemin yalnız {wf}'i artı")
-        if (r - mal_r).mean() <= 0: neden.append("2 kat maliyette eksi")
         ad = (TK.AD.get(a["tetik"], a["tetik"]) + (" · " + ", ".join(TK.AD.get(f, f) for f in a["suzgec"]) if a["suzgec"] else ""))
         son.append({**{k: a[k] for k in ("yon", "tetik", "suzgec", "cikis")}, "ad": ad + (" (KISA: ayı karşılığı)" if a["yon"] < 0 else ""),
                     "cikis_ad": CIKIS_AD[a["cikis"]], "n": int(len(r)), "ort_R": round(float(r.mean()), 3), "t_kume": None if tk is None else round(tk, 2),
-                    "dsr": round(dsr, 3), "egitim": round(float(e.mean()), 3) if len(e) else None, "sinama": round(float(s_.mean()), 3) if len(s_) else None,
+                    "t_sinama": None if tk_s is None else round(tk_s, 2), "dsr": round(dsr, 3), "egitim": round(float(e.mean()), 3) if len(e) else None, "sinama": round(float(s_.mean()), 3) if len(s_) else None,
                     "sinama_n": int(len(s_)), "wf_arti": wf, "fark_R": round(a["fark"], 3), "kazanma": round(float((r > 0).mean()), 3),
-                    "karar": "geçti" if not neden else ("ileri test" if len(neden) == 1 and neden[0].startswith("ileriye") else "kaldı"), "neden": neden})
+                    "fark_sinama_R": round(fark_s, 3),
+                    "karar": "geçti" if not neden else ("ileri test" if (len(s_) and s_.mean() > 0 and fark_s >= 0.05 and (tk_s or 0) >= 2 and dsr >= 0.5 and len(neden) <= 2) else "kaldı"), "neden": neden})
     # aynı tetik + yön için yalnız en iyisi (benzer adaylar aynı işlemleri sayar)
     gor, sec = set(), []
     for x in sorted(son, key=lambda z: ({"geçti": 0, "ileri test": 1}.get(z["karar"], 2), -(z["t_kume"] or 0))):
@@ -180,7 +206,7 @@ def calistir(cikti, tf="G", pz="kripto"):
     out = {"zaman": pd.Timestamp.now(tz="UTC").isoformat(timespec="minutes"), "pz": pz, "tf": tf, "aday_sayisi": tum, "on_eleme": len(aday),
            "ozellik_sayisi": int(len([c for c in satir[0].columns if c[:2] in ("E_", "S_")])) if satir[0] is not None else 0,
            "gecen": gecen, "ileri": ileri, "yakin": [x for x in sec if x["karar"] == "kaldı"][:10],
-           "kurallar": ("Tetik × ≤2 süzgeç × çıkış × yön; o tarihteki ilk 70 coin" if pz == "kripto" else "Tetik × ≤2 süzgeç × çıkış; yalnız uzun; bütün evren") + f"; maliyet %{mal * 100:.1f}; kümelenmiş t ≥ 3; DSR ≥ 0,95 (bütün adaylar); eğitim ve sınama artı; ileriye yürüyen 5/6; coin başına tek işlem."}
+           "kurallar": ("Tetik × ≤2 süzgeç × çıkış × yön; o tarihteki ilk 70 coin" if pz == "kripto" else "Tetik × ≤2 süzgeç × çıkış; yalnız uzun; bütün evren") + f"; maliyet %{mal * 100:.1f}; adaylar YALNIZ ≤{EGITIM_SON} verisiyle seçilir (fark ≥ 0,05R, farkın t'si ≥ 3), tetik × yön başına en iyi {SEC_K} aday 2024+ görülmemiş dönemde sınanır: artı, kümelenmiş t ≥ 2, DSR ({SEC_K} deneme) ≥ 0,95, 2 kat maliyette artı; ileriye yürüyen 5/6; coin başına tek işlem."}
     json.dump(out, open(os.path.join(cikti, "degerlendirme", dosya(pz, tf)), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
     print("geçen", len(gecen), "ileri", len(ileri), "süre", round(time.time() - t0), "sn")
     return out
