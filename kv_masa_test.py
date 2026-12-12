@@ -219,7 +219,7 @@ def ayar_arastir(K, PR):
         for gr in ("piyasa", "geri"):
             for ck in ("MOTOR", "SABIT", "AVIZE", "ZAMAN48"):
                 for flt in (False, True):
-                    a, b = [], []
+                    a, b, ta, tb = [], [], [], []
                     for i in I:
                         x = K[i]
                         if flt and x["sert"]: continue
@@ -231,15 +231,15 @@ def ayar_arastir(K, PR):
                         if r is None: continue
                         sy_ = sy * (0.7 if gr == "geri" else 1.0)
                         r -= MAL / sy_ + fon_R(x["kod"], t15, GIRIS_J[0], CIKIS_J[0], x["yon"], sy_)   # 12.12.2026: geri girişte R birimi 0,7 × stop → maliyet R'de %43 daha büyük
-                        (a if x["t"] < kes else b).append(r)
+                        (a if x["t"] < kes else b).append(r); (ta if x["t"] < kes else tb).append(x["t"])
                     if len(a) >= 80 and len(b) >= 40:
-                        SONUC[f"{stp}|{gr}|{ck}|{'filtre' if flt else 'hepsi'}"] = {"egitim": ist_(a), "sinama": ist_(b)}
+                        SONUC[f"{stp}|{gr}|{ck}|{'filtre' if flt else 'hepsi'}"] = {"egitim": ist_(a), "sinama": {**ist_(b), "t_kume": _t_kume(b, tb)}}
     if not SONUC: return {"not": "sonuç yok"}
     en = max(SONUC, key=lambda k: SONUC[k]["egitim"]["ort_R"]); vars_ = "yapi|piyasa|MOTOR|hepsi"
     return {"esik_p": round(esik, 4), "kesim": kes, "en_iyi": en, "en_iyi_sonuc": SONUC[en], "varsayilan": vars_, "varsayilan_sonuc": SONUC.get(vars_),
             "ilk10": sorted(((k, v["egitim"]["ort_R"], v["sinama"]["ort_R"]) for k, v in SONUC.items()), key=lambda z: -z[1])[:10],
             "gecerli": bool(SONUC[en]["sinama"]["ort_R"] > (SONUC.get(vars_) or {"sinama": {"ort_R": -9}})["sinama"]["ort_R"] and SONUC[en]["sinama"]["ort_R"] > 0
-                            and (SONUC[en]["sinama"]["t"] or 0) >= 2)}
+                            and (SONUC[en]["sinama"].get("t_kume") or 0) >= 2)}
 
 
 def agirlik_arastir(K):
@@ -256,7 +256,7 @@ def agirlik_arastir(K):
         if v.std() == 0 or (v > 0.5).sum() < 100 or (v <= 0.5).sum() < 100: return None, None
         d = R[v > 0.5].mean() - R[v <= 0.5].mean()
         z = pd.Series(np.where(v > 0.5, R - R[v > 0.5].mean(), 0.0) / max(1, (v > 0.5).sum()) - np.where(v <= 0.5, R - R[v <= 0.5].mean(), 0.0) / max(1, (v <= 0.5).sum()))
-        g = z.groupby(pd.Index([x["t"][:10] for x in L])).sum().to_numpy(); se = math.sqrt(float((g ** 2).sum()))
+        g = z.groupby(pd.Index([_kume(x["t"]) for x in L])).sum().to_numpy(); se = math.sqrt(float((g ** 2).sum()))
         return float(d), (float(d / se) if se > 0 else 0.0)
     carp, ayr = {}, {}
     for u in W0:
@@ -275,13 +275,28 @@ def agirlik_arastir(K):
             "neden": None if gecerli else ("hiçbir uzmanın ilk yarıda anlamlı farkı yok" if not degisti else "görülmemiş ikinci yarıda eskisinden iyi değil")}
 
 
+def _kume(t_):
+    """Güvenilirlik (t) kümesi: ISO HAFTA. İşlemler 72 saate kadar açık kalır ve 4 saatte bir değerlendirilir → ardışık günlerin işlemleri
+    aynı fiyat hareketini paylaşır. 12.12.2026'ya dek küme GÜNdü: günler arası bağımlılık görülmüyor, t şişiyordu (rastgele veride t ≈ 2,9)."""
+    return pd.Timestamp(str(t_)[:10]).strftime("%G-%V")
+
+
+def _t_kume(v, tl):
+    """Ortalama / haftaya göre kümelenmiş standart hata (küme sayısı < 8 ise None)."""
+    v = np.asarray(v, float)
+    if len(v) < 3: return None
+    g = pd.Series(v - v.mean()).groupby(pd.Index([_kume(x) for x in tl])).sum()
+    if len(g) < 8: return None
+    G = len(g); se = math.sqrt(float((g.to_numpy() ** 2).sum()) * G / (G - 1)) / len(v)   # az kümede standart hata küçük çıkar: G/(G−1) düzeltmesi
+    return round(float(v.mean() / se), 2) if se > 0 else None
+
+
 def _ust20(PR, Rm, T, yari, q=0.8):
     """İkinci (görülmemiş) yarıda olasılığın en iyi %20'si: ort. R, işlem sayısı, güne göre kümelenmiş t."""
     P2, R2, T2 = PR[yari:], Rm[yari:], T[yari:]
     m = P2 >= np.quantile(P2, q); v = R2[m]
     if len(v) < 30: return {"n": int(len(v)), "ort_R": None, "t_kume": None}
-    gn = pd.Series(v - v.mean()).groupby(pd.Index([t_[:10] for t_ in T2[m]])).sum().to_numpy(); se = math.sqrt(float((gn ** 2).sum()))
-    return {"n": int(len(v)), "ort_R": round(float(v.mean()), 3), "t_kume": round(float(v.mean() * len(v) / se), 2) if se > 0 else None}
+    return {"n": int(len(v)), "ort_R": round(float(v.mean()), 3), "t_kume": _t_kume(v, T2[m])}
 
 
 def uzman_karnesi(K, X, y, PR):
@@ -425,9 +440,8 @@ def calistir(cikti):
         T2 = np.array([x["t"] for x in K[yari:]]); Y2 = np.array([x["yon"] for x in K[yari:]])
         for q in (0.5, 0.7, 0.8, 0.9, 0.95):
             e = float(np.quantile(P2, q)); m = P2 >= e; v = R2[m]
-            # örtüşen işlemler (4 saatte bir değerlendirme, 72 saat ufuk) bağımsız değil: güne göre kümelenmiş t; 6 zaman penceresi; iki yön ayrı
-            gn = pd.Series(v - v.mean()).groupby(pd.Index([t_[:10] for t_ in T2[m]])).sum().to_numpy() if len(v) else np.array([0.0])
-            tk = float(v.mean() / (math.sqrt(float((gn ** 2).sum())) / len(v))) if len(v) > 2 and (gn ** 2).sum() > 0 else None
+            # örtüşen işlemler (4 saatte bir değerlendirme, 72 saat ufuk) bağımsız değil: HAFTAYA göre kümelenmiş t; 6 zaman penceresi; iki yön ayrı
+            tk = _t_kume(v, T2[m]) if len(v) else None   # haftaya göre kümelenmiş (örtüşen 72 saatlik işlemler)
             sira = np.argsort(T2[m]); pen = [float(z.mean()) for z in np.array_split(v[sira], 6) if len(z)] if len(v) >= 30 else []
             esikler[f"ust_{int(round((1 - q) * 100))}"] = {"p_esik": round(e, 4), **ist(v), "t_kume": None if tk is None else round(tk, 2),
                 "wf_arti": sum(1 for z in pen if z > 0), "wf": [round(z, 3) for z in pen],
