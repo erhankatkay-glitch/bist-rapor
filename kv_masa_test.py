@@ -139,7 +139,7 @@ def cikis(o, h, l, c, gi, E, risk, yon, kural, atr1=None):
 
 
 # ------------------------------------------------------------------ öğrenen katman
-def ogren(X, y):
+def ogren(X, y, zaman=None):
     """Prequential (önce tahmin, sonra öğren) yarış: taban oran, çevrimiçi lojistik, küçük sinir ağı. → özet + kazananın ağırlıkları"""
     n, k = X.shape; mu, sd = X[: max(50, n // 5)].mean(0), X[: max(50, n // 5)].std(0) + 1e-9
     Z = np.clip((X - mu) / sd, -5, 5)
@@ -162,7 +162,10 @@ def ogren(X, y):
     for ad, v in L.items(): out[ad] = {"log_loss": round(float(v.mean()), 4), "ikinci_yari": round(float(v[yari:].mean()), 4)}
     kaz = min(("lojistik", "sinir_agi"), key=lambda m: L[m][yari:].mean())
     fark = L["taban"][yari:] - L[kaz][yari:]
-    t = float(fark.mean() / (fark.std(ddof=1) / math.sqrt(len(fark)))) if len(fark) > 10 and fark.std() > 0 else 0.0
+    if zaman is not None:   # 12.12.2026: örtüşen işlemler bağımsız değil → haftaya göre kümelenmiş t (rastgele veride eskisi t ≈ 2 veriyordu)
+        t = _t_kume(fark, list(zaman)[yari:]) or 0.0
+    else:
+        t = float(fark.mean() / (fark.std(ddof=1) / math.sqrt(len(fark)))) if len(fark) > 10 and fark.std() > 0 else 0.0
     out.update({"kazanan": kaz, "tabana_fark_t": round(t, 2), "karar": "geçti" if t >= 2 and fark.mean() > 0 else "kaldı",
                 "olcek": {"mu": mu.round(6).tolist(), "sd": sd.round(6).tolist()}, "lojistik_w": w.round(5).tolist()})
     out["_p"] = PR
@@ -306,6 +309,9 @@ def uzman_karnesi(K, X, y, PR):
     Karar: katki_R ≤ 0 → "yeniden tasarım" (ağırlığı düşürülmez; uzman yeniden kurulur ve yeni hali bu testten geçmelidir)."""
     yari = len(K) // 2; Rm = np.array([x["R"]["MOTOR"] for x in K]); T = np.array([x["t"] for x in K])
     tam = _ust20(PR, Rm, T, yari); out = {"tam": tam, "uzman": {}}
+    # gürültü payı: en iyi %20'nin ortalamasının (haftaya göre kümelenmiş) standart hatası; bunun altındaki fark ayırt edilemez
+    se_ = abs(tam["ort_R"] / tam["t_kume"]) if tam.get("ort_R") is not None and tam.get("t_kume") else None; out["gurultu_R"] = None if se_ is None else round(se_, 3)
+    esik_ = max(0.02, se_ or 0.02)
     for j, u in enumerate(M.AGIRLIK0):
         v = X[:, j]
         if np.std(v) < 1e-9: out["uzman"][u] = {"durum": "ölçülemez (testte verisi yok)"}; continue
@@ -314,7 +320,10 @@ def uzman_karnesi(K, X, y, PR):
         sp = float(pd.Series(v[yari:]).corr(pd.Series(Rm[yari:]), method="spearman"))
         k_ = None if tam["ort_R"] is None or cik["ort_R"] is None else round(tam["ort_R"] - cik["ort_R"], 3)
         out["uzman"][u] = {"katki_R": k_, "cikarilinca": cik, "tek_R": tek["ort_R"], "tek_t": tek["t_kume"], "spearman": round(sp, 4),
-                           "durum": "ölçülemez (örnek az)" if k_ is None else "güçlü" if k_ >= 0.02 else "zayıf: yeniden tasarım" if k_ <= 0 else "sınırda"}
+                           # 12.12.2026: rastgele veride de "güçlü / zayıf" çıkıyordu → güçlü: katkı gürültü payının üstünde; zayıf: katkı yok VE tek başına da
+                           # sinyali yok (tek_t < 1); arası sınırda (yeniden tasarım kararı için yeterli kanıt yok)
+                           "durum": "ölçülemez (örnek az)" if k_ is None else "güçlü" if k_ >= esik_ else
+                                    "zayıf: yeniden tasarım" if k_ <= 0 and (tek["t_kume"] is None or tek["t_kume"] < 1) else "sınırda"}
     return out
 
 
@@ -323,6 +332,7 @@ def aday_karnesi(K, X, y, PR):
     görülmemiş ikinci yarıda en iyi %20'nin ort. R'si ne kadar artıyor. Puana alınma ölçütü: katki_R ≥ +0,02 ve t_kume ≥ 2,5."""
     yari = len(K) // 2; Rm = np.array([x["R"]["MOTOR"] for x in K]); T = np.array([x["t"] for x in K])
     tam = _ust20(PR, Rm, T, yari); out = {"taban": tam}
+    se_ = abs(tam["ort_R"] / tam["t_kume"]) if tam.get("ort_R") is not None and tam.get("t_kume") else None; esik_ = max(0.02, se_ or 0.02)
     for a in M.ADAY:
         v = np.array([((x.get("aday") or {}).get(a)) if (x.get("aday") or {}).get(a) is not None else np.nan for x in K], float)
         if np.isnan(v).mean() > 0.5 or np.nanstd(v) < 1e-9: out[a] = {"durum": "ölçülemez (geçmiş verisi yok: canlı kayıtla sınanacak)"}; continue
@@ -330,7 +340,7 @@ def aday_karnesi(K, X, y, PR):
         og = ogren(np.c_[X, v], y); P_ = og.pop("_p"); ek_ = _ust20(P_, Rm, T, yari); tek = _ust20(v, Rm, T, yari)
         k_ = None if tam["ort_R"] is None or ek_["ort_R"] is None else round(ek_["ort_R"] - tam["ort_R"], 3)
         out[a] = {"katki_R": k_, "eklenince": ek_, "tek_R": tek["ort_R"], "tek_t": tek["t_kume"],
-                  "karar": "ölçülemez (örnek az)" if k_ is None else "puana alınabilir" if k_ >= 0.02 and (ek_["t_kume"] or 0) >= 2.5 else "kayıtta kalır"}
+                  "karar": "ölçülemez (örnek az)" if k_ is None else "puana alınabilir" if k_ >= esik_ and (ek_["t_kume"] or 0) >= 2.5 else "kayıtta kalır"}
     return out
 
 
@@ -432,7 +442,7 @@ def calistir(cikti):
     except Exception as ex: out["agirlik"] = {"gecerli": False, "neden": "hata: " + str(ex)[:100]}
     y = np.array([1.0 if x["R"]["MOTOR"] > 0 else 0.0 for x in K])
     try:
-        og = ogren(X, y); PR = og.pop("_p")
+        og = ogren(X, y, [x["t"] for x in K]); PR = og.pop("_p")
         out["ogrenen"] = {**og, "ozellik": list(M.AGIRLIK0) + ["yon", "rsi", "adx", "atr", "stop"], "ozellik_olcek": "ham", "hedef": "MOTOR çıkışıyla işlem artıda kapanır"}
         # örnek dışı (önce tahmin, sonra öğren) olasılığa göre ikinci yarıda işlem sonucu: filtre olarak işe yarıyor mu?
         yari = len(K) // 2; Rm = np.array([x["R"]["MOTOR"] for x in K]); P2, R2 = PR[yari:], Rm[yari:]
