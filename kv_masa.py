@@ -640,14 +640,19 @@ def yonet(p, f, simdi_iso, mum=None, kalkan=None, uc=None):
     if ck == "AVIZE":   # 1R'den sonra en iyi fiyattan 3 × ATR(1s) izleyen stop
         # 12.12.2026: 1R'ye ulaşan işlem artık zararla kapanamaz — stop önce başabaşa (komisyon dahil) çekilir.
         # (BTC short +1,13R gördü, sonra −1R stop oldu.)
-        if Rf >= 1 and not p.get("korundu"):
+        # 12.12.2026: kontroller arasındaki en iyi fiyat da sayılır (geçmiş testte 15 dk mumun tepesi): arada 1R'ye değip dönen işlem de korunur.
+        # Sıra testteki gibi temkinli: önce stop (yukarıda, ters uç), sonra başabaş / izleyen.
+        fb = f if not uc else (max(f, uc[0]) if y > 0 else min(f, uc[1]))
+        Rb = (fb - p["giris"]) * y / rk
+        if Rb >= 1 and not p.get("korundu"):
             be = p["giris"] * (1 + y * 2 * KOM)
             if (be - st) * y > 0: p["stop_guncel"] = st = be
             p["korundu"] = True
-        if Rf >= 1 or p.get("tepe") is not None:
-            p["tepe"] = f if p.get("tepe") is None or (f - p["tepe"]) * y > 0 else p["tepe"]
+        if Rb >= 1 or p.get("tepe") is not None:
+            p["tepe"] = fb if p.get("tepe") is None or (fb - p["tepe"]) * y > 0 else p["tepe"]
             yeni = p["tepe"] - y * 3 * (p.get("atr_px") or rk)
-            if (yeni - st) * y > 0: p["stop_guncel"] = yeni; p["korundu"] = True
+            if (yeni - st) * y > 0: p["stop_guncel"] = st = yeni; p["korundu"] = True
+        if (f - st) * y <= 0: return "CLOSE", 1.0, f"izleyen stop ({st:g}; arada görülen en iyi fiyattan sonra geri döndü)"   # testte: sonraki mumun açılışı
         return "HOLD", 0.0, ""
     m = mum or p.get("mum") or {}
     if acik <= -5 * rs and m.get("yapi_bozuldu"): return "CLOSE", 1.0, f"−{5 * rs:g} $ ve 1s yapı bozuldu ({acik:.1f} $)"

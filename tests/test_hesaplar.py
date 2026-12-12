@@ -1418,3 +1418,14 @@ def test_masa_arada_igne_stop_ve_limit():
          "bekleyen": [{"kod": "W/USDT", "yon": -1, "giris": 101, "stop": 103, "tutar": 40, "kaldirac": 3, "kalan": 1.0, "son": "2026-12-12T13:00+00:00", "id": "w"}]}
     K.yonet_hesap(S, lambda k: 100.2, "2026-12-12T10:00+00:00", uc=lambda k, b: (101.3, 100.0))
     assert not S["bekleyen"] and S["acik"][0]["giris"] == 101
+
+
+def test_masa_avize_arada_1R_basabas():
+    """Kontroller arasında 1R'ye değip dönen işlemde stop başabaşa çekilir (testte 15 dk mumun tepesiyle aynı)."""
+    import kv_masa as K
+    p = {"kod": "X/USDT", "yon": 1, "giris": 100, "stop": 98, "tutar": 50, "kaldirac": 3, "kalan": 1.0, "cikis_modu": "AVIZE", "atr_px": 1,
+         "risk_usd": 3.2, "acilis": "2026-12-12T09:00+00:00"}
+    assert K.yonet(p, 100.5, "2026-12-12T09:05+00:00", uc=(102.3, 100.2))[0] == "HOLD"
+    assert p["korundu"] and p["stop_guncel"] > 100 and p["tepe"] == 102.3
+    q = dict(p, korundu=False, tepe=None, stop_guncel=98)
+    assert K.yonet(q, 100.05, "2026-12-12T09:05+00:00", uc=(102.3, 100.0))[0] == "CLOSE"   # başabaş stopun altına döndü
