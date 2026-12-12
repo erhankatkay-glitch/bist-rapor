@@ -598,3 +598,11 @@
 - fibo_cekirdek.bolunme_duzelt: kalıcı >2,5x seviye değişimi = düzeltilmemiş bölünme/bedelsiz → önceki mumlar ölçeklenir (PKART 27.11 82→5,83).
 - 11.12 gece: FiboAyna Pine v164 (kullanıcı). Yapıya giren tek kural değişikliği "sade GZ" (v162): plainGz (0.5 ≤ oran ≤ 0.886) da ↘'ye bırakma yoluna girer, dip tepeden ≥10 bar sonra, tepki 0.315–0.5 (fibo_cekirdek). Diğer farklar hız (eşdeğer break), tarama / adil değer çıkarıldı (zaten kullanılmıyordu). 197 varlıkta 4 yapı değişti (BRENT, KAHVE, KAKAO, AEM).
   PWA (v161): stop geçmişi yazısı (STOP OLDU / fitille geçti), VIDYA bandı Pine gibi yalnız günlük grafikte.
+
+## 12.12.2026 — Masa / Binance denetimi (kullanıcı: "didik didik et", temel mantık değişmeden)
+- kv_masa: BTC uzmanı SHORT'ta çift aynalama yüzünden TERSTİ (BTC yükselirken short'a puan) → düzeltildi. Öğrenen katmana SHORT'ta aynalı d1 veriliyordu (RSI ≈ 100−RSI) → gerçek fiyat (eğitimle aynı).
+- ICT giriş yolu yalnız "geçti" kuralı (ict_canli'de oto=True ileri testi de kapsar; ileri=True ayrılır) + öğrenen onayı. İleri testteki kural yalnız SMC uzmanına kanıt.
+- Risk 8→4 $, mutlak 5, günlük 10, aynı yönde en çok 2 (bekleyen limit emirler dahil), AVIZE'de 1R'de başabaş (kv_masa_test sim de aynı), 4 $ için en düşük kaldıraç (boyut()), merdiven risk_usd/8 ölçekli (risk_usd yoksa 8).
+- SHORT gerekçe metinleri gerçek yönle (_ters_gerekce, gerekce_ters=2 göçü). Bekleyen emir: yalnız bekleyen varken de oto_sanal 5 dk yönetir; kalkanda ters emir iptal.
+- binance_vadeli: gerçek ortam kapısı H.B.ortam ile (ilk turda D.ortam yoktu); tur yarıda kesilse de defter yazılır; stop/kapatma hatası → kayıt + uyarı; stop taşınamaz ve fiyat geçtiyse kapat; kademeli kâr toplama dahil; risk kaynağın risk_usd'si (TEMINAT ≤10 sınırı sürer). teshis(): anahtar tanınıyor mu (değer yazmaz).
+- Oracle: Ubuntu 22.04, VM.Standard.E2.1.Micro, AD-2 (A1 Frankfurt dolu). oracle_kurulum.sh: runner kaydı pip'ten ÖNCE (token 1 saat), servis en sonda. Runner oracle-frankfurt çalışıyor; Binance demo bağlı (12.12 08:42).

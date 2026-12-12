@@ -718,8 +718,9 @@ def calistir(cikti):
         for x in ((al(f"ict/kayit_kripto_{tf}.json") or {}).get("acik") or []):
             if (x.get("oto") or x.get("ileri")) and not x.get("elendi") and str(x.get("acilis", ""))[:10] >= (simdi - dt.timedelta(days=2)).date().isoformat():
                 a_ = (str(x["kod"]).split("/")[0], int(x.get("yon", 1)))
-                if a_ not in ICT_OTO: ICT[a_] = f"{x.get('model')} {tf}" + ("" if x.get("oto") else " (ileri test)")
-                if x.get("oto"): ICT_OTO.add(a_)
+                gecti = bool(x.get("oto")) and not x.get("ileri")   # ict_canli'de "oto" ileri testi de kapsar; yalnız "geçti" kararı giriş yoludur
+                if a_ not in ICT_OTO: ICT[a_] = f"{x.get('model')} {tf}" + ("" if gecti else " (ileri test)")
+                if gecti: ICT_OTO.add(a_)
     kalkan = OS.btc_kalkan()
     btc1, btc4 = mumlar("BTC", "1h"), mumlar("BTC", "4h")
     if btc1 is None or btc4 is None: log("BTC verisi yok: yeni işlem yok (CRO)"); return
