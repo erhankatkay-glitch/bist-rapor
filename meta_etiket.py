@@ -152,6 +152,17 @@ def havuz(V, BTCd, kurallar, MAL, rng=None):
     return X, (R > 0).astype(float), R, [str(z[0]) for z in sat], [str(z[1]) for z in sat], sat
 
 
+def rejim_kimligi(R, T, lider):
+    """Havuzun BTC rejimine göre sonucu (teknik_kutuphane.rejim_serisi): {yükseliş|düşüş|yatay: {n, ort_R}}."""
+    import teknik_kutuphane as TK
+    try:
+        G = TK.rejim_ekle(pd.DatetimeIndex(pd.to_datetime(list(T))), TK.rejim_serisi(lider), pd.Timedelta(days=1))
+        return {ad: {"n": int(G[k].sum()), "ort_R": round(float(np.asarray(R)[G[k].to_numpy(bool)].mean()), 3) if G[k].any() else None}
+                for k, ad in (("S_rejim_yukselis", "yükseliş"), ("S_rejim_dusus", "düşüş"), ("S_rejim_yatay", "yatay"))}
+    except Exception as ex:
+        return {"hata": str(ex)[:80]}
+
+
 def kurallar_al(al):
     I = al("degerlendirme/ict.json") or {}
     return sorted({(s["model"], 1 if s["yon"] == "uzun" else -1) for s in I.get("sonuc", [])
@@ -182,7 +193,7 @@ def calistir(cikti):
     out = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "yontem": "meta-etiketleme (birincil sinyal: testi geçen ICT kuralları, kripto günlük)",
            "kurallar": [[m, yy] for m, yy in KUR], "ozellik": OZ_AD + [f"kural: {m} {'uzun' if yy > 0 else 'kısa'}" for m, yy in KUR],
            "havuz": {"n": int(len(R)), "ort_R": round(float(R.mean()), 3), "baslangic": T[0][:10], "bitis": T[-1][:10], "kural": kural_ozet},
-           "olcut_havuz": __import__("olcut").olcutler(list(R), T), **S}
+           "olcut_havuz": __import__("olcut").olcutler(list(R), T), "rejim_kimligi": rejim_kimligi(R, T, BTCd), **S}
     log("META:", out["karar"], out["ikinci_yari"], out["neden"])
     os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
     json.dump(out, open(os.path.join(cikti, "degerlendirme", "meta_etiket.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)

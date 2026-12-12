@@ -91,12 +91,36 @@ def _t(n, s, s2):
     return m, (m / math.sqrt(v / n) if v > 0 else 0.0)
 
 
+def _rejim_kimligi(tek, RJ, adim, sinir):
+    """Stratejinin piyasa rejimine göre sonucu: {rejim: {n, ort_R, sinama_n, sinama_R}} (işlem giriş anındaki rejim)."""
+    if RJ is None or not tek: return None
+    t = pd.DatetimeIndex([x[0] for x in tek]); r = np.array([x[1] for x in tek], float)
+    G = TK.rejim_ekle(t, RJ, adim); tn = t.tz_convert("UTC").tz_localize(None) if t.tz is not None else t
+    sn = pd.Timestamp(sinir); sn = sn.tz_convert("UTC").tz_localize(None) if sn.tzinfo is not None else sn
+    s_m = (tn > sn)
+    out = {}
+    for k, ad in (("S_rejim_yukselis", "yükseliş"), ("S_rejim_dusus", "düşüş"), ("S_rejim_yatay", "yatay")):
+        m = G[k].to_numpy(bool); ms = m & s_m
+        out[ad] = {"n": int(m.sum()), "ort_R": round(float(r[m].mean()), 3) if m.sum() else None,
+                   "sinama_n": int(ms.sum()), "sinama_R": round(float(r[ms].mean()), 3) if ms.sum() else None}
+    return out
+
+
 def calistir(cikti, tf="G", pz="kripto"):
     """pz: kripto (vadeli: uzun + kısa; o tarihteki ilk 70) · bist / abd / emtia (spot: yalnız uzun, bütün evren)."""
     import firsat_fabrika as FF, strateji_test as ST, ict_test as IT, kv_masa_test as KT
     t0 = time.time(); NMIN = NMIN_PZ[pz]; mal = MALIYET[pz]
     v = FF.veri(pz, tf, kripto_n=150) if pz == "kripto" else FF.veri(pz, tf); V = v[0] if isinstance(v, tuple) else v
     onder = v[1] if isinstance(v, tuple) and len(v) > 1 else None
+    # PİYASA REJİMİ (öncünün günlük kapanışından; teknik_kutuphane.rejim_serisi): fabrikaya süzgeç olarak girer (rejime özel strateji) ve
+    # her stratejinin rejim kimliği (yükseliş / düşüş / yatay sonuçları) raporlanır. 4 saatlikte öncünün tamamlanmış günleri kullanılır.
+    ADIM = pd.Timedelta(days=1) if tf == "G" else pd.Timedelta(hours=4)
+    try:
+        ld_ = V.get(onder) if onder else None
+        if ld_ is None and pz == "kripto": ld_ = V.get("BTC")
+        RJ = TK.rejim_serisi(ld_ if tf == "G" else TK.gunluk_yap(ld_)) if ld_ is not None else None
+    except Exception as ex: print("rejim:", str(ex)[:80], file=sys.stderr); RJ = None
+    print("rejim serisi:", None if RJ is None else RJ.value_counts().to_dict(), flush=True)
     if onder in V and pz != "kripto": V = {k: d for k, d in V.items() if k != onder}   # piyasa öncüsü endeks (XU100, S&P 500) varlık değil
     if pz == "kripto": EV = ST.tarihteki_evren(V, pencere=180 if tf == "4S" else 30)   # 30 günlük hacim (4 saatlikte 180 mum; önceden 5 gündü)
     else: EV = {k: np.ones(len(d), bool) for k, d in V.items()}   # hisse / emtia evreni sabit liste (kripto gibi sonradan doğan kazanan yok)
@@ -113,6 +137,8 @@ def calistir(cikti, tf="G", pz="kripto"):
             ev = pd.Series(EV[k], index=V[k].index).reindex(d.index).fillna(False).to_numpy(bool)
             m = ev & (np.arange(len(d)) >= 250)                                   # ısınma (SMA 200 / 120 mumluk pencereler)
             df = P["F"][m].copy(); df["_kod"] = k; df["_i"] = np.flatnonzero(m); df["_t"] = d.index[m]
+            if RJ is not None:
+                for c_, v_ in TK.rejim_ekle(d.index[m], RJ, ADIM).items(): df[c_] = v_.to_numpy(bool)
             for ck in CIKIS:
                 # veri hatası temizliği (gerçeklik denetçisi; fırsat / FiboAyna fabrikalarıyla aynı): |R| > 30 hatalı mum sayılır (atılır),
                 # kalanlar −5R / +10R ile sınırlanır (Yahoo'da fiyatın bir gün 1000 kat sıçraması R'yi 10²⁵'e çıkarıyordu)
@@ -222,7 +248,8 @@ def calistir(cikti, tf="G", pz="kripto"):
                     "t_sinama": None if tk_s is None else round(tk_s, 2), "dsr": round(dsr, 3), "egitim": round(float(e.mean()), 3) if len(e) else None, "sinama": round(float(s_.mean()), 3) if len(s_) else None,
                     "sinama_n": int(len(s_)), "wf_arti": wf, "fark_R": round(a["fark"], 3), "kazanma": round(float((r > 0).mean()), 3),
                     "fark_sinama_R": round(fark_s, 3), "onyukleme_alt_R": None if boot is None else round(boot, 3),
-                    "sinama_olcut": __import__("olcut").olcutler(list(s_), tl_s),   # görülmemiş dönem: Sharpe / Sortino / Calmar / kâr faktörü / kuyruk riski
+                    "sinama_olcut": __import__("olcut").olcutler(list(s_), tl_s),
+                    "rejim_kimligi": _rejim_kimligi(tek, RJ, ADIM, SINIR),   # görülmemiş dönem: Sharpe / Sortino / Calmar / kâr faktörü / kuyruk riski
                     "sinama_dusus_R": round(dd_R, 2), "en_uzun_kayip_serisi": int(en_seri), "diger_cikis_fark_R": None if diger_fark is None else round(diger_fark, 3),
                     "karar": "geçti" if not neden else ("ileri test" if (len(s_) and s_.mean() > 0 and fark_s >= 0.05 and (tk_s or 0) >= 2 and dsr >= 0.5 and len(neden) <= 2) else "kaldı"), "neden": neden})
     # aynı tetik + yön için yalnız en iyisi (benzer adaylar aynı işlemleri sayar)

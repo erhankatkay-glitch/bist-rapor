@@ -394,6 +394,43 @@ def ozellikler(d):
     return out
 
 
+# ---------------- PİYASA REJİMİ (öncü varlıktan; ayrı: varlığın kendi özelliği değil, fabrikaya süzgeç olarak eklenir)
+REJIM = {"S_rejim_yukselis": 1, "S_rejim_dusus": -1, "S_rejim_yatay": 0}
+REJIM_AD = {"S_rejim_yukselis": "Piyasa rejimi: yükseliş (öncü > SMA200, SMA50 > SMA200)",
+            "S_rejim_dusus": "Piyasa rejimi: düşüş (öncü < SMA200, SMA50 < SMA200)",
+            "S_rejim_yatay": "Piyasa rejimi: yatay / geçiş"}
+
+
+def gunluk_yap(d):
+    """Gün içi (ör. 4 saatlik) mumlardan TAMAMLANMIŞ günlük mumlar (gün sonu verisi eksik günler atılır)."""
+    x = d[["Open", "High", "Low", "Close"]].copy(); ix = pd.DatetimeIndex(x.index)
+    g = x.groupby(ix.normalize()).agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"})
+    say = pd.Series(1, index=ix).groupby(ix.normalize()).count(); adim = (ix[1:] - ix[:-1]).min() if len(ix) > 1 else pd.Timedelta(days=1)
+    tam = say >= max(1, int(round(pd.Timedelta(days=1) / adim)))
+    return g[tam.reindex(g.index).fillna(False).to_numpy(bool)]
+
+
+def rejim_serisi(lider):
+    """Öncünün günlük kapanışından rejim (1 yükseliş, −1 düşüş, 0 yatay; 200 gün dolmadan NaN). İndeks = BİLİNDİĞİ an (gün kapanışı = ertesi gün 00:00)."""
+    c = lider["Close"].astype(float); s50 = c.rolling(50, min_periods=50).mean(); s200 = c.rolling(200, min_periods=200).mean()
+    r = pd.Series(np.where((c > s200) & (s50 > s200), 1.0, np.where((c < s200) & (s50 < s200), -1.0, 0.0)), index=c.index).where(s200.notna())
+    ix = pd.DatetimeIndex(r.index)
+    ix = ix.tz_convert("UTC").tz_localize(None) if ix.tz is not None else ix
+    r.index = ix.normalize() + pd.Timedelta(days=1)
+    return r[~r.index.duplicated(keep="last")].sort_index()
+
+
+def rejim_ekle(idx, rj, adim):
+    """Mum açılış zamanları (idx) ve mum süresi (adim) için, mum KAPANIŞINDA bilinen rejimin S_rejim_* sütunları (DataFrame)."""
+    t = pd.DatetimeIndex(idx); t = t.tz_convert("UTC").tz_localize(None) if t.tz is not None else t
+    t = t + adim
+    if rj is None or not len(rj): v = np.full(len(t), np.nan)
+    else:
+        j = np.searchsorted(rj.index.values, t.values, side="right") - 1
+        v = np.where(j >= 0, rj.to_numpy()[np.clip(j, 0, None)], np.nan)
+    return pd.DataFrame({k: (v == r_) for k, r_ in REJIM.items()}, index=idx)
+
+
 def ayna(d):
     """KISA yön için: fiyat ekseni aynası (ict_kural.ayna) + alıcı payı satıcıya döner."""
     import ict_kural as IK
@@ -442,6 +479,7 @@ AD = {   # Türkçe açıklama (kullanıcıya gösterilecek; UZUN adı — kısa
     "S_guclu_boga_trendi": "Güçlü boğa trendi (fiyat > EMA50 > EMA200, eğim yukarı)", "S_erken_boga_gecisi": "Erken boğa geçişi (EMA200 altında 20/50 kesişimi)",
     "S_asiri_uzama": "Aşırı uzama (EMA20'nin 3 ATR üstü)", "E_ayi_tuzagi": "Ayı tuzağı (dip altı kapanış geri alındı)", "S_kirilim_kabul_gordu": "Kırılım kabul gördü (2 kapanış üstte)",
     "S_dusuk_hacimli_kirilim": "Hacimsiz kırılım (tuzak riski)", "E_kirilim_geri_dondu": "Kırılım geri döndü (sahte kırılım)", "E_pdl_supurme": "Önceki gün dibi süpürüldü", "E_ikili_dip": "İkili dip (boyun kırılımı)", "E_bayrak_boga": "Boğa bayrağı"}
+AD.update(REJIM_AD)
 
 
 KATMAN = {   # listedeki profesyonel çerçevenin katmanları (rejim ayrıca: piyasa rejimi uzmanı)
@@ -514,7 +552,8 @@ _KISA_OZEL = {"E_ters_obo": "Omuz-baş-omuz (boyun kırılımı)", "E_uclu_dip":
 
 
 def ad_yon(k, yon):
-    """Özelliğin yöne göre adı: kısada (aynalı) ayı karşılığı."""
+    """Özelliğin yöne göre adı: kısada (aynalı) ayı karşılığı. Piyasa rejimi aynalanmaz (gerçek piyasa)."""
+    if k in REJIM_AD: return REJIM_AD[k]
     if yon > 0: return AD.get(k, k)
     if k in _KISA_OZEL: return _KISA_OZEL[k]
     s = AD.get(k, k)

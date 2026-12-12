@@ -72,8 +72,17 @@ def calistir(cikti, tf="G", pz="kripto"):
         import firsat_fabrika as FF
         v = FF.veri(pz, tf); VV = v[0] if isinstance(v, tuple) else v
         onder = v[1] if isinstance(v, tuple) and len(v) > 1 else None
+        LIDER = VV.get(onder) if onder else None
         VV = {k: d for k, d in VV.items() if k != onder}   # öncü endeks (XU100, S&P 500) işlem görmez
         EV = list(VV); mum = lambda b: VV.get(b).iloc[-600:] if VV.get(b) is not None else None; tam = lambda b: b
+    # piyasa rejimi süzgeci (testteki aynı tanım: öncünün günlük kapanışı; teknik_kutuphane.rejim_serisi / rejim_ekle)
+    RJ = None
+    if any(f.startswith("S_rejim_") for s_ in STR for f in s_.get("suzgec", [])):
+        try:
+            ld_ = KM.mumlar("BTC", "1d", 600) if pz == "kripto" else LIDER
+            RJ = TK.rejim_serisi(ld_) if ld_ is not None else None
+        except Exception as ex: print("rejim alınamadı (rejim süzgeçli strateji bu tur sinyal vermez):", str(ex)[:60])
+    ADIM = pd.Timedelta(days=1) if tf == "G" else pd.Timedelta(hours=4)
     gereken = set(EV) | {str(x["kod"]).split("/")[0] if pz == "kripto" else x["kod"] for x in acik}
     print(pz, tf, "strateji", len(STR), "evren", len(EV), "açık", len(acik), flush=True)
     for b in sorted(gereken):
@@ -85,7 +94,8 @@ def calistir(cikti, tf="G", pz="kripto"):
             for x in [x for x in acik if x["kod"] == tam(b) and x["yon"] == yon]:
                 if yonet(x, dd, A, mal): acik.remove(x); kapali.append(x)
             if b not in EV or not STR: continue
-            F = TK.ozellikler(dd).iloc[-1]; a_ = A[-1]
+            F = TK.ozellikler(dd).iloc[-1].copy(); a_ = A[-1]
+            for c_ in TK.REJIM: F[c_] = bool(TK.rejim_ekle(d.index[-1:], RJ, ADIM)[c_].iloc[-1]) if RJ is not None else False   # rejim yoksa süzgeç kapalı
             for s in STR:
                 if s["yon"] != yon or not F.get(s["tetik"]) or not all(F.get(f) for f in s["suzgec"]): continue
                 sid = strateji_id(s); key = f"{b}|{sid}|{d.index[-1]}"

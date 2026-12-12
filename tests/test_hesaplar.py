@@ -1849,3 +1849,23 @@ def test_meta_etiketleme_kapilari():
         Bk = B.iloc[:k + 1]; Vk = {a: b.iloc[:k + 1] for a, b in V.items()}
         kes = ME.ozellik(IK.ayna(d.iloc[:k + 1]), k, 0.05, "IFVG", -1, {1: ME.btc_ozellik(Bk), -1: ME.btc_ozellik(IK.ayna(Bk))}, ME.genislik_serisi(Vk), kur)
         assert np.allclose(tam, kes) and tam[-1] == 1.0
+
+
+def test_rejim_gelecege_bakmaz_ve_kimlik():
+    """Piyasa rejimi öncünün GÜN KAPANIŞINDA bilinir (günlük + 4 saatlik); rejim kimliği işlemleri doğru rejime ayırır."""
+    import numpy as np, pandas as pd, teknik_kutuphane as TK, teknik_fabrika as TF
+    rng = np.random.default_rng(1); n = 600
+    c = 100 * np.exp(np.cumsum(np.r_[np.full(300, 0.004), np.full(300, -0.004)] + rng.normal(0, 0.01, n)))
+    L = pd.DataFrame({"Open": c, "High": c, "Low": c, "Close": c}, index=pd.date_range("2022-01-01", periods=n, freq="D"))
+    G = TK.rejim_ekle(L.index, TK.rejim_serisi(L), pd.Timedelta(days=1))
+    for k in (250, 420, 590):
+        assert (TK.rejim_ekle(L.index[:k + 1], TK.rejim_serisi(L.iloc[:k + 1]), pd.Timedelta(days=1)).iloc[-1] == G.iloc[k]).all()
+    h4 = pd.DataFrame({x: np.repeat(c, 6) for x in ("Open", "High", "Low", "Close")}, index=pd.date_range("2022-01-01", periods=n * 6, freq="4h"))
+    G4 = TK.rejim_ekle(h4.index, TK.rejim_serisi(TK.gunluk_yap(h4)), pd.Timedelta(hours=4))
+    for k in (6 * 300 + 2, 6 * 450 + 5):
+        assert (TK.rejim_ekle(h4.index[:k + 1], TK.rejim_serisi(TK.gunluk_yap(h4.iloc[:k + 1])), pd.Timedelta(hours=4)).iloc[-1] == G4.iloc[k]).all()
+    assert G.iloc[:199].sum().sum() == 0                                        # 200 gün dolmadan rejim yok
+    tek = [(L.index[i], 1.0 if G["S_rejim_yukselis"].iloc[i] else -1.0, 0) for i in range(220, 580, 7)]
+    K = TF._rejim_kimligi(tek, TK.rejim_serisi(L), pd.Timedelta(days=1), "2023-01-01")
+    assert K["yükseliş"]["ort_R"] == 1.0 and (K["düşüş"]["ort_R"] in (None, -1.0)) and sum(v["n"] for v in K.values()) == len(tek)
+    assert TK.ad_yon("S_rejim_dusus", -1) == TK.AD["S_rejim_dusus"]
