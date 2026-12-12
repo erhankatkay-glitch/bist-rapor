@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v169";
+const SAYFA_SURUM = "v170";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1469,7 +1469,7 @@ function canliPozBasla() { canliPoz(); if (!CP_ZAMAN) CP_ZAMAN = setInterval(can
 
 async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Binance otomatik işlemleri ileride yalnız buradan, kapılar geçilince)
   const el = document.getElementById("s-masa"); el.innerHTML = `<div class="bos">Masa yükleniyor…</div>`;
-  const [S, T, I, SV] = await Promise.all([al("oto/kvmasa_kripto_vadeli.json"), al("degerlendirme/kv_masa.json"), al("degerlendirme/ict.json"), al("turev/serbest.json")]);
+  const [S, T, I, SV, BN] = await Promise.all([al("oto/kvmasa_kripto_vadeli.json"), al("degerlendirme/kv_masa.json"), al("degerlendirme/ict.json"), al("turev/serbest.json"), al("gercek/binance.json")]);
   const s = S || {}, o = s.ozet || {}, pr = v => (v >= 0 ? "+" : "−") + "$" + tr(Math.abs(v || 0), 2);
   const UA = {smc_ict: "SMC/ICT", pa: "PA", formasyon: "Formasyon", momentum: "Momentum", trend: "Trend", hacim: "Hacim", btc: "BTC", risk: "Risk"};
   const ist = x => !x || x.n == null ? "–" : `${x.n} işlem · ort. ${x.ort_R == null ? "–" : tr(x.ort_R, 2) + "R"}${x.t != null ? " · t " + tr(x.t, 1) : ""}${x.kazanma != null ? " · isabet %" + tr(x.kazanma * 100, 0) : ""}`;
@@ -1494,6 +1494,14 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
         ${(p.olaylar || []).slice(-3).map(e => `<div class="not" style="font-size:10.5px">↳ ${esc(e.karar)}: ${esc(e.neden)}</div>`).join("")}</div>`).join("")}
       ${(s.bekleyen || []).map(p => `<div class="not" style="font-size:11px;margin-top:4px">⏳ ${esc(p.kod.replace("/USDT", ""))} ${p.yon > 0 ? "LONG" : "SHORT"} limit emir · giriş ${tr(p.giris, 4)} · stop ${tr(p.stop, 4)} · ${esc(tarihSaat(p.son))}'e kadar geçerli (dolmazsa iptal)</div>`).join("")}
       ${kp.slice(-5).reverse().map(x => `<div class="not" style="font-size:11px;margin-top:4px">${x.kar >= 0 ? "✅" : "🔴"} ${esc(x.kod.replace("/USDT", ""))} ${x.yon > 0 ? "LONG" : "SHORT"} ${pr(x.kar)} (${tr(x.R, 2)}R) · ${esc(x.sebep || "")}</div>`).join("")}</div>`;
+  if (BN && BN.zaman) {   // Binance aynalaması (şifreli defter; FiboAyna şifresiyle açılır): borsadaki gerçek emirlerin özeti
+    const bk = (BN.kapali || []).filter(x => x.kaynak === "kvmasa"), net = x => x.kar_net != null ? x.kar_net : (x.kar || 0), top = bk.reduce((a, x) => a + net(x), 0);
+    const ort = {testnet: "DEMO (sahte para)", demo: "DEMO (sahte para)", gercek: "GERÇEK HESAP"}[BN.ortam] || BN.ortam || "";
+    h += `<div class="kart" style="font-size:12px"><b>🟡 Binance · ${esc(ort)}</b> · bakiye $${tr(BN.bakiye || 0, 2)}${BN.bakiye0 ? ` (başlangıç $${tr(BN.bakiye0, 2)})` : ""} · açık ${Object.keys(BN.poz || {}).length} · masa kapanan ${bk.length}${bk.length ? ` · net ${top >= 0 ? "+" : "−"}$${tr(Math.abs(top), 2)}` : ""}
+      ${Object.values(BN.poz || {}).map(m => `<div class="not" style="font-size:11px;margin-top:3px">${esc(String(m.kod).replace("/USDT", ""))} ${m.yon > 0 ? "LONG" : "SHORT"} ${m.kaldirac}x · giriş ${tr(m.giris, 4)} · borsada stop ${tr(m.stop, 4)}${m.stop_id ? "" : " ⚠️ stop yok"}</div>`).join("")}
+      ${bk.slice(-5).reverse().map(x => `<div class="not" style="font-size:11px;margin-top:3px">${net(x) >= 0 ? "✅" : "🔴"} ${esc(String(x.kod).replace("/USDT", ""))} ${x.yon > 0 ? "LONG" : "SHORT"} ${net(x) >= 0 ? "+" : "−"}$${tr(Math.abs(net(x)), 2)}${x.kar_net != null ? " (net)" : ""} · ${esc(x.sebep || "")}</div>`).join("")}
+      <div class="not" style="font-size:10.5px;margin-top:4px">Son aynalama: ${esc(tarihSaat(BN.zaman))}. Net = Binance gelir kaydı (kâr/zarar + komisyon + fonlama).</div></div>`;
+  }
   h += await kvMasaHtml(s);
   if (SV) { const st = SV.stablecoin, ff = (SV.ff_takvim || []).filter(e => new Date(e.zaman) > Date.now() - 18e5).slice(0, 4);
     h += `<div class="kart" style="font-size:12px"><b>Ücretsiz ek veriler</b>
