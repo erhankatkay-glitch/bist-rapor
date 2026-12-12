@@ -785,7 +785,8 @@ def telegram_olaylar():
     para = {"TL": "₺", "USD": "$", "USDT": "$"}
     sat = []
     for kaynak, ad, H, ol in OLAYLAR:
-        kay = {"fibo": "FiboAyna", "firsat": "Fırsatlar", "ejmaG": "EMA–JMA günlük", "ejma4S": "EMA–JMA 4 saatlik"}.get(kaynak, kaynak); pr = para.get(H["para"], "")
+        kay = {"fibo": "FiboAyna", "firsat": "Fırsatlar", "ejmaG": "EMA–JMA günlük", "ejma4S": "EMA–JMA 4 saatlik", "klasik": "Klasik botlar",
+               "teknik": "Teknik fabrika", "kvmasa": "Kripto vadeli ekibi", "ict": "ICT"}.get(kaynak, kaynak); pr = para.get(H["para"], "")
         for p in ol["acilan"]:
             kod = str(p["kod"]).replace(".US", "").replace("@OKX", "").replace("/", "")
             yon = ("KISA" if p["yon"] < 0 else "UZUN") if H["vadeli"] else "AL"
