@@ -75,7 +75,8 @@ def mumlar_okx(baz, aralik, n=300):
             if not d: break
             sat += d; son = d[-1][0]
             if len(d) < 100: break
-        if not sat: return None
+        if not sat:
+            _OKX_YOK.add(baz); return mumlar_hl(baz, aralik, n)   # OKX'te sözleşme yok → Hyperliquid
         df = pd.DataFrame([x[:9] for x in sat], columns=["t", "Open", "High", "Low", "Close", "v", "Volume", "qv", "ok"]).drop_duplicates("t")
         df = df[df["ok"] == "1"]   # yalnız kapanmış mumlar
         df.index = pd.to_datetime(df["t"].astype("int64"), unit="ms"); df = df.sort_index()
@@ -84,9 +85,29 @@ def mumlar_okx(baz, aralik, n=300):
         log("OKX mum", baz, aralik, str(ex)[:60]); return None
 
 
+_OKX_YOK = set()
+HL_ARALIK = {"15m": ("15m", 900), "1h": ("1h", 3600), "4h": ("4h", 14400), "1d": ("1d", 86400)}
+
+
+def mumlar_hl(baz, aralik, n=300):
+    """Hyperliquid sürekli vadeli mumları (OKX'te de olmayan vadeli coinler için; ücretsiz, anahtarsız). Alıcı payı yok."""
+    try:
+        iv, sn = HL_ARALIK[aralik]; bit = int(time.time() * 1000); bas = bit - (n + 2) * sn * 1000
+        for ad in (baz, "k" + baz):
+            d = requests.post("https://api.hyperliquid.xyz/info", json={"type": "candleSnapshot", "req": {"coin": ad, "interval": iv, "startTime": bas, "endTime": bit}}, timeout=20).json()
+            if isinstance(d, list) and d: break
+        if not isinstance(d, list) or not d: return None
+        df = pd.DataFrame([{"t": x["t"], "T": x["T"], "Open": float(x["o"]), "High": float(x["h"]), "Low": float(x["l"]), "Close": float(x["c"]), "Volume": float(x["v"])} for x in d])
+        df = df[df["T"] < time.time() * 1000]   # yalnız kapanmış mumlar
+        df.index = pd.to_datetime(df["t"], unit="ms")
+        return df[["Open", "High", "Low", "Close", "Volume"]].iloc[-n:]
+    except Exception as ex:
+        log("Hyperliquid mum", baz, aralik, str(ex)[:60]); return None
+
+
 def mumlar(baz, aralik, n=300):
     import bist_kripto as KR
-    if baz in YALNIZ_VADELI: return mumlar_okx(baz, aralik, n)
+    if baz in YALNIZ_VADELI: return mumlar_okx(baz, aralik, n) if baz not in _OKX_YOK else mumlar_hl(baz, aralik, n)
     r = KR._get(f"{KR.BINANCE}/klines", symbol=f"{baz}USDT", interval=aralik, limit=n)
     if not r: return None
     d = pd.DataFrame(r).iloc[:, :10]
@@ -1183,6 +1204,23 @@ def binance_vadeli_listesi():
             if len(out) > 50: log("Binance vadeli listesi:", len(out), "sözleşme ·", u.split("//")[1]); break
             out = None
         except Exception as ex: log("Binance vadeli listesi alınamadı:", u.split("//")[1], str(ex)[:60])
+    if out is None:
+        # 12.12.2026: Binance vadeli uçları (gerçek + demo) GitHub'ın ABD sunucularına KAPALI çıktı → ekip yedek listeye düşüp ~116 coin tarıyordu.
+        # CoinGecko'nun türev borsa uç noktası Binance vadeli sözleşmelerini ve 24 saatlik VADELİ hacmini verir (ücretsiz, ABD'den erişilir).
+        try:
+            r = requests.get("https://api.coingecko.com/api/v3/derivatives/exchanges/binance_futures", params={"include_tickers": "unexpired"}, timeout=30)
+            if r.status_code == 200:
+                out = {}; H = {}
+                for x in r.json().get("tickers") or []:
+                    if str(x.get("target", "")).upper() != "USDT" or str(x.get("contract_type", "perpetual")).lower() != "perpetual": continue
+                    b = str(x.get("base", "")).upper(); sm = str(x.get("symbol", "")).upper().replace("_PERP", "").replace("-", "")
+                    for on in ("1000000", "1000", "1M"):
+                        if b.startswith(on) and len(b) > len(on) and b[len(on):].isalpha(): b = b[len(on):]; break
+                    if not b.isalnum(): continue
+                    out[b] = sm or f"{b}USDT"; H[b] = max(H.get(b, 0.0), float(((x.get("converted_volume") or {}).get("usd")) or 0))
+                if len(out) > 50: _BUM["hacim"] = H; log("Binance vadeli listesi:", len(out), "sözleşme · CoinGecko (vadeli hacmiyle)")
+                else: out = None
+        except Exception as ex: log("Binance vadeli listesi CoinGecko'dan da alınamadı:", str(ex)[:60]); out = None
     _BUM["k"] = out
     return out
 
@@ -1224,6 +1262,8 @@ def evren(al):
         # 12.12.2026: süzgeç aynı (≥ 1 milyon $ hacim) ama hacim = max(spot, VADELİ). Önceden yalnız Binance SPOT hacmine bakılıyordu:
         # spotu zayıf ama vadelisi çok işlem gören coinler ve Binance'te spot paritesi hiç olmayan (yalnız vadeli) coinler hiç taranmıyordu.
         VH = vadeli_hacimler(); spot = {b for _, b in L}
+        binance_vadeli_listesi()
+        for b, v in (_BUM.get("hacim") or {}).items(): VH[b] = max(VH.get(b, 0.0), v)   # Binance'in kendi vadeli hacmi (CoinGecko)
         L = [(max(v, VH.get(b, 0.0)), b) for v, b in L]
         # yalnız vadeli coin: bilinen bir kripto SPOT piyasası olmalı (Binance ya da OKX; kripto karnesiyle aynı liste) — OKX / Hyperliquid'deki
         # hisse (NVDA, SOXL), halka arz öncesi şirket (ANTHROPIC) ve emtia vadelileri kripto değildir
@@ -1232,7 +1272,8 @@ def evren(al):
         BUM = binance_vadeli_listesi()
         for b, v in VH.items():
             if BUM is not None and b not in BUM: continue   # yalnız Binance'te sözleşmesi olanlar
-            if KS is not None and b not in spot and b in KS and b.isalnum() and b not in STABIL and not b.endswith(("UP", "DOWN", "BULL", "BEAR")):
+            kabul = True if BUM is not None else (b in KS if KS is not None else False)   # Binance listesi yoksa: bilinen kripto spot piyasası şart
+            if b not in spot and kabul and b.isalnum() and b not in STABIL and not b.endswith(("UP", "DOWN", "BULL", "BEAR")):
                 L.append((v, b)); YALNIZ_VADELI.add(b)
         # 12.12.2026: Binance'in hisse tokenları (SOXLB, NVDAB, GOOGLB …) kripto değil — karne / kapanış evreniyle aynı süzgeç
         L = [(v, b) for v, b in L if not KR.hisse_tokeni_mu(b) and b not in KRIPTO_DEGIL]
