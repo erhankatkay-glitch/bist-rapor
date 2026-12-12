@@ -96,6 +96,8 @@ def calistir(cikti, tf="G", pz="kripto"):
     import firsat_fabrika as FF, strateji_test as ST, ict_test as IT, kv_masa_test as KT
     t0 = time.time(); NMIN = NMIN_PZ[pz]; mal = MALIYET[pz]
     v = FF.veri(pz, tf, kripto_n=150) if pz == "kripto" else FF.veri(pz, tf); V = v[0] if isinstance(v, tuple) else v
+    onder = v[1] if isinstance(v, tuple) and len(v) > 1 else None
+    if onder in V and pz != "kripto": V = {k: d for k, d in V.items() if k != onder}   # piyasa öncüsü endeks (XU100, S&P 500) varlık değil
     if pz == "kripto": EV = ST.tarihteki_evren(V)
     else: EV = {k: np.ones(len(d), bool) for k, d in V.items()}   # hisse / emtia evreni sabit liste (kripto gibi sonradan doğan kazanan yok)
     YONLER = (1, -1) if pz == "kripto" else (1,)
@@ -114,6 +116,12 @@ def calistir(cikti, tf="G", pz="kripto"):
             parca.append(df)
         satir.append(pd.concat(parca, ignore_index=True) if parca else None)
         print("yön", yon, "satır", 0 if satir[-1] is None else len(satir[-1]), round(time.time() - t0), "sn", flush=True)
+    # eğitim / sınama sınırı: günlükte 2023 sonu (2019–2023 eğitim, 2024+ sınama). 4 saatlik kripto verisi 2023 Haziran'dan başladığı için
+    # orada sınır dönemin %60'ı (yıl sınırı 7 aylık eğitim bırakıyordu).
+    tum_t = pd.to_datetime(pd.concat([x["_t"] for x in satir if x is not None]))
+    SINIR = pd.Timestamp(f"{EGITIM_SON}-12-31 23:59") if tf == "G" else tum_t.quantile(0.6)
+    if getattr(SINIR, "tzinfo", None) is None and getattr(tum_t.dt, "tz", None) is not None: SINIR = SINIR.tz_localize(tum_t.dt.tz)
+    print("eğitim / sınama sınırı", SINIR, flush=True)
     aday, tum = [], 0
     for yi, yon in enumerate(YONLER):
         D = satir[yi]
@@ -121,7 +129,7 @@ def calistir(cikti, tf="G", pz="kripto"):
         TET = [c for c in D.columns if c.startswith("E_") and D[c].sum() >= NMIN[tf]]
         SUZ = [c for c in D.columns if c.startswith("S_") and 0.05 < D[c].mean() < 0.95]
         Sm = D[SUZ].to_numpy(np.float64)
-        egit = pd.to_datetime(D["_t"]).dt.year.to_numpy() <= EGITIM_SON
+        egit = (pd.to_datetime(D["_t"]) <= SINIR).to_numpy()
         for ck in CIKIS:
             R = D["R_" + ck].to_numpy(float); ok = np.isfinite(R) & egit; Rz = np.where(ok, R, 0.0); Sk = Sm * ok[:, None]
             # taban: yalnız süzgeç (her mumda giriş) — tekli ve ikili süzgeç için n, ΣR
@@ -163,20 +171,20 @@ def calistir(cikti, tf="G", pz="kripto"):
             if i <= son_j.get(kod, -1): continue
             son_j[kod] = j; tek.append((t_, r, mm))
         if len(tek) < NMIN[tf] // 2: continue
-        tl = [str(x[0]) for x in tek]; r = np.array([x[1] for x in tek]); yil = np.array([pd.Timestamp(x[0]).year for x in tek])
+        tl = [str(x[0]) for x in tek]; r = np.array([x[1] for x in tek]); tt_ = pd.to_datetime(pd.Series([x[0] for x in tek]))
         mal_r = np.array([x[2] for x in tek])   # işlemin maliyeti R cinsinden
         # sınamada rastgele giriş kıyası: aynı süzgeçler + aynı çıkışla 2024+ HER mumda giriş
         mb = np.ones(len(D), bool)
         for f in a["suzgec"]: mb &= D[f].to_numpy(bool)
-        Rb = D["R_" + a["cikis"]].to_numpy(float); mb &= np.isfinite(Rb) & (pd.to_datetime(D["_t"]).dt.year.to_numpy() > EGITIM_SON)
+        Rb = D["R_" + a["cikis"]].to_numpy(float); mb &= np.isfinite(Rb) & (pd.to_datetime(D["_t"]) > SINIR).to_numpy()
         taban_s = float(Rb[mb].mean()) if mb.sum() >= 30 else 0.0
-        eg_m, sn_m = yil <= EGITIM_SON, yil > EGITIM_SON; e, s_ = r[eg_m], r[sn_m]; tl_s = [t for t, m_ in zip(tl, sn_m) if m_]
+        eg_m = (tt_ <= SINIR).to_numpy(); sn_m = ~eg_m; e, s_ = r[eg_m], r[sn_m]; tl_s = [t for t, m_ in zip(tl, sn_m) if m_]
         tk = KT._t_kume(r, tl)
         sira = np.argsort(np.array(tl, dtype="datetime64[ns]")); wf = sum(1 for z in np.array_split(r[sira], 6) if len(z) and z.mean() > 0)
         neden = []
-        if not len(e) or e.mean() <= 0: neden.append("eğitim (≤2023, tekil işlem) eksi")
+        if not len(e) or e.mean() <= 0: neden.append("eğitim (tekil işlem) eksi")
         if len(s_) < max(30, NMIN[tf] // 5): neden.append(f"sınamada (2024+) az işlem ({len(s_)})")
-        if not len(s_) or s_.mean() <= 0: neden.append("sınama (2024+, görülmemiş) eksi")
+        if not len(s_) or s_.mean() <= 0: neden.append("sınama (görülmemiş dönem) eksi")
         fark_s = float(s_.mean() - taban_s) if len(s_) else 0.0
         if fark_s < 0.05: neden.append(f"sınamada rastgele girişten fark {fark_s:+.2f}R < +0,05R")
         # t ve DSR FAZLA getiriyle (işlem R'si − aynı süzgeç + çıkışla rastgele giriş ortalaması): piyasanın genel yükselişi (kripto uzun
@@ -206,7 +214,7 @@ def calistir(cikti, tf="G", pz="kripto"):
     out = {"zaman": pd.Timestamp.now(tz="UTC").isoformat(timespec="minutes"), "pz": pz, "tf": tf, "aday_sayisi": tum, "on_eleme": len(aday),
            "ozellik_sayisi": int(len([c for c in satir[0].columns if c[:2] in ("E_", "S_")])) if satir[0] is not None else 0,
            "gecen": gecen, "ileri": ileri, "yakin": [x for x in sec if x["karar"] == "kaldı"][:10],
-           "kurallar": ("Tetik × ≤2 süzgeç × çıkış × yön; o tarihteki ilk 70 coin" if pz == "kripto" else "Tetik × ≤2 süzgeç × çıkış; yalnız uzun; bütün evren") + f"; maliyet %{mal * 100:.1f}; adaylar YALNIZ ≤{EGITIM_SON} verisiyle seçilir (fark ≥ 0,05R, farkın t'si ≥ 3), tetik × yön başına en iyi {SEC_K} aday 2024+ görülmemiş dönemde sınanır: artı, kümelenmiş t ≥ 2, DSR ({SEC_K} deneme) ≥ 0,95, 2 kat maliyette artı; ileriye yürüyen 5/6; coin başına tek işlem."}
+           "sinir": str(SINIR)[:16], "kurallar": ("Tetik × ≤2 süzgeç × çıkış × yön; o tarihteki ilk 70 coin" if pz == "kripto" else "Tetik × ≤2 süzgeç × çıkış; yalnız uzun; bütün evren") + f"; maliyet %{mal * 100:.1f}; adaylar YALNIZ {str(SINIR)[:10]} öncesi veriyle seçilir (fark ≥ 0,05R, farkın t'si ≥ 3), tetik × yön başına en iyi {SEC_K} aday sonrasındaki görülmemiş dönemde FAZLA getiriyle sınanır: artı, kümelenmiş t ≥ 2, DSR ({SEC_K} deneme) ≥ 0,95, 2 kat maliyette artı; ileriye yürüyen 5/6; coin başına tek işlem."}
     json.dump(out, open(os.path.join(cikti, "degerlendirme", dosya(pz, tf)), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
     print("geçen", len(gecen), "ileri", len(ileri), "süre", round(time.time() - t0), "sn")
     return out

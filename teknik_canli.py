@@ -67,6 +67,8 @@ def calistir(cikti, tf="G", pz="kripto"):
     else:   # BIST / ABD / emtia: fırsat fabrikasının evreni ve verisi (günlük; son mum kapanmış gün)
         import firsat_fabrika as FF
         v = FF.veri(pz, tf); VV = v[0] if isinstance(v, tuple) else v
+        onder = v[1] if isinstance(v, tuple) and len(v) > 1 else None
+        VV = {k: d for k, d in VV.items() if k != onder}   # öncü endeks (XU100, S&P 500) işlem görmez
         EV = list(VV); mum = lambda b: VV.get(b).iloc[-600:] if VV.get(b) is not None else None; tam = lambda b: b
     gereken = set(EV) | {str(x["kod"]).split("/")[0] if pz == "kripto" else x["kod"] for x in acik}
     print(pz, tf, "strateji", len(STR), "evren", len(EV), "açık", len(acik), flush=True)
