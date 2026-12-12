@@ -1716,3 +1716,10 @@ def test_teknik_canli_sinyal_ve_test_cikisi(monkeypatch, tmp_path):
     K2 = json.load(open(tmp_path / "teknik" / "kayit_kripto_G.json"))
     k_ = [z for z in K2["kapali"] if z["id"] == x["id"]][0]
     assert k_["sebep"] == "stop" and -1.1 < k_["R"] < -1.0
+
+
+def test_yayin_teknik_dosya_bazinda(tmp_path):
+    """Ayrı işlerin teknik kayıtları birbirini silmesin: teknik/ alt dosya bazında birim."""
+    import yayinla as Y
+    (tmp_path / "teknik").mkdir(); (tmp_path / "teknik" / "kayit_kripto_G.json").write_text("{}")
+    assert Y.birimler(str(tmp_path)) == [os.path.join("teknik", "kayit_kripto_G.json")]
