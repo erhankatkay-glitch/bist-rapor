@@ -1865,7 +1865,8 @@ def test_rejim_gelecege_bakmaz_ve_kimlik():
     for k in (6 * 300 + 2, 6 * 450 + 5):
         assert (TK.rejim_ekle(h4.index[:k + 1], TK.rejim_serisi(TK.gunluk_yap(h4.iloc[:k + 1])), pd.Timedelta(hours=4)).iloc[-1] == G4.iloc[k]).all()
     assert G.iloc[:199].sum().sum() == 0                                        # 200 gün dolmadan rejim yok
-    tek = [(L.index[i], 1.0 if G["S_rejim_yukselis"].iloc[i] else -1.0, 0) for i in range(220, 580, 7)]
-    K = TF._rejim_kimligi(tek, TK.rejim_serisi(L), pd.Timedelta(days=1), "2023-01-01")
+    rv = np.select([G[k].to_numpy(bool) for k in TK.REJIM], list(TK.REJIM.values()), np.nan)
+    tek = [(L.index[i], 1.0 if G["S_rejim_yukselis"].iloc[i] else -1.0, 0, rv[i]) for i in range(220, 580, 7)]
+    K = TF._rejim_kimligi(tek, "2023-01-01")
     assert K["yükseliş"]["ort_R"] == 1.0 and (K["düşüş"]["ort_R"] in (None, -1.0)) and sum(v["n"] for v in K.values()) == len(tek)
     assert TK.ad_yon("S_rejim_dusus", -1) == TK.AD["S_rejim_dusus"]

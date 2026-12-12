@@ -91,16 +91,16 @@ def _t(n, s, s2):
     return m, (m / math.sqrt(v / n) if v > 0 else 0.0)
 
 
-def _rejim_kimligi(tek, RJ, adim, sinir):
-    """Stratejinin piyasa rejimine göre sonucu: {rejim: {n, ort_R, sinama_n, sinama_R}} (işlem giriş anındaki rejim)."""
-    if RJ is None or not tek: return None
-    t = pd.DatetimeIndex([x[0] for x in tek]); r = np.array([x[1] for x in tek], float)
-    G = TK.rejim_ekle(t, RJ, adim); tn = t.tz_convert("UTC").tz_localize(None) if t.tz is not None else t
+def _rejim_kimligi(tek, sinir):
+    """Stratejinin piyasa rejimine göre sonucu: {rejim: {n, ort_R, sinama_n, sinama_R}} (işlem giriş anındaki rejim; tek: (t, R, maliyet, rejim))."""
+    if not tek or all(not np.isfinite(x[3]) for x in tek): return None
+    t = pd.DatetimeIndex([x[0] for x in tek]); r = np.array([x[1] for x in tek], float); rv = np.array([x[3] for x in tek], float)
+    G = {k: rv == v for k, v in TK.REJIM.items()}; tn = t.tz_convert("UTC").tz_localize(None) if t.tz is not None else t
     sn = pd.Timestamp(sinir); sn = sn.tz_convert("UTC").tz_localize(None) if sn.tzinfo is not None else sn
     s_m = (tn > sn)
     out = {}
     for k, ad in (("S_rejim_yukselis", "yükseliş"), ("S_rejim_dusus", "düşüş"), ("S_rejim_yatay", "yatay")):
-        m = G[k].to_numpy(bool); ms = m & s_m
+        m = G[k]; ms = m & np.asarray(s_m)
         out[ad] = {"n": int(m.sum()), "ort_R": round(float(r[m].mean()), 3) if m.sum() else None,
                    "sinama_n": int(ms.sum()), "sinama_R": round(float(r[ms].mean()), 3) if ms.sum() else None}
     return out
@@ -137,8 +137,12 @@ def calistir(cikti, tf="G", pz="kripto"):
             ev = pd.Series(EV[k], index=V[k].index).reindex(d.index).fillna(False).to_numpy(bool)
             m = ev & (np.arange(len(d)) >= 250)                                   # ısınma (SMA 200 / 120 mumluk pencereler)
             df = P["F"][m].copy(); df["_kod"] = k; df["_i"] = np.flatnonzero(m); df["_t"] = d.index[m]
-            if RJ is not None:
-                for c_, v_ in TK.rejim_ekle(d.index[m], RJ, ADIM).items(): df[c_] = v_.to_numpy(bool)
+            RJk = RJ if RJ is not None else (TK.rejim_serisi(d) if pz == "emtia" else None)   # emtianın ortak öncüsü yok: varlığın kendi rejimi
+            if RJk is not None:
+                G_ = TK.rejim_ekle(d.index[m], RJk, ADIM)
+                for c_, v_ in G_.items(): df[c_] = v_.to_numpy(bool)
+                df["_rj"] = np.select([G_[k_].to_numpy(bool) for k_ in TK.REJIM], list(TK.REJIM.values()), np.nan)
+            else: df["_rj"] = np.nan
             for ck in CIKIS:
                 # veri hatası temizliği (gerçeklik denetçisi; fırsat / FiboAyna fabrikalarıyla aynı): |R| > 30 hatalı mum sayılır (atılır),
                 # kalanlar −5R / +10R ile sınırlanır (Yahoo'da fiyatın bir gün 1000 kat sıçraması R'yi 10²⁵'e çıkarıyordu)
@@ -196,11 +200,11 @@ def calistir(cikti, tf="G", pz="kripto"):
         D = satir[YONLER.index(a["yon"])]
         m = D[a["tetik"]].to_numpy(bool).copy()
         for f in a["suzgec"]: m &= D[f].to_numpy(bool)
-        X = D[m & np.isfinite(D["R_" + a["cikis"]].to_numpy(float))][["_kod", "_i", "_t", "R_" + a["cikis"], "J_" + a["cikis"], "M_" + a["cikis"]]].sort_values(["_kod", "_i"])
+        X = D[m & np.isfinite(D["R_" + a["cikis"]].to_numpy(float))][["_kod", "_i", "_t", "R_" + a["cikis"], "J_" + a["cikis"], "M_" + a["cikis"], "_rj"]].sort_values(["_kod", "_i"])
         tek = []; son_j = {}   # coin başına aynı anda tek işlem
-        for kod, i, t_, r, j, mm in X.itertuples(index=False):
+        for kod, i, t_, r, j, mm, rj_ in X.itertuples(index=False):
             if i <= son_j.get(kod, -1): continue
-            son_j[kod] = j; tek.append((t_, r, mm))
+            son_j[kod] = j; tek.append((t_, r, mm, rj_))
         if len(tek) < NMIN[tf] // 2: continue
         tl = [str(x[0]) for x in tek]; r = np.array([x[1] for x in tek]); tt_ = pd.to_datetime(pd.Series([x[0] for x in tek]))
         mal_r = np.array([x[2] for x in tek])   # işlemin maliyeti R cinsinden
@@ -249,7 +253,7 @@ def calistir(cikti, tf="G", pz="kripto"):
                     "sinama_n": int(len(s_)), "wf_arti": wf, "fark_R": round(a["fark"], 3), "kazanma": round(float((r > 0).mean()), 3),
                     "fark_sinama_R": round(fark_s, 3), "onyukleme_alt_R": None if boot is None else round(boot, 3),
                     "sinama_olcut": __import__("olcut").olcutler(list(s_), tl_s),
-                    "rejim_kimligi": _rejim_kimligi(tek, RJ, ADIM, SINIR),   # görülmemiş dönem: Sharpe / Sortino / Calmar / kâr faktörü / kuyruk riski
+                    "rejim_kimligi": _rejim_kimligi(tek, SINIR),   # görülmemiş dönem: Sharpe / Sortino / Calmar / kâr faktörü / kuyruk riski
                     "sinama_dusus_R": round(dd_R, 2), "en_uzun_kayip_serisi": int(en_seri), "diger_cikis_fark_R": None if diger_fark is None else round(diger_fark, 3),
                     "karar": "geçti" if not neden else ("ileri test" if (len(s_) and s_.mean() > 0 and fark_s >= 0.05 and (tk_s or 0) >= 2 and dsr >= 0.5 and len(neden) <= 2) else "kaldı"), "neden": neden})
     # aynı tetik + yön için yalnız en iyisi (benzer adaylar aynı işlemleri sayar)

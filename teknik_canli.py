@@ -95,7 +95,8 @@ def calistir(cikti, tf="G", pz="kripto"):
                 if yonet(x, dd, A, mal): acik.remove(x); kapali.append(x)
             if b not in EV or not STR: continue
             F = TK.ozellikler(dd).iloc[-1].copy(); a_ = A[-1]
-            for c_ in TK.REJIM: F[c_] = bool(TK.rejim_ekle(d.index[-1:], RJ, ADIM)[c_].iloc[-1]) if RJ is not None else False   # rejim yoksa süzgeç kapalı
+            RJb = RJ if RJ is not None else (TK.rejim_serisi(d) if pz == "emtia" else None)   # emtia: varlığın kendi rejimi (testteki gibi)
+            for c_ in TK.REJIM: F[c_] = bool(TK.rejim_ekle(d.index[-1:], RJb, ADIM)[c_].iloc[-1]) if RJb is not None else False   # rejim yoksa süzgeç kapalı
             for s in STR:
                 if s["yon"] != yon or not F.get(s["tetik"]) or not all(F.get(f) for f in s["suzgec"]): continue
                 sid = strateji_id(s); key = f"{b}|{sid}|{d.index[-1]}"
