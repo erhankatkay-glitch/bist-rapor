@@ -393,6 +393,26 @@ def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam):
     return v
 
 
+_TERS_MUM = {"Yutan boğa": "Yutan ayı", "Çekiç": "Asılı adam", "Ters çekiç": "Kayan yıldız", "Delen mum": "Kara bulut",
+             "Sabah yıldızı": "Akşam yıldızı", "Üç beyaz asker": "Üç kara karga", "Boğa haramisi": "Ayı haramisi"}
+_TERS_METIN = [("yapı yukarı", "yapı aşağı"), ("dip alındı", "tepe alındı"), ("boğa FVG", "ayı FVG"), ("eşit dipler", "eşit tepeler"),
+               ("dipten reddediş", "tepeden reddediş"), ("yukarı", "aşağı"), ("yükseliyor", "düşüyor"), ("aşırı satımdan", "aşırı alımdan"),
+               ("fiyat > EMA50 > EMA200", "fiyat < EMA50 < EMA200"), ("VWAP üstünde", "VWAP altında"), ("VIDYA 14 üstünde", "VIDYA 14 altında")]
+
+
+def _ters_gerekce(s):
+    """SHORT değerlendirmesi aynalı mumlarda yapılır; aynalı uzaydaki gerekçe metnini gerçek fiyat yönüne çevirir
+    (yalnız gösterim — puan değişmez). Örn. aynalı 'yapı yukarı' = gerçekte yapı aşağı."""
+    import re
+    m = re.match(r"4s işlem aralığında indirim bölgesi \(%(\d+)\)", s)
+    if m: return f"4s işlem aralığında pahalı (premium) bölge (%{100 - int(m.group(1))})"
+    for a, b in _TERS_MUM.items():
+        if s.endswith(" " + a): return s[: -len(a)] + b
+    for a, b in _TERS_METIN:
+        s = s.replace(a, b)
+    return s
+
+
 def degerlendir(kod, V, ek, yon, simdi):
     """Tek coin, tek yön → (puan, uzman sonuçları, stop, gerekçeler). SHORT için mumlar aynalanır."""
     d4, d1, d15 = (V[k] if yon > 0 else _ayna(V[k]) for k in ("4h", "1h", "15m"))
@@ -423,6 +443,9 @@ def degerlendir(kod, V, ek, yon, simdi):
     kq, gq = u_quant(kod, yon, ek.get("alfa"), P); puan *= kq
     kf, gf, pf = u_fiboayna(ek.get("fiboayna"), float(V["1h"]["Close"].iloc[-1]), yon)
     puan *= kf; gq = gq + ([f"FiboAyna uzmanı ×{kf:.2f}"] if pf is not None else []) + gf
+    if yon < 0:   # aynalı mumlarla hesaplanan uzmanların gerekçe metni gerçek yöne çevrilir
+        for k in ("smc_ict", "pa", "momentum", "trend"):
+            U[k] = (U[k][0], [x if x.startswith(("FiboAyna bölgesi", "testi geçen ICT")) else _ters_gerekce(x) for x in U[k][1]])
     return round(puan, 1), {k: round(AGIRLIK[k] * v[0], 1) for k, v in U.items()}, stop_yuzde, {k: v[1] for k, v in U.items()} | {"quant": gq, "_p": P}
 
 
@@ -606,6 +629,11 @@ def calistir(cikti):
     except Exception as ex: log("defter okunamadı, tur atlandı:", ex); return
     if not S: S = {"kaynak": "kvmasa", "hesap": "kripto_vadeli", "para": "USDT", "baslangic": 1000.0, "nakit": 1000.0, "acik": [], "kapali": [],
                    "egri": [], "alinan": [], "atlanan": [], "baslama": simdi.date().isoformat()}
+    for p_ in S.get("acik", []) + S.get("kapali", []):   # 12.12.2026 öncesi SHORT gerekçeleri aynalı metinle yazılmıştı: bir kez düzelt
+        if p_.get("yon", 1) < 0 and isinstance(p_.get("gerekce"), dict) and not p_.get("gerekce_ters"):
+            p_["gerekce"] = {k: ([x if x.startswith(("FiboAyna bölgesi", "testi geçen ICT")) else _ters_gerekce(x) for x in v]
+                                 if k in ("smc_ict", "pa", "momentum", "trend") and isinstance(v, list) else v) for k, v in p_["gerekce"].items()}
+            p_["gerekce_ters"] = True
     al = OS._al
     ozcsv = {}
     try:
@@ -734,7 +762,7 @@ def calistir(cikti):
             if not t2: continue
             tutar, L = round(t2 * RISK_USD / OS.VADELI_RISK_USD, 2), L2
         p = {"id": f"{k['kod']}|{sz}", "kod": k["kod"], "ad": "Kripto vadeli masası", "yon": k["yon"], "giris": gir, "stop": st, "stop_guncel": st,
-             "risk_yuzde": round(abs(gir - st) / gir, 5), "tutar": tutar, "kaldirac": L, "acilis": sz, "puan": puan, "uzman": k["uzman"], "gerekce": k["gerekce"],
+             "risk_yuzde": round(abs(gir - st) / gir, 5), "tutar": tutar, "kaldirac": L, "acilis": sz, "puan": puan, "uzman": k["uzman"], "gerekce": k["gerekce"], "gerekce_ters": True,
              "risk_usd": round(tutar * L * (abs(gir - st) / gir + 2 * KOM), 2), "kalan": 1.0, "realize": 0.0, "cikis_modu": AYAR[2], "atr_px": k["atr_p"] * px,
              "karar": "çok güçlü" if puan >= ESIK_GUCLU else "güçlü" if puan >= ESIK_ISLEM else "teyitli", "yol": k.get("yol"), "olasilik": k.get("olasilik")}
         S["alinan"].append(p["id"])
