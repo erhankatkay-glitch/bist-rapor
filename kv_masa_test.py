@@ -169,7 +169,7 @@ def ayar_arastir(K, PR):
                         o, h, l, c = DIZI[x["kod"]]
                         r = sim(o, h, l, c, x["gi"], x["yon"], E, E * sy, gr, ck, atr)
                         if r is None: continue
-                        r -= MAL / sy
+                        r -= MAL / (sy * (0.7 if gr == "geri" else 1.0))   # 12.12.2026: geri girişte R birimi 0,7 × stop → maliyet R'de %43 daha büyük
                         (a if x["t"] < kes else b).append(r)
                     if len(a) >= 80 and len(b) >= 40:
                         SONUC[f"{stp}|{gr}|{ck}|{'filtre' if flt else 'hepsi'}"] = {"egitim": ist_(a), "sinama": ist_(b)}
@@ -238,7 +238,7 @@ def uzman_karnesi(K, X, y, PR):
         sp = float(pd.Series(v[yari:]).corr(pd.Series(Rm[yari:]), method="spearman"))
         k_ = None if tam["ort_R"] is None or cik["ort_R"] is None else round(tam["ort_R"] - cik["ort_R"], 3)
         out["uzman"][u] = {"katki_R": k_, "cikarilinca": cik, "tek_R": tek["ort_R"], "tek_t": tek["t_kume"], "spearman": round(sp, 4),
-                           "durum": "güçlü" if (k_ or 0) >= 0.02 else "zayıf: yeniden tasarım" if (k_ or 0) <= 0 else "sınırda"}
+                           "durum": "ölçülemez (örnek az)" if k_ is None else "güçlü" if k_ >= 0.02 else "zayıf: yeniden tasarım" if k_ <= 0 else "sınırda"}
     return out
 
 
@@ -254,7 +254,7 @@ def aday_karnesi(K, X, y, PR):
         og = ogren(np.c_[X, v], y); P_ = og.pop("_p"); ek_ = _ust20(P_, Rm, T, yari); tek = _ust20(v, Rm, T, yari)
         k_ = None if tam["ort_R"] is None or ek_["ort_R"] is None else round(ek_["ort_R"] - tam["ort_R"], 3)
         out[a] = {"katki_R": k_, "eklenince": ek_, "tek_R": tek["ort_R"], "tek_t": tek["t_kume"],
-                  "karar": "puana alınabilir" if (k_ or 0) >= 0.02 and (ek_["t_kume"] or 0) >= 2.5 else "kayıtta kalır"}
+                  "karar": "ölçülemez (örnek az)" if k_ is None else "puana alınabilir" if k_ >= 0.02 and (ek_["t_kume"] or 0) >= 2.5 else "kayıtta kalır"}
     return out
 
 
@@ -318,7 +318,7 @@ def calistir(cikti):
                     j1 = V1.index.get_loc(d1.index[-1])
                     K.append({"t": str(kes)[:16], "kod": b, "yon": yon, "puan": puan, "uz": uz, "stop": sy, "R": r, "gi": gi, "E": float(E), "atr1": atr1,
                               "sert": bool(atrp.iloc[j1] > atr_es.iloc[j1]) if atr_es.iloc[j1] == atr_es.iloc[j1] else False,
-                              "rsi": float(M.rsi(cc)[-1]), "adx": M.adx(d1)[0], "atr": atr1 / cc[-1], "btc_adx": btc_adx, "btc_yon": btc_yon, "aday": ger_.get("_aday") or {}})
+                              "rsi": float(M.rsi(cc)[-1]), "adx": M.adx(d1)[0], "atr": atr1 / cc[-1], "btc_adx": btc_adx, "btc_yon": btc_yon, "aday": ger_.get("_aday") or {}, "ut": ger_.get("_ut")})
         except Exception as ex:
             log("hata", b, str(ex)[:120])
     log("değerlendirme", len(K))
@@ -347,7 +347,7 @@ def calistir(cikti):
         a = [x["R"]["MOTOR"] for x in K if x["uz"][u] > w / 2]; b_ = [x["R"]["MOTOR"] for x in K if x["uz"][u] <= w / 2]
         out["uzman"][u] = {"yuksek": ist(a), "dusuk": ist(b_)}
     # öğrenen katman
-    X = np.array([[x["uz"][u] / M.AGIRLIK0[u] for u in M.AGIRLIK0] + [x["yon"], x["rsi"], x["adx"], x["atr"], x["stop"]] for x in K], float)
+    X = np.array([[(x["ut"][u] if x.get("ut") else x["uz"][u] / M.AGIRLIK0[u]) for u in M.AGIRLIK0] + [x["yon"], x["rsi"], x["adx"], x["atr"], x["stop"]] for x in K], float)
     try: out["agirlik"] = agirlik_arastir(K); log("ağırlık:", out["agirlik"])
     except Exception as ex: out["agirlik"] = {"gecerli": False, "neden": "hata: " + str(ex)[:100]}
     y = np.array([1.0 if x["R"]["MOTOR"] > 0 else 0.0 for x in K])

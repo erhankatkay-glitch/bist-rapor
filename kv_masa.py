@@ -208,7 +208,7 @@ def u_momentum(d1, fibo, oz, yon=1):
     """Stokastik RSI (tek başına sinyal değil), RSI, MACD, FiboAyna WaveTrend / Stokastik RSI (günlük, yalnız okunur)."""
     p, g = 0.0, []; c = d1["Close"].to_numpy()
     K, D = stoch_rsi(c)
-    if K[-1] > D[-1] and K[-2] <= D[-2] and K[-2] < 40: p += 0.25; g.append(f"1s Stokastik RSI yukarı kesişim (K {K[-1]:.0f})")
+    if K[-1] > D[-1] and K[-2] <= D[-2] and K[-2] < 40: p += 0.25; g.append(f"1s Stokastik RSI yukarı kesişim (K ≈{K[-1] if yon > 0 else 100 - K[-1]:.0f})")
     elif K[-1] > D[-1]: p += 0.1
     r = rsi(c)[-1]
     if 40 <= r <= 68: p += 0.1
@@ -217,7 +217,7 @@ def u_momentum(d1, fibo, oz, yon=1):
     if fibo:
         w1, w2 = fibo.get("wt1"), fibo.get("wt2")
         if w1 is not None and w2 is not None:
-            if w1 > w2: p += 0.25; g.append(f"FiboAyna WaveTrend yukarı ({w1:.0f}/{w2:.0f})")
+            if w1 > w2: p += 0.25; g.append(f"FiboAyna WaveTrend yukarı ({w1 * yon:.0f}/{w2 * yon:.0f})")   # SHORT'ta fibo aynalı (−wt): gerçek değer gösterilir
             if w1 < -50 and w1 > w2: p += 0.1; g.append("FiboAyna WaveTrend aşırı satımdan dönüyor")
         k_, d_ = fibo.get("srK"), fibo.get("srD")
         if k_ is not None and d_ is not None and k_ > d_: p += 0.1; g.append("FiboAyna günlük Stokastik RSI yukarı")
@@ -254,7 +254,7 @@ def u_hacim(d1, yon, lik, fon, oz):
     if rv >= 1.5 and c_[-1] > c_[-4]: p += 0.25; g.append(f"RVOL {rv:.1f} (yüksek hacim bu yönde)")   # aynalı uzayda: işlem yönünde hareket
     elif rv >= 1.5: g.append(f"RVOL {rv:.1f} ama hacim ters yönde")
     cv = T.cvd(d1)
-    if (cv.get("CVD eğimi") or 0) > 0.05: p += 0.25; g.append(f"CVD alıcı lehine ({cv['CVD eğimi']:+.2f})")
+    if (cv.get("CVD eğimi") or 0) > 0.05: p += 0.25; g.append(f"CVD alıcı lehine ({cv['CVD eğimi'] * yon:+.2f})")
     if "Birikim" in str(cv.get("Fiyat–CVD uyumsuzluğu", "")): p += 0.1; g.append("fiyat–CVD birikim uyumsuzluğu")
     bn = _balina_net((oz or {}).get("Balina"))
     if bn * yon > 0: p += 0.1; g.append(f"balina izi bu yönde: {str(oz['Balina'])[:50]}")
@@ -548,7 +548,9 @@ def degerlendir(kod, V, ek, yon, simdi):
     l15 = d15["Low"].to_numpy(); a1 = atr(d1)[-1]; px = d1["Close"].iloc[-1]
     _, D = swinglar(d15["High"].to_numpy(), l15)
     taban = min([x[1] for x in D[-3:]] + [l15[-12:].min()]) - 0.25 * a1
-    stop_yuzde = (px - taban) / px if px > taban else 0.01
+    # aynalı uzayda taban = 1 / (gerçek tepe + pay): gerçek stop mesafesi px/taban − 1 = (px − taban)/taban (eskiden /px → SHORT stopu
+    # yapının biraz içine düşüyordu; fark stop%² kadar). LONG'da gerçek fiyat: (px − taban)/px.
+    stop_yuzde = ((px - taban) / (px if yon > 0 else taban)) if px > taban > 0 else 0.01
     # geçmiş test (11.12.2026): 15 dakikalık yapı stopu çoğu zaman %1'in altında → maliyet + kayma (%0,3) R'nin %30–75'ini yiyordu.
     # Stop en az 1,2 × ATR(1s) ve en az %1,5: maliyet R'nin en çok %20'si.
     stop_yuzde = float(np.clip(max(stop_yuzde, 1.2 * a1 / px, MIN_STOP), MIN_STOP, 0.15))
@@ -644,7 +646,7 @@ def mum_durumu(p, d1):
     return {"yapi_bozuldu": bool(st[-1] == -1), "momentum_ters": bool(K[-1] < D[-1] and mh[-1] < mh[-2]), "izleyen": iz}
 
 
-def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None):
+def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None, fon=False):
     """Hesabın bütün açık pozisyonları: kısmi kapanışlar realize edilir, kapananlar deftere yazılır. Değişiklik olduysa True.
     Bekleyen limit girişler (geri çekilme girişi) önce: fiyat limite değdiyse açılır, stop önce gelirse ya da 4 saat dolarsa iptal."""
     degisti = False; kalan = []; bek = []
@@ -657,6 +659,8 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None):
         if ((f - b_["giris"]) * y <= 0 and S["nakit"] >= b_["tutar"] and not any(p["kod"] == b_["kod"] for p in S["acik"])
                 and len(S["acik"]) < MAKS and sum(1 for p in S["acik"] if p["yon"] == y) < AYNI_YON):
             p = {k_: v for k_, v in b_.items() if k_ != "son"}; p["acilis"] = simdi_iso; p["giris"] = min(f, b_["giris"]) if y > 0 else max(f, b_["giris"])
+            # limitten daha iyi dolduysa stop mesafesi (dolayısıyla risk) değişir: R ve kâr merdiveni gerçek girişle
+            p["risk_yuzde"] = round(abs(p["giris"] - p["stop"]) / p["giris"], 5); p["risk_usd"] = round(p["tutar"] * p["kaldirac"] * (p["risk_yuzde"] + 2 * KOM), 2)
             S["nakit"] -= p["tutar"]; S["acik"].append(p); degisti = True; continue
         bek.append(b_)
     S["bekleyen"] = bek
@@ -664,6 +668,12 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None):
         f = fiyat(p["kod"])
         if not f: kalan.append(p); continue
         if mumlar_ and p["kod"] in mumlar_: p["mum"] = mumlar_[p["kod"]]
+        if fon:   # 12.12.2026: sanal masada fonlama hiç işlenmiyordu (kâr / R fonlamasız). Binance uzlaşmaları; kısmi kapanışta kalan pay kadar
+            try:
+                import vadeli_sim as VS
+                kl0 = p.get("kalan", 1.0); e_ = VS.isle(p, f)
+                if kl0 < 1 and e_: p["fonlama"] = round(p.get("fonlama", 0.0) - e_ * (1 - kl0), 4)
+            except Exception as ex: log("masa fonlama", p.get("kod"), str(ex)[:60])
         karar, pay, neden = yonet(p, f, simdi_iso, kalkan=kalkan)
         if karar == "HOLD": p["kar_simdi"] = round(_kar(p, f) + p.get("realize", 0.0) - p.get("fonlama", 0.0), 2); kalan.append(p); continue
         degisti = True
@@ -671,8 +681,8 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None):
         if karar in ("REDUCE", "TAKE PROFIT"):
             kl = p.get("kalan", 1.0); parca = kl * pay; k = _kar(p, f, parca)
             p["realize"] = round(p.get("realize", 0.0) + k, 4); p["kalan"] = round(kl - parca, 4); S["nakit"] += p["tutar"] * parca + k
-            p["kar_simdi"] = round(_kar(p, f) + p["realize"], 2); kalan.append(p); continue
-        if karar == "PROTECT": p["kar_simdi"] = round(_kar(p, f) + p.get("realize", 0.0), 2); kalan.append(p); continue
+            p["kar_simdi"] = round(_kar(p, f) + p["realize"] - p.get("fonlama", 0.0), 2); kalan.append(p); continue
+        if karar == "PROTECT": p["kar_simdi"] = round(_kar(p, f) + p.get("realize", 0.0) - p.get("fonlama", 0.0), 2); kalan.append(p); continue
         k = _kar(p, f) - p.get("fonlama", 0.0); kl = p.get("kalan", 1.0)
         S["nakit"] += p["tutar"] * kl + k
         kar = round(p.get("realize", 0.0) + k, 2); risk_usd = p.get("risk_usd") or RISK_USD
@@ -863,7 +873,7 @@ def calistir(cikti):
     def fiyat(kod):
         if kod not in fiyatlar: fiyatlar[kod] = OS.anlik_fiyat(kod, "kripto", True)
         return fiyatlar[kod]
-    yonet_hesap(S, fiyat, sz, kalkan, mum_b)
+    yonet_hesap(S, fiyat, sz, kalkan, mum_b, fon=True)
     # 2) tarama
     adaylar, izleme, hepsi = [], [], []; EV = evren(al); taranan = 0
     EV = [b for b in EV if b not in OS.VADELISIZ and OS.vadeli_var(f"{b}/USDT")]

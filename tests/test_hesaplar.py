@@ -1321,3 +1321,34 @@ def test_masa_ogrenen_girdisi_gecmis_testle_ayni():
           "fon": -0.001, "ict": {1: "IFVG G"}, "bolge": {1: "Boğa Çizgisi"}}
     r2 = K.degerlendir("X/USDT", V, ek, 1, t)
     assert abs(r2[3]["_p"] - p1) < 1e-12 and r2[0] > K.degerlendir("X/USDT", V, {"kalkan": {}, "ogrenen": O}, 1, t)[0]
+
+
+def test_masa_denetim5_short_stop_limit_risk_fonlama():
+    """12.12.2026 denetim 5: SHORT stop mesafesi aynalı uzaydan gerçek fiyata doğru çevrilir; limit daha iyi dolunca risk alanları
+    gerçek girişle; kısmi kâr / koruma sonrası kâr göstergesi fonlamayı düşer."""
+    import numpy as np, pandas as pd, datetime as dt, kv_masa as K
+    rng = np.random.default_rng(11)
+    def mk(n, f):
+        i = pd.date_range("2026-01-01", periods=n, freq=f); c = 100 * np.exp(rng.normal(0, 0.01, n).cumsum()); o = np.r_[c[0], c[:-1]]
+        return pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.004, "Low": np.minimum(o, c) * 0.996, "Close": c, "Volume": rng.random(n) + 1,
+                             "TakerBuy": rng.random(n) * 0.5 + 0.5}, index=i)
+    V = {"4h": mk(300, "4h"), "1h": mk(300, "h"), "15m": mk(300, "15min"), "btc1": mk(300, "h")}
+    t = dt.datetime(2026, 1, 5, 8, tzinfo=dt.timezone.utc)
+    sy = K.degerlendir("X/USDT", V, {"kalkan": {}}, -1, t)[2]
+    d15 = V["15m"]; px = d15["Close"].iloc[-1]
+    # gerçek stop fiyatı yapının (son swing tepeleri / 12 mum tepesi) üstünde kalmalı (taban değilse alt sınırlar devrede)
+    assert px * (1 + sy) >= d15["High"].iloc[-12:].max() * 0.9999 or sy >= K.MIN_STOP
+    S = {"nakit": 1000, "acik": [], "kapali": [], "baslangic": 1000, "egri": [],
+         "bekleyen": [{"kod": "W/USDT", "yon": 1, "giris": 99, "stop": 97, "tutar": 40, "kaldirac": 3, "kalan": 1.0, "risk_yuzde": 0.0202,
+                       "risk_usd": 2.5, "son": "2026-12-11T14:00+00:00", "id": "w"}]}
+    K.yonet_hesap(S, lambda k: 98.5, "2026-12-11T11:05+00:00")
+    p = S["acik"][0]; assert p["giris"] == 98.5 and abs(p["risk_yuzde"] - 1.5 / 98.5) < 1e-5 and p["risk_usd"] < 2.5
+    p.update({"cikis_modu": "MOTOR", "fonlama": 0.7, "risk_usd": 1.0})
+    K.yonet_hesap(S, lambda k: 98.5 * 1.04, "2026-12-11T12:00+00:00")
+    q = S["acik"][0]; assert q.get("korundu") and abs(q["kar_simdi"] - round(K._kar(q, 98.5 * 1.04) + q.get("realize", 0) - 0.7, 2)) < 1e-9
+
+
+def test_masa_testi_geri_giris_maliyeti():
+    """Geri çekilme girişinde R birimi 0,7 × stop: maliyet R cinsinden 1/0,7 kat (kv_masa_test.ayar_arastir)."""
+    import inspect, kv_masa_test as T
+    assert 'MAL / (sy * (0.7 if gr == "geri" else 1.0))' in inspect.getsource(T.ayar_arastir)

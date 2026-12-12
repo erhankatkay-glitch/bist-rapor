@@ -843,7 +843,7 @@ def calistir(cikti):
         S = _defter(f"oto/{KM.HESAP}.json")
         if S and (S.get("acik") or S.get("bekleyen")):   # 12.12.2026: yalnız bekleyen limit emir varken de (dolma kontrolü 5 dk'da bir)
             n0 = len(S["kapali"])
-            if KM.yonet_hesap(S, lambda k: anlik_fiyat(k, "kripto", True), simdi, btc_kalkan()):
+            if KM.yonet_hesap(S, lambda k: anlik_fiyat(k, "kripto", True), simdi, btc_kalkan(), fon=True):
                 S["ozet"] = KM._ozet(S)
                 if len(S["kapali"]) > n0: OLAYLAR.append(("kvmasa", "kripto_vadeli", HESAP["kripto_vadeli"], {"acilan": [], "kapanan": S["kapali"][n0:]}))
                 json.dump(S, open(os.path.join(cikti, "oto", f"{KM.HESAP}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), default=str)
