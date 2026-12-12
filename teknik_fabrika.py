@@ -1,0 +1,182 @@
+# -*- coding: utf-8 -*-
+"""TEKNİK STRATEJİ FABRİKASI (12.12.2026) — kripto VADELİ önce (uzun + kısa), günlük ve 4 saatlik.
+
+Aday = tetik (teknik_kutuphane E_ olayı) × en çok 2 süzgeç (S_ durumu) × çıkış × yön. On binlerce aday aynı anda denenir; bu yüzden
+kapılar çok sıkı ve çoklu deneme düzeltmesi aday sayısının tamamıyla yapılır:
+  • Evren: o tarihte son 30 günün dolar hacmine göre ilk 70 coin (hayatta kalma yanlılığı yok), giriş sinyal mumundan SONRAKİ açılışta.
+  • Maliyet: işlem başına %0,2 (vadeli komisyon + kayma), R'den düşülür; 2 kat maliyette de artı olmalı.
+  • Tetiğin katkısı: aynı süzgeç + aynı çıkışla HER mumda girişe göre fark ≥ +0,05R (rastgele giriş kıyası).
+  • Haftaya göre kümelenmiş t ≥ 3, DSR (deflated Sharpe, deneme sayısı = bütün adaylar, etkin örnek) ≥ 0,95.
+  • Eğitim (≤ 2023) ve sınama (2024+) ayrı ayrı artı; ileriye yürüyen 6 dönemden en az 5'i artı.
+  • Coin başına aynı anda tek işlem (örtüşen işlemler atılır) — son sonuçlar bu tekil işlemlerle.
+Çıkışlar: R3 = stop 1,5 × ATR, hedef 3R, en çok 30 mum · IZ = stop 2 × ATR, kapanıştan 3 × ATR izleyen stop, en çok 60 mum.
+Mum içinde stop ve hedef birlikte değerse STOP sayılır (temkinli).
+Çıktı: degerlendirme/teknik_fabrika_<tf>.json (geçen ve ileri testteki stratejiler, Türkçe tanım). Canlı: teknik_canli.py → masa kaynağı."""
+import json
+import math
+import os
+import sys
+import time
+
+import numpy as np
+import pandas as pd
+
+import teknik_kutuphane as TK
+
+MAL = 0.002
+CIKIS = {"R3": (1.5, 3.0, 30, False), "IZ": (2.0, None, 60, True)}
+CIKIS_AD = {"R3": "stop 1,5 ATR · hedef 3R · en çok 30 mum", "IZ": "stop 2 ATR · 3 ATR izleyen stop · en çok 60 mum"}
+NMIN = {"G": 150, "4S": 300}
+
+try:
+    from numba import njit
+except Exception:
+    def njit(*a, **k):
+        return (lambda f: f) if not (len(a) == 1 and callable(a[0])) else a[0]
+
+
+@njit(cache=True)
+def _sim(o, h, l, c, A, k_stop, k_hedef, maks, izle):
+    """Her mum i için: i kapanışında sinyal → i+1 açılışında UZUN giriş. → (R, çıkış mumu). Geçersizse R = nan."""
+    n = len(o); R = np.full(n, np.nan); J = np.full(n, -1); M = np.full(n, np.nan)
+    for i in range(n - 2):
+        a = A[i]
+        if not (a > 0): continue
+        g = o[i + 1]; risk = k_stop * a
+        if not (g > 0) or risk <= 0 or risk > 0.5 * g: continue
+        st = g - risk; hd = g + k_hedef * risk if k_hedef > 0 else 1e300; tepe = g; son = min(n - 1, i + maks)
+        r = np.nan; jj = -1
+        for j in range(i + 1, son + 1):
+            if l[j] <= st:
+                r = (min(st, o[j]) - g) / risk if j > i + 1 else (st - g) / risk; jj = j; break
+            if h[j] >= hd:
+                r = (max(hd, o[j]) - g) / risk; jj = j; break
+            if izle:
+                if c[j] > tepe: tepe = c[j]
+                yeni = tepe - 3.0 * A[j]
+                if yeni > st: st = yeni
+            if j == son:
+                r = (c[j] - g) / risk; jj = j
+        if jj >= 0:
+            M[i] = MAL_ * g / risk; R[i] = r - M[i]; J[i] = jj
+    return R, J, M
+
+
+MAL_ = MAL
+
+
+def coin_paneli(d, yon):
+    """Bir coin × yön: özellikler + her çıkışın R'si (maliyetli) ve çıkış mumu."""
+    dd = d if yon > 0 else TK.ayna(d)
+    F = TK.ozellikler(dd)
+    o, h, l, c = (dd[k].to_numpy(float) for k in ("Open", "High", "Low", "Close"))
+    A = TK.atr(h, l, c)
+    out = {"F": F}
+    for ck, (ks, kh, mk, iz) in CIKIS.items():
+        R, J, M = _sim(o, h, l, c, A, ks, kh if kh else 0.0, mk, iz)
+        out["R_" + ck] = R; out["J_" + ck] = J; out["M_" + ck] = M
+    return out
+
+
+def _t(n, s, s2):
+    m = s / n; v = (s2 - n * m * m) / max(n - 1, 1)
+    return m, (m / math.sqrt(v / n) if v > 0 else 0.0)
+
+
+def calistir(cikti, tf="G"):
+    import firsat_fabrika as FF, strateji_test as ST, ict_test as IT, kv_masa_test as KT
+    t0 = time.time()
+    v = FF.veri("kripto", tf, kripto_n=150); V = v[0] if isinstance(v, tuple) else v
+    EV = ST.tarihteki_evren(V)
+    satir = []   # her yön için birleşik panel
+    for yon in (1, -1):
+        parca = []
+        for k, d in V.items():
+            d = d.dropna(subset=["Open", "Close"])
+            if len(d) < 400 or k not in EV: continue
+            try: P = coin_paneli(d, yon)
+            except Exception as ex: print("panel", k, str(ex)[:60], file=sys.stderr); continue
+            ev = pd.Series(EV[k], index=V[k].index).reindex(d.index).fillna(False).to_numpy(bool)
+            m = ev & (np.arange(len(d)) >= 250)                                   # ısınma (SMA 200 / 120 mumluk pencereler)
+            df = P["F"][m].copy(); df["_kod"] = k; df["_i"] = np.flatnonzero(m); df["_t"] = d.index[m]
+            for ck in CIKIS: df["R_" + ck] = P["R_" + ck][m]; df["J_" + ck] = P["J_" + ck][m]; df["M_" + ck] = P["M_" + ck][m]
+            parca.append(df)
+        satir.append(pd.concat(parca, ignore_index=True) if parca else None)
+        print("yön", yon, "satır", 0 if satir[-1] is None else len(satir[-1]), round(time.time() - t0), "sn", flush=True)
+    aday, tum = [], 0
+    for yi, yon in enumerate((1, -1)):
+        D = satir[yi]
+        if D is None: continue
+        TET = [c for c in D.columns if c.startswith("E_") and D[c].sum() >= NMIN[tf]]
+        SUZ = [c for c in D.columns if c.startswith("S_") and 0.05 < D[c].mean() < 0.95]
+        Sm = D[SUZ].to_numpy(np.float64)
+        for ck in CIKIS:
+            R = D["R_" + ck].to_numpy(float); ok = np.isfinite(R); Rz = np.where(ok, R, 0.0); Sk = Sm * ok[:, None]
+            # taban: yalnız süzgeç (her mumda giriş) — tekli ve ikili süzgeç için n, ΣR
+            n1 = Sk.sum(0); s1 = (Sk * Rz[:, None]).sum(0); n2 = Sk.T @ Sm; s2 = (Sk * Rz[:, None]).T @ Sm
+            n0, s0 = ok.sum(), Rz.sum()
+            for t in TET:
+                m = D[t].to_numpy(bool) & ok
+                if m.sum() < NMIN[tf]: continue
+                Ss = Sm[m]; r = Rz[m]; r2 = r * r
+                tn1 = Ss.sum(0); ts1 = (Ss * r[:, None]).sum(0); tq1 = (Ss * r2[:, None]).sum(0)
+                tn2 = Ss.T @ Ss; ts2 = (Ss * r[:, None]).T @ Ss; tq2 = (Ss * r2[:, None]).T @ Ss
+                komb = [((), m.sum(), r.sum(), r2.sum(), n0, s0)]
+                for a in range(len(SUZ)):
+                    komb.append(((a,), tn1[a], ts1[a], tq1[a], n1[a], s1[a]))
+                    for b in range(a + 1, len(SUZ)): komb.append(((a, b), tn2[a, b], ts2[a, b], tq2[a, b], n2[a, b], s2[a, b]))
+                for fl, n, s, q, bn, bs in komb:
+                    tum += 1
+                    if n < NMIN[tf]: continue
+                    ort, tt = _t(n, s, q); taban = bs / bn if bn > 0 else 0.0
+                    if ort > 0 and ort - taban >= 0.05 and tt >= 3.5:
+                        aday.append({"yon": yon, "tetik": t, "suzgec": [SUZ[i] for i in fl], "cikis": ck, "n": int(n), "ort_R": ort, "t": tt, "fark": ort - taban})
+    print("aday", tum, "ön elemeyi geçen", len(aday), round(time.time() - t0), "sn", flush=True)
+    aday.sort(key=lambda x: -x["t"]); son = []
+    for a in aday[:400]:
+        D = satir[0 if a["yon"] > 0 else 1]
+        m = D[a["tetik"]].to_numpy(bool).copy()
+        for f in a["suzgec"]: m &= D[f].to_numpy(bool)
+        X = D[m & np.isfinite(D["R_" + a["cikis"]].to_numpy(float))][["_kod", "_i", "_t", "R_" + a["cikis"], "J_" + a["cikis"], "M_" + a["cikis"]]].sort_values(["_kod", "_i"])
+        tek = []; son_j = {}   # coin başına aynı anda tek işlem
+        for kod, i, t_, r, j, mm in X.itertuples(index=False):
+            if i <= son_j.get(kod, -1): continue
+            son_j[kod] = j; tek.append((t_, r, mm))
+        if len(tek) < NMIN[tf] // 2: continue
+        tl = [str(x[0]) for x in tek]; r = np.array([x[1] for x in tek]); yil = np.array([pd.Timestamp(x[0]).year for x in tek])
+        tk = KT._t_kume(r, tl); dsr = IT.dsr_hesap(r, tum, tl)
+        sira = np.argsort(np.array(tl, dtype="datetime64[ns]")); wf = sum(1 for z in np.array_split(r[sira], 6) if len(z) and z.mean() > 0)
+        e, s_ = r[yil <= 2023], r[yil >= 2024]; mal_r = np.array([x[2] for x in tek])   # işlemin maliyeti R cinsinden
+        neden = []
+        if r.mean() <= 0: neden.append("tekil işlemlerde eksi")
+        if (tk or 0) < 3: neden.append(f"haftaya göre kümelenmiş t {tk if tk is None else round(tk, 2)} < 3")
+        if dsr < 0.95: neden.append(f"çoklu deneme ({tum} aday) düzeltilmiş Sharpe olasılığı {dsr:.2f} < 0,95")
+        if not len(e) or e.mean() <= 0: neden.append("eğitim (≤2023) eksi")
+        if not len(s_) or s_.mean() <= 0: neden.append("sınama (2024+) eksi")
+        if wf < 5: neden.append(f"ileriye yürüyen 6 dönemin yalnız {wf}'i artı")
+        if (r - mal_r).mean() <= 0: neden.append("2 kat maliyette eksi")
+        ad = (TK.AD.get(a["tetik"], a["tetik"]) + (" · " + ", ".join(TK.AD.get(f, f) for f in a["suzgec"]) if a["suzgec"] else ""))
+        son.append({**{k: a[k] for k in ("yon", "tetik", "suzgec", "cikis")}, "ad": ad + (" (KISA: ayı karşılığı)" if a["yon"] < 0 else ""),
+                    "cikis_ad": CIKIS_AD[a["cikis"]], "n": int(len(r)), "ort_R": round(float(r.mean()), 3), "t_kume": None if tk is None else round(tk, 2),
+                    "dsr": round(dsr, 3), "egitim": round(float(e.mean()), 3) if len(e) else None, "sinama": round(float(s_.mean()), 3) if len(s_) else None,
+                    "sinama_n": int(len(s_)), "wf_arti": wf, "fark_R": round(a["fark"], 3), "kazanma": round(float((r > 0).mean()), 3),
+                    "karar": "geçti" if not neden else ("ileri test" if len(neden) == 1 and neden[0].startswith("ileriye") else "kaldı"), "neden": neden})
+    # aynı tetik + yön için yalnız en iyisi (benzer adaylar aynı işlemleri sayar)
+    gor, sec = set(), []
+    for x in sorted(son, key=lambda z: ({"geçti": 0, "ileri test": 1}.get(z["karar"], 2), -(z["t_kume"] or 0))):
+        k = (x["yon"], x["tetik"])
+        if k in gor: continue
+        gor.add(k); sec.append(x)
+    gecen = [x for x in sec if x["karar"] == "geçti"][:12]; ileri = [x for x in sec if x["karar"] == "ileri test"][:12]
+    os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
+    out = {"zaman": pd.Timestamp.now(tz="UTC").isoformat(timespec="minutes"), "pz": "kripto", "tf": tf, "aday_sayisi": tum, "on_eleme": len(aday),
+           "ozellik_sayisi": int(len([c for c in satir[0].columns if c[:2] in ("E_", "S_")])) if satir[0] is not None else 0,
+           "gecen": gecen, "ileri": ileri, "yakin": [x for x in sec if x["karar"] == "kaldı"][:10],
+           "kurallar": "Tetik × ≤2 süzgeç × çıkış × yön; o tarihteki ilk 70 coin; maliyet %0,2; kümelenmiş t ≥ 3; DSR ≥ 0,95 (bütün adaylar); eğitim ve sınama artı; ileriye yürüyen 5/6; coin başına tek işlem."}
+    json.dump(out, open(os.path.join(cikti, "degerlendirme", f"teknik_fabrika_{tf}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
+    print("geçen", len(gecen), "ileri", len(ileri), "süre", round(time.time() - t0), "sn")
+    return out
+
+
+if __name__ == "__main__":
+    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti", sys.argv[2] if len(sys.argv) > 2 else "G")

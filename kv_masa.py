@@ -660,6 +660,10 @@ def _karar_haritasi(al):
         K[("major", s_.get("ad"), s_.get("tf"), s_.get("yon"))] = s_.get("karar")
     for s_ in (al("degerlendirme/ema_jma.json") or {}).get("sonuc", []):
         if s_.get("pz") == "kripto": K[("ejma", "ema_jma", s_.get("tf"), s_.get("yon"))] = s_.get("karar_sik") or s_.get("karar")
+    for tf_ in ("G", "4S"):   # teknik fabrika (teknik_kutuphane × süzgeç × çıkış): strateji kimliğine göre
+        T_ = al(f"degerlendirme/teknik_fabrika_{tf_}.json") or {}
+        for s_ in (T_.get("gecen") or []) + (T_.get("ileri") or []):
+            K[("teknik", f"{'U' if s_['yon'] > 0 else 'K'}|{s_['tetik']}|{'+'.join(s_['suzgec'])}|{s_['cikis']}", tf_)] = s_.get("karar")
     for s_ in (al("degerlendirme/klasik6.json") or {}).get("sonuc", []):
         if s_.get("pz") == "kripto": K[("klasik", s_.get("strateji"), s_.get("tf"), s_.get("yon"))] = s_.get("karar_sik") or s_.get("karar")
     return K
@@ -670,7 +674,7 @@ def kaynak_kayitlari(al):
     out = {}
     yollar = [(f"ict/kayit_kripto_{tf}.json", "ict", tf) for tf in ("G", "4S", "1S")] + [
         ("ejma/kayit_major_G.json", "major", "G"), ("ejma/kayit_kripto_G.json", "ejma", "G"), ("ejma/kayit_kripto_4S.json", "ejma", "4S"),
-        ("klasik/kayit_kripto.json", "klasik", "G")]
+        ("klasik/kayit_kripto.json", "klasik", "G"), ("teknik/kayit_kripto_G.json", "teknik", "G"), ("teknik/kayit_kripto_4S.json", "teknik", "4S")]
     for yol_, kay, tf in yollar:
         K = al(yol_) or {}
         for x in (K.get("acik") or []) + (K.get("kapali") or []):
@@ -707,6 +711,8 @@ def strateji_sinyalleri(al, simdi, KR=None):
         if kay == "ict": anahtar = ("ict", x.get("model"), tf, ys)
         elif kay == "major": anahtar = ("major", "EMAJMA", tf, ys)   # majors_canli: büyük coinlerde EMA 8-13-21 + JMA 55
         elif kay == "ejma": anahtar = ("ejma", "ema_jma", tf, ys)
+        elif kay == "teknik":
+            anahtar = ("teknik", x.get("sid"), tf)
         elif kay == "fibo": anahtar = None   # FiboAyna fabrikasının seçtiği strateji: seçim kapıları (rastgele kıyas, t ≥ 3, ileri yürüyen, PBO, DSR) geçilmiş
         else: anahtar = ("klasik", x.get("strateji"), tf, ys)
         karar = "geçti" if anahtar is None else KH.get(anahtar)
@@ -715,7 +721,7 @@ def strateji_sinyalleri(al, simdi, KR=None):
         except Exception: continue
         if not (g > 0 and (g - st) * yon > 0): continue
         ad = {"ict": f"ICT {x.get('model')} {tf}", "major": f"Büyük coinler EMA–JMA {tf}", "ejma": f"EMA–JMA {tf}", "klasik": f"Klasik {x.get('strateji')} {tf}",
-              "fibo": "FiboAyna"}[kay]   # FiboAyna strateji adı gösterilmez (kullanıcı kuralı)
+              "fibo": "FiboAyna", "teknik": f"Teknik fabrika {tf}: {x.get('ad', '')}"}[kay]   # FiboAyna strateji adı gösterilmez (kullanıcı kuralı)
         out.setdefault((str(x["kod"]).split("/")[0], yon), []).append({"id": id_, "kaynak": kay, "ad": ad + (" (ileri test)" if karar != "geçti" else ""),
                                                                      "gecti": karar == "geçti", "giris": g, "stop": st, "acilis": x.get("acilis"),
                                                                      "kapanis_stop": bool(x.get("_kapanis_stop")), "kalan": float(x.get("kalan", 1.0) or 1.0),
@@ -932,7 +938,13 @@ def yonet(p, f, simdi_iso, mum=None, kalkan=None, uc=None):
     if acik <= -mutlak: return "CLOSE", 1.0, f"mutlak zarar sınırı ({acik:.1f} $)"
     ck = p.get("cikis_modu", "MOTOR"); rk = abs(p["giris"] - p["stop"]) or 1e-12; Rf = (f - p["giris"]) * y / rk
     if ck == "KAYNAK":   # strateji pozisyonu: stop (yukarıda) + stratejinin kendi çıkışı; masanın süre / izleyen kuralı yok
-        return kaynak_esitle(p, p.pop("_kaynak_x", False)) or ("HOLD", 0.0, "")
+        hd = p.get("hedef")
+        if hd:   # testte hedefe mum içinde dokunulunca çıkılır; kaynak kaydı mum kapanınca yazılır → masa 5 dk'da bir canlı izler
+            fb = f if not uc else (max(f, uc[0]) if y > 0 else min(f, uc[1]))
+            if (fb - hd) * y >= 0: p["_cikis_px"] = hd if (f - hd) * y < 0 else f; return "CLOSE", 1.0, f"strateji hedefi ({hd:g})"
+        x_ = p.pop("_kaynak_x", False)
+        if isinstance(x_, dict) and x_.get("hedef") and not p.get("hedef"): p["hedef"] = x_["hedef"]
+        return kaynak_esitle(p, x_) or ("HOLD", 0.0, "")
     if ck != "ZAMAN48":   # 12.12.2026: geçmiş test her çıkış modunda işlemi en geç 72 saatte kapatır (kv_masa_test.TUT); canlıda sınır yoktu
         try:
             # kullanıcı kararı: süre dolunca masa yeniden değerlendirir; şimdi olsa yine girerdiyse (giriş yolu geçiyor) süre uzatılır (uzatma_son)

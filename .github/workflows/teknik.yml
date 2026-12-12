@@ -1,0 +1,50 @@
+name: Teknik fabrika (kripto vadeli) — haftalık araştırma + canlı tarama
+
+# teknik_kutuphane (mum formasyonları, price action, piyasa yapısı, SMC/ICT, likidite, göstergeler, hacim, Wyckoff, Fibonacci, seans seviyeleri,
+# klasik formasyon) × süzgeç × çıkış × yön → sıkı sınama (teknik_fabrika.py). Geçen ve ileri testteki stratejiler her mum kapanışında canlı taranır
+# (teknik_canli.py → teknik/kayit_kripto_<tf>.json); Kripto Vadeli Ekibi kaynak olarak okur.
+on:
+  schedule:
+    - cron: "12 0 * * *"        # günlük mum kapanışı sonrası (G + 4S)
+    - cron: "12 4-20/4 * * *"   # 4 saatlik mum kapanışları (4S)
+    - cron: "30 2 * * 0"        # pazar: fabrika yeniden araştırma (G ve 4S)
+  workflow_dispatch:
+    inputs:
+      is:
+        description: "canli (G+4S tarama) | fabrika (G ve 4S araştırma)"
+        default: "canli"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: teknik
+  cancel-in-progress: false
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt numba
+      - name: Çalıştır
+        run: |
+          git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
+          if [ "${{ github.event.schedule }}" = "30 2 * * 0" ] || [ "${{ inputs.is }}" = "fabrika" ]; then
+            python -u teknik_fabrika.py cikti G; python -u teknik_fabrika.py cikti 4S
+          elif [ "${{ github.event.schedule }}" = "12 4-20/4 * * *" ]; then
+            DURUM_KLON=onceki python -u teknik_canli.py cikti 4S
+          else
+            DURUM_KLON=onceki python -u teknik_canli.py cikti G; DURUM_KLON=onceki python -u teknik_canli.py cikti 4S
+          fi
+      - run: python yayinla.py cikti "Teknik fabrika $(date -u +%FT%H%M)"

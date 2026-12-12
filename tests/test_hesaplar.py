@@ -1692,3 +1692,27 @@ def test_gecersiz_yol_pozisyonu_kapanir():
     S = {"acik": [p], "kapali": [], "nakit": 940.0}
     K.yonet_hesap(S, lambda k: 50.5, "2026-12-12T01:00+00:00")
     assert not S["acik"] and "geçerli değil" in S["kapali"][0]["sebep"]
+
+
+def test_teknik_canli_sinyal_ve_test_cikisi(monkeypatch, tmp_path):
+    """Teknik fabrika stratejisi canlıda: son mumda tetik + süzgeç → kayıt; sonraki mumlarda testtekiyle aynı çıkış (stop önce)."""
+    import numpy as np, pandas as pd, json, teknik_canli as TC, teknik_kutuphane as TK, kv_masa as KM, oto_sanal as OS
+    rng = np.random.default_rng(1); n = 400; c = 100 * np.exp(rng.normal(0, 0.02, n).cumsum()); o = np.r_[c[0], c[:-1]]
+    d = pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.01, "Low": np.minimum(o, c) * 0.99, "Close": c, "Volume": 1e6}, index=pd.date_range("2025-01-01", periods=n, freq="D"))
+    F = TK.ozellikler(d).iloc[-1]; tet = next(k for k in F.index if k.startswith("S_") and F[k])   # son mumda doğru olan bir özellik (tetik yerine)
+    S = {"gecen": [{"yon": 1, "tetik": tet, "suzgec": [], "cikis": "R3", "ad": "deneme", "karar": "geçti"}]}
+    DOS = {"degerlendirme/teknik_fabrika_G.json": S}
+    monkeypatch.setattr(OS, "_al", lambda y: DOS.get(y)); monkeypatch.setattr(OS, "_defter", lambda y: DOS.get(y) or {})
+    monkeypatch.setattr(KM, "evren", lambda al: ["AAA"]); monkeypatch.setattr(KM, "binance_vadeli_listesi", lambda: {"AAA": "AAAUSDT"})
+    monkeypatch.setattr(KM, "mumlar", lambda b, a, n_=600: d)
+    TC.calistir(str(tmp_path), "G")
+    K = json.load(open(tmp_path / "teknik" / "kayit_kripto_G.json")); x = K["acik"][0]
+    assert x["sid"] == "U|" + tet + "||R3" and x["stop"] < x["giris"] and abs(x["hedef"] - (x["giris"] + 3 * (x["giris"] - x["stop"]))) < 1e-6
+    # bir sonraki mum: açılış giriş olur, mum içinde stopun altına iner → stop (−1R − maliyet)
+    g = float(c[-1]); risk = x["risk_ayna"]
+    d2 = pd.concat([d, pd.DataFrame({"Open": [g], "High": [g * 1.001], "Low": [g - 2 * risk], "Close": [g - risk / 2], "Volume": [1e6]}, index=[d.index[-1] + pd.Timedelta(days=1)])])
+    monkeypatch.setattr(KM, "mumlar", lambda b, a, n_=600: d2); DOS["teknik/kayit_kripto_G.json"] = K
+    TC.calistir(str(tmp_path), "G")
+    K2 = json.load(open(tmp_path / "teknik" / "kayit_kripto_G.json"))
+    k_ = [z for z in K2["kapali"] if z["id"] == x["id"]][0]
+    assert k_["sebep"] == "stop" and -1.1 < k_["R"] < -1.0
