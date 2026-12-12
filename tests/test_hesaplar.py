@@ -1403,3 +1403,18 @@ def test_masa_testi_fonlama_maliyeti():
     assert T.fon_R("Y", t15, 0, 2, 1, 0.02) == 0.0
     o = h = l = c = np.array([100.0] * 10); h = h + 0.1; l = l - 0.1
     T.CIKIS_J[0] = None; T.cikis(o, h, l, c, 0, 100.0, 1.0, 1, "MOTOR", 0.5); assert T.CIKIS_J[0] == 9
+
+
+def test_masa_arada_igne_stop_ve_limit():
+    """5 dakikalık kontroller arasında stopa değip dönen iğne stoptan kapatır; limite değen iğne bekleyen emri doldurur (test / Binance gibi)."""
+    import kv_masa as K
+    S = {"nakit": 1000, "acik": [{"kod": "X/USDT", "yon": 1, "giris": 100, "stop": 98, "tutar": 50, "kaldirac": 3, "kalan": 1.0, "cikis_modu": "AVIZE",
+                                  "atr_px": 1, "risk_usd": 3.2, "acilis": "2026-12-12T09:00+00:00", "id": "x"}], "kapali": [], "baslangic": 1000, "egri": []}
+    K.yonet_hesap(S, lambda k: 100.5, "2026-12-12T09:05+00:00", uc=lambda k, b: (100.6, 99.0))
+    assert S["acik"] and not S["kapali"]
+    K.yonet_hesap(S, lambda k: 100.5, "2026-12-12T09:10+00:00", uc=lambda k, b: (100.6, 97.9))
+    assert not S["acik"] and S["kapali"][0]["cikis"] == 98 and "iğne" in S["kapali"][0]["sebep"]
+    S = {"nakit": 1000, "acik": [], "kapali": [], "baslangic": 1000, "egri": [],
+         "bekleyen": [{"kod": "W/USDT", "yon": -1, "giris": 101, "stop": 103, "tutar": 40, "kaldirac": 3, "kalan": 1.0, "son": "2026-12-12T13:00+00:00", "id": "w"}]}
+    K.yonet_hesap(S, lambda k: 100.2, "2026-12-12T10:00+00:00", uc=lambda k, b: (101.3, 100.0))
+    assert not S["bekleyen"] and S["acik"][0]["giris"] == 101

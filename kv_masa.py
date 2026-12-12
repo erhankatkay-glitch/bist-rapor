@@ -593,11 +593,28 @@ def _kar(p, f, oran=None):
     return p["tutar"] * p["kaldirac"] * kl * (g - 2 * KOM)
 
 
-def yonet(p, f, simdi_iso, mum=None, kalkan=None):
+def uclar(kod, bas_iso):
+    """Son kontrolden bu yana (en çok 100 dk) OKX vadeli İŞARET fiyatının 1 dakikalık mumlarından en yüksek / en düşük → (yüksek, düşük) ya da None.
+    5 dakikalık anlık fiyat kontrolü arada stopa değip dönen iğneyi görmüyordu (geçmiş test 15 dk mumun tepe / dibini, Binance stop emri her işlemi görür)."""
+    try:
+        b = int(pd.Timestamp(bas_iso).timestamp() * 1000)
+        d = requests.get("https://www.okx.com/api/v5/market/mark-price-candles", params={"instId": f"{str(kod).split('/')[0]}-USDT-SWAP", "bar": "1m", "limit": 100},
+                         timeout=10).json().get("data") or []
+        x = [(float(r[2]), float(r[3])) for r in d if int(r[0]) + 60_000 > b]   # [ts, o, h, l, c, ...]; kontrol anından sonra biten mumlar
+        return (max(a for a, _ in x), min(z for _, z in x)) if x else None
+    except Exception:
+        return None
+
+
+def yonet(p, f, simdi_iso, mum=None, kalkan=None, uc=None):
     """Tek pozisyon için karar: HOLD / PROTECT / REDUCE / TAKE PROFIT / CLOSE → (karar, pay, neden). p yerinde güncellenir (stop, izleyen)."""
     y = p["yon"]; acik = _kar(p, f) ; top = acik + p.get("realize", 0.0)
     st = p.get("stop_guncel", p["stop"])
     if (f - st) * y <= 0: return "CLOSE", 1.0, ("başabaş / izleyen stop" if p.get("korundu") else "stop") + f" ({st:g})"
+    if uc:   # arada stopa değip dönen iğne: stop fiyatından kapanır (geçmiş test ve Binance stop emri gibi)
+        ters = uc[1] if y > 0 else uc[0]
+        if (ters - st) * y <= 0:
+            p["_cikis_px"] = st; return "CLOSE", 1.0, ("başabaş / izleyen stop" if p.get("korundu") else "stop") + f" ({st:g}, arada iğneyle değdi)"
     if kalkan and kalkan.get("yon") == -y and str(p["kod"]).split("/")[0] != "BTC": return "CLOSE", 1.0, "PROTECT: BTC acil protokolü"
     ru = p.get("risk_usd") or 8.0                       # risk_usd'siz (eski) kayıt: merdivenin tasarlandığı 8 $
     rs = ru / 8.0                                       # merdiven 8 $ risk için tasarlandı: pozisyonun kendi riskine göre ölçeklenir
@@ -662,7 +679,7 @@ def mum_durumu(p, d1):
     return {"yapi_bozuldu": bool(st[-1] == -1), "momentum_ters": bool(K[-1] < D[-1] and mh[-1] < mh[-2]), "izleyen": iz}
 
 
-def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None, fon=False):
+def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None, fon=False, uc=None):
     """Hesabın bütün açık pozisyonları: kısmi kapanışlar realize edilir, kapananlar deftere yazılır. Değişiklik olduysa True.
     Bekleyen limit girişler (geri çekilme girişi) önce: fiyat limite değdiyse açılır, stop önce gelirse ya da 4 saat dolarsa iptal."""
     degisti = False; kalan = []; bek = []
@@ -670,14 +687,22 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None, fon=False):
         f = fiyat(b_["kod"])
         if not f: bek.append(b_); continue
         y = b_["yon"]
-        if (f - b_["stop"]) * y <= 0 or simdi_iso >= b_["son"]: degisti = True; continue          # stop önce geldi / süre doldu: iptal
+        # 12.12.2026: arada limite değip dönen iğne de doldurur (geçmiş test 15 dk mumun dibi / tepesiyle doldurur, Binance limit emri de dolardı)
+        bas_ = b_.get("son_kontrol") or (pd.Timestamp(b_["son"]) - pd.Timedelta(hours=4)).isoformat()
+        u_ = uc(b_["kod"], bas_) if uc else None; b_["son_kontrol"] = simdi_iso
+        simdi_dokundu = (f - b_["giris"]) * y <= 0
+        dokundu = simdi_dokundu or bool(u_ and ((u_[1] if y > 0 else u_[0]) - b_["giris"]) * y <= 0)
+        if not dokundu and ((f - b_["stop"]) * y <= 0 or simdi_iso >= b_["son"]): degisti = True; continue          # stop önce geldi / süre doldu: iptal
         if kalkan and kalkan.get("yon") == -y and str(b_["kod"]).split("/")[0] != "BTC": degisti = True; continue   # BTC acil protokolü: ters yöndeki emir iptal
-        if ((f - b_["giris"]) * y <= 0 and S["nakit"] >= b_["tutar"] and not any(p["kod"] == b_["kod"] for p in S["acik"])
+        if (dokundu and S["nakit"] >= b_["tutar"] and not any(p["kod"] == b_["kod"] for p in S["acik"])
                 and len(S["acik"]) < MAKS and sum(1 for p in S["acik"] if p["yon"] == y) < AYNI_YON):
-            p = {k_: v for k_, v in b_.items() if k_ != "son"}; p["acilis"] = simdi_iso; p["giris"] = min(f, b_["giris"]) if y > 0 else max(f, b_["giris"])
+            p = {k_: v for k_, v in b_.items() if k_ != "son"}; p["acilis"] = simdi_iso
+            p["giris"] = (min(f, b_["giris"]) if y > 0 else max(f, b_["giris"])) if simdi_dokundu else b_["giris"]
+            p["son_kontrol"] = bas_   # dolduğu pencerede stopa da değdiyse açık pozisyon döngüsü aynı pencereyle kapatır (testteki gibi)
             # limitten daha iyi dolduysa stop mesafesi (dolayısıyla risk) değişir: R ve kâr merdiveni gerçek girişle
             p["risk_yuzde"] = round(abs(p["giris"] - p["stop"]) / p["giris"], 5); p["risk_usd"] = round(p["tutar"] * p["kaldirac"] * (p["risk_yuzde"] + 2 * KOM), 2)
             S["nakit"] -= p["tutar"]; S["acik"].append(p); degisti = True; continue
+        if simdi_iso >= b_["son"]: degisti = True; continue   # dokundu ama sınır / nakit yüzünden dolmadı ve süre bitti
         bek.append(b_)
     S["bekleyen"] = bek
     for p in S["acik"]:
@@ -690,7 +715,10 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None, fon=False):
                 kl0 = p.get("kalan", 1.0); e_ = VS.isle(p, f)
                 if kl0 < 1 and e_: p["fonlama"] = round(p.get("fonlama", 0.0) - e_ * (1 - kl0), 4)
             except Exception as ex: log("masa fonlama", p.get("kod"), str(ex)[:60])
-        karar, pay, neden = yonet(p, f, simdi_iso, kalkan=kalkan)
+        u_ = uc(p["kod"], p.get("son_kontrol") or p["acilis"]) if uc else None
+        p["son_kontrol"] = simdi_iso
+        karar, pay, neden = yonet(p, f, simdi_iso, kalkan=kalkan, uc=u_)
+        if karar == "CLOSE" and p.get("_cikis_px") is not None: f = p.pop("_cikis_px")
         if karar == "HOLD": p["kar_simdi"] = round(_kar(p, f) + p.get("realize", 0.0) - p.get("fonlama", 0.0), 2); kalan.append(p); continue
         degisti = True
         p.setdefault("olaylar", []).append({"t": simdi_iso, "karar": karar, "neden": neden, "fiyat": f})
@@ -893,7 +921,7 @@ def calistir(cikti):
     def fiyat(kod):
         if kod not in fiyatlar: fiyatlar[kod] = OS.anlik_fiyat(kod, "kripto", True)
         return fiyatlar[kod]
-    yonet_hesap(S, fiyat, sz, kalkan, mum_b, fon=True)
+    yonet_hesap(S, fiyat, sz, kalkan, mum_b, fon=True, uc=uclar)
     # 2) tarama
     adaylar, izleme, hepsi = [], [], []; EV = evren(al); taranan = 0
     EV = [b for b in EV if b not in OS.VADELISIZ and OS.vadeli_var(f"{b}/USDT")]

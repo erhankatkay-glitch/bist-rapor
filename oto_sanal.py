@@ -843,7 +843,7 @@ def calistir(cikti):
         S = _defter(f"oto/{KM.HESAP}.json")
         if S and (S.get("acik") or S.get("bekleyen")):   # 12.12.2026: yalnız bekleyen limit emir varken de (dolma kontrolü 5 dk'da bir)
             n0 = len(S["kapali"])
-            degisti_ = KM.yonet_hesap(S, lambda k: anlik_fiyat(k, "kripto", True), simdi, btc_kalkan(), fon=True)
+            degisti_ = KM.yonet_hesap(S, lambda k: anlik_fiyat(k, "kripto", True), simdi, btc_kalkan(), fon=True, uc=KM.uclar)
             dd0 = S.get("dd_min"); S["ozet"] = KM._ozet(S)
             # 12.12.2026: değişiklik olmasa da anlık kâr / fonlama / gün içi en derin düşüş (Binance kapısı) her 5 dakikada kaydedilir
             if degisti_ or S.get("acik") or S.get("dd_min") != dd0:
