@@ -187,6 +187,13 @@ def _ms_(z):
     except Exception: return int(time.time() * 1000) - 7 * 86400_000
 
 
+def _sembol(baz, sem):
+    """Spot adı → Binance USDT-M sürekli sözleşmesi ve fiyat çarpanı: BTC → BTCUSDT (1); PEPE → 1000PEPEUSDT (1000); BABYDOGE → 1MBABYDOGEUSDT."""
+    for on, c in (("", 1), ("1000", 1000), ("1000000", 1_000_000), ("1M", 1_000_000)):
+        if f"{on}{baz}USDT" in sem: return f"{on}{baz}USDT", c
+    return None, 1
+
+
 def kaynak_pozisyonlari(oku, YK):
     """{anahtar: (kaynak, p, yönetici durumu)} — kripto vadeli oto hesaplarının açık pozisyonları."""
     out = {}
@@ -231,6 +238,7 @@ def tur(H, oku, D, simdi, ol=None):
         _, p, _ = src; s = sem.get(m["sem"]) or {"adim": 1, "tik": 0.0001}
         hedef = float(_yuvarla(m["adet0"] * (p.get("kalan") if p.get("kalan") is not None else 1.0), s["adim"]))
         yeni_stop = p.get("stop_guncel") or p.get("stop")
+        if yeni_stop: yeni_stop = yeni_stop * m.get("carpan", 1)   # kaynak birimi → sözleşme birimi (1000PEPE gibi)
         if hedef < m["adet"] - 1e-12 and hedef >= 0:
             az = float(_yuvarla(m["adet"] - hedef, s["adim"]))
             # 12.12.2026: kısmi kapanış Binance alt sınırının (en az adet / tutar) altındaysa reddedilir ve tur yarıda kalırdı (sonraki
@@ -299,13 +307,14 @@ def _yeni(H, K, D, sem, gorulen, bas, simdi, ol, bakiye, kullanilabilir, sinir_a
         if len(D["poz"]) >= int(ayar("BUTCE") // ayar("TEMINAT")): atla("en çok pozisyon sayısı dolu"); continue
         if kullanilabilir < ayar("TEMINAT") * 1.05: atla("kullanılabilir bakiye yetersiz"); continue
         if "@OKX" in str(p["kod"]): atla("yalnız OKX'te işlem gören coin (Binance'teki aynı adlı parite farklı olabilir)"); continue
-        sm = str(p["kod"]).split("/")[0].upper() + "USDT"
-        s = sem.get(sm)
+        sm, crp = _sembol(str(p["kod"]).split("/")[0].upper(), sem)   # 12.12.2026: PEPE → 1000PEPEUSDT (fiyat × 1000) gibi paket sözleşmeler
+        s = sem.get(sm) if sm else None
         if not s: atla("Binance'te vadelisi yok"); continue
         yon = -1 if (p.get("yon") or 1) < 0 else 1
         kal = max(1, min(int(p.get("kaldirac") or 3), int(ayar("MAKS_KALDIRAC"))))
         f = H.isaret(sm); stop = p.get("stop_guncel") or p.get("stop")
         if not stop and p.get("risk_yuzde") and p.get("giris"): stop = p["giris"] * (1 - yon * p["risk_yuzde"])
+        stop = stop * crp if stop else stop   # kaynak (spot birimi) → sözleşme birimi
         if not stop or (f - stop) * yon <= 0: atla("fiyat stopu geçmiş"); continue
         if abs(f / stop - 1) * kal >= 0.8: kal = max(1, int(0.8 / abs(f / stop - 1)))     # stop tasfiyeden önce gelmeli
         # stop gelirse kayıp en çok bütçenin %2'si (oto_sanal.RISK_MAKS ile aynı kural); teminat en çok TEMINAT
@@ -325,7 +334,7 @@ def _yeni(H, K, D, sem, gorulen, bas, simdi, ol, bakiye, kullanilabilir, sinir_a
             try: H.kapat(sm, yon, adet); atla(f"stop konamadı ({h.kod}): pozisyon hemen kapatıldı"); continue
             except HataBinance as h2:   # kapatma da olmadı: stopsuz kayıt (sonraki turda kaynak kapanınca / yeniden denenir), uyarı
                 sid = None; ol.append({"tip": "uyari", "metin": f"{p['kod']}: stop konamadı ({h.kod}) ve kapatılamadı ({h2.kod}) — elle kontrol edin"})
-        m = {"kaynak": kay, "id": p["id"], "kod": p["kod"], "sem": sm, "yon": yon, "kaldirac": kal, "adet": float(adet), "adet0": float(adet), "giris": giris,
+        m = {"kaynak": kay, "id": p["id"], "kod": p["kod"], "sem": sm, "carpan": crp, "yon": yon, "kaldirac": kal, "adet": float(adet), "adet0": float(adet), "giris": giris,
              "stop": fs, "stop_id": sid, "stop_adet": float(adet), "acilis": simdi.isoformat(timespec="minutes"), "teminat": round(teminat, 2)}
         D["poz"][k] = m; kullanilabilir -= teminat; ol.append({"tip": "acildi", **m})
 
@@ -341,7 +350,7 @@ def telegram(ol, D):
         y = ("AL" if o["yon"] > 0 else "SAT") + f" {o['kaldirac']}x"
         if o["tip"] == "acildi":
             sat.append({"sol": f"{OB._kod(o['kod'])} {y}", "sag": f"${o['teminat']:.0f} teminat", "nokta": K.C["yesil"], "logo": (o["kod"], "kripto"),
-                        "alt": f"AÇILDI · giriş {OB._sayi(o['giris'])} · borsada stop {OB._sayi(o['stop'])} · kaynak {OB.KAYNAK.get(o['kaynak'], o['kaynak'])}"})
+                        "alt": f"AÇILDI · giriş {OB._sayi(o['giris'] / o.get('carpan', 1))} · borsada stop {OB._sayi(o['stop'] / o.get('carpan', 1))} · kaynak {OB.KAYNAK.get(o['kaynak'], o['kaynak'])}"})
         else:
             k = o.get("kar") or 0
             if o["tip"] == "kapandi":   # Binance gelir kaydındaki NET sonuç (komisyon + fonlama dahil) varsa o gösterilir
@@ -349,7 +358,7 @@ def telegram(ol, D):
                 if kn is not None: k = kn
             sat.append({"sol": f"{OB._kod(o['kod'])} {y}", "sag": ("+" if k >= 0 else "−") + f"${abs(k):.2f}", "sag_renk": K.C["yesil"] if k >= 0 else K.C["kirmizi"],
                         "nokta": K.C["altin"] if o["tip"] == "kar" else (K.C["yesil"] if k >= 0 else K.C["kirmizi"]), "logo": (o["kod"], "kripto"),
-                        "alt": ("KÂR ALINDI · %" + f"{o['pay'] * 100:.0f} kapandı" if o["tip"] == "kar" else f"KAPANDI · {o.get('sebep', '')}") + f" · {OB._sayi(o.get('cikis'))}"})
+                        "alt": ("KÂR ALINDI · %" + f"{o['pay'] * 100:.0f} kapandı" if o["tip"] == "kar" else f"KAPANDI · {o.get('sebep', '')}") + f" · {OB._sayi((o.get('cikis') or 0) / o.get('carpan', 1))}"})
     yol = "binance_kart.png"
     K.bildirim_karti(f"BINANCE  ·  {ortam}", f"{len(olay)} işlem", f"Bakiye ${D.get('bakiye', 0):,.2f}".replace(",", "X").replace(".", ",").replace("X", "."),
                      [{"baslik": "BINANCE VADELİ", "satirlar": sat[:12]}], yol, not_=f"Sistemin kripto vadeli sinyalleri; işlem başı {ayar('TEMINAT'):.0f} USDT teminat, stoplar borsada.")

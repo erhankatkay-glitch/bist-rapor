@@ -1550,3 +1550,30 @@ def test_binance_kismi_kapanis_alt_sinir(monkeypatch):
     p.update(kalan=0.1)                                   # kalan 0,0025 (2 $) da alt sınırın altında: hepsi kapanır
     BV.tur(H, oku, D, t0 + dt.timedelta(hours=4))
     assert B.poz[("ZECUSDT", "SHORT")] == 0 and not D["poz"]
+
+
+def test_binance_1000_paket_sozlesme(monkeypatch):
+    """Spot PEPE → Binance 1000PEPEUSDT: stop ve sonraki stop taşımaları × 1000 çevrilir; vadelisi yok diye atlanmaz."""
+    import datetime as dt, binance_vadeli as BV
+    monkeypatch.setenv("BINANCE_KAYNAK", "ict")
+    assert BV._sembol("PEPE", {"1000PEPEUSDT": {}}) == ("1000PEPEUSDT", 1000) and BV._sembol("BTC", {"BTCUSDT": {}}) == ("BTCUSDT", 1)
+    assert BV._sembol("XYZ", {}) == (None, 1)
+    B = _SahteBinance(); B.fiyat["1000PEPEUSDT"] = 0.012
+    eski = B.istek
+    def istek(y, yol, p=None, imzali=True):
+        if yol == "/fapi/v1/exchangeInfo":
+            r = eski(y, yol, p, imzali)
+            r["symbols"].append({"symbol": "1000PEPEUSDT", "status": "TRADING", "contractType": "PERPETUAL", "quoteAsset": "USDT", "filters": [
+                {"filterType": "LOT_SIZE", "stepSize": "1", "minQty": "1"}, {"filterType": "PRICE_FILTER", "tickSize": "0.000001"}, {"filterType": "MIN_NOTIONAL", "notional": "5"}]})
+            return r
+        return eski(y, yol, p, imzali)
+    B.istek = istek; H = BV.Hesap(B)
+    t0 = dt.datetime(2026, 12, 6, 12, tzinfo=dt.timezone.utc)
+    p = {"id": "p1", "kod": "PEPE/USDT", "yon": 1, "kaldirac": 2, "giris": 0.000012, "stop": 0.0000114, "acilis": "2026-12-06T12:30+00:00", "kalan": 1.0}
+    V = {"oto/ict_kripto_vadeli.json": {"acik": [p]}, "yonetim/kararlar.json": {"hesaplar": {}}}
+    D = {"baslama": "2026-12-06T12:00+00:00"}
+    ol = BV.tur(H, lambda y: V.get(y), D, t0 + dt.timedelta(hours=1))
+    m = D["poz"]["ict|p1"]
+    assert ol[0]["tip"] == "acildi" and m["sem"] == "1000PEPEUSDT" and abs(m["stop"] - 0.0114) < 1e-9 and m["carpan"] == 1000
+    p["stop_guncel"] = 0.0000119
+    BV.tur(H, lambda y: V.get(y), D, t0 + dt.timedelta(hours=2)); assert abs(D["poz"]["ict|p1"]["stop"] - 0.0119) < 1e-9

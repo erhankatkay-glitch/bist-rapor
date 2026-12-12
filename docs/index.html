@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v175";
+const SAYFA_SURUM = "v176";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1501,7 +1501,7 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
     const bk = (BN.kapali || []).filter(x => x.kaynak === "kvmasa"), net = x => x.kar_net != null ? x.kar_net : (x.kar || 0), top = bk.reduce((a, x) => a + net(x), 0);
     const ort = {testnet: "DEMO (sahte para)", demo: "DEMO (sahte para)", gercek: "GERÇEK HESAP"}[BN.ortam] || BN.ortam || "";
     h += `<div class="kart" style="font-size:12px"><b>🟡 Binance · ${esc(ort)}</b> · bakiye $${tr(BN.bakiye || 0, 2)}${BN.bakiye0 ? ` (başlangıç $${tr(BN.bakiye0, 2)})` : ""} · açık ${Object.keys(BN.poz || {}).length} · masa kapanan ${bk.length}${bk.length ? ` · net ${top >= 0 ? "+" : "−"}$${tr(Math.abs(top), 2)}` : ""}
-      ${Object.values(BN.poz || {}).map(m => `<div class="not" style="font-size:11px;margin-top:3px">${esc(String(m.kod).replace("/USDT", ""))} ${m.yon > 0 ? "LONG" : "SHORT"} ${m.kaldirac}x · giriş ${tr(m.giris, 4)} · borsada stop ${tr(m.stop, 4)}${m.stop_id ? "" : " ⚠️ stop yok"}</div>`).join("")}
+      ${Object.values(BN.poz || {}).map(m => `<div class="not" style="font-size:11px;margin-top:3px">${esc(String(m.kod).replace("/USDT", ""))} ${m.yon > 0 ? "LONG" : "SHORT"} ${m.kaldirac}x · giriş ${tr(m.giris / (m.carpan || 1), 6)} · borsada stop ${tr(m.stop / (m.carpan || 1), 6)}${m.stop_id ? "" : " ⚠️ stop yok"}</div>`).join("")}
       ${bk.slice(-5).reverse().map(x => `<div class="not" style="font-size:11px;margin-top:3px">${net(x) >= 0 ? "✅" : "🔴"} ${esc(String(x.kod).replace("/USDT", ""))} ${x.yon > 0 ? "LONG" : "SHORT"} ${net(x) >= 0 ? "+" : "−"}$${tr(Math.abs(net(x)), 2)}${x.kar_net != null ? " (net)" : ""} · ${esc(x.sebep || "")}</div>`).join("")}
       <div class="not" style="font-size:10.5px;margin-top:4px">Son aynalama: ${esc(tarihSaat(BN.zaman))}. Net = Binance gelir kaydı (kâr/zarar + komisyon + fonlama).</div></div>`;
   }
