@@ -1735,3 +1735,15 @@ def test_tuzak_kirilan_seviyeye_gore():
     d = pd.DataFrame({"Open": o, "High": np.maximum(o, c) + .2, "Low": np.minimum(o, c) - .2, "Close": c, "Volume": 1e6}, index=pd.date_range("2024", periods=len(c)))
     F = TK.ozellikler(d)
     assert list(np.flatnonzero(F["S_kirilim_kabul_gordu"].to_numpy())) == [31] and list(np.flatnonzero(F["E_kirilim_geri_dondu"].to_numpy())) == [32]
+
+
+def test_teknik_canli_hafta_sonu_girisi():
+    """Hisse verisinde pazartesi sinyali → giriş salı açılışı (Cuma→Pazartesi boşluğu girişi perşembeye kaydırmamalı)."""
+    import numpy as np, pandas as pd, teknik_canli as TC
+    idx = pd.bdate_range("2026-11-02", periods=12)   # iş günleri
+    c = np.linspace(100, 111, 12); o = c - 0.5
+    d = pd.DataFrame({"Open": o, "High": c + 1, "Low": o - 1, "Close": c, "Volume": 1e6}, index=idx)
+    pzt = [t for t in idx if t.weekday() == 0][-1]; i = list(idx).index(pzt)
+    x = {"yon": 1, "cikis": "R3", "giris_ayna": float(c[i]), "risk_ayna": 5.0, "sinyal_mum": str(pzt), "giris_mum": str(pzt + (pzt - idx[i - 1]))}
+    TC.yonet(x, d.iloc[: i + 3], np.full(i + 3, 1.0))
+    assert x["giris_doldu"] and abs(x["giris_ayna"] - o[i + 1]) < 1e-9   # salı açılışı

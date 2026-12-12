@@ -27,7 +27,8 @@ def yonet(x, d, A, mal=TF.MAL):
     """Açık kayıt: girişten sonraki KAPANMIŞ mumlarla testteki çıkış. d: o yönün (kısada aynalı) mumları. Kapanırsa True."""
     y = x["yon"]; ks, kh, mk, iz = TF.CIKIS[x["cikis"]]
     g = x["giris_ayna"]; risk = x["risk_ayna"]; st = x.get("stop_ayna", g - risk); hd = g + kh * risk if kh else None; tepe = x.get("tepe_ayna", g)
-    t0 = pd.Timestamp(x["giris_mum"]); i0 = int(np.searchsorted(d.index, t0))
+    # giriş mumu = sinyal mumundan SONRAKİ ilk mum (hafta sonu / tatil boşluğu olan hisse verisinde "son mum + aralık" yanlış güne düşüyordu)
+    i0 = int(np.searchsorted(d.index, pd.Timestamp(x["sinyal_mum"]), side="right")) if x.get("sinyal_mum") else int(np.searchsorted(d.index, pd.Timestamp(x["giris_mum"])))
     o, h, l, c = (d[k].to_numpy(float) for k in ("Open", "High", "Low", "Close"))
     if not x.get("giris_doldu") and i0 < len(o):   # giriş mumu oluştu: testteki gibi o mumun AÇILIŞI giriş; stop / hedef aynı ATR mesafesiyle
         g = float(o[i0]); st = g - risk; tepe = g; hd = g + kh * risk if kh else None
