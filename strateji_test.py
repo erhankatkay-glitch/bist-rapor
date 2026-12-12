@@ -167,11 +167,11 @@ def islemler(d, sin, yon_mod="uzun"):
 EVREN_N = 70   # kripto: her tarihte son 30 günlük dolar hacmine göre ilk 70 (o tarihteki evren)
 
 
-def tarihteki_evren(veri, n=EVREN_N):
+def tarihteki_evren(veri, n=EVREN_N, pencere=30):
     """12.12.2026 HAYATTA KALMA YANLILIĞI düzeltmesi: bugünün en hacimli coinleriyle 2019'dan test etmek, sonradan büyüyen kazananların
     erken yükselişini teste katar (SOL 2020'de 1 $). Her mumda yalnız O TARİHTE son 30 günlük dolar hacmine göre ilk n coin işlem açabilir.
     → {kod: bool dizisi (mum sırasıyla)}. Not: Binance'ten silinmiş coinler havuzda yok (bu yanlılığın kalan kısmı)."""
-    dv = pd.DataFrame({k: (d["Close"] * d["Volume"]).rolling(30, min_periods=20).mean() for k, d in veri.items() if "Volume" in d}).sort_index()
+    dv = pd.DataFrame({k: (d["Close"] * d["Volume"]).rolling(pencere, min_periods=max(5, pencere * 2 // 3)).mean() for k, d in veri.items() if "Volume" in d}).sort_index()
     sira = dv.shift(1).rank(axis=1, ascending=False)   # karar anında bilinen (önceki mumlara kadar) hacim
     return {k: (sira[k] <= n).reindex(veri[k].index).fillna(False).to_numpy() for k in dv.columns}
 
@@ -179,7 +179,7 @@ def tarihteki_evren(veri, n=EVREN_N):
 def degerlendir(veri, pz, tf, yon_mod="uzun", tohum=7, strateji="ema_jma"):
     mal = MALIYET[pz]; rng = np.random.default_rng(tohum)
     T, rast, bh, sure = [], [], [], 0
-    EV = tarihteki_evren(veri) if pz == "kripto" else None
+    EV = tarihteki_evren(veri, pencere=180 if tf == "4S" else 30) if pz == "kripto" else None   # 30 GÜN (4 saatlikte 180 mum)
     for k, d in veri.items():
         d = d.dropna(subset=["Open", "Close"])
         if len(d) < 300: continue

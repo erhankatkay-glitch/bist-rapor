@@ -98,7 +98,7 @@ def calistir(cikti, tf="G", pz="kripto"):
     v = FF.veri(pz, tf, kripto_n=150) if pz == "kripto" else FF.veri(pz, tf); V = v[0] if isinstance(v, tuple) else v
     onder = v[1] if isinstance(v, tuple) and len(v) > 1 else None
     if onder in V and pz != "kripto": V = {k: d for k, d in V.items() if k != onder}   # piyasa öncüsü endeks (XU100, S&P 500) varlık değil
-    if pz == "kripto": EV = ST.tarihteki_evren(V)
+    if pz == "kripto": EV = ST.tarihteki_evren(V, pencere=180 if tf == "4S" else 30)   # 30 günlük hacim (4 saatlikte 180 mum; önceden 5 gündü)
     else: EV = {k: np.ones(len(d), bool) for k, d in V.items()}   # hisse / emtia evreni sabit liste (kripto gibi sonradan doğan kazanan yok)
     YONLER = (1, -1) if pz == "kripto" else (1,)
     satir = []   # her yön için birleşik panel
