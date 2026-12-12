@@ -455,7 +455,8 @@ def degerlendir(kod, V, ek, yon, simdi):
     U["risk"] = u_risk(stop_yuzde, ek.get("fon"), ek.get("oz"), yon, V["1h"]["Close"].iloc[-1])
     puan = sum(AGIRLIK[k] * U[k][0] for k in AGIRLIK)
     U_ = {k: round(AGIRLIK[k] * v[0], 2) for k, v in U.items()}
-    P = ogrenen_olasilik(ek.get("ogrenen"), {k: v[0] for k, v in U.items()}, yon, d1, stop_yuzde)
+    # 12.12.2026: öğrenen katman (kv_masa_test) RSI / ADX / ATR'yi GERÇEK fiyattan öğrendi; SHORT'ta aynalı d1 verilince RSI ≈ 100 − RSI oluyordu
+    P = ogrenen_olasilik(ek.get("ogrenen"), {k: v[0] for k, v in U.items()}, yon, V["1h"], stop_yuzde)
     kq, gq = u_quant(kod, yon, ek.get("alfa"), P); puan *= kq
     kf, gf, pf = u_fiboayna(ek.get("fiboayna"), float(V["1h"]["Close"].iloc[-1]), yon)
     puan *= kf; gq = gq + ([f"FiboAyna uzmanı ×{kf:.2f}"] if pf is not None else []) + gf
@@ -544,6 +545,7 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None):
         if not f: bek.append(b_); continue
         y = b_["yon"]
         if (f - b_["stop"]) * y <= 0 or simdi_iso >= b_["son"]: degisti = True; continue          # stop önce geldi / süre doldu: iptal
+        if kalkan and kalkan.get("yon") == -y and str(b_["kod"]).split("/")[0] != "BTC": degisti = True; continue   # BTC acil protokolü: ters yöndeki emir iptal
         if ((f - b_["giris"]) * y <= 0 and S["nakit"] >= b_["tutar"] and not any(p["kod"] == b_["kod"] for p in S["acik"])
                 and len(S["acik"]) < MAKS and sum(1 for p in S["acik"] if p["yon"] == y) < AYNI_YON):
             p = {k_: v for k_, v in b_.items() if k_ != "son"}; p["acilis"] = simdi_iso; p["giris"] = min(f, b_["giris"]) if y > 0 else max(f, b_["giris"])

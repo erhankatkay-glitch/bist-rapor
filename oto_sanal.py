@@ -836,7 +836,7 @@ def calistir(cikti):
     try:   # 🧠 kripto vadeli masası: pozisyon yönetim motoru her turda canlı fiyatla (girişler kv_masa.py saatlik)
         import kv_masa as KM
         S = _defter(f"oto/{KM.HESAP}.json")
-        if S and S.get("acik"):
+        if S and (S.get("acik") or S.get("bekleyen")):   # 12.12.2026: yalnız bekleyen limit emir varken de (dolma kontrolü 5 dk'da bir)
             n0 = len(S["kapali"])
             if KM.yonet_hesap(S, lambda k: anlik_fiyat(k, "kripto", True), simdi, btc_kalkan()):
                 S["ozet"] = KM._ozet(S)

@@ -1260,3 +1260,14 @@ def test_binance_gercek_ortam_ilk_turda_kapi_ve_hata_kaydi(monkeypatch):
     ol = BV.tur(H2, V.get, D2, t0 + dt.timedelta(hours=1))
     assert "kvmasa|m1" in D2["poz"] and any(o["tip"] == "uyari" for o in ol)
     m = D2["poz"]["kvmasa|m1"]; assert m["adet"] * (800 - 780) <= 4 + 1e-9   # stopta kayıp kaynağın riskini (4 $) aşmaz
+
+
+def test_masa_ogrenen_ozellikleri_gercek_fiyattan():
+    """Öğrenen katmana SHORT'ta da gerçek fiyatın RSI'si verilir (eğitimde olduğu gibi)."""
+    import numpy as np, pandas as pd, kv_masa as K
+    i = pd.date_range("2026-01-01", periods=200, freq="h"); c = 100 * np.exp(np.linspace(0, 0.3, 200))
+    d = pd.DataFrame({"Open": c, "High": c * 1.002, "Low": c * 0.998, "Close": c, "Volume": 1.0, "TakerBuy": 0.5}, index=i)
+    O = {"karar": "geçti", "kazanan": "lojistik", "ozellik_olcek": "ham", "olcek": {"mu": [0] * 13, "sd": [1] * 13},
+         "lojistik_w": [0] * 10 + [1.0, 0, 0, 0]}   # yalnız RSI'ye bakan sahte model
+    uz = {k: 0.0 for k in K.AGIRLIK0}
+    assert abs(K.ogrenen_olasilik(O, uz, -1, d, 0.02) - K.ogrenen_olasilik(O, uz, 1, d, 0.02)) < 1e-12
