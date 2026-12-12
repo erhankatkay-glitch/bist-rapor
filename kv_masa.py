@@ -56,8 +56,37 @@ def log(*a): print(*a, flush=True)
 
 
 # ------------------------------------------------------------------ veri
+OKX_BAR = {"15m": "15m", "1h": "1H", "4h": "4H", "1d": "1Dutc"}
+
+
+def mumlar_okx(baz, aralik, n=300):
+    """12.12.2026: Binance'te SPOT paritesi olmayan (yalnız vadeli) coinler için OKX sürekli vadeli mumları (sayfalı, en çok n).
+    Alıcı (taker) payı OKX mumunda yok → TakerBuy sütunu konmaz; o uzman bu coinde nötr kalır."""
+    try:
+        sat, son = [], None
+        while len(sat) < n:
+            p = {"instId": f"{baz}-USDT-SWAP", "bar": OKX_BAR[aralik], "limit": 100 if son else 300}   # geçmiş ucu en çok 100
+            if son: p["after"] = son
+            for dene in range(3):   # OKX herkese açık uç: saniyede ~10 istek; sınıra takılırsa (kod ≠ 0) kısa bekleyip yeniden
+                j = requests.get("https://www.okx.com/api/v5/market/history-candles" if son else "https://www.okx.com/api/v5/market/candles", params=p, timeout=15).json()
+                if str(j.get("code", "0")) == "0": break
+                time.sleep(0.6 * (dene + 1))
+            d = j.get("data") or []
+            if not d: break
+            sat += d; son = d[-1][0]
+            if len(d) < 100: break
+        if not sat: return None
+        df = pd.DataFrame([x[:9] for x in sat], columns=["t", "Open", "High", "Low", "Close", "v", "Volume", "qv", "ok"]).drop_duplicates("t")
+        df = df[df["ok"] == "1"]   # yalnız kapanmış mumlar
+        df.index = pd.to_datetime(df["t"].astype("int64"), unit="ms"); df = df.sort_index()
+        return df[["Open", "High", "Low", "Close", "Volume"]].astype(float).iloc[-n:]
+    except Exception as ex:
+        log("OKX mum", baz, aralik, str(ex)[:60]); return None
+
+
 def mumlar(baz, aralik, n=300):
     import bist_kripto as KR
+    if baz in YALNIZ_VADELI: return mumlar_okx(baz, aralik, n)
     r = KR._get(f"{KR.BINANCE}/klines", symbol=f"{baz}USDT", interval=aralik, limit=n)
     if not r: return None
     d = pd.DataFrame(r).iloc[:, :10]
@@ -149,7 +178,8 @@ def _balina_net(metin):
 def _ayna(d):
     """SHORT değerlendirmesi için fiyat ekseni aynalanır (ICT kurallarıyla aynı yöntem): aynı kural, ters yön."""
     import ict_kural as IK
-    a = IK.ayna(d[["Open", "High", "Low", "Close"]]); a["Volume"] = d["Volume"]; a["TakerBuy"] = d["Volume"] - d["TakerBuy"]
+    a = IK.ayna(d[["Open", "High", "Low", "Close"]]); a["Volume"] = d["Volume"]
+    if "TakerBuy" in d: a["TakerBuy"] = d["Volume"] - d["TakerBuy"]   # OKX yedek verisinde alıcı payı yok (sütun eklenmez → uzman nötr)
     return a
 
 
@@ -1113,6 +1143,29 @@ HACIM_MIN = 1e6          # 24 saatlik en az 1 milyon $ spot işlem hacmi (altı:
 STABIL = {"USDC", "FDUSD", "TUSD", "USDP", "DAI", "EUR", "EURI", "AEUR", "USD1", "BFUSD", "XUSD", "RLUSD", "USDE", "PAXG"}
 
 
+YALNIZ_VADELI = set()   # Binance spot paritesi olmayan, vadeli hacmiyle evrene giren coinler (mumları OKX'ten)
+
+
+def vadeli_hacimler():
+    """{baz: 24 saatlik VADELİ işlem hacmi $} — OKX USDT-SWAP + Hyperliquid (Binance vadeli API'si GitHub'ın ABD sunucularına kapalı).
+    Vadeli masası vadeli işlem açar: likidite süzgeci (≥ 1 milyon $) spot hacmi kadar vadeli hacmine de bakmalı."""
+    V = {}
+    try:
+        for x in requests.get("https://www.okx.com/api/v5/market/tickers", params={"instType": "SWAP"}, timeout=15).json().get("data", []):
+            b, q = x["instId"].split("-")[:2]
+            if q != "USDT": continue
+            V[b.upper()] = max(V.get(b.upper(), 0.0), float(x.get("volCcy24h") or 0) * float(x.get("last") or 0))
+    except Exception as ex: log("OKX vadeli hacim alınamadı:", str(ex)[:60])
+    try:
+        m, c = requests.post("https://api.hyperliquid.xyz/info", json={"type": "metaAndAssetCtxs"}, timeout=15).json()
+        for u, x in zip(m.get("universe", []), c):
+            if u.get("isDelisted"): continue
+            n_ = str(u["name"]); n_ = n_[1:] if n_.startswith("k") and n_[1:].isupper() else n_
+            V[n_.upper()] = max(V.get(n_.upper(), 0.0), float(x.get("dayNtlVlm") or 0))
+    except Exception as ex: log("Hyperliquid vadeli hacim alınamadı:", str(ex)[:60])
+    return V
+
+
 def evren(al):
     """Binance'teki BÜTÜN USDT paritelerinden: 24 saatlik hacmi ≥ 1 milyon $, stabil / kaldıraçlı token olmayan ve sürekli vadeli
     sözleşmesi olan (OKX / Hyperliquid) coinler, hacme göre. Liste alınamazsa radar + canlı fiyat listesine döner."""
@@ -1124,9 +1177,16 @@ def evren(al):
             sm = x.get("symbol", "")
             if not sm.endswith("USDT"): continue
             b = sm[:-4]
-            if not b.isalnum() or b in STABIL or b.endswith(("UP", "DOWN", "BULL", "BEAR")) or float(x.get("quoteVolume") or 0) < HACIM_MIN: continue
+            if not b.isalnum() or b in STABIL or b.endswith(("UP", "DOWN", "BULL", "BEAR")): continue
             if int(x.get("count") or 0) == 0: continue
-            L.append((float(x["quoteVolume"]), b))
+            L.append((float(x.get("quoteVolume") or 0), b))
+        # 12.12.2026: süzgeç aynı (≥ 1 milyon $ hacim) ama hacim = max(spot, VADELİ). Önceden yalnız Binance SPOT hacmine bakılıyordu:
+        # spotu zayıf ama vadelisi çok işlem gören coinler ve Binance'te spot paritesi hiç olmayan (yalnız vadeli) coinler hiç taranmıyordu.
+        VH = vadeli_hacimler(); spot = {b for _, b in L}
+        L = [(max(v, VH.get(b, 0.0)), b) for v, b in L]
+        for b, v in VH.items():
+            if b not in spot and b.isalnum() and b not in STABIL and not b.endswith(("UP", "DOWN", "BULL", "BEAR")): L.append((v, b)); YALNIZ_VADELI.add(b)
+        L = [(v, b) for v, b in L if v >= HACIM_MIN]
         tek = [b for _, b in sorted(L, reverse=True)]
         if len(tek) >= 20: return tek[:EVREN_MAKS]
     except Exception as ex: log("Binance 24 saat listesi alınamadı:", str(ex)[:80])
@@ -1252,7 +1312,7 @@ def calistir(cikti):
     # 2) tarama
     adaylar, izleme, hepsi = [], [], []; EV = evren(al); taranan = 0
     EV = [b for b in EV if b not in OS.VADELISIZ and OS.vadeli_var(f"{b}/USDT")]
-    log("evren (Binance USDT, hacim ≥ 1 milyon $, vadelisi olan)", len(EV), EV[:12])
+    log("evren (spot ya da vadeli hacmi ≥ 1 milyon $, vadelisi olan)", len(EV), "· yalnız vadeli:", len([b for b in EV if b in YALNIZ_VADELI]), EV[:12])
     from concurrent.futures import ThreadPoolExecutor
 
     def _veri(b):   # ağ işleri paralel (6 iş parçacığı): mumlar, fonlama, açık pozisyon, FiboAyna serisi
