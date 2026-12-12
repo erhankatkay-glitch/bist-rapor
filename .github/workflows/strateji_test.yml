@@ -13,6 +13,7 @@ permissions:
 
 env:
   FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+  FIBO_ANAHTAR: ${{ secrets.FIBO_ANAHTAR }}   # FiboAyna modülleri (şifreli paket) yalnız çağrılır; kod kayda yazılmaz
 
 jobs:
   test:

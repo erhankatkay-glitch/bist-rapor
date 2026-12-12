@@ -42,9 +42,9 @@ RASTGELE = os.environ.get("MASA_RASTGELE") == "1"   # sızıntı sınaması: ger
 
 
 def _rastgele_veri(baz, aralik, bas_ms):
-    f = {"4h": "4h", "1h": "h", "15m": "15min"}[aralik]; off = pd.tseries.frequencies.to_offset(f)
+    f = {"4h": "4h", "1h": "h", "15m": "15min", "1d": "D"}[aralik]; off = pd.tseries.frequencies.to_offset(f)
     son = pd.Timestamp.now("UTC").tz_localize(None).floor(f) - off
-    n = int((son - pd.Timestamp(int(bas_ms), unit="ms")) / pd.Timedelta(off)) + 1
+    n = int((son - pd.Timestamp(int(bas_ms), unit="ms")) / pd.Timedelta(seconds={"4h": 14400, "h": 3600, "15min": 900, "D": 86400}[f])) + 1
     rng = np.random.default_rng(abs(hash((baz, aralik))) % 2**32)
     i = pd.date_range(end=son, periods=n, freq=f); c = 50 * np.exp(rng.normal(0, 0.006 if f == "15min" else 0.012, n).cumsum()); o = np.r_[c[0], c[:-1]]
     s_ = 0.003 if f == "15min" else 0.006   # fitiller rastgele (sabit oranlı fitil yerel tepe / dip oluşturamaz: yapı uzmanları çalışmaz)
@@ -196,6 +196,60 @@ def _turev_gecmis(baz, bas_ms):
     out = out[~out.index.duplicated()].resample("1h").last().dropna()   # canlıdaki OKX saatlik ile aynı sıklık
     log("türev", baz, len(out), "saat")
     return out
+
+
+FIBO = {}   # baz → {gün (tamamlanmış): (fv, ws)} — FiboAyna'nın o güne kadarki günlük mumlarla durumu
+
+
+def _fibo_moduller():
+    """Kullanıcının FiboAyna modülleri (şifreli paket; kod / kural DEĞİŞMEZ, yalnız çağrılır). Yoksa None. Kod hiçbir kayda yazılmaz."""
+    try:
+        import fibo_tarama as FT, fibo_formasyon as FM, fibo_cekirdek as F
+        return FT, FM, F
+    except Exception:
+        pass
+    try:
+        if os.environ.get("FIBO_YEREL"): sys.path.insert(0, os.environ["FIBO_YEREL"])
+        elif os.environ.get("FIBO_ANAHTAR"):
+            import fibo_yukle; fibo_yukle.ac()
+        else: return None
+        import fibo_tarama as FT, fibo_formasyon as FM, fibo_cekirdek as F
+        return FT, FM, F
+    except Exception as ex:
+        log("FiboAyna modülleri açılamadı:", type(ex).__name__); return None
+
+
+def fibo_gunluk(baz, V1, bas_ms):
+    """Her TAMAMLANMIŞ gün için FiboAyna durumu (canlı günlük taramadaki alanlarla aynı): Boğa Çizgisi, bulut, VIDYA tablosu (günlük /
+    haftalık / aylık), yapı tipi, PDA-1 / PDA-2, stop, formasyon; özel WaveTrend ve Stokastik RSI. Yalnız o güne kadarki mumlar (ileriye bakmaz)."""
+    Mo = _fibo_moduller()
+    if Mo is None or V1 is None: return None
+    FT, FM, F = Mo
+    # canlı günlük tarama FiboAyna'yı uzun geçmişle hesaplar (aylık VIDYA, yapı 474 mum): testte de ≈5,5 yıllık günlük mum
+    D = veri(baz, "1d", int(bas_ms) - 2000 * 86400 * 1000)
+    if D is None or len(D) < 150: return None
+    D = D[["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Close"])
+    if len(D) and D.index[-1] + pd.Timedelta(days=1) > V1.index[-1] + pd.Timedelta(hours=1): D = D.iloc[:-1]   # son gün tamamlanmamış
+    out = {}; hata = 0; ilk = int(np.searchsorted(D.index.values, np.datetime64(pd.Timestamp(int(bas_ms), unit="ms"))))
+    for k in range(max(120, ilk - 1), len(D)):   # yalnız test dönemi (ve öncesindeki gün)
+        df = D.iloc[max(0, k - 899):k + 1]
+        try:
+            b = FT.bugun(df, True); y = b.get("yapi") or {}
+            fv = {"boga": b.get("boga"), "bd": (b.get("bulut") or {}).get("durum"),
+                  "ho": {"g": list((b.get("vidya_gunluk") or {}).values()), "h": list((b.get("vidya_haftalik") or {}).values()),
+                         "a": list((b.get("vidya_aylik") or {}).values())},
+                  "tip": y.get("tip"), "p1": y.get("pda1"), "p2": y.get("pda2"), "stop": y.get("stop")}
+            d6 = df.iloc[-600:]
+            fm = FM.formasyon(d6["High"].values, d6["Low"].values, d6["Close"].values, d6["Volume"].values, [str(x)[:10] for x in d6.index], fmt=str)
+            if fm: fv["fm"] = {"ad": fm.get("ad"), "yukselis": fm.get("yukselis"), "basarisiz": fm.get("basarisiz")}
+            h_, l_, c_ = (df[x].to_numpy(float) for x in ("High", "Low", "Close"))
+            w1, w2 = F.wavetrend(h_, l_, c_); sk, sd_ = F.stoch_rsi(c_)
+            ws = {"wt1": float(np.asarray(w1)[-1]), "wt2": float(np.asarray(w2)[-1]), "srK": float(np.asarray(sk)[-1]), "srD": float(np.asarray(sd_)[-1])}
+            out[D.index[k]] = (fv, ws)
+        except Exception:
+            hata += 1
+    log("FiboAyna", baz, len(out), "gün", f"({hata} hata)" if hata else "")
+    return out or None
 
 
 def fon_R(baz, t15, gi, gj, yon, sy):
@@ -514,6 +568,7 @@ def calistir(cikti):
             if any(v is None or len(v) < 500 for v in (V4, V1, V15)): log("veri yok", b); continue
             o, h, l, c = (V15[x].to_numpy() for x in ("Open", "High", "Low", "Close")); t15 = V15.index.values; DIZI[b] = (o, h, l, c, t15)
             FON[b] = fonlama_gecmis(b, bas); TUREV[b] = turev_gecmis(b, bas); TV = TUREV[b]; tvi = TV.index.values if TV is not None else None
+            FIBO[b] = fibo_gunluk(b, V1, bas); FG = FIBO[b] or {}
             atrp = pd.Series(M.atr(V1) / V1["Close"].to_numpy(), index=V1.index); atr_es = atrp.rolling(24 * 30, min_periods=200).quantile(0.9)
             a1 = M.atr(V1)
             adimlar = [t for t in V4.index[V4.index >= V1.index[0] + pd.Timedelta(days=20)]]
@@ -528,12 +583,14 @@ def calistir(cikti):
                 if gi >= len(o) - TUT: continue   # 72 saatlik sonucu henüz tamamlanmamış karar anı (etiketi eksik ufuklu olurdu)
                 i1 = len(d1) - 1; atr1 = float(a1[V1.index.get_loc(d1.index[-1])])
                 cb_ = bb["Close"].to_numpy(); btc_adx = M.adx(bb)[0]; btc_yon = 1 if cb_[-1] > M.ema(cb_, 50)[-1] else -1
+                fgv = FG.get(kes.floor("D") - pd.Timedelta(days=1))   # son TAMAMLANMIŞ günün FiboAyna durumu
                 tv_ = None
                 if tvi is not None:   # karar anına kadar (kes dahil değil: saatlik kayıt saat başı) son 8 gün
                     j_ = int(np.searchsorted(tvi, np.datetime64(kes), side="left")); tv_ = TV.iloc[max(0, j_ - 192):j_] if j_ > 48 else None
                 for yon in (1, -1):
                     puan, uz, sy, ger_ = M.degerlendir(f"{b}/USDT", {"4h": d4, "1h": d1, "15m": d15, "btc1": bb},
-                                                     {"kalkan": {}, "turev": tv_}, yon, kes.to_pydatetime().replace(tzinfo=dt.timezone.utc))
+                                                     {"kalkan": {}, "turev": tv_, "fibo_tam": fgv[0] if fgv else None, "fibo_ws": fgv[1] if fgv else None},
+                                                     yon, kes.to_pydatetime().replace(tzinfo=dt.timezone.utc))
                     E = o[gi]; risk = E * sy; m = MAL / sy
                     r = {}
                     for k_ in ("SABIT", "ERKEN_KES", "MOTOR"):   # 12.12.2026: fonlama da maliyet (canlı masada düşülüyor)
@@ -551,7 +608,8 @@ def calistir(cikti):
     out = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "gun": GUN, "coin": COINLER, "degerlendirme": len(K),
            "not": "Geçmişi olmayan ek çıktılar (FiboAyna, günlük tarama, likidasyon, fonlama uzmanı) testte boş: puanlar canlıdan düşük. Fonlama MALİYETİ (Binance geçmişi) R'den düşülür.",
            "fonlama_verisi": sorted(b_ for b_, v in FON.items() if v is not None),
-           "turev_verisi": sorted(b_ for b_, v in TUREV.items() if v is not None), "ek_coin": EK, "dilim": {}, "cikis": {}}
+           "turev_verisi": sorted(b_ for b_, v in TUREV.items() if v is not None), "ek_coin": EK,
+           "fibo_verisi": sorted(b_ for b_, v in FIBO.items() if v), "dilim": {}, "cikis": {}}
     P = np.array([x["puan"] for x in K])
     def ist(v):
         v = np.array(v); return {"n": int(len(v)), "ort_R": round(float(v.mean()), 3) if len(v) else None,

@@ -330,10 +330,58 @@ def u_risk(stop_yuzde, fon, oz, yon, px):
 # ------------------------------------------------------------------ ADAY uzmanlar (12.12.2026): KAYIT MODU — hesaplanır, kaydedilir, gerekçede
 # görünür ama PUANA GİRMEZ. kv_masa_test geçmiş testinde (göreli güç, sıkışma) ya da biriken canlı kayıtlarla (prim, emir defteri)
 # öğrenen katmana anlamlı katkı kanıtlanırsa puana alınır. Hepsi 0…1 pay + gerekçe; SHORT'ta mumlar aynalıdır (degerlendir).
-ADAY = ("goreli", "sikisma", "prim", "defter", "risk_yer", "pa_geri", "hacim_yon", "turev", "baglam")
+ADAY = ("goreli", "sikisma", "prim", "defter", "risk_yer", "pa_geri", "hacim_yon", "turev", "baglam", "fibo_tam")
 # 12.12.2026: risk_yer / pa_geri / hacim_yon — geçmiş testte "zayıf" çıkan risk, Price Action ve hacim uzmanlarının YENİDEN TASARIMI.
 # Eskilerin testteki parçaları (stop mesafesi, tek mum formasyonu, RVOL / CVD) öğrenene yeni bilgi vermiyordu; bu tasarımlar yalnız mumla
 # ölçülebilir ve önce aday olarak sınanır: katkısı gürültü payını aşan, eskisinin yerine puana alınır.
+
+
+def u_fibo_tam(fv, px, yon, ws=None):
+    """FİBOAYNA SORUMLUSU (12.12.2026, kullanıcı isteği): kullanıcının FiboAyna göstergesinin BÜTÜN çizimleri — kod / kural değişmez, yalnız
+    çıktıları okunur (canlı: günlük tarama fibo/kripto.json; geçmiş test: aynı fonksiyonlar o güne kadarki günlük mumlarla).
+    · Boğa Çizgisi (haftalık VIDYA) · 5-8-14 bulutu · hareketli ortalama tablosu (günlük / haftalık / aylık VIDYA 5…233, H34 / H55 dahil)
+    · yapı tipi (Golden Zone / yükseliş / düşüş / bant) · fiyat PDA-1 / PDA-2 alım bölgesinde mi · FiboAyna stop noktası (yapı bozuldu mu, stop
+    mesafesi) · formasyon (yön ve durum) · özel WaveTrend ve Stokastik RSI (günlük). SHORT'ta kurallar ters yönde okunur. → 0…1 (0,5 nötr)."""
+    if not fv or not px: return None, []
+    p, g = 0.5, []
+    try:
+        bg = fv.get("boga")
+        if bg and bg == bg:
+            if (px - bg) * yon > 0: p += 0.12; g.append("Boğa Çizgisi işlem yönünde")
+            else: p -= 0.12; g.append("Boğa Çizgisi ters tarafta")
+        bd = fv.get("bd")
+        if bd in ("yukari", "asagi"):
+            if (bd == "yukari") == (yon > 0): p += 0.08; g.append("5-8-14 bulutu işlem yönünde")
+            else: p -= 0.08; g.append("5-8-14 bulutu ters")
+        ho = fv.get("ho") or {}
+        vs = [v for k_ in ("g", "h", "a") for v in (ho.get(k_) or []) if v and v == v]   # geçmişi yetmeyen (NaN) ortalama sayılmaz
+        if vs:
+            fr = sum(1 for v in vs if (px - v) * yon > 0) / len(vs)
+            p += 0.2 * (fr - 0.5); g.append(f"hareketli ortalama tablosu: {fr * 100:.0f}%'i işlem yönünde (günlük / haftalık / aylık)")
+        tip = fv.get("tip")
+        if tip in ("gz", "yukselis"):
+            p += 0.1 if yon > 0 else -0.1; g.append("FiboAyna yapısı yükselişte" + (" (Golden Zone)" if tip == "gz" else ""))
+        elif tip == "dusus":
+            p += 0.1 if yon < 0 else -0.1; g.append("FiboAyna yapısı düşüşte")
+        st = fv.get("stop")
+        if yon > 0:
+            for ad_, z in (("PDA-1", fv.get("p1")), ("PDA-2", fv.get("p2"))):
+                if z and min(z) <= px <= max(z): p += 0.1; g.append(f"fiyat {ad_} alım bölgesinde"); break
+            if st and px > st and (px - st) / px <= 0.08: p += 0.05; g.append("FiboAyna stopu yakın (makul risk)")
+            elif st and px <= st: p -= 0.15; g.append("FiboAyna stopu kırılmış")
+        else:
+            if st and px < st: p += 0.1; g.append("fiyat FiboAyna stopunun altında (yapı bozuldu)")
+        fm = fv.get("fm") or {}
+        if fm.get("ad") and not fm.get("basarisiz"):
+            yk = bool(fm.get("yukselis"))
+            if yk == (yon > 0): p += 0.08; g.append(f"formasyon işlem yönünde: {str(fm.get('ad'))[:30]}")
+            else: p -= 0.08; g.append(f"formasyon ters: {str(fm.get('ad'))[:30]}")
+        if ws:
+            if ws.get("wt1") is not None and ws.get("wt2") is not None and (ws["wt1"] - ws["wt2"]) * yon > 0: p += 0.05; g.append("özel WaveTrend işlem yönünde")
+            if ws.get("srK") is not None and ws.get("srD") is not None and (ws["srK"] - ws["srD"]) * yon > 0: p += 0.04; g.append("Stokastik RSI işlem yönünde")
+    except Exception:
+        return None, []
+    return float(np.clip(p, 0, 1)), g
 
 
 def u_baglam(d4):
@@ -674,7 +722,8 @@ def degerlendir(kod, V, ek, yon, simdi):
     puan *= kf; gq = gq + ([f"FiboAyna uzmanı ×{kf:.2f}"] if pf is not None else []) + gf
     # aday uzmanlar: kayıt modu (puanı değiştirmez)
     A = {"goreli": u_goreli(d1, btc1, yon), "sikisma": u_sikisma(d1), "prim": u_prim(ek.get("prim"), yon), "defter": u_defter(ek.get("defter"), yon),
-         "risk_yer": u_risk_yer(d4, px, stop_yuzde), "pa_geri": u_pa_geri(d1), "hacim_yon": u_hacim_yon(d1, d15), "turev": u_turev(ek.get("turev"), d1, yon), "baglam": u_baglam(d4)}
+         "risk_yer": u_risk_yer(d4, px, stop_yuzde), "pa_geri": u_pa_geri(d1), "hacim_yon": u_hacim_yon(d1, d15), "turev": u_turev(ek.get("turev"), d1, yon), "baglam": u_baglam(d4),
+         "fibo_tam": u_fibo_tam(ek.get("fibo_tam", ek.get("fiboayna")), float(V["1h"]["Close"].iloc[-1]), yon, ek.get("fibo_ws", ek.get("fibo_gercek")))}
     gq = gq + [f"[aday] {x}" for v in A.values() for x in v[1]]
     if yon < 0:   # aynalı mumlarla hesaplanan uzmanların gerekçe metni gerçek yöne çevrilir
         for k in _TERS_UZMAN:
@@ -1083,7 +1132,7 @@ def calistir(cikti):
             bolge = {}
             for e in hb.get("olaylar") or []: bolge[-1 if e.get("sat") else 1] = f"{e.get('bolge', '')} · {e.get('olay', '')}"
             L_ = lik.get(f"{b}USDT")
-            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": (CZ.get(b) or {}).get("fonlama") if (CZ.get(b) or {}).get("fonlama") is not None else fon_b, "oi": oi_b, "cz": CZ.get(b), "akilli": AKL.get(b), "stable": (SV.get("stablecoin") or None), "alfa": alfa, "fibo": fibo, "fiboayna": fva, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}, "prim": PRIM.get(b)}
+            ek = {"ogrenen": OGR, "oz": ozcsv.get(b), "lik": L_, "fon": (CZ.get(b) or {}).get("fonlama") if (CZ.get(b) or {}).get("fonlama") is not None else fon_b, "oi": oi_b, "cz": CZ.get(b), "akilli": AKL.get(b), "stable": (SV.get("stablecoin") or None), "alfa": alfa, "fibo": fibo, "fibo_gercek": fibo, "fiboayna": fva, "bolge": bolge, "kalkan": kalkan, "ict": {y_: ICT.get((b, y_)) for y_ in (1, -1)}, "prim": PRIM.get(b)}
             for yon in (1, -1):
                 puan, uz, sy, ger = degerlendir(b + "/USDT", V, ek, yon, simdi)
                 c1 = V["1h"]["Close"].to_numpy(); atr_p = float(atr(V["1h"])[-1] / c1[-1])
