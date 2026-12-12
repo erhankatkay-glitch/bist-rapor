@@ -328,10 +328,24 @@ def u_risk(stop_yuzde, fon, oz, yon, px):
 # ------------------------------------------------------------------ ADAY uzmanlar (12.12.2026): KAYIT MODU — hesaplanır, kaydedilir, gerekçede
 # görünür ama PUANA GİRMEZ. kv_masa_test geçmiş testinde (göreli güç, sıkışma) ya da biriken canlı kayıtlarla (prim, emir defteri)
 # öğrenen katmana anlamlı katkı kanıtlanırsa puana alınır. Hepsi 0…1 pay + gerekçe; SHORT'ta mumlar aynalıdır (degerlendir).
-ADAY = ("goreli", "sikisma", "prim", "defter", "risk_yer", "pa_geri", "hacim_yon", "turev")
+ADAY = ("goreli", "sikisma", "prim", "defter", "risk_yer", "pa_geri", "hacim_yon", "turev", "baglam")
 # 12.12.2026: risk_yer / pa_geri / hacim_yon — geçmiş testte "zayıf" çıkan risk, Price Action ve hacim uzmanlarının YENİDEN TASARIMI.
 # Eskilerin testteki parçaları (stop mesafesi, tek mum formasyonu, RVOL / CVD) öğrenene yeni bilgi vermiyordu; bu tasarımlar yalnız mumla
 # ölçülebilir ve önce aday olarak sınanır: katkısı gürültü payını aşan, eskisinin yerine puana alınır.
+
+
+def u_baglam(d4):
+    """Bağlam (haftalık / günlük, 4s mumlardan): · haftalık aralıkta (son 42 mum = 7 gün) konum işlem yönünde güçlü ama tepede değil (%50–90)
+    · 20 günlük ortalamanın (EMA120, 4s) üstünde ve eğimi işlem yönünde · fiyat 50 günlük tepeye %3'ten yakın değil (hedef yönünde alan).
+    Aynalı uzayda SHORT için tersi. → 0…1"""
+    h, l, c = (d4[k].to_numpy() for k in ("High", "Low", "Close")); p, g = 0.0, []
+    if len(c) < 130: return 0.0, []
+    hi, lo = h[-42:].max(), l[-42:].min(); kn = (c[-1] - lo) / (hi - lo) if hi > lo else 0.5
+    if 0.5 <= kn <= 0.9: p += 0.4; g.append(f"haftalık aralıkta konum %{kn * 100:.0f} (güçlü, tepede değil)")
+    e = ema(c, 120)
+    if c[-1] > e[-1] and e[-1] > e[-7]: p += 0.3; g.append("20 günlük ortalamanın üstünde, eğim işlem yönünde")
+    if c[-1] < h[-300:].max() * 0.97: p += 0.3; g.append("50 günlük tepeye %3'ten uzak (hedef yönünde alan)")
+    return min(1.0, p), g
 
 
 def u_turev(T, d1, yon):
@@ -658,7 +672,7 @@ def degerlendir(kod, V, ek, yon, simdi):
     puan *= kf; gq = gq + ([f"FiboAyna uzmanı ×{kf:.2f}"] if pf is not None else []) + gf
     # aday uzmanlar: kayıt modu (puanı değiştirmez)
     A = {"goreli": u_goreli(d1, btc1, yon), "sikisma": u_sikisma(d1), "prim": u_prim(ek.get("prim"), yon), "defter": u_defter(ek.get("defter"), yon),
-         "risk_yer": u_risk_yer(d4, px, stop_yuzde), "pa_geri": u_pa_geri(d1), "hacim_yon": u_hacim_yon(d1, d15), "turev": u_turev(ek.get("turev"), d1, yon)}
+         "risk_yer": u_risk_yer(d4, px, stop_yuzde), "pa_geri": u_pa_geri(d1), "hacim_yon": u_hacim_yon(d1, d15), "turev": u_turev(ek.get("turev"), d1, yon), "baglam": u_baglam(d4)}
     gq = gq + [f"[aday] {x}" for v in A.values() for x in v[1]]
     if yon < 0:   # aynalı mumlarla hesaplanan uzmanların gerekçe metni gerçek yöne çevrilir
         for k in _TERS_UZMAN:
