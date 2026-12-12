@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v183";
+const SAYFA_SURUM = "v184";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -3063,7 +3063,7 @@ function plSutun(baslik, liste, pz, tip, bos) {
 function plHesap(h) {   // denetlenecek oto hesap: değer, getiri, endeks, açık işlemler, yönetici durumu
   const yk = h.yonetici && h.yonetici.durum, ok = ["model", "fibomodel", "fibo", "firsat", "bolge", "mtf1s", "mtf4s", "ejmaG", "ejma4S", "majorG", "ict", "kvmasa", "klasik"].includes(h.kaynak);
   return `<details class="kart" style="padding:9px 11px"><summary><div class="satir" style="display:inline-flex;width:calc(100% - 18px)"><div class="a" style="flex:1;min-width:0"><b style="font-size:13px">${yk ? PL_YK[yk] + " " : ""}${esc(h.etiket)}</b>
-      <span style="font-size:11px">${plPara(h.baslangic, h.para, 0)} → ${plPara(h.deger, h.para)} · ${h.acik_sayi} açık${h.yonetici && h.yonetici.durum && h.yonetici.durum !== "aktif" ? " · " + esc(h.yonetici.aciklama || h.yonetici.durum) : ""}</span></div>
+      <span style="font-size:11px">${plPara(h.baslangic, h.para, 0)} → ${plPara(h.deger, h.para)} · ${h.acik_sayi} açık</span>${h.yonetici && h.yonetici.durum && h.yonetici.durum !== "aktif" ? `<span style="font-size:10.5px;color:#F59E0B;white-space:normal">${PL_YK[h.yonetici.durum] || ""} ${esc(h.yonetici.durum)}: ${esc(h.yonetici.aciklama || "")}</span>` : ""}</div>
       <div class="f"><b class="${rk(h.getiri)}">${yz(h.getiri, 2)}</b><span class="not" style="font-size:10.5px">${esc(h.endeks)} ${yz(h.endeks_getiri, 1)}</span></div></div></summary>
     ${(h.acik || []).map(p => `<div class="satir" style="font-size:12px;padding:5px 0;border-bottom:1px solid #222327"><span style="flex:1"><b>${esc(plKod(p.kod))}</b>${p.yon < 0 ? ' <span class="etk sat" style="font-size:9.5px;padding:1px 6px">KISA</span>' : ""}${p.kaldirac ? " " + p.kaldirac + "x" : ""}
       <span class="not" style="font-size:10.5px"> giriş ${fy(p.giris)}${p.stop != null ? " · stop " + fy(p.stop) : ""}${p.kalan != null && p.kalan < 1 ? " · kalan %" + Math.round(p.kalan * 100) : ""}</span></span>
@@ -3086,7 +3086,8 @@ async function plan() {
         <div style="min-width:0">${plSutun("Model portföy", M.pozisyonlar, pz, "model", "Liste yok")}${u.ufuk !== "yillik" ? plSutun("Fırsatlar", u.firsat, pz, "firsat", "Bu vadede açık fırsat yok") : ""}</div>
         <div style="min-width:0">${F ? plSutun("FiboAyna model", FM.pozisyonlar, pz, "model", "Liste yok") + (u.ufuk === "gunluk" ? plSutun("FiboAyna sinyalleri", f.sinyal, pz, "sinyal", "Bugün yeni sinyal yok") : "") : `<div class="not" style="font-size:11px;margin-top:8px">🔒 FiboAyna şifresi girilince görünür.</div>`}</div>
       </div>${u.havuz && u.havuz.length ? `<details style="margin-top:6px"><summary class="not" style="font-size:11.5px">Strateji havuzu listeleri (${u.havuz.length})</summary>${u.havuz.map(s => `<div style="font-size:12px;padding:5px 0;border-bottom:1px solid #222327"><b>${esc(s.ad)}</b> <span class="not">${s.adet} varlık · ${esc((s.kurulus || "").split("-").reverse().join("."))}</span><div class="not" style="font-size:11px">${s.pozisyonlar.map(x => `${esc(plKod(x.kod))} %${tr(x.agirlik * 100, 1)}`).join(" · ")}</div></div>`).join("")}</details>` : ""}</details>`; });
-  const D = [...((P.denetim || {}).hesaplar || []), ...((F || {}).denetim || {}).hesaplar || []], U = [...((P.denetim || {}).uyarilar || []), ...(((F || {}).denetim || {}).uyarilar || [])];
+  const D = [...((P.denetim || {}).hesaplar || []), ...((F || {}).denetim || {}).hesaplar || []], U = [...((P.denetim || {}).uyarilar || []), ...(((F || {}).denetim || {}).uyarilar || [])]
+    .filter(x => !String(x.neden || "").includes("Kripto Vadeli Ekibi"));   // ekibe devredilen eski vadeli hesaplar uyarı değil (ayrı grupta gösterilir)
   const acik = D.reduce((s, x) => s + (x.acik_sayi || 0), 0);
   h += `<h2>Ne denetleyeceğim</h2><div class="not" style="font-size:11px;margin:-2px 2px 6px">${D.length} oto hesap · ${acik} açık işlem${U.length ? ` · ${U.length} yönetici uyarısı` : ""}</div>`;
   const FR = (P.denetim || {}).fren;
@@ -3095,7 +3096,11 @@ async function plan() {
   if (U.length) h += `<div class="kart" style="border-color:#E8B84A55"><b style="font-size:13px">🧭 Yöneticinin uyarıları</b>${U.map(x => `<div style="font-size:12px;padding:5px 0;border-bottom:1px solid #222327">${PL_YK[x.durum] || ""} <b>${esc(x.hesap)}</b> · ${esc(x.aciklama || x.durum)}<div class="not" style="font-size:11px">${esc(x.neden || "")}</div></div>`).join("")}
     <a href="#portfoy/yonetici" class="not" style="display:block;font-size:11.5px;margin-top:6px">Yönetici panosu ›</a></div>`;
   const LP = x => ["model", "fibomodel", "havuz"].includes(x.kaynak), Ds = D.filter(x => !LP(x)).sort((a, b) => (b.acik_sayi || 0) - (a.acik_sayi || 0)), Dl = D.filter(LP);
-  h += `<div class="not" style="font-size:10.5px;font-weight:900;letter-spacing:.8px;color:var(--y);margin:8px 2px 4px">STRATEJİ HESAPLARI · ${Ds.length}</div>` + Ds.map(plHesap).join("");
+  // 12.12.2026: askıdaki / kapalı hesaplar (ör. vadeli tarafı ekibe geçince eski vadeli hesaplar) aktiflerle karışmasın — ayrı ve kapalı grupta
+  const devr = x => x.yonetici && ["askıda", "kapalı"].includes(x.yonetici.durum), Da = Ds.filter(x => !devr(x)), Dd = Ds.filter(devr);
+  h += `<div class="not" style="font-size:10.5px;font-weight:900;letter-spacing:.8px;color:var(--y);margin:8px 2px 4px">STRATEJİ HESAPLARI · ${Da.length} aktif</div>` + Da.map(plHesap).join("");
+  if (Dd.length) h += `<details class="kart" style="padding:9px 11px;border-color:#F59E0B55"><summary><b style="font-size:13px">⏸️ Devreden hesaplar · ${Dd.length}</b> <span class="not" style="font-size:11.5px">· ${Dd.reduce((s, x) => s + (x.acik_sayi || 0), 0)} açık işlem kapanıyor</span>
+      <div class="not" style="font-size:11px">Yeni işlem AÇMAZLAR; kalan açık işlemleri kendi stop / hedefiyle kapanır, sonra hesap durur. Kripto vadeli tarafını artık yalnız Kripto Vadeli Ekibi yönetir.</div></summary>${Dd.map(plHesap).join("")}</details>`;
   if (Dl.length) { const g = Dl.reduce((s, x) => s + (x.getiri || 0), 0) / Dl.length;
     h += `<details class="kart" style="padding:9px 11px"><summary><b style="font-size:13px">Liste portföyleri · ${Dl.length} hesap</b> <span class="${rk(g)}" style="font-size:12px">ort. ${yz(g, 2)}</span><div class="not" style="font-size:11px">model portföy, FiboAyna model, strateji havuzu (liste yenilenince el değiştirir)</div></summary>${Dl.map(plHesap).join("")}</details>`; }
   if (DK) { const SR = {kritik: "#EF4444", "uyarı": "#E8B84A", bilgi: "#A1A1AA"}, kr = DK.karne || {};
