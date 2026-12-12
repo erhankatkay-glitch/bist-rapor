@@ -722,7 +722,7 @@ def degerlendir(v, tf, bulunan, pist, piyasa, baglam=None):
             try:
                 import ogrenen_katman as OK
                 OM = ((OK.model_al().get("formasyon") or {}).get(piyasa) or {})
-                if OM.get("acik"):
+                if OM.get("acik") and OM.get("sizintisiz"):   # 12.12.2026: sızıntılı (etiketi hemen öğrenen) eğitimden gelen süzgeç kullanılmaz
                     oz_o = model_ozellik(Mt, son, ana["stop"] * yon, salinimlar(Mt["High"], Mt["Low"]), rj_yon or 0, ust_trend(a["h"], tf)[-1], yon, kume_ok)
                     po = OK.olasilik(OM, oz_o, (form or {}).get("ad", ""), yon)
                     if po < OM["esik"]: eleme.append(f"öğrenen katman: olasılık {po:.2f} < {OM['esik']:.2f}")

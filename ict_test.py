@@ -154,7 +154,7 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
             import kv_masa_test as KT
             sira_ = np.argsort(zaman); X = np.array([T[i]["oz"] for i in sira_], float); yy = (net[sira_] > 0).astype(float)
             og = KT.ogren(X, yy, [str(T[i]["t"]) for i in sira_], [T[i]["tc"] for i in sira_])   # etiket ancak işlem kapanınca öğrenilir
-            sonuc["ogrenen"] = {k_: og[k_] for k_ in ("ornek", "artı_oran", "kazanan", "tabana_fark_t", "karar")}
+            sonuc["ogrenen"] = {k_: og[k_] for k_ in ("ornek", "artı_oran", "kazanan", "tabana_fark_t", "karar", "sizintisiz")}
             sonuc["ogrenen"]["ozellik"] = ["stop %", "RSI", "EMA50 uzaklığı", "ATR %", "haftanın günü"]
             # canlı süzgeç: eşik = ilk yarıdaki tahminlerin alt %30'u; görülmemiş ikinci yarıda süzülen işlemler süzülmemişlerden iyiyse açılır
             PR = og["_p"]; nn = len(PR); y2 = net[sira_]; q = float(np.quantile(PR[: nn // 2], 0.30))

@@ -60,7 +60,8 @@ def olaylar(pz):
                 if not s: continue
                 try: oz = A17.ozellik(M, t, st * yon, SAL[yon], rj[t] * yon, ut[t], yon)
                 except Exception: continue
-                out.append({"kod": kod, "zaman": d.index[t], "form": form_adi(ad), "yon": yon, "R": float(np.clip(s[0], -3, 6)), **oz})
+                out.append({"kod": kod, "zaman": d.index[t], "cozum": d.index[min(t + F.MAKS_BAR["G"] + 1, n - 1)],   # sonucun en geç belli olduğu an
+                            "form": form_adi(ad), "yon": yon, "R": float(np.clip(s[0], -3, 6)), **oz})
         log(pz, kod, len(out), "olay", round(time.time() - t0), "sn")
     return pd.DataFrame(out)
 
@@ -77,13 +78,15 @@ def ogret(D):
     if len(D) < 300: return {"n": int(len(D)), "acik": False, "not": "az olay (en az 300)"}
     formlar = [f for f, c in D["form"].value_counts().items() if c >= 30]
     X = X_(D, formlar); kol = list(X.columns); y = (D["R"] > 0).astype(float).to_numpy(); r = D["R"].to_numpy()
-    og = KT.ogren(X.to_numpy(float), y); PR = og["_p"]; nn = len(PR)
+    # 12.12.2026: sonuç (R) işlem kapanınca belli olur (en çok MAKS_BAR gün) — etiket ancak o andan sonra öğrenilir (gelecek sızıntısı yok)
+    coz = D["cozum"] if "cozum" in D else D["zaman"] + pd.Timedelta(days=30)
+    og = KT.ogren(X.to_numpy(float), y, [str(z) for z in D["zaman"]], [str(z) for z in coz]); PR = og["_p"]; nn = len(PR)
     q = float(np.quantile(PR[: nn // 2], 0.30)); ik = slice(nn // 2, nn); tut = PR[ik] >= q
     tum, suz = float(r[ik].mean()), float(r[ik][tut].mean()) if tut.any() else float(r[ik].mean())
     ele = float(r[ik][~tut].mean()) if (~tut).any() else 0.0
     acik = (og["karar"] == "geçti" and og["lojistik"]["ikinci_yari"] < og["taban"]["ikinci_yari"] and suz > tum and suz > 0
             and int((~tut).sum()) >= 30 and ele < suz)
-    return {"n": int(nn), "artı_oran": og["artı_oran"], "kazanan": og["kazanan"], "tabana_fark_t": og["tabana_fark_t"], "karar": og["karar"],
+    return {"n": int(nn), "sizintisiz": True, "artı_oran": og["artı_oran"], "kazanan": og["kazanan"], "tabana_fark_t": og["tabana_fark_t"], "karar": og["karar"],
             "log_loss": {k: og[k] for k in ("taban", "lojistik", "sinir_agi")}, "acik": bool(acik), "esik": round(q, 4), "kol": kol,
             "olcek": og["olcek"], "w": og["lojistik_w"], "ikinci_yari": {"hepsi_R": round(tum, 3), "suzulen_R": round(suz, 3), "elenen_R": round(ele, 3),
                                                                            "elenen_oran": round(float((~tut).mean()), 3)},

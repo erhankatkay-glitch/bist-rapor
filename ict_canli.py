@@ -49,7 +49,7 @@ def gecenler():
     ILERI.update((s["model"], s["pz"], s["tf"], s["yon"]) for s in D.get("sonuc", []) if s.get("karar") == "ileri test")
     for s in D.get("sonuc", []):
         c = (s.get("ogrenen") or {}).get("canli") or {}
-        if c.get("acik"): OGREN[(s["model"], s["pz"], s["tf"], s["yon"])] = c
+        if c.get("acik") and (s.get("ogrenen") or {}).get("sizintisiz"): OGREN[(s["model"], s["pz"], s["tf"], s["yon"])] = c   # yalnız sızıntısız eğitim
     return {(s["model"], s["pz"], s["tf"], s["yon"]) for s in D.get("sonuc", []) if s.get("karar") in ("geçti", "ileri test")}
 
 
