@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""KRİPTO VADELİ MASASI: 12 uzmanlı karar motoru + bağımsız pozisyon yönetim motoru (kullanıcının 08.12.2026 tasarımı).
+"""KRİPTO VADELİ MASASI (Kripto Vadeli Ekibi): 8 puan uzmanı + 11 aday uzman + risk sorumlusu + öğrenen katman + strateji kaynakları; ilk tasarım 12 uzmanlı karar motoru + bağımsız pozisyon yönetim motoru (kullanıcının 08.12.2026 tasarımı).
 
 Giriş motoru (saatte bir, kapanmış mumlarla): her coin için LONG ve SHORT ayrı puanlanır (100 puan):
   SMC / ICT 20 · Price Action 15 · Formasyon 10 · Momentum (Stokastik RSI, FiboAyna WaveTrend) 10 · Trend / yapı 15 ·
