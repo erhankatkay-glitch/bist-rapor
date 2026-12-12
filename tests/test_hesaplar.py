@@ -1281,3 +1281,24 @@ def test_kar_koru_kademeli_kar_fiyati_sisirmez():
          "kar_simdi": 25.0, "stop": 98.0}
     OS._kar_koru(p, True)
     assert p["kilit"] < 102.0 and abs(p["kilit"] - 101.0) < 1e-9   # hareketin yarısı: 101
+
+
+def test_masa_uzman_guclendirme():
+    """Balina sınıflaması gerçek etiketlerle; RVOL yalnız işlem yönünde; risk uzmanı yalnız hedef yöndeki dirence bakar;
+    formasyonda teyitli > oluşumda; SHORT'ta negatif uyumsuzluk görülür."""
+    import numpy as np, pandas as pd, kv_masa as K
+    assert K._balina_net("Balina alımı, Sessiz birikim, Satış emilimi (dağıtım)") == 1
+    assert K._balina_net("Satış emilimi (dağıtım), Balina satışı") == -2 and K._balina_net(None) == 0
+    i = pd.date_range("2026-01-01", periods=80, freq="h")
+    c = np.r_[np.full(76, 100.0), [99, 98, 97, 96]]; v = np.r_[np.full(77, 1.0), [5.0, 5.0, 5.0]]
+    d = pd.DataFrame({"Open": c, "High": c * 1.001, "Low": c * 0.999, "Close": c, "Volume": v, "TakerBuy": v / 2}, index=i)
+    p_long, g_long = K.u_hacim(d, 1, None, None, {})
+    p_sh, g_sh = K.u_hacim(K._ayna(d).assign(Volume=d["Volume"], TakerBuy=d["Volume"] / 2), -1, None, None, {})
+    assert any("ters yönde" in x for x in g_long) and any("bu yönde" in x for x in g_sh)
+    assert K.u_risk(0.02, None, {"Direnç": "95"}, 1, 100.0)[0] == 1.0          # direnç fiyatın altında: hedefi kesmez
+    assert K.u_risk(0.02, None, {"Direnç": "102"}, 1, 100.0)[0] < 1.0
+    a, _ = K.u_formasyon({"Formasyon +": "İkili dip – TEYİT (boyun çizgisi kırıldı)"}, 1, d)
+    b, _ = K.u_formasyon({"Formasyon +": "İkili dip – oluşumda"}, 1, d)
+    assert a > b > 0
+    _, gm = K.u_momentum(d, {}, {"Sinyal −": "Gizli negatif uyumsuzluk (RSI)"}, -1)
+    assert any("negatif uyumsuzluk" in x for x in gm)

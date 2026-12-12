@@ -133,6 +133,16 @@ def swinglar(h, l, k=2):
 
 
 # ------------------------------------------------------------------ uzmanlar (her biri 0…1 arası pay + gerekçe; yön: +1 LONG, −1 SHORT)
+import re as _re
+BALINA_AL = _re.compile(r"alımı|birikim|Alım emilimi")      # teknik_bulten / kart ile aynı sınıflama
+BALINA_SAT = _re.compile(r"satışı|dağıtım|Satış emilimi")
+
+
+def _balina_net(metin):
+    """Günlük taramanın 'Balina' hücresi → (alım izi sayısı − satış izi sayısı)."""
+    if not metin: return 0
+    parca = [x.strip() for x in str(metin).split(",") if x.strip()]
+    return sum(1 for x in parca if BALINA_AL.search(x)) - sum(1 for x in parca if BALINA_SAT.search(x))
 def _ayna(d):
     """SHORT değerlendirmesi için fiyat ekseni aynalanır (ICT kurallarıyla aynı yöntem): aynı kural, ters yön."""
     import ict_kural as IK
@@ -165,9 +175,11 @@ def u_smc_ict(d1, d15, d4, yon, simdi, bolge, ict=None):
     return min(1.0, p), g
 
 
-def u_pa(d1, d15):
+def u_pa(d1, d15, yon=1, oz=None):
     import tarayici as T
     p, g = 0.0, []
+    m_gun = (oz or {}).get("Mum +" if yon > 0 else "Mum −")   # günlük taramanın son günlük mumu (gerçek yönlü metin)
+    if m_gun: p += 0.15; g.append(f"günlük mum: {str(m_gun)[:40]}")
     for d, ad, w in ((d1, "1s", 0.45), (d15, "15d", 0.35)):
         m = T.mum_formasyonu(d[["Open", "High", "Low", "Close"]])
         if m.get("Mum yönü") == "Yükseliş": p += w; g.append(f"{ad} {m['Mum formasyonu']}")
@@ -181,7 +193,8 @@ def u_formasyon(oz, yon, d1):
     p, g = 0.0, []
     if oz:
         a, b = (oz.get("Formasyon +"), oz.get("Formasyon −")) if yon > 0 else (oz.get("Formasyon −"), oz.get("Formasyon +"))
-        if a: p += 0.4; g.append(f"günlük formasyon: {a}")
+        if a:   # teyitli / kırılmış formasyon tam puan; yalnız "oluşumda / içinde" olan daha az (henüz gerçekleşmedi)
+            p += 0.4 if ("TEYİT" in str(a) or "KIRILIM" in str(a)) else 0.25; g.append(f"günlük formasyon: {a}")
         if b: p -= 0.2
         k = oz.get("Kırılım") if yon > 0 else oz.get("Kırılım −")
         if k: p += 0.3; g.append(f"kırılım: {k}")
@@ -191,7 +204,7 @@ def u_formasyon(oz, yon, d1):
     return max(0.0, min(1.0, p)), g
 
 
-def u_momentum(d1, fibo, oz):
+def u_momentum(d1, fibo, oz, yon=1):
     """Stokastik RSI (tek başına sinyal değil), RSI, MACD, FiboAyna WaveTrend / Stokastik RSI (günlük, yalnız okunur)."""
     p, g = 0.0, []; c = d1["Close"].to_numpy()
     K, D = stoch_rsi(c)
@@ -208,11 +221,14 @@ def u_momentum(d1, fibo, oz):
             if w1 < -50 and w1 > w2: p += 0.1; g.append("FiboAyna WaveTrend aşırı satımdan dönüyor")
         k_, d_ = fibo.get("srK"), fibo.get("srD")
         if k_ is not None and d_ is not None and k_ > d_: p += 0.1; g.append("FiboAyna günlük Stokastik RSI yukarı")
-    if oz and oz.get("Kesişim/Uyumsuzluk") and "pozitif uyumsuzluk" in str(oz["Kesişim/Uyumsuzluk"]).lower(): p += 0.1; g.append("pozitif uyumsuzluk")
+    if oz:   # günlük taramada bu yönde (gizli dahil) uyumsuzluk: LONG pozitif, SHORT negatif
+        ara = ("pozitif" if yon > 0 else "negatif") + " uyumsuzluk"
+        if ara in (str(oz.get("Kesişim/Uyumsuzluk") or "") + " " + str(oz.get("Sinyal +" if yon > 0 else "Sinyal −") or "")).lower():
+            p += 0.1; g.append(f"günlük {ara}")
     return min(1.0, p), g
 
 
-def u_trend(d4, d1, d15, fibo, oz):
+def u_trend(d4, d1, d15, fibo, oz, yon=1):
     """Piyasa yapısı ve trend: EMA 9/21/50/200 (4s), çoklu zaman dilimi yapı uyumu, ADX, VWAP, FiboAyna VIDYA, destek / direnç."""
     import ict_kural as IK
     p, g = 0.0, []; c4 = d4["Close"].to_numpy(); px = c4[-1]
@@ -225,6 +241,8 @@ def u_trend(d4, d1, d15, fibo, oz):
     if a >= 20 and pdi > ndi: p += 0.15; g.append(f"ADX {a:.0f} (trend güçlü, yön yukarı)")
     if d15["Close"].iloc[-1] > vwap_gun(d15): p += 0.1; g.append("fiyat günlük VWAP üstünde")
     if fibo and fibo.get("v14") is not None and px > fibo["v14"]: p += 0.1; g.append("FiboAyna VIDYA 14 üstünde")
+    yg = str((oz or {}).get("Yapı") or "")
+    if ("YÜKSELEN" in yg and yon > 0) or ("DÜŞEN" in yg and yon < 0): p += 0.1; g.append(f"günlük yapı: {yg}")
     return min(1.0, p), g
 
 
@@ -232,12 +250,15 @@ def u_hacim(d1, yon, lik, fon, oz):
     """RVOL, CVD (Binance gerçek alıcı hacmi), balina, likidasyon haritası (mıknatıs), fonlama (kalabalık taraf)."""
     import tarayici as T
     p, g = 0.0, []; V = d1["Volume"].to_numpy()
-    rv = V[-3:].mean() / max(V[-50:-3].mean(), 1e-12)
-    if rv >= 1.5: p += 0.25; g.append(f"RVOL {rv:.1f}")
+    rv = V[-3:].mean() / max(V[-50:-3].mean(), 1e-12); c_ = d1["Close"].to_numpy()
+    if rv >= 1.5 and c_[-1] > c_[-4]: p += 0.25; g.append(f"RVOL {rv:.1f} (yüksek hacim bu yönde)")   # aynalı uzayda: işlem yönünde hareket
+    elif rv >= 1.5: g.append(f"RVOL {rv:.1f} ama hacim ters yönde")
     cv = T.cvd(d1)
     if (cv.get("CVD eğimi") or 0) > 0.05: p += 0.25; g.append(f"CVD alıcı lehine ({cv['CVD eğimi']:+.2f})")
     if "Birikim" in str(cv.get("Fiyat–CVD uyumsuzluğu", "")): p += 0.1; g.append("fiyat–CVD birikim uyumsuzluğu")
-    if oz and oz.get("Balina") and ("alış" in str(oz["Balina"]).lower() or "+" in str(oz["Balina"])): p += 0.1; g.append(f"balina: {oz['Balina']}")
+    bn = _balina_net((oz or {}).get("Balina"))
+    if bn * yon > 0: p += 0.1; g.append(f"balina izi bu yönde: {str(oz['Balina'])[:50]}")
+    elif bn * yon < 0: p -= 0.1; g.append(f"balina izi ters yönde: {str(oz['Balina'])[:50]}")
     if lik:
         ust = [x for x in lik.get("ust" if yon > 0 else "alt", []) if abs(x["uzaklik"]) < 0.04]
         if ust and max(x["guc"] for x in ust) > 0.6: p += 0.15; g.append("yakın likidasyon kümesi hedef yönünde (mıknatıs)")
@@ -297,7 +318,7 @@ def u_risk(stop_yuzde, fon, oz, yon, px):
     if stop_yuzde > 0.08: p -= 0.3; g.append(f"stop geniş (%{stop_yuzde * 100:.1f})")
     try:
         ser = float(str(oz.get("Direnç" if yon > 0 else "Destek")).replace(",", "").split()[0]) if oz else None
-        if ser and abs(ser / px - 1) < 2 * stop_yuzde: p -= 0.4; g.append(f"en yakın {'direnç' if yon > 0 else 'destek'} 2R'den yakın")
+        if ser and (ser - px) * yon > 0 and abs(ser / px - 1) < 2 * stop_yuzde: p -= 0.4; g.append(f"en yakın {'direnç' if yon > 0 else 'destek'} 2R'den yakın")
     except Exception: pass
     return max(0.0, p), g
 
@@ -413,6 +434,7 @@ def _aynali_metin(k, x):
     """Bu gerekçe aynalı mumlardan mı üretildi? (FiboAyna bölgesi / ICT sinyali / hacimde dış veri metinleri zaten gerçek yönlüdür)"""
     if x.startswith(("FiboAyna bölgesi", "testi geçen ICT", "ileri testteki ICT")): return False
     if k == "hacim": return x.startswith(("CVD", "fiyat–CVD"))
+    if x.startswith(("günlük mum", "günlük yapı", "günlük pozitif", "günlük negatif")): return False
     return True
 
 
@@ -438,11 +460,11 @@ def degerlendir(kod, V, ek, yon, simdi):
                                   "v14": (1 / fibo["v14"]) if fibo.get("v14") else None}
     U = {}
     U["smc_ict"] = u_smc_ict(d1, d15, d4, yon, simdi, ek.get("bolge", {}).get(yon), (ek.get("ict") or {}).get(yon))
-    U["pa"] = u_pa(d1, d15)
+    U["pa"] = u_pa(d1, d15, yon, ek.get("oz"))
     U["formasyon"] = u_formasyon(ek.get("oz"), yon, d1)
-    U["momentum"] = u_momentum(d1, fibo, ek.get("oz") if yon > 0 else None)
-    U["trend"] = u_trend(d4, d1, d15, fibo, ek.get("oz"))
-    U["hacim"] = u_hacim(d1, yon, ek.get("lik"), ek.get("fon"), {**(ek.get("oz") or {}), "_oi": ek.get("oi"), "_akilli": ek.get("akilli"), "_stable": ek.get("stable"), "_cz": ek.get("cz")} if yon > 0 else {"_oi": ek.get("oi"), "_akilli": ek.get("akilli"), "_stable": ek.get("stable"), "_cz": ek.get("cz")})
+    U["momentum"] = u_momentum(d1, fibo, ek.get("oz"), yon)
+    U["trend"] = u_trend(d4, d1, d15, fibo, ek.get("oz"), yon)
+    U["hacim"] = u_hacim(d1, yon, ek.get("lik"), ek.get("fon"), {**(ek.get("oz") or {}), "_oi": ek.get("oi"), "_akilli": ek.get("akilli"), "_stable": ek.get("stable"), "_cz": ek.get("cz")} if yon > 0 else {"Balina": (ek.get("oz") or {}).get("Balina"), "_oi": ek.get("oi"), "_akilli": ek.get("akilli"), "_stable": ek.get("stable"), "_cz": ek.get("cz")})
     U["btc"] = u_btc(btc1, d1, yon, ek.get("kalkan", {}))
     # stop: 15 dakikalık son swing dibi − ¼ ATR(1s) (aynalı uzayda) → gerçek fiyata çevrilir
     l15 = d15["Low"].to_numpy(); a1 = atr(d1)[-1]; px = d1["Close"].iloc[-1]
