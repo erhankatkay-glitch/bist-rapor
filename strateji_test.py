@@ -119,9 +119,33 @@ def k6_bosluk(d, yon_mod="uzun"):
     return out
 
 
+TREND_N = (5, 10, 20, 30, 60, 90, 150, 250, 360)
+
+
+def k6_trend_ens(d):
+    """12.12.2026 — Trend topluluğu (Zarattini, Pagani, Barbon 2025, "Catching Crypto Trends"): 9 Donchian modeli (5–360 günlük kapanış).
+    Model n: kapanış son n günün en yüksek kapanışına eşitse uzun; izleyen stop = son n gün kapanış kanalının orta noktası (yalnız yukarı taşınır),
+    kapanış stopun altına inince çıkar. Topluluk: modellerin en az yarısı uzundaysa gir, yarısının altına inince çık (makalede maruziyet
+    ortalaması; tek işlem biçimine bu eşikle çevrildi). Hepsi o günün kapanışıyla (geleceğe bakmaz)."""
+    c = d["Close"].to_numpy(float); m = len(c); E = np.zeros(m)
+    for n in TREND_N:
+        mx = pd.Series(c).rolling(n, min_periods=n).max().to_numpy(); mn = pd.Series(c).rolling(n, min_periods=n).min().to_numpy()
+        orta = (mx + mn) / 2; ic = False; st = 0.0
+        for i in range(m):
+            if mx[i] != mx[i]: continue
+            if not ic and c[i] >= mx[i]: ic = True; st = orta[i]
+            elif ic:
+                st = max(st, orta[i])
+                if c[i] < st: ic = False
+            E[i] += ic
+    E /= len(TREND_N)
+    return _durum_sin(E >= 0.5, E < 0.5)
+
+
 K6 = {"k6_ema": (k6_ema, "EMA 12/26 kesişimi"), "k6_bollinger": (k6_bollinger, "Bollinger alt bant dönüşü → orta bantta çık"),
       "k6_macd": (k6_macd, "MACD histogram artıya geçer → zayıflayınca çık"), "k6_donchian": (k6_donchian, "Donchian: 55 gün zirvesi → 20 gün dibinde çık"),
-      "k6_bosluk": (None, "Boşluk dolumu: %2'den büyük açılış boşluğu → önceki kapanışta çık"), "k6_iz_stop": (k6_iz_stop, "SMA 200 üstü giriş + %8 izleyen stop")}
+      "k6_bosluk": (None, "Boşluk dolumu: %2'den büyük açılış boşluğu → önceki kapanışta çık"), "k6_iz_stop": (k6_iz_stop, "SMA 200 üstü giriş + %8 izleyen stop"),
+      "k6_trend_ens": (k6_trend_ens, "Trend topluluğu: 9 Donchian modeli (5–360 gün), yarısı uzunsa gir (Zarattini vd. 2025)")}
 
 
 # ------------------------------------------------------------------ işlemler ve sınama
@@ -205,7 +229,7 @@ def degerlendir(veri, pz, tf, yon_mod="uzun", tohum=7, strateji="ema_jma"):
     # · t, aynı hafta açılan işlemler bağımlı sayılarak (haftaya göre kümelenmiş hata) ≥ 2,5
     import ict_test as IT
     sira = np.argsort(np.array([x["t"] for x in T], dtype="datetime64[ns]")); pen = [float(x.mean()) for x in np.array_split(net[sira], 6) if len(x)]
-    wf = sum(1 for x in pen if x > 0); dsr = IT.dsr_hesap(net, int(os.environ.get("K6_DENEME", "30")), [x["t"] for x in T])
+    wf = sum(1 for x in pen if x > 0); dsr = IT.dsr_hesap(net, int(os.environ.get("K6_DENEME", "34")), [x["t"] for x in T])
     # 12.12.2026: günlerce açık kalan işlemler ardışık günlerde aynı hareketi paylaşır → HAFTAYA göre kümelenmiş hata + az küme düzeltmesi
     import kv_masa_test as KT_
     gun = pd.Series(net - net.mean()).groupby(pd.Index([KT_._kume(x["t"]) for x in T])).sum().to_numpy(); G_ = max(len(gun), 2)

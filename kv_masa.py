@@ -910,6 +910,7 @@ def yonet(p, f, simdi_iso, mum=None, kalkan=None, uc=None):
     """Tek pozisyon için karar: HOLD / PROTECT / REDUCE / TAKE PROFIT / CLOSE → (karar, pay, neden). p yerinde güncellenir (stop, izleyen)."""
     y = p["yon"]; acik = _kar(p, f) ; top = acik + p.get("realize", 0.0)
     st = p.get("stop_guncel", p["stop"])
+    if p.get("gecersiz"): return "CLOSE", 1.0, p["gecersiz"]
     if p.get("kapanis_stop"):   # FiboAyna: stop GÜNLÜK KAPANIŞLA (testteki gibi) → kaynak kapatır; mum içinde yalnız felaket sınırı
         if kalkan and kalkan.get("yon") == -y and str(p["kod"]).split("/")[0] != "BTC": return "CLOSE", 1.0, "PROTECT: BTC acil protokolü"
         hd = p.get("hedef")
@@ -1346,6 +1347,14 @@ def calistir(cikti):
     TEMEL = {str(k).split("/")[0]: t.get("Temel puan") for k, t in ((al("temel/kripto.json") or {}).get("satirlar") or {}).items()}
     KR = kaynak_kayitlari(al); STR = strateji_sinyalleri(al, simdi, KR)   # strateji fabrikası → masa
     log("strateji sinyali (taze, güncel kararı geçti / ileri test):", sum(len(v) for v in STR.values()), sorted(STR)[:10])
+    # 12.12.2026: GEÇERSİZ GİRİŞ YOLU — testi geçmediği anlaşılan / kapatılan yoldan açılmış pozisyon tutulmaz (girişin dayanağı kalmadı).
+    # Eski ICT yolu (kural masa çıkışıyla değil kendi çıkışıyla test edilmişti), sızıntılı öğrenen, izlemeye alınan puan 75+.
+    sizsiz = bool((OGR or {}).get("sizintisiz")) and (OGR or {}).get("kazanan") in ("lojistik", "lojistik_l2")
+    for p_ in S["acik"]:
+        y_ = str(p_.get("yol") or "")
+        if p_.get("cikis_modu") == "KAYNAK" or p_.get("gecersiz"): continue
+        if y_.startswith("ICT kuralı") or (y_.startswith("öğrenen") and not sizsiz) or (y_ == "puan 75+" and PUAN75_IZLEME) or not y_:
+            p_["gecersiz"] = f"giriş yolu artık geçerli değil ({y_ or 'eski kayıt'}): masa pozisyonu tutmaz"
     yonet_hesap(S, fiyat, sz, kalkan, mum_b, fon=True, uc=uclar, kaynak=KR)
     # 2) tarama
     adaylar, izleme, hepsi = [], [], []; EV = evren(al); taranan = 0

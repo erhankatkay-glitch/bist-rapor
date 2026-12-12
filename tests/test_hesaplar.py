@@ -1462,7 +1462,7 @@ def test_masa_saatlik_tur_uctan_uca(monkeypatch, tmp_path):
     simdi = dt.datetime.now(dt.timezone.utc)
     O = {"karar": "geçti", "kazanan": "lojistik", "sizintisiz": True, "ozellik_olcek": "ham", "olcek": {"mu": [0.0] * 13, "sd": [1.0] * 13}, "lojistik_w": [2.0] + [0.1] * 13,
          "filtre_esik": 0.5, "filtre_esik_ad": "ust_30", "son_esik": {"ust_30": 0.5, "ust_20": 0.55}, "filtre": {"ust_20": {"p_esik": 0.6, "ort_R": 0.4, "t_kume": 10, "wf_arti": 6}}}
-    eski = {"kod": "AAA/USDT", "yon": 1, "giris": 50.0, "stop": 48.5, "stop_guncel": 48.5, "tutar": 60, "kaldirac": 2, "kalan": 1.0, "cikis_modu": "AVIZE", "atr_px": 0.5,
+    eski = {"kod": "AAA/USDT", "yon": 1, "giris": 50.0, "stop": 48.5, "stop_guncel": 48.5, "tutar": 60, "kaldirac": 2, "kalan": 1.0, "cikis_modu": "AVIZE", "atr_px": 0.5, "yol": "puan 75+",
             "risk_usd": 4, "acilis": (simdi - dt.timedelta(hours=70)).isoformat(timespec="minutes"), "id": "AAA|x", "uzman": {}, "gerekce": {}}
     DOS = {"oto/kvmasa_kripto_vadeli.json": {"baslangic": 1000.0, "nakit": 940.0, "acik": [eski], "kapali": [], "egri": [], "alinan": [], "baslama": "2026-12-01", "bekleyen": []},
            "degerlendirme/kv_masa.json": {"ogrenen": O, "ayar": {"gecerli": True, "en_iyi": "yapi|geri|AVIZE|filtre"}}}
@@ -1471,6 +1471,7 @@ def test_masa_saatlik_tur_uctan_uca(monkeypatch, tmp_path):
     monkeypatch.setattr(OS, "anlik_fiyat", lambda k, pz, v: 50.2); monkeypatch.setattr(OS, "vadeli_var", lambda k: True)
     monkeypatch.setattr(SVM, "topla", lambda: {"ff_takvim": []}); monkeypatch.setattr(AC, "hesapla", lambda: {"coin": {}})
     monkeypatch.setattr(K.requests, "get", lambda *a, **k: type("R", (), {"text": "Kod\nAAA/USDT\n"})())
+    monkeypatch.setattr(K, "PUAN75_IZLEME", False)   # geçerli yol: pozisyon yönetilir (geçersiz yol testi ayrı)
     K.calistir(str(tmp_path))
     S = json.load(open(tmp_path / "oto" / f"{K.HESAP}.json"))
     assert S["acik"][0]["kod"] == "AAA/USDT" and S["acik"][0].get("son_kontrol")         # yönetildi, iğne penceresi işlendi
@@ -1682,3 +1683,12 @@ def test_fiboayna_hedef_ve_tazelik():
     St = {"acik": [p], "kapali": [], "nakit": 960.0}
     K.yonet_hesap(St, lambda k: 108.0, "2026-12-12T11:00+00:00", kaynak=K.kaynak_kayitlari(lambda y: D.get(y)), uc=lambda k, b: (110.5, 104.0))
     assert not St["acik"] and St["kapali"][0]["cikis"] == 110 and "hedef" in St["kapali"][0]["sebep"]
+
+
+def test_gecersiz_yol_pozisyonu_kapanir():
+    import kv_masa as K
+    p = {"kod": "AAA/USDT", "yon": -1, "giris": 50.0, "stop": 51.5, "stop_guncel": 51.5, "tutar": 60, "kaldirac": 2, "kalan": 1.0, "cikis_modu": "AVIZE",
+         "acilis": "2026-12-12T00:00+00:00", "risk_usd": 4.0, "gecersiz": "giriş yolu artık geçerli değil (ICT kuralı)"}
+    S = {"acik": [p], "kapali": [], "nakit": 940.0}
+    K.yonet_hesap(S, lambda k: 50.5, "2026-12-12T01:00+00:00")
+    assert not S["acik"] and "geçerli değil" in S["kapali"][0]["sebep"]
