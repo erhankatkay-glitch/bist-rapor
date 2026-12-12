@@ -103,7 +103,18 @@ def karne(s, ek):
                "zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "fiyat_zamani": str(s.get("fiyat_zamani"))[:16],
                "etiket": s["etiket"], "puan": round(s["puan"], 1), "baslik": AN.teknik_baslik(s), "yorum": AN.teknik_ozet(s),
                "senaryo": AN.teknik_senaryo(s), "tf": {tf: tf_ozet(a) for tf, a in s["tf"].items() if a}, "grafik": grafik(g),
-               "gun": {"yuksek": _f(g["h"]["High"].iloc[-1]), "dusuk": _f(g["h"]["Low"].iloc[-1])}, "ekip": e})
+               "gun": {"yuksek": _f(g["h"]["High"].iloc[-1]), "dusuk": _f(g["h"]["Low"].iloc[-1])}, "ekip": e, "kutuphane": _kutuphane(g["h"])})
+
+
+def _kutuphane(h):
+    """12.12.2026: teknik kütüphanenin katman tablosu (teknik_kutuphane.ozet) — varlık sayfası ve 10 uzmanlı ekibin teknik kütüphane uzmanı için."""
+    try:
+        import teknik_kutuphane as TK
+        d = h[[c for c in ("Open", "High", "Low", "Close", "Volume") if c in h]].dropna(subset=["Close"])
+        if "Volume" not in d: d = d.assign(Volume=1.0)
+        return TK.ozet(d) if len(d) >= 260 else None
+    except Exception as x:
+        print("  kütüphane", str(x)[:80], file=sys.stderr); return None
 
 
 def yaz_piyasa(pz, analizler, klasor, endeks=None):
@@ -123,6 +134,17 @@ def yaz_piyasa(pz, analizler, klasor, endeks=None):
         G = k["tf"]["G"]
         liste.append({"kod": k["kod"], "ad": k["ad"], "etiket": k["etiket"], "puan": k["puan"], "fiyat": G["fiyat"], "degisim": G["degisim"],
                       "para": k["para"], "seri": k["grafik"]["c"][-30:], "tarih": k["grafik"]["t"][-1], "gorunum": (k.get("ekip") or {}).get("gorunum")})
+    try:   # teknik kütüphane özeti (uzman ekibi okur): {kod: {skor, katman: {ad: puan}}}
+        os.makedirs(os.path.join(klasor, "teknik"), exist_ok=True)
+        KT_ = {}
+        for v in liste:
+            try: kk = json.load(open(os.path.join(hedef, dosya_adi(v["kod"]) + ".json"), encoding="utf-8")).get("kutuphane")
+            except Exception: kk = None
+            if kk: KT_[v["kod"]] = {"skor": kk["skor"], "katman": {a_: b_["puan"] for a_, b_ in kk["katman"].items()}, "mum": kk.get("mum")}
+        json.dump({"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "pz": pz, "varlik": KT_},
+                  open(os.path.join(klasor, "teknik", f"kutuphane_{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    except Exception as x:
+        print("kütüphane özeti yazılamadı:", x, file=sys.stderr)
     with open(os.path.join(hedef, "liste.json"), "w", encoding="utf-8") as f:
         json.dump({"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "pz": pz, "varliklar": liste},
                   f, ensure_ascii=False, separators=(",", ":"))

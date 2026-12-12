@@ -7,7 +7,9 @@ on:
   schedule:
     - cron: "12 0 * * *"        # günlük mum kapanışı sonrası (G + 4S)
     - cron: "12 4-20/4 * * *"   # 4 saatlik mum kapanışları (4S)
-    - cron: "30 2 * * 0"        # pazar: fabrika yeniden araştırma (G ve 4S)
+    - cron: "30 2 * * 0"        # pazar: fabrika yeniden araştırma (kripto G + 4S, BIST / ABD / emtia G)
+    - cron: "52 15 * * 1-5"     # BIST kapanışı sonrası canlı tarama
+    - cron: "48 21 * * 1-5"     # ABD + emtia kapanışı sonrası canlı tarama
   workflow_dispatch:
     inputs:
       is:
@@ -42,6 +44,11 @@ jobs:
           git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki
           if [ "${{ github.event.schedule }}" = "30 2 * * 0" ] || [ "${{ inputs.is }}" = "fabrika" ]; then
             python -u teknik_fabrika.py cikti G; python -u teknik_fabrika.py cikti 4S
+            for p in bist abd emtia; do python -u teknik_fabrika.py cikti G $p || true; done
+          elif [ "${{ github.event.schedule }}" = "52 15 * * 1-5" ]; then
+            DURUM_KLON=onceki python -u teknik_canli.py cikti G bist
+          elif [ "${{ github.event.schedule }}" = "48 21 * * 1-5" ]; then
+            DURUM_KLON=onceki python -u teknik_canli.py cikti G abd; DURUM_KLON=onceki python -u teknik_canli.py cikti G emtia
           elif [ "${{ github.event.schedule }}" = "12 4-20/4 * * *" ]; then
             DURUM_KLON=onceki python -u teknik_canli.py cikti 4S
           else

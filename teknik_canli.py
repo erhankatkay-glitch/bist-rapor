@@ -23,7 +23,7 @@ def strateji_id(s):
     return f"{'U' if s['yon'] > 0 else 'K'}|{s['tetik']}|{'+'.join(s['suzgec'])}|{s['cikis']}"
 
 
-def yonet(x, d, A):
+def yonet(x, d, A, mal=TF.MAL):
     """Açık kayıt: girişten sonraki KAPANMIŞ mumlarla testteki çıkış. d: o yönün (kısada aynalı) mumları. Kapanırsa True."""
     y = x["yon"]; ks, kh, mk, iz = TF.CIKIS[x["cikis"]]
     g = x["giris_ayna"]; risk = x["risk_ayna"]; st = x.get("stop_ayna", g - risk); hd = g + kh * risk if kh else None; tepe = x.get("tepe_ayna", g)
@@ -46,54 +46,60 @@ def yonet(x, d, A):
             if j - i0 + 1 >= mk: r = (c[j] - g) / risk; neden = f"süre ({mk} mum)"
         x["son_i_t"] = str(d.index[j]); x["stop_ayna"] = st; x["tepe_ayna"] = tepe
         if neden:
-            x.update(durum="kapandı", sebep=neden, R=round(r - TF.MAL * g / risk, 3), kapanis=str(d.index[j])); return True
+            x.update(durum="kapandı", sebep=neden, R=round(r - mal * g / risk, 3), kapanis=str(d.index[j])); return True
     # gerçek fiyat ölçeğinde güncel stop (ekip izler): kısada ayna tersine çevrilir
     x["stop_guncel"] = st if y > 0 else 1.0 / st
     x["R"] = round((c[-1] - g) / risk, 3) if len(c) else 0.0
     return False
 
 
-def calistir(cikti, tf="G"):
+def calistir(cikti, tf="G", pz="kripto"):
     import kv_masa as KM, oto_sanal as OS
-    simdi = dt.datetime.now(dt.timezone.utc)
-    T = OS._al(f"degerlendirme/teknik_fabrika_{tf}.json") or {}
+    simdi = dt.datetime.now(dt.timezone.utc); mal = TF.MALIYET[pz]
+    T = OS._al(f"degerlendirme/{TF.dosya(pz, tf)}") or {}
     STR = [s for s in (T.get("gecen") or []) + (T.get("ileri") or [])]
-    K = OS._defter(f"teknik/kayit_kripto_{tf}.json") or {}
+    K = OS._defter(f"teknik/kayit_{pz}_{tf}.json") or {}
     acik, kapali, gor = list(K.get("acik") or []), list(K.get("kapali") or []), set(K.get("gorulen") or [])
-    EV = KM.evren(OS._al); BUM = KM.binance_vadeli_listesi()
-    if BUM is not None: EV = [b for b in EV if b in BUM]
-    gereken = set(EV) | {str(x["kod"]).split("/")[0] for x in acik}
-    print(tf, "strateji", len(STR), "evren", len(EV), "açık", len(acik), flush=True)
+    if pz == "kripto":   # vadeli ekibinin evreni (Binance USDT-M); mumlar Binance / OKX
+        EV = KM.evren(OS._al); BUM = KM.binance_vadeli_listesi()
+        if BUM is not None: EV = [b for b in EV if b in BUM]
+        mum = lambda b: KM.mumlar(b, ARALIK[tf], 600); tam = lambda b: f"{b}/USDT"
+    else:   # BIST / ABD / emtia: fırsat fabrikasının evreni ve verisi (günlük; son mum kapanmış gün)
+        import firsat_fabrika as FF
+        v = FF.veri(pz, tf); VV = v[0] if isinstance(v, tuple) else v
+        EV = list(VV); mum = lambda b: VV.get(b).iloc[-600:] if VV.get(b) is not None else None; tam = lambda b: b
+    gereken = set(EV) | {str(x["kod"]).split("/")[0] if pz == "kripto" else x["kod"] for x in acik}
+    print(pz, tf, "strateji", len(STR), "evren", len(EV), "açık", len(acik), flush=True)
     for b in sorted(gereken):
-        d = KM.mumlar(b, ARALIK[tf], 600)
+        d = mum(b)
         if d is None or len(d) < 300: continue
-        for yon in (1, -1):
+        for yon in ((1, -1) if pz == "kripto" else (1,)):
             dd = d if yon > 0 else TK.ayna(d)
             A = TK.atr(*(dd[k].to_numpy(float) for k in ("High", "Low", "Close")))
-            for x in [x for x in acik if str(x["kod"]).split("/")[0] == b and x["yon"] == yon]:
-                if yonet(x, dd, A): acik.remove(x); kapali.append(x)
+            for x in [x for x in acik if x["kod"] == tam(b) and x["yon"] == yon]:
+                if yonet(x, dd, A, mal): acik.remove(x); kapali.append(x)
             if b not in EV or not STR: continue
             F = TK.ozellikler(dd).iloc[-1]; a_ = A[-1]
             for s in STR:
                 if s["yon"] != yon or not F.get(s["tetik"]) or not all(F.get(f) for f in s["suzgec"]): continue
                 sid = strateji_id(s); key = f"{b}|{sid}|{d.index[-1]}"
-                if key in gor or any(x["kod"] == f"{b}/USDT" and x["sid"] == sid for x in acik): continue
+                if key in gor or any(x["kod"] == tam(b) and x["sid"] == sid for x in acik): continue
                 ks = TF.CIKIS[s["cikis"]][0]; g_a = float(dd["Close"].iloc[-1]); risk = ks * a_   # giriş sonraki açılış: şimdilik son kapanış (yaklaşık)
                 if not (a_ > 0) or risk > 0.5 * g_a: continue
                 gir = g_a if yon > 0 else 1.0 / g_a; stop = (g_a - risk) if yon > 0 else 1.0 / (g_a - risk)
                 hd = None if not TF.CIKIS[s["cikis"]][1] else ((g_a + 3 * risk) if yon > 0 else 1.0 / (g_a + 3 * risk))
                 gor.add(key)
-                acik.append({"id": f"teknik-{tf}-{key}", "kod": f"{b}/USDT", "yon": yon, "sid": sid, "ad": s["ad"], "cikis": s["cikis"],
+                acik.append({"id": f"teknik-{pz}-{tf}-{key}", "kod": tam(b), "yon": yon, "sid": sid, "ad": s["ad"], "cikis": s["cikis"],
                              "karar_acilista": s.get("karar"), "giris": gir, "stop": stop, "stop_guncel": stop, "hedef": hd, "risk_yuzde": abs(gir - stop) / gir,
                              "giris_ayna": g_a, "risk_ayna": risk, "giris_mum": str(d.index[-1] + (d.index[-1] - d.index[-2])), "sinyal_mum": str(d.index[-1]),
                              "acilis": simdi.isoformat(timespec="minutes"), "durum": "açık", "R": 0.0})
                 print("SİNYAL", tf, b, "UZUN" if yon > 0 else "KISA", s["ad"], flush=True)
     os.makedirs(os.path.join(cikti, "teknik"), exist_ok=True)
-    out = {"zaman": simdi.isoformat(timespec="minutes"), "pz": "kripto", "tf": tf, "acik": acik, "kapali": kapali[-600:], "gorulen": sorted(gor)[-4000:],
+    out = {"zaman": simdi.isoformat(timespec="minutes"), "pz": pz, "tf": tf, "acik": acik, "kapali": kapali[-600:], "gorulen": sorted(gor)[-4000:],
            "stratejiler": [{"id": strateji_id(s), "ad": s["ad"], "karar": s.get("karar"), "cikis": s["cikis"]} for s in STR]}
-    json.dump(out, open(os.path.join(cikti, "teknik", f"kayit_kripto_{tf}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), default=str)
+    json.dump(out, open(os.path.join(cikti, "teknik", f"kayit_{pz}_{tf}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), default=str)
     print("açık", len(acik), "kapalı", len(kapali))
 
 
 if __name__ == "__main__":
-    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti", sys.argv[2] if len(sys.argv) > 2 else "G")
+    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti", sys.argv[2] if len(sys.argv) > 2 else "G", sys.argv[3] if len(sys.argv) > 3 else "kripto")

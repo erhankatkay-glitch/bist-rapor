@@ -277,3 +277,71 @@ AD = {   # Türkçe açıklama (kullanıcıya gösterilecek; UZUN adı — kısa
     "S_altin_cep": "Altın cep (%61,8–65)", "E_altin_cep_donus": "Altın cepte dönüş", "E_onceki_hafta_tepesi_kirildi": "Önceki hafta tepesi kırıldı",
     "E_onceki_hafta_dibi_supurme": "Önceki hafta dibi süpürüldü", "E_onceki_ay_tepesi_kirildi": "Önceki ay tepesi kırıldı", "E_onceki_ay_dibi_supurme": "Önceki ay dibi süpürüldü",
     "E_pdh_kirildi": "Önceki gün tepesi kırıldı", "E_pdl_supurme": "Önceki gün dibi süpürüldü", "E_ikili_dip": "İkili dip (boyun kırılımı)", "E_bayrak_boga": "Boğa bayrağı"}
+
+
+KATMAN = {   # listedeki profesyonel çerçevenin katmanları (rejim ayrıca: piyasa rejimi uzmanı)
+    "Piyasa yapısı": ("E_bos_yukari", "E_choch_yukari", "S_yapi_yukari", "S_hh_hl", "E_20_kirilim", "E_kirilim_retest", "E_direnc_destege"),
+    "Likidite & SMC / ICT": ("E_fvg_olustu", "E_fvg_retest", "E_ifvg", "S_acik_fvg", "E_ob_retest", "S_iskonto", "S_ote", "E_ssl_supurme",
+                             "E_esit_dip_supurme", "E_basarisiz_kirilim", "E_itki_mumu", "E_onceki_hafta_dibi_supurme", "E_onceki_ay_dibi_supurme", "E_pdl_supurme"),
+    "Price action & mum": ("E_cekic", "E_ters_cekic", "E_yusufcuk_doji", "E_yutan_boga", "E_harami_boga", "E_delen_mum", "E_cimbiz_dip", "E_kicker_boga",
+                           "E_dis_bar_boga", "E_sabah_yildizi", "E_uc_beyaz_asker", "E_uc_iceride_yukari", "E_uc_disarida_yukari", "E_marubozu_boga",
+                           "E_uc_cizgi_vurus", "E_pin_bar", "E_ic_bar_kirilim", "E_nr7_kirilim", "E_nr4_kirilim", "E_sikisma_sonrasi_genisleme", "E_guclu_kapanis"),
+    "Hacim & akış": ("S_rvol2", "S_obv_zirve", "E_mfi_donus", "S_cmf_pozitif", "S_ad_yukselen", "S_force_pozitif", "S_vwap_ustu", "S_cvd_yukselen",
+                     "E_cvd_ayrisma", "E_satis_doruklugu", "E_hacimli_kirilim"),
+    "Gösterge teyidi": ("S_ema20_50", "S_sma200_ustu", "E_ema20_50_kesisim", "S_supertrend", "E_supertrend_don", "S_ichimoku_bulut_ustu", "E_tenkan_kijun",
+                        "S_adx_trend_yukari", "S_aroon_yukari", "S_vortex_yukari", "S_hma_yukselen", "S_psar_alti", "E_rsi_30_donus", "S_rsi_50_ustu",
+                        "E_stochrsi_dipten", "E_macd_kesisim", "S_macd_pozitif", "E_cci_donus", "E_williams_donus", "S_tsi_sinyal_ustu", "E_uo_donus",
+                        "E_ao_sifir", "S_trix_pozitif", "S_roc20_pozitif", "E_bb_alt_geri_alma", "E_sikisma_kirilim", "E_keltner_kirilim"),
+    "Wyckoff / Fibonacci / seviyeler / formasyon": ("E_wyckoff_spring", "E_wyckoff_sos", "S_altin_cep", "E_altin_cep_donus", "E_onceki_hafta_tepesi_kirildi",
+                                                    "E_onceki_ay_tepesi_kirildi", "E_pdh_kirildi", "E_ikili_dip", "E_bayrak_boga")}
+
+
+def ozet(d, son=3):
+    """Varlığın son kapanmış mumundaki teknik kütüphane tablosu: her katmanda boğa (uzun) ve ayı (kısa: aynalı) bulgular.
+    Olaylar (E_) son `son` mumda, durumlar (S_) son mumda. Katman puanı = (boğa − ayı) / katman büyüklüğü → toplam −2…+2.
+    Not: bu bir ÖZET tablodur (hangi teknikler şu an ne diyor); işlem kararı testi geçen stratejilerden gelir."""
+    U = ozellikler(d); K_ = ozellikler(ayna(d))
+    def aktif(F):
+        a = {}
+        for k in F.columns:
+            v = bool(F[k].iloc[-son:].any()) if k.startswith("E_") else bool(F[k].iloc[-1])
+            if v: a[k] = True
+        return a
+    au, ak = aktif(U), aktif(K_)
+    kat, top = {}, 0.0
+    for ad, ks in KATMAN.items():
+        ks = [k for k in ks if k in U.columns]
+        if not ks: continue
+        b = [ad_yon(k, 1) for k in ks if k in au]; a = [ad_yon(k, -1) for k in ks if k in ak]
+        p = (len(b) - len(a)) / max(4, len(ks) / 3)
+        kat[ad] = {"puan": round(float(np.clip(p, -1, 1)), 2), "boga": b[:8], "ayi": a[:8]}
+        top += float(np.clip(p, -1, 1))
+    return {"skor": round(float(np.clip(2 * top / max(1, len(kat)), -2, 2)), 2), "katman": kat, "mum": str(d.index[-1])[:16]}
+
+
+_KISA_OZEL = {"S_adx_trend_yukari": "ADX > 25, −DI üstte", "E_bos_yukari": "BOS aşağı (yapı kırılımı)", "E_choch_yukari": "CHoCH aşağı",
+              "S_hh_hl": "LH + LL dizisi", "E_fvg_olustu": "Ayı FVG oluştu", "E_fvg_retest": "Ayı FVG geri testi", "E_ifvg": "IFVG (boğa FVG aşağı kırıldı)",
+              "E_ob_retest": "Ayı order block geri testi", "S_ote": "OTE (yukarıdan %62–79)", "E_cekic": "Asılı adam", "E_ters_cekic": "Kayan yıldız", "E_yusufcuk_doji": "Mezar taşı doji", "E_delen_mum": "Kara bulut",
+              "E_sabah_yildizi": "Akşam yıldızı", "E_uc_beyaz_asker": "Üç kara karga", "E_uc_iceride_yukari": "Three inside down",
+              "E_uc_disarida_yukari": "Three outside down", "E_wyckoff_spring": "Wyckoff upthrust (UT)", "E_wyckoff_sos": "Wyckoff zayıflık işareti (SOW)",
+              "E_satis_doruklugu": "Alım doruğu (climax)", "E_ssl_supurme": "Alım likiditesi süpürüldü", "S_iskonto": "Prim bölgesi",
+              "E_basarisiz_kirilim": "Başarısız yukarı kırılım", "E_ikili_dip": "İkili tepe (boyun kırılımı)", "E_bayrak_boga": "Ayı bayrağı",
+              "E_cvd_ayrisma": "CVD ayrışması (tepede satıcı)", "S_cvd_yukselen": "CVD (satıcı delta) baskın", "S_obv_zirve": "OBV dipte",
+              "E_mfi_donus": "MFI 80'den dönüş", "E_rsi_30_donus": "RSI 70'ten dönüş", "S_rsi_50_ustu": "RSI < 50", "E_cci_donus": "CCI +100 dönüşü",
+              "E_williams_donus": "Williams %R tepeden dönüş", "E_uo_donus": "Ultimate osilatör tepeden dönüş", "E_bb_alt_geri_alma": "Bollinger üst bandı geri verildi",
+              "E_stochrsi_dipten": "Stokastik RSI tepeden kesişim", "S_altin_cep": "Altın cep (yukarıdan %61,8–65)", "E_altin_cep_donus": "Altın cepte aşağı dönüş",
+              "S_ema20_50": "EMA 20 < 50", "S_sma200_ustu": "SMA 200 altı", "S_ichimoku_bulut_ustu": "Ichimoku bulutu altı", "S_psar_alti": "Parabolik SAR fiyatın üstünde",
+              "S_vwap_ustu": "VWAP (20) altı", "S_macd_pozitif": "MACD < 0", "S_trix_pozitif": "TRIX < 0", "S_roc20_pozitif": "20 mum ROC < 0",
+              "S_cmf_pozitif": "CMF < −0,05", "S_force_pozitif": "Force index < 0", "S_ad_yukselen": "A/D çizgisi düşüyor", "S_hma_yukselen": "HMA düşüyor",
+              "E_pin_bar": "Pin bar (tepede)", "E_20_kirilim": "20 mum dibi kırılımı", "S_esit_tepe_ustte": "Altta eşit dipler (likidite hedefi)"}
+
+
+def ad_yon(k, yon):
+    """Özelliğin yöne göre adı: kısada (aynalı) ayı karşılığı."""
+    if yon > 0: return AD.get(k, k)
+    if k in _KISA_OZEL: return _KISA_OZEL[k]
+    s = AD.get(k, k)
+    for a, b in (("boğa", "ayı"), ("Boğa", "Ayı"), ("yukarı", "aşağı"), ("Yukarı", "Aşağı"), ("dibi", "tepesi"), ("dip", "tepe"), ("Dip", "Tepe"),
+                 ("tepesi", "dibi"), ("zirvesi", "dibi"), ("üstü", "altı"), ("yükseliyor", "düşüyor"), ("> 0", "< 0")):
+        if a in s: return s.replace(a, b)
+    return s + " (ayı)"

@@ -36,7 +36,7 @@ except Exception:
 
 
 @njit(cache=True)
-def _sim(o, h, l, c, A, k_stop, k_hedef, maks, izle):
+def _sim(o, h, l, c, A, k_stop, k_hedef, maks, izle, mal):
     """Her mum i için: i kapanışında sinyal → i+1 açılışında UZUN giriş. → (R, çıkış mumu). Geçersizse R = nan."""
     n = len(o); R = np.full(n, np.nan); J = np.full(n, -1); M = np.full(n, np.nan)
     for i in range(n - 2):
@@ -58,14 +58,19 @@ def _sim(o, h, l, c, A, k_stop, k_hedef, maks, izle):
             if j == son:
                 r = (c[j] - g) / risk; jj = j
         if jj >= 0:
-            M[i] = MAL_ * g / risk; R[i] = r - M[i]; J[i] = jj
+            M[i] = mal * g / risk; R[i] = r - M[i]; J[i] = jj
     return R, J, M
 
 
-MAL_ = MAL
+MALIYET = {"kripto": 0.002, "bist": 0.004, "abd": 0.002, "emtia": 0.002}   # gidiş-dönüş komisyon + kayma (firsat_fabrika ile aynı)
+NMIN_PZ = {"kripto": {"G": 150, "4S": 300}, "bist": {"G": 150}, "abd": {"G": 150}, "emtia": {"G": 60}}
 
 
-def coin_paneli(d, yon):
+def dosya(pz, tf):
+    return f"teknik_fabrika_{tf}.json" if pz == "kripto" else f"teknik_fabrika_{pz}_{tf}.json"
+
+
+def coin_paneli(d, yon, mal=MAL):
     """Bir coin × yön: özellikler + her çıkışın R'si (maliyetli) ve çıkış mumu."""
     dd = d if yon > 0 else TK.ayna(d)
     F = TK.ozellikler(dd)
@@ -73,7 +78,7 @@ def coin_paneli(d, yon):
     A = TK.atr(h, l, c)
     out = {"F": F}
     for ck, (ks, kh, mk, iz) in CIKIS.items():
-        R, J, M = _sim(o, h, l, c, A, ks, kh if kh else 0.0, mk, iz)
+        R, J, M = _sim(o, h, l, c, A, ks, kh if kh else 0.0, mk, iz, mal)
         out["R_" + ck] = R; out["J_" + ck] = J; out["M_" + ck] = M
     return out
 
@@ -83,18 +88,21 @@ def _t(n, s, s2):
     return m, (m / math.sqrt(v / n) if v > 0 else 0.0)
 
 
-def calistir(cikti, tf="G"):
+def calistir(cikti, tf="G", pz="kripto"):
+    """pz: kripto (vadeli: uzun + kısa; o tarihteki ilk 70) · bist / abd / emtia (spot: yalnız uzun, bütün evren)."""
     import firsat_fabrika as FF, strateji_test as ST, ict_test as IT, kv_masa_test as KT
-    t0 = time.time()
-    v = FF.veri("kripto", tf, kripto_n=150); V = v[0] if isinstance(v, tuple) else v
-    EV = ST.tarihteki_evren(V)
+    t0 = time.time(); NMIN = NMIN_PZ[pz]; mal = MALIYET[pz]
+    v = FF.veri(pz, tf, kripto_n=150) if pz == "kripto" else FF.veri(pz, tf); V = v[0] if isinstance(v, tuple) else v
+    if pz == "kripto": EV = ST.tarihteki_evren(V)
+    else: EV = {k: np.ones(len(d), bool) for k, d in V.items()}   # hisse / emtia evreni sabit liste (kripto gibi sonradan doğan kazanan yok)
+    YONLER = (1, -1) if pz == "kripto" else (1,)
     satir = []   # her yön için birleşik panel
-    for yon in (1, -1):
+    for yon in YONLER:
         parca = []
         for k, d in V.items():
             d = d.dropna(subset=["Open", "Close"])
             if len(d) < 400 or k not in EV: continue
-            try: P = coin_paneli(d, yon)
+            try: P = coin_paneli(d, yon, mal)
             except Exception as ex: print("panel", k, str(ex)[:60], file=sys.stderr); continue
             ev = pd.Series(EV[k], index=V[k].index).reindex(d.index).fillna(False).to_numpy(bool)
             m = ev & (np.arange(len(d)) >= 250)                                   # ısınma (SMA 200 / 120 mumluk pencereler)
@@ -104,7 +112,7 @@ def calistir(cikti, tf="G"):
         satir.append(pd.concat(parca, ignore_index=True) if parca else None)
         print("yön", yon, "satır", 0 if satir[-1] is None else len(satir[-1]), round(time.time() - t0), "sn", flush=True)
     aday, tum = [], 0
-    for yi, yon in enumerate((1, -1)):
+    for yi, yon in enumerate(YONLER):
         D = satir[yi]
         if D is None: continue
         TET = [c for c in D.columns if c.startswith("E_") and D[c].sum() >= NMIN[tf]]
@@ -134,7 +142,7 @@ def calistir(cikti, tf="G"):
     print("aday", tum, "ön elemeyi geçen", len(aday), round(time.time() - t0), "sn", flush=True)
     aday.sort(key=lambda x: -x["t"]); son = []
     for a in aday[:400]:
-        D = satir[0 if a["yon"] > 0 else 1]
+        D = satir[YONLER.index(a["yon"])]
         m = D[a["tetik"]].to_numpy(bool).copy()
         for f in a["suzgec"]: m &= D[f].to_numpy(bool)
         X = D[m & np.isfinite(D["R_" + a["cikis"]].to_numpy(float))][["_kod", "_i", "_t", "R_" + a["cikis"], "J_" + a["cikis"], "M_" + a["cikis"]]].sort_values(["_kod", "_i"])
@@ -169,14 +177,14 @@ def calistir(cikti, tf="G"):
         gor.add(k); sec.append(x)
     gecen = [x for x in sec if x["karar"] == "geçti"][:12]; ileri = [x for x in sec if x["karar"] == "ileri test"][:12]
     os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
-    out = {"zaman": pd.Timestamp.now(tz="UTC").isoformat(timespec="minutes"), "pz": "kripto", "tf": tf, "aday_sayisi": tum, "on_eleme": len(aday),
+    out = {"zaman": pd.Timestamp.now(tz="UTC").isoformat(timespec="minutes"), "pz": pz, "tf": tf, "aday_sayisi": tum, "on_eleme": len(aday),
            "ozellik_sayisi": int(len([c for c in satir[0].columns if c[:2] in ("E_", "S_")])) if satir[0] is not None else 0,
            "gecen": gecen, "ileri": ileri, "yakin": [x for x in sec if x["karar"] == "kaldı"][:10],
-           "kurallar": "Tetik × ≤2 süzgeç × çıkış × yön; o tarihteki ilk 70 coin; maliyet %0,2; kümelenmiş t ≥ 3; DSR ≥ 0,95 (bütün adaylar); eğitim ve sınama artı; ileriye yürüyen 5/6; coin başına tek işlem."}
-    json.dump(out, open(os.path.join(cikti, "degerlendirme", f"teknik_fabrika_{tf}.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
+           "kurallar": ("Tetik × ≤2 süzgeç × çıkış × yön; o tarihteki ilk 70 coin" if pz == "kripto" else "Tetik × ≤2 süzgeç × çıkış; yalnız uzun; bütün evren") + f"; maliyet %{mal * 100:.1f}; kümelenmiş t ≥ 3; DSR ≥ 0,95 (bütün adaylar); eğitim ve sınama artı; ileriye yürüyen 5/6; coin başına tek işlem."}
+    json.dump(out, open(os.path.join(cikti, "degerlendirme", dosya(pz, tf)), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
     print("geçen", len(gecen), "ileri", len(ileri), "süre", round(time.time() - t0), "sn")
     return out
 
 
 if __name__ == "__main__":
-    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti", sys.argv[2] if len(sys.argv) > 2 else "G")
+    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti", sys.argv[2] if len(sys.argv) > 2 else "G", sys.argv[3] if len(sys.argv) > 3 else "kripto")

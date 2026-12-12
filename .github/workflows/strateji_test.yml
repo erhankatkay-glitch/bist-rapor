@@ -46,6 +46,7 @@ jobs:
             klasik6) python -u strateji_test.py cikti klasik6 ;;
             teknik_G) pip install -q numba && python -u teknik_fabrika.py cikti G ;;
             teknik_4S) pip install -q numba && python -u teknik_fabrika.py cikti 4S ;;
+            teknik_bist|teknik_abd|teknik_emtia) pip install -q numba && python -u teknik_fabrika.py cikti G "$(echo ${{ inputs.ad }} | cut -d_ -f2)" ;;
             finbert) pip install -q transformers torch --extra-index-url https://download.pytorch.org/whl/cpu && python -u haber_finbert_test.py cikti 3 ;;
             asker) python -u asker_test.py cikti ;;
             ict_kripto_gunici) ICT_SADECE="kripto:1S,kripto:5D" python -u ict_test.py cikti ;;

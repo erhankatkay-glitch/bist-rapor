@@ -943,7 +943,7 @@ def yonet(p, f, simdi_iso, mum=None, kalkan=None, uc=None):
             fb = f if not uc else (max(f, uc[0]) if y > 0 else min(f, uc[1]))
             if (fb - hd) * y >= 0: p["_cikis_px"] = hd if (f - hd) * y < 0 else f; return "CLOSE", 1.0, f"strateji hedefi ({hd:g})"
         x_ = p.pop("_kaynak_x", False)
-        if isinstance(x_, dict) and x_.get("hedef") and not p.get("hedef"): p["hedef"] = x_["hedef"]
+        if isinstance(x_, dict) and x_.get("hedef"): p["hedef"] = x_["hedef"]   # kaynak girişi gerçek açılışla doldurunca hedef de güncellenir
         return kaynak_esitle(p, x_) or ("HOLD", 0.0, "")
     if ck != "ZAMAN48":   # 12.12.2026: geçmiş test her çıkış modunda işlemi en geç 72 saatte kapatır (kv_masa_test.TUT); canlıda sınır yoktu
         try:

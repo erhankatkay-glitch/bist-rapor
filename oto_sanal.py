@@ -161,6 +161,17 @@ def kaynak_islemler(kaynak, pz):
             out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": int(x.get("yon", 1)), "giris": float(x["giris"]), "risk_yuzde": float(x["risk_yuzde"]),
                             "puan": x.get("puan", 70), "acilis": x.get("acilis"), "acik": not kap, "R_simdi": x.get("R", 0.0), "R_son": x.get("R") if kap else None,
                             "sebep": x.get("sebep"), "ad": x.get("ad")}
+    elif kaynak == "teknik":   # 12.12.2026 teknik fabrika (teknik_canli.py): yalnız GÜNCEL kararı "geçti" olan stratejinin sinyali; spot → yalnız uzun
+        K = _al(f"teknik/kayit_{pz}_G.json") or {}
+        gecti = {s.get("id") for s in (K.get("stratejiler") or []) if s.get("karar") == "geçti"}
+        for x in K.get("acik", []) + K.get("kapali", []):
+            if x.get("sid") not in gecti and x.get("durum") != "kapandı": continue
+            if int(x.get("yon", 1)) < 0: continue
+            kap = x.get("durum") == "kapandı"
+            try: g = float(x["giris"]); ry = float(x.get("risk_yuzde") or abs(g - float(x["stop"])) / g)
+            except Exception: continue
+            out[x["id"]] = {"id": x["id"], "kod": x["kod"], "yon": 1, "giris": g, "risk_yuzde": ry, "puan": 70, "acilis": x.get("acilis"),
+                            "acik": not kap, "R_simdi": x.get("R", 0.0), "R_son": x.get("R") if kap else None, "sebep": x.get("sebep"), "ad": x.get("ad")}
     elif kaynak == "ict":   # ICT eğitim serisi kuralları (ict_canli.py): yalnız sınamayı geçen kural × piyasa × zaman dilimi × yön
         for tf in ("G", "4S", "1S", "5D"):
             K = _al(f"ict/kayit_{pz}_{tf}.json") or {}
@@ -816,7 +827,8 @@ def calistir(cikti):
             json.dump(S, open(os.path.join(cikti, "oto", f"{kaynak}_{ad}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
             print(kaynak, ad, S["ozet"])
     for kaynak, hesaplar in (("ejmaG", ("bist", "kripto_spot")), ("ejma4S", ("bist", "kripto_spot")), ("majorG", ("kripto_vadeli",)),
-                             ("ict", ("bist", "abd", "emtia", "kripto_spot", "kripto_vadeli")), ("klasik", ("bist", "abd", "emtia", "kripto_spot"))):
+                             ("ict", ("bist", "abd", "emtia", "kripto_spot", "kripto_vadeli")), ("klasik", ("bist", "abd", "emtia", "kripto_spot")),
+                             ("teknik", ("bist", "abd", "emtia", "kripto_spot"))):
         onb = {}
         for ad in hesaplar:
             H = HESAP[ad]; pz = H["piyasa"]
