@@ -87,7 +87,7 @@ def calistir(cikti, tf="G", pz="kripto"):
                 sid = strateji_id(s); key = f"{b}|{sid}|{d.index[-1]}"
                 if key in gor or any(x["kod"] == tam(b) and x["sid"] == sid for x in acik): continue
                 ks = TF.CIKIS[s["cikis"]][0]; g_a = float(dd["Close"].iloc[-1]); risk = ks * a_   # giriş sonraki açılış: şimdilik son kapanış (yaklaşık)
-                if not (a_ > 0) or risk > 0.5 * g_a: continue
+                if not (a_ > 0) or risk < 0.002 * g_a or risk > 0.5 * g_a: continue   # testteki aynı geçerlilik koşulu
                 gir = g_a if yon > 0 else 1.0 / g_a; stop = (g_a - risk) if yon > 0 else 1.0 / (g_a - risk)
                 hd = None if not TF.CIKIS[s["cikis"]][1] else ((g_a + 3 * risk) if yon > 0 else 1.0 / (g_a + 3 * risk))
                 gor.add(key)

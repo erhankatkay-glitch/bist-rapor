@@ -46,7 +46,7 @@ def _sim(o, h, l, c, A, k_stop, k_hedef, maks, izle, mal):
         a = A[i]
         if not (a > 0): continue
         g = o[i + 1]; risk = k_stop * a
-        if not (g > 0) or risk <= 0 or risk > 0.5 * g: continue
+        if not (g > 0) or risk < 0.002 * g or risk > 0.5 * g: continue   # sıfıra yakın ATR (bozuk / donuk veri) R'yi sonsuza götürür
         st = g - risk; hd = g + k_hedef * risk if k_hedef > 0 else 1e300; tepe = g; son = min(n - 1, i + maks)
         r = np.nan; jj = -1
         for j in range(i + 1, son + 1):
@@ -105,14 +105,19 @@ def calistir(cikti, tf="G", pz="kripto"):
     for yon in YONLER:
         parca = []
         for k, d in V.items():
-            d = d.dropna(subset=["Open", "Close"])
+            d = d.dropna(subset=["Open", "High", "Low", "Close"])
+            d = d[(d[["Open", "High", "Low", "Close"]] > 0).all(axis=1)]   # sıfır / eksi fiyatlı bozuk mumlar
             if len(d) < 400 or k not in EV: continue
             try: P = coin_paneli(d, yon, mal)
             except Exception as ex: print("panel", k, str(ex)[:60], file=sys.stderr); continue
             ev = pd.Series(EV[k], index=V[k].index).reindex(d.index).fillna(False).to_numpy(bool)
             m = ev & (np.arange(len(d)) >= 250)                                   # ısınma (SMA 200 / 120 mumluk pencereler)
             df = P["F"][m].copy(); df["_kod"] = k; df["_i"] = np.flatnonzero(m); df["_t"] = d.index[m]
-            for ck in CIKIS: df["R_" + ck] = P["R_" + ck][m]; df["J_" + ck] = P["J_" + ck][m]; df["M_" + ck] = P["M_" + ck][m]
+            for ck in CIKIS:
+                # veri hatası temizliği (gerçeklik denetçisi; fırsat / FiboAyna fabrikalarıyla aynı): |R| > 30 hatalı mum sayılır (atılır),
+                # kalanlar −5R / +10R ile sınırlanır (Yahoo'da fiyatın bir gün 1000 kat sıçraması R'yi 10²⁵'e çıkarıyordu)
+                r_ = P["R_" + ck][m].copy(); r_[np.abs(r_) > 30] = np.nan; r_ = np.clip(r_, -5, 10)
+                df["R_" + ck] = r_; df["J_" + ck] = P["J_" + ck][m]; df["M_" + ck] = P["M_" + ck][m]
             parca.append(df)
         satir.append(pd.concat(parca, ignore_index=True) if parca else None)
         print("yön", yon, "satır", 0 if satir[-1] is None else len(satir[-1]), round(time.time() - t0), "sn", flush=True)
