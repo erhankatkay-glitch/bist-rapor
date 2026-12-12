@@ -1147,6 +1147,33 @@ KRIPTO_DEGIL = {"ANTB", "ANTHROPIC", "OPENAI", "SPACEX", "SNDK"}   # halka arz �
 YALNIZ_VADELI = set()   # Binance spot paritesi olmayan, vadeli hacmiyle evrene giren coinler (mumları OKX'ten)
 
 
+_BUM = {}
+
+
+def binance_vadeli_listesi():
+    """{baz: Binance sembolü} — Binance USDT-M SÜREKLİ vadelileri (işlemde olanlar). İşlemler Binance'te açılacağı için ekip yalnız bunları tarar
+    (kullanıcı kararı 12.12.2026). Binance vadeli API'si GitHub'ın ABD sunucularına kapalı → önce gerçek uç, açılmazsa Binance Demo'nun
+    aynı listesi. 1000PEPE / 1MBABYDOGE gibi paket sözleşmeler baz adına çevrilir. Liste hiç alınamazsa None."""
+    if "k" in _BUM: return _BUM["k"]
+    out = None
+    for u in ("https://fapi.binance.com", "https://demo-fapi.binance.com"):
+        try:
+            r = requests.get(u + "/fapi/v1/exchangeInfo", timeout=20)
+            if r.status_code != 200: continue
+            out = {}
+            for x in r.json().get("symbols", []):
+                if x.get("status") != "TRADING" or x.get("contractType") != "PERPETUAL" or x.get("quoteAsset") != "USDT": continue
+                b = str(x.get("baseAsset", "")).upper()
+                for on in ("1000000", "1000", "1M"):
+                    if b.startswith(on) and len(b) > len(on) and b[len(on):].isalpha(): b = b[len(on):]; break
+                out[b] = x["symbol"]
+            if len(out) > 50: log("Binance vadeli listesi:", len(out), "sözleşme ·", u.split("//")[1]); break
+            out = None
+        except Exception as ex: log("Binance vadeli listesi alınamadı:", u.split("//")[1], str(ex)[:60])
+    _BUM["k"] = out
+    return out
+
+
 def vadeli_hacimler():
     """{baz: 24 saatlik VADELİ işlem hacmi $} — OKX USDT-SWAP + Hyperliquid (Binance vadeli API'si GitHub'ın ABD sunucularına kapalı).
     Vadeli masası vadeli işlem açar: likidite süzgeci (≥ 1 milyon $) spot hacmi kadar vadeli hacmine de bakmalı."""
@@ -1189,11 +1216,14 @@ def evren(al):
         # hisse (NVDA, SOXL), halka arz öncesi şirket (ANTHROPIC) ve emtia vadelileri kripto değildir
         try: KS = set(KR.evren()["Kod"].astype(str).str.upper())
         except Exception as ex: KS = None; log("kripto listesi alınamadı (yalnız vadeli coinler alınmaz):", str(ex)[:60])
+        BUM = binance_vadeli_listesi()
         for b, v in VH.items():
+            if BUM is not None and b not in BUM: continue   # yalnız Binance'te sözleşmesi olanlar
             if KS is not None and b not in spot and b in KS and b.isalnum() and b not in STABIL and not b.endswith(("UP", "DOWN", "BULL", "BEAR")):
                 L.append((v, b)); YALNIZ_VADELI.add(b)
         # 12.12.2026: Binance'in hisse tokenları (SOXLB, NVDAB, GOOGLB …) kripto değil — karne / kapanış evreniyle aynı süzgeç
         L = [(v, b) for v, b in L if not KR.hisse_tokeni_mu(b) and b not in KRIPTO_DEGIL]
+        if BUM is not None: L = [(v, b) for v, b in L if b in BUM]   # Binance USDT-M sürekli vadelisi olmayan coin taranmaz
         L = [(v, b) for v, b in L if v >= HACIM_MIN]
         tek = [b for _, b in sorted(L, reverse=True)]
         if len(tek) >= 20: return tek[:EVREN_MAKS]
@@ -1319,8 +1349,9 @@ def calistir(cikti):
     yonet_hesap(S, fiyat, sz, kalkan, mum_b, fon=True, uc=uclar, kaynak=KR)
     # 2) tarama
     adaylar, izleme, hepsi = [], [], []; EV = evren(al); taranan = 0
-    EV = [b for b in EV if b not in OS.VADELISIZ and OS.vadeli_var(f"{b}/USDT")]
-    log("evren (spot ya da vadeli hacmi ≥ 1 milyon $, vadelisi olan)", len(EV), "· yalnız vadeli:", len([b for b in EV if b in YALNIZ_VADELI]), EV[:12])
+    BUM = binance_vadeli_listesi()
+    EV = [b for b in EV if b not in OS.VADELISIZ and (b in BUM if BUM is not None else OS.vadeli_var(f"{b}/USDT"))]
+    log("evren (Binance USDT-M vadelisi olan" + ("" if BUM is not None else " — liste alınamadı, OKX/Hyperliquid") + ", spot ya da vadeli hacmi ≥ 1 milyon $)", len(EV), "· yalnız vadeli:", len([b for b in EV if b in YALNIZ_VADELI]), EV[:12])
     from concurrent.futures import ThreadPoolExecutor
 
     def _veri(b):   # ağ işleri paralel (6 iş parçacığı): mumlar, fonlama, açık pozisyon, FiboAyna serisi
