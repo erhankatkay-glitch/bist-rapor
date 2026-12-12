@@ -378,6 +378,15 @@ def calistir(cikti):
     import plan as PL
     PL.DIZIN[:] = [d for d in (cikti, os.environ.get("DURUM_KLON", "")) if d and os.path.isdir(d)]
     D = PL.al(DEFTER) or {}
+    # 12.12.2026: defter yayını çakışmada başarısız olabiliyor (8 deneme; 19:15'te oldu) → sonraki tur ESKİ defteri okuyup borsadaki
+    # pozisyonu bilmeyebilirdi. Oracle'ın kalıcı diskinde şifreli yedek: yayındakinden yeniyse o kullanılır.
+    YEREL = os.environ.get("BINANCE_YEREL", "/home/runner/kk-durum/binance_defter.enc")
+    try:
+        if os.path.exists(YEREL):
+            Y = __import__("sifre").acik(json.load(open(YEREL, encoding="utf-8")))
+            if isinstance(Y, dict) and str(Y.get("_yazildi") or "") > str(D.get("_yazildi") or ""):
+                print("Binance defteri: yerel yedek yayındakinden yeni (son yayın başarısız olmuş), yedek kullanılıyor"); D = Y
+    except Exception as ex: print("yerel defter yedeği okunamadı:", type(ex).__name__)
     ortam = (os.environ.get("BINANCE_ORTAM") or "testnet").strip()
     H = Hesap(Binance(key, gizli, ortam))
     ol = []
@@ -389,7 +398,12 @@ def calistir(cikti):
         if not ol and not D.get("poz"): return
         # 12.12.2026: tur yarıda kesildiyse de o ana dek açılan / kapanan pozisyonlar deftere yazılır (yoksa borsada izlenmeyen pozisyon kalabilir)
     os.makedirs(os.path.join(cikti, "gercek"), exist_ok=True)
+    D["_yazildi"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     json.dump(D, open(os.path.join(cikti, DEFTER), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    try:   # şifreli yerel yedek (yayın başarısız olsa da bir sonraki tur doğru defterle başlasın)
+        os.makedirs(os.path.dirname(YEREL), exist_ok=True)
+        open(YEREL, "wb").write(__import__("sifre").sifrele_bayt(json.dumps(D, ensure_ascii=False, separators=(",", ":")).encode()))
+    except Exception as ex: print("yerel defter yedeği yazılamadı:", type(ex).__name__)
     print(f"Binance ({ortam}): {len(D['poz'])} açık, bu tur {sum(o['tip'] == 'acildi' for o in ol)} açıldı, {sum(o['tip'] == 'kapandi' for o in ol)} kapandı")
     try: telegram(ol, D)
     except Exception as ex: print("Binance kartı gönderilemedi:", type(ex).__name__, file=sys.stderr)

@@ -34,7 +34,7 @@ def yayinla(cikti, mesaj):
     if not os.path.isdir(cikti) or not os.listdir(cikti):
         print("Yayınlanacak çıktı yok."); return
     B = birimler(cikti)
-    for deneme in range(8):
+    for deneme in range(int(os.environ.get("YAYIN_DENEME", "14"))):   # 12.12.2026: 8 → 14; yoğun saatlerde 8 deneme yetmedi
         tmp = tempfile.mkdtemp()
         try:
             r = sh("git", "clone", "-q", "--depth", "1", "--branch", dal, url, tmp, kontrol=False)
@@ -73,7 +73,7 @@ def yayinla(cikti, mesaj):
             print(f"Yayın çakıştı, tekrar deneniyor ({deneme + 1}): {r.stderr.strip()[:160]}")
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
-        time.sleep(4 + random.random() * 8)
+        time.sleep(4 + random.random() * 8 + min(30, 2 * deneme))   # deneme arttıkça bekleme uzar (eşzamanlı yayıncılar dağılsın)
     raise SystemExit("Yayınlanamadı.")
 
 
