@@ -31,6 +31,7 @@ COINLER = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "AVAX", "LINK", "LT
            "DOT", "NEAR", "APT", "ARB", "OP", "INJ", "AAVE", "UNI", "FET", "WIF", "TIA", "SEI"]
 COINLER = [c for c in os.environ.get("MASA_COIN", ",".join(COINLER)).split(",") if c]
 GUN = int(os.environ.get("MASA_GUN", "600"))   # boğa + ayı dönemleri birlikte (yalnız düşüş döneminde öğrenmesin)
+DSR_MASA = 0.95   # masanın çoklu deneme kapısı (ICT'deki gibi 0,95; dogrulama.DSR_MIN 0,50 tek başına zayıf: rastgele veride geçilebiliyor)
 TUT = M.TUT_SAAT * 4   # 15 dakikalık mum: 72 saat (canlı masa da aynı sürede kapatır)
 MAL = 0.001 + 0.002
 
@@ -395,7 +396,7 @@ def ayar_arastir(K, PR):
     I = I2
     if len(I) < 200: return {"not": "yetersiz örnek"}
     zs = sorted(K[i]["t"] for i in I); kes = zs[int(len(zs) * 2 / 3)]
-    SONUC = {}
+    SONUC, SR_ = {}, {}
     for stp in ("yapi", "atr15", "atr2", "yapi_genis"):
         for gr in ("piyasa", "geri"):
             for ck in ("MOTOR", "SABIT", "AVIZE", "ZAMAN48"):
@@ -415,12 +416,19 @@ def ayar_arastir(K, PR):
                         (a if x["t"] < kes else b).append(r); (ta if x["t"] < kes else tb).append(x["t"])
                     if len(a) >= 80 and len(b) >= 40:
                         SONUC[f"{stp}|{gr}|{ck}|{'filtre' if flt else 'hepsi'}"] = {"egitim": ist_(a), "sinama": {**ist_(b), "t_kume": _t_kume(b, tb)}}
+                        SR_[f"{stp}|{gr}|{ck}|{'filtre' if flt else 'hepsi'}"] = (float(np.mean(a) / np.std(a, ddof=1)) if len(a) > 2 and np.std(a) > 0 else 0.0, b, tb)
     if not SONUC: return {"not": "sonuç yok"}
     en = max(SONUC, key=lambda k: SONUC[k]["egitim"]["ort_R"]); vars_ = "yapi|piyasa|MOTOR|hepsi"
+    # 12.12.2026 çoklu deneme düzeltmesi (FiboAyna fabrikasındaki DSR): 64 kombinasyonun en iyisi seçildi → seçilenin sınama işlemlerinin
+    # Sharpe'ı, 64 denemenin şansla ulaşacağı Sharpe'ı (eğitimdeki dağılımdan) aşmalı; örnek sayısı haftaya göre etkin sayı
+    import dogrulama as DG
+    srs = [v[0] for v in SR_.values()]; _, b_en, tb_en = SR_[en]
+    dsr_en = DG.dsr(b_en, float(np.var(srs)) if len(srs) > 2 else 0.0, len(SR_), tarih=tb_en)[0] if len(b_en) >= 10 else None
     return {"esik_p": round(esik, 4), "kesim": kes, "en_iyi": en, "en_iyi_sonuc": SONUC[en], "varsayilan": vars_, "varsayilan_sonuc": SONUC.get(vars_),
             "ilk10": sorted(((k, v["egitim"]["ort_R"], v["sinama"]["ort_R"]) for k, v in SONUC.items()), key=lambda z: -z[1])[:10],
+            "dsr": None if dsr_en is None else round(dsr_en, 3), "deneme": len(SR_),
             "gecerli": bool(SONUC[en]["sinama"]["ort_R"] > (SONUC.get(vars_) or {"sinama": {"ort_R": -9}})["sinama"]["ort_R"] and SONUC[en]["sinama"]["ort_R"] > 0
-                            and (SONUC[en]["sinama"].get("t_kume") or 0) >= 2)}
+                            and (SONUC[en]["sinama"].get("t_kume") or 0) >= 2 and (dsr_en or 0) >= DSR_MASA)}
 
 
 def agirlik_arastir(K):
@@ -509,7 +517,7 @@ def aday_karnesi(K, X, y, PR):
     """Aday uzmanlar (kayıt modu: göreli güç, sıkışma; prim / emir defterinin geçmişi yok): tek başına güç ve öğrenen katmana EKLENİNCE
     görülmemiş ikinci yarıda en iyi %20'nin ort. R'si ne kadar artıyor. Puana alınma ölçütü: katki_R ≥ +0,02 ve t_kume ≥ 2,5."""
     yari = len(K) // 2; Rm = np.array([x["R"]["MOTOR"] for x in K]); T = np.array([x["t"] for x in K])
-    tam = _ust20(PR, Rm, T, yari); out = {"taban": tam}
+    tam = _ust20(PR, Rm, T, yari); out = {"taban": tam}; VV = {}
     se_ = abs(tam["ort_R"] / tam["t_kume"]) if tam.get("ort_R") is not None and tam.get("t_kume") else None; esik_ = max(0.02, se_ or 0.02)
     for a in M.ADAY:
         v = np.array([((x.get("aday") or {}).get(a)) if (x.get("aday") or {}).get(a) is not None else np.nan for x in K], float)
@@ -519,6 +527,14 @@ def aday_karnesi(K, X, y, PR):
         k_ = None if tam["ort_R"] is None or ek_["ort_R"] is None else round(ek_["ort_R"] - tam["ort_R"], 3)
         out[a] = {"katki_R": k_, "eklenince": ek_, "tek_R": tek["ort_R"], "tek_t": tek["t_kume"],
                   "karar": "ölçülemez (örnek az)" if k_ is None else "puana alınabilir" if k_ >= esik_ and (ek_["t_kume"] or 0) >= 2.5 else "kayıtta kalır"}
+        e2 = float(np.quantile(P_[yari:], 0.8)); m2 = P_[yari:] >= e2; VV[a] = (Rm[yari:][m2], list(T[yari:][m2]))
+    # 12.12.2026 çoklu deneme: adaylar arasından seçiliyor → "puana alınabilir" için eklenince en iyi %20'nin DSR'si (aday sayısı kadar deneme)
+    import dogrulama as DG
+    srs = [float(np.mean(v) / np.std(v, ddof=1)) for v, _ in VV.values() if len(v) > 2 and np.std(v) > 0]
+    for a, (v, tl) in VV.items():
+        p_ = DG.dsr(v, float(np.var(srs)) if len(srs) > 2 else 0.0, max(2, len(M.ADAY)), tarih=tl)[0] if len(v) >= 10 else None
+        out[a]["dsr"] = None if p_ is None else round(p_, 3)
+        if out[a]["karar"] == "puana alınabilir" and (p_ or 0) < DSR_MASA: out[a]["karar"] = "kayıtta kalır (çoklu deneme düzeltmesini geçemedi)"
     return out
 
 
@@ -649,9 +665,16 @@ def calistir(cikti):
             sira = np.argsort(T2[m]); pen = [float(z.mean()) for z in np.array_split(v[sira], 6) if len(z)] if len(v) >= 30 else []
             esikler[f"ust_{int(round((1 - q) * 100))}"] = {"p_esik": round(e, 4), **ist(v), "t_kume": None if tk is None else round(tk, 2),
                 "wf_arti": sum(1 for z in pen if z > 0), "wf": [round(z, 3) for z in pen],
-                "long": ist(v[Y2[m] > 0]), "short": ist(v[Y2[m] < 0])}
+                "long": ist(v[Y2[m] > 0]), "short": ist(v[Y2[m] < 0]), "_v": v, "_t": list(T2[m])}
+        # 12.12.2026 çoklu deneme: 5 dilim arasından seçiliyor → her dilimin DSR'si (5 deneme, dilimlerin Sharpe dağılımı, etkin örnek sayısı)
+        import dogrulama as DG
+        srd = [float(np.mean(x["_v"]) / np.std(x["_v"], ddof=1)) for x in esikler.values() if len(x["_v"]) > 2 and np.std(x["_v"]) > 0]
+        for x in esikler.values():
+            x["dsr"] = (lambda p: None if p is None else round(p, 3))(DG.dsr(x["_v"], float(np.var(srd)) if len(srd) > 2 else 0.0, len(esikler), tarih=x["_t"])[0]) if len(x["_v"]) >= 10 else None
+            x.pop("_v"); x.pop("_t")
         out["ogrenen"]["filtre"] = esikler
-        iyi = [v for v in esikler.values() if (v["n"] or 0) >= 100 and (v.get("ort") or v.get("ort_R") or 0) > 0 and (v.get("t_kume") or 0) >= 2.5 and v.get("wf_arti", 0) >= 5]
+        iyi = [v for v in esikler.values() if (v["n"] or 0) >= 100 and (v.get("ort") or v.get("ort_R") or 0) > 0 and (v.get("t_kume") or 0) >= 2.5 and v.get("wf_arti", 0) >= 5
+               and (v.get("dsr") or 0) >= DSR_MASA]
         out["ogrenen"]["filtre_esik"] = min((v["p_esik"] for v in iyi), default=None)   # artıda ve anlamlı olan en geniş dilim
         out["ogrenen"]["filtre_esik_ad"] = min(((k_, v["p_esik"]) for k_, v in esikler.items() if v in iyi), key=lambda z: z[1], default=(None,))[0]
         # 12.12.2026: p_esik'ler testte sürekli güncellenen modelin (önce tahmin, sonra öğren) olasılıklarından; canlı ise SON ağırlıkları

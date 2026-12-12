@@ -41,10 +41,28 @@ def sr0(sr_var, n_deneme):
     return math.sqrt(max(sr_var, 0.0)) * ((1 - GAMMA) * _Phi_inv(1 - 1 / N) + GAMMA * _Phi_inv(1 - 1 / (N * math.e)))
 
 
-def dsr(r, sr_var, n_deneme):
-    """r: stratejinin işlem getirileri (R). → (olasılık 0-1, gözlenen işlem başı Sharpe, şans çıtası)."""
-    r = np.asarray(r, float); r = r[np.isfinite(r)]; n = len(r)
+def etkin_n(r, tarih):
+    """Aynı hafta açılan işlemler bağımsız değil: haftaya göre kümelenmiş varyansla etkin örnek sayısı (en çok n, en az hafta sayısı)."""
+    import pandas as pd
+    r = np.asarray(r, float); n = len(r)
+    try:
+        hf = pd.to_datetime(pd.Series(list(tarih))).dt.strftime("%G-%V").to_numpy()
+        g = pd.Series(r - r.mean()).groupby(pd.Index(hf)).sum().to_numpy(); G = len(g)
+        if G < 8: return n
+        v_k = float((g ** 2).sum()) * G / (G - 1); v_i = float(((r - r.mean()) ** 2).sum())
+        return int(max(G, min(n, round(n * v_i / v_k)))) if v_k > 0 else n
+    except Exception:
+        return n
+
+
+def dsr(r, sr_var, n_deneme, tarih=None):
+    """r: stratejinin işlem getirileri (R). → (olasılık 0-1, gözlenen işlem başı Sharpe, şans çıtası).
+    tarih verilirse (12.12.2026): örnek sayısı haftaya göre kümelenmiş ETKİN sayı (aynı hafta açılan işlemler birbirine bağlı)."""
+    r = np.asarray(r, float); ok = np.isfinite(r)
+    if tarih is not None: tarih = [t for t, o in zip(list(tarih), ok) if o]
+    r = r[ok]; n = len(r)
     if n < 10 or r.std(ddof=1) == 0: return None, None, None
+    if tarih is not None and len(tarih) == n: n = max(10, etkin_n(r, tarih))
     sd = r.std(ddof=1); sr = r.mean() / sd
     z = (r - r.mean()) / sd; g3 = float((z ** 3).mean()); g4 = float((z ** 4).mean())
     s0 = sr0(sr_var, n_deneme)

@@ -165,7 +165,7 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
              "karar": "geçti" if not neden else "kaldı", "neden": neden}
     # Roan kapıları (ek): ileriye yürüyen 6 pencerenin en az 5'i artı · çoklu denemeye göre düzeltilmiş Sharpe (DSR) ≥ 0,95
     sira = np.argsort(zaman); pen = [float(x.mean()) for x in np.array_split(net[sira], 6) if len(x)]
-    wf = sum(1 for x in pen if x > 0); dsr = dsr_hesap(net, DENEME)
+    wf = sum(1 for x in pen if x > 0); dsr = dsr_hesap(net, DENEME, [x["t"] for x in T])
     sonuc.update({"wf_artı": wf, "wf_pencere": [round(x, 3) for x in pen], "dsr": round(dsr, 3)})
     roan = []
     if wf < 5: roan.append(f"ileriye yürüyen 6 pencerenin yalnız {wf}'i artı (en az 5)")
@@ -197,12 +197,15 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
 DENEME = int(os.environ.get("ICT_DENEME", "700"))   # sınanan model × piyasa × zaman dilimi × yön sayısı (yaklaşık; çoklu deneme düzeltmesi)
 
 
-def dsr_hesap(r, N):
+def dsr_hesap(r, N, tarih=None):
     """Deflated Sharpe Ratio (Bailey & López de Prado 2014): işlem başı Sharpe'ın, N bağımsız denemenin en iyisinin şansla ulaşacağı
     Sharpe'ı (SR0) aşma olasılığı; çarpıklık ve basıklık düzeltmeli."""
     from statistics import NormalDist
     r = np.asarray(r, float); T = len(r)
     if T < 10 or r.std(ddof=1) == 0: return 0.0
+    if tarih is not None and len(tarih) == T:   # 12.12.2026: aynı hafta açılan işlemler bağımlı → etkin örnek sayısı (dogrulama.etkin_n)
+        import dogrulama as DG_
+        T = max(10, DG_.etkin_n(r, tarih))
     sr = r.mean() / r.std(ddof=1); z = (r - r.mean()) / r.std(ddof=0)
     sk, ku = float((z ** 3).mean()), float((z ** 4).mean())
     g = 0.5772156649; F = NormalDist().inv_cdf

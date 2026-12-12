@@ -184,7 +184,7 @@ def degerlendir(veri, pz, tf, yon_mod="uzun", tohum=7, strateji="ema_jma"):
     # · t, aynı hafta açılan işlemler bağımlı sayılarak (haftaya göre kümelenmiş hata) ≥ 2,5
     import ict_test as IT
     sira = np.argsort(np.array([x["t"] for x in T], dtype="datetime64[ns]")); pen = [float(x.mean()) for x in np.array_split(net[sira], 6) if len(x)]
-    wf = sum(1 for x in pen if x > 0); dsr = IT.dsr_hesap(net, int(os.environ.get("K6_DENEME", "30")))
+    wf = sum(1 for x in pen if x > 0); dsr = IT.dsr_hesap(net, int(os.environ.get("K6_DENEME", "30")), [x["t"] for x in T])
     # 12.12.2026: günlerce açık kalan işlemler ardışık günlerde aynı hareketi paylaşır → HAFTAYA göre kümelenmiş hata + az küme düzeltmesi
     import kv_masa_test as KT_
     gun = pd.Series(net - net.mean()).groupby(pd.Index([KT_._kume(x["t"]) for x in T])).sum().to_numpy(); G_ = max(len(gun), 2)
