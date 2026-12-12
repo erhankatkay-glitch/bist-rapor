@@ -1382,3 +1382,11 @@ def test_masa_72_saat_tutma_suresi():
     q = dict(p, uzatma_son="2026-12-12T13:00+00:00")   # masa devam kararı verdi: uzatma süresince açık kalır
     assert K.yonet(dict(q), 100.5, "2026-12-12T12:00+00:00")[0] == "HOLD"
     assert "uzatma" in K.yonet(dict(q), 100.5, "2026-12-12T13:00+00:00")[2]
+
+
+def test_masa_gun_ici_dusus_izlenir():
+    import kv_masa as K
+    S = {"baslangic": 1000.0, "nakit": 1000.0, "acik": [], "kapali": [], "egri": [["2026-12-12", 1000.0]]}
+    K._ozet(S)
+    S["nakit"] = 880.0; o = K._ozet(S); assert o["en_buyuk_dusus"] <= -0.12
+    S["nakit"] = 1000.0; o = K._ozet(S); assert o["en_buyuk_dusus"] <= -0.12   # toparlansa da gün içi dip kayıtlı kalır

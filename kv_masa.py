@@ -755,6 +755,10 @@ def _ozet(S):
     kp = S["kapali"]; ozk = S["nakit"] + sum(p["tutar"] * p.get("kalan", 1.0) + (p.get("kar_simdi") or 0) - p.get("realize", 0.0) for p in S["acik"])
     tepe, dd = S["baslangic"], 0.0
     for _, v in S.get("egri", []): tepe = max(tepe, v); dd = min(dd, v / tepe - 1)
+    # 12.12.2026: eğri günde tek nokta (günün son değeri) → gün içi dip görülmüyordu; Binance kapısı (düşüş < %10) eksik ölçülebilirdi.
+    # Her yönetim turunda (5 dk) özkaynak tepesi ve en derin düşüş ayrıca izlenir.
+    S["oz_tepe"] = max(float(S.get("oz_tepe") or S["baslangic"]), tepe, ozk)
+    S["dd_min"] = round(min(float(S.get("dd_min") or 0.0), dd, ozk / S["oz_tepe"] - 1), 4); dd = S["dd_min"]
     return {"ozkaynak": round(ozk, 2), "getiri": round(ozk / S["baslangic"] - 1, 4), "acik": len(S["acik"]), "kapanan": len(kp),
             "kazanma": round(sum(1 for x in kp if x["kar"] > 0) / len(kp), 3) if kp else None, "toplam_kar": round(sum(x["kar"] for x in kp), 2),
             "en_buyuk_dusus": round(dd, 4), "ort_R": round(float(np.mean([x["R"] for x in kp])), 3) if kp else None,

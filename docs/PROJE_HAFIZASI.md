@@ -620,3 +620,4 @@
 - Denetim 8: CRO'ya aynı coin+yön kapanış sonrası 4 saat bekleme (test 4 saatte bir değerlendirir, canlı saatlik). v167.
 - Denetim 9: canlı masada en çok 72 saat tutma (testteki TUT; kv_masa.TUT_SAAT ortak sabit). v168.
 - 72 saat kuralı kullanıcı isteğiyle: süre dolunca masa yeniden değerlendirir; aynı coin+yönde giriş yolu yine geçiyorsa 4'er saat uzatır (uzatma_son, son 4 saatte saatlik taramada), geçmiyorsa kapanır. v169.
+- Denetim 10: en büyük düşüş gün içi de izlenir (S.oz_tepe / S.dd_min, _ozet); oto_sanal masa defterini açık pozisyon varken her 5 dk kaydeder.
