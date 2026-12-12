@@ -187,6 +187,17 @@ def guncelle(cikti, pz, tf, GEC):
     V, tz = veri(pz, tf)
     _ref(V, pz, tf)
     acik = {x["id"]: x for x in K.get("acik", [])}; kapali = K.get("kapali", []); bek = {x["id"]: x for x in K.get("bekleyen", [])}
+    # META-ETİKETLEME (meta_etiket.py): yalnız sızıntısız testi GEÇTİYSE; testteki aynı özellik fonksiyonu, eşiğin altındaki sinyal elenir
+    META = None
+    if pz == "kripto" and tf == "G":
+        try:
+            M_ = _onceki("degerlendirme/meta_etiket.json") or {}
+            if M_.get("karar") == "geçti" and M_.get("sizintisiz") and "BTC/USDT" in V:
+                import meta_etiket as ME
+                b_ = V["BTC/USDT"]; KUR_ = [tuple(z) for z in M_["kurallar"]]
+                META = {"M": M_["canli"], "kur": KUR_, "gen": ME.genislik_serisi(V), "BTC": {1: ME.btc_ozellik(b_), -1: ME.btc_ozellik(IK.ayna(b_))}, "skor": {}}
+                print("meta-etiketleme süzgeci açık:", KUR_)
+        except Exception as ex: print("meta-etiketleme yüklenemedi:", str(ex)[:80]); META = None
     gorulen = set(K.get("gorulen", [])); SB_ = K.get("son_bar") or {}; yeni = kap = 0
     for kod, d in V.items():
         if len(d) < 60: continue
@@ -250,6 +261,15 @@ def guncelle(cikti, pz, tf, GEC):
                             p_ = olasilik(og, dd, k["k"], (E_l - k["S"]) / E_l); x["olasilik"] = round(p_, 3)
                             if p_ < og["esik"]: x["oto"] = False; x["elendi"] = f"öğrenen katman: olasılık {p_:.2f} < eşik {og['esik']:.2f}"
                         except Exception as ex: print("öğrenen", model, kod, str(ex)[:60])
+                    if META and x["oto"] and (model, yon) in META["kur"]:
+                        try:
+                            import meta_etiket as ME, teknik_kutuphane as TK
+                            sk_ = META["skor"].get((kod, yon))
+                            if sk_ is None: sk_ = META["skor"][(kod, yon)] = TK.skor_serisi(dd)
+                            p_ = ME.olasilik(META["M"], ME.ozellik(dd, k["k"], (E_l - k["S"]) / E_l, model, yon, META["BTC"], META["gen"], META["kur"], sk_))
+                            x["meta_olasilik"] = round(p_, 3)
+                            if p_ < META["M"]["esik"]: x["oto"] = False; x["elendi"] = f"meta-etiketleme: olasılık {p_:.2f} < eşik {META['M']['esik']:.2f}"
+                        except Exception as ex: print("meta", model, kod, str(ex)[:60])
                     if "hedef" in k: x["hedef_erl"] = float(k["hedef"] if yon > 0 else 1 / k["hedef"])
                     if k["tip"] == "acilis":
                         g = float(d["Close"].iloc[k["k"]]); rp = abs(g - St) / g

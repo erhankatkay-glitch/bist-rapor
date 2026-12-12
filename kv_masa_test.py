@@ -657,6 +657,7 @@ def calistir(cikti):
         out["cikis"][k_] = {"hepsi": ist(R), "ust_yuzde10": ist(R[P >= q90]), "ust_yuzde20": ist(R[P >= q80]), "puan_R_spearman": round(float(sp), 3),
                             "esik_ust10": round(float(q90), 1)}
     out["yon"] = {("LONG" if y_ > 0 else "SHORT"): ist([x["R"]["MOTOR"] for x in K if x["yon"] == y_]) for y_ in (1, -1)}
+    out["olcut_hepsi"] = __import__("olcut").olcutler([x["R"]["MOTOR"] for x in K], [x["t"] for x in K])
     # uzman katkısı: uzman yüksekken (payının yarısı üstü) R
     out["uzman"] = {}
     for u, w in M.AGIRLIK.items():
@@ -687,6 +688,7 @@ def calistir(cikti):
         srd = [float(np.mean(x["_v"]) / np.std(x["_v"], ddof=1)) for x in esikler.values() if len(x["_v"]) > 2 and np.std(x["_v"]) > 0]
         for x in esikler.values():
             x["dsr"] = (lambda p: None if p is None else round(p, 3))(DG.dsr(x["_v"], float(np.var(srd)) if len(srd) > 2 else 0.0, len(esikler), tarih=x["_t"])[0]) if len(x["_v"]) >= 10 else None
+            x["olcut"] = __import__("olcut").olcutler(list(x["_v"]), x["_t"])   # Sharpe / Sortino / Calmar / kâr faktörü / kuyruk riski
             x.pop("_v"); x.pop("_t")
         out["ogrenen"]["filtre"] = esikler
         iyi = [v for v in esikler.values() if (v["n"] or 0) >= 100 and (v.get("ort") or v.get("ort_R") or 0) > 0 and (v.get("t_kume") or 0) >= 2.5 and v.get("wf_arti", 0) >= 5

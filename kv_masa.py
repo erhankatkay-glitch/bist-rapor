@@ -44,6 +44,9 @@ ESIK_TEYIT = 40   # testi geçen ICT sinyali ya da öğrenen eşiği varken masa
 RISK_USD = 4.0              # stopta hedef kayıp (komisyon + kayma dahil); mutlak sınır 5 $ (12.12.2026: başlangıç döneminde 8 → 4 $, kullanıcı isteği)
 MUTLAK_USD = 5.0
 GUNLUK_ZARAR_USD = 10.0
+HAFTALIK_ZARAR_USD = 25.0   # 12.12.2026: son 7 günde (kayan) kapanan işlemlerin toplam zararı bu sınırı aşarsa yeni işlem yok
+KOR_RISK_MAKS = 1.75        # korelasyonlu toplam risk (RISK_USD katı): aday + aynı yöndeki açıkların risk × korelasyon toplamı
+KOR_VARSAYILAN = 0.8        # korelasyonu ölçülemeyen açık pozisyon için temkinli varsayım (altcoin–altcoin tipik)
 ARD_KAYIP, MOLA_SAAT = 3, 12
 AYNI_YON = 2   # 12.12.2026: 3 → 2 (BTC %1-2 sıçradı, aynı yöndeki 3 short birlikte stop oldu)
 MAKS, TUTAR_MAKS, KOM = 5, 200.0, 0.0005
@@ -825,7 +828,39 @@ def kaynak_esitle(p, x):
 FF_LISTE = []   # Forex Factory yüksek etkili ABD verileri (serbest_veri.py)
 
 
-def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam):
+def korelasyon(VERI, a, b, n=168):
+    """İki coinin son n saatlik (1 saatlik getiri) korelasyonu; veri yoksa None. VERI: {baz: (mumlar, ...)} ya da {baz: DataFrame}."""
+    try:
+        def _c(x):
+            x = VERI.get(str(x).split("/")[0])
+            x = x[0]["1h"] if isinstance(x, tuple) else x
+            return x["Close"].iloc[-n - 1:]
+        ra, rb = _c(a).pct_change(), _c(b).pct_change()
+        k = ra.corr(rb.reindex(ra.index))
+        return None if k is None or not np.isfinite(k) else float(k)
+    except Exception:
+        return None
+
+
+def kor_risk(tum, kod, yon, VERI, risk_c=None):
+    """Korelasyonlu toplam risk ($): aday + aynı yöndeki açık / bekleyen pozisyonların risk × max(korelasyon, 0).
+    Ters yöndekiler korunma sayılmaz (temkinli). Örn. aynı yönde 0,9 korelasyonlu 2 altcoin ≈ tek bir büyük BTC bahsi."""
+    r = float(risk_c if risk_c is not None else RISK_USD); ayr = []
+    for p in tum:
+        if p.get("yon") != yon or p.get("kod") == kod: continue
+        k = korelasyon(VERI, kod, p["kod"]) if VERI else None
+        k = KOR_VARSAYILAN if k is None else max(0.0, k)
+        r += float(p.get("risk_usd") or RISK_USD) * k; ayr.append((p["kod"], round(k, 2)))
+    return round(r, 2), ayr
+
+
+def haftalik_zarar(S, simdi):
+    """Son 7 günde (kayan pencere) kapanan işlemlerin net kârı ($)."""
+    sinir = (simdi - dt.timedelta(days=7)).isoformat(timespec="minutes")
+    return round(sum(p.get("kar", 0) for p in S.get("kapali", []) if str(p.get("kapanis", "")) >= sinir), 2)
+
+
+def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam, VERI=None):
     """Baş Risk Sorumlusu: veto nedenleri (boşsa onay)."""
     v = []
     try:
@@ -854,6 +889,10 @@ def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam):
     bugun = simdi.date().isoformat()
     gz = sum(p.get("kar", 0) for p in S["kapali"] if str(p.get("kapanis", ""))[:10] == bugun)
     if gz <= -GUNLUK_ZARAR_USD: v.append(f"günlük zarar sınırı ({gz:.1f} $)")
+    hz = haftalik_zarar(S, simdi)
+    if hz <= -HAFTALIK_ZARAR_USD: v.append(f"haftalık zarar sınırı (son 7 gün {hz:.1f} $ ≤ −{HAFTALIK_ZARAR_USD:g} $)")
+    kr, kra = kor_risk(tum, kod, yon, VERI)
+    if kr > KOR_RISK_MAKS * RISK_USD: v.append(f"korelasyonlu toplam risk {kr:.1f} $ > {KOR_RISK_MAKS * RISK_USD:.1f} $ (" + ", ".join(f"{k_.split('/')[0]} ρ {r_:.2f}" for k_, r_ in kra) + ")")
     son = S["kapali"][-ARD_KAYIP:]
     if len(son) == ARD_KAYIP and all(p.get("kar", 0) < 0 for p in son):
         t = pd.Timestamp(son[-1]["kapanis"]).to_pydatetime()
@@ -1211,7 +1250,8 @@ def _ozet(S):
             "kazanma": round(sum(1 for x in kp if x["kar"] > 0) / len(kp), 3) if kp else None, "toplam_kar": round(sum(x["kar"] for x in kp), 2),
             "en_buyuk_dusus": round(dd, 4), "ort_R": round(float(np.mean([x["R"] for x in kp])), 3) if kp else None,
             "kar_faktoru": (round(sum(x["kar"] for x in kp if x["kar"] > 0) / -sum(x["kar"] for x in kp if x["kar"] < 0), 2) if any(x["kar"] < 0 for x in kp) else None),
-            "en_uzun_kayip": max([0] + [len(g) for g in "".join("k" if x["kar"] < 0 else "-" for x in kp).split("-")])}
+            "en_uzun_kayip": max([0] + [len(g) for g in "".join("k" if x["kar"] < 0 else "-" for x in kp).split("-")]),
+            "olcut_R": __import__("olcut").olcutler([x.get("R") for x in kp], [x.get("kapanis") for x in kp])}
 
 
 HACIM_MIN = 1e6          # 24 saatlik en az 1 milyon $ spot işlem hacmi (altı: kayma / veri kalitesi yetersiz)
@@ -1575,7 +1615,7 @@ def calistir(cikti):
                                            "tutar": 100.0, "kaldirac": 1, "kalan": 1.0, "realize": 0.0, "acilis": sz, "puan": puan, "cikis_modu": AYAR[2],
                                            "atr_px": atr_p * px_, "risk_usd": round(100.0 * (sy + 2 * KOM), 2), "yol": "puan 75+ (gölge)"})
                 if yol:
-                    veto = cro(S, kod, yon, sy_s if sy_s is not None else sy, L, simdi, takvim, kalkan, tam)
+                    veto = cro(S, kod, yon, sy_s if sy_s is not None else sy, L, simdi, takvim, kalkan, tam, VERI)
                     kayit["veto"] = veto
                     if not veto and tutar: adaylar.append((puan, kayit, tutar, L))
                     else: izleme.append(kayit)
@@ -1595,6 +1635,7 @@ def calistir(cikti):
         tum = S["acik"] + (S.get("bekleyen") or [])   # aynı turda birden çok aday: sınırlar her eklemeden sonra yeniden sayılır
         if any(p["kod"] == k["kod"] for p in tum) or len(tum) >= MAKS or S["nakit"] < tutar: continue
         if sum(1 for p in tum if p["yon"] == k["yon"]) >= AYNI_YON: continue
+        if kor_risk(tum, k["kod"], k["yon"], VERI)[0] > KOR_RISK_MAKS * RISK_USD: continue   # aynı turda eklenenlerle korelasyonlu risk yeniden
         px = OS.anlik_fiyat(k["kod"], "kripto", True)
         if not px: continue
         st = px * (1 - k["yon"] * k["stop_yuzde"]); gir = px
@@ -1639,7 +1680,7 @@ def calistir(cikti):
     S["ayar"] = {"stop": AYAR[0], "giris": AYAR[1], "cikis": AYAR[2], "filtre": AYAR[3], "kaynak": "geçmiş test (görülmemiş dönemde üstünse)" if AY.get("gecerli") else "varsayılan"}
     S["kurallar"] = {"baslangic": 1000.0, "tutar": TUTAR_MAKS, "maks": MAKS, "kom": KOM, "vadeli": True, "agirlik": AGIRLIK,
                      "esik": {"islem": ESIK_ISLEM, "guclu": ESIK_GUCLU, "izleme": ESIK_IZLE},
-                     "risk": f"stopta ≈{RISK_USD:g} $, mutlak {MUTLAK_USD:g} $; günlük zarar {GUNLUK_ZARAR_USD:g} $; art arda {ARD_KAYIP} kayıpta {MOLA_SAAT} saat mola",
+                     "risk": f"stopta ≈{RISK_USD:g} $, mutlak {MUTLAK_USD:g} $; günlük zarar {GUNLUK_ZARAR_USD:g} $; haftalık zarar {HAFTALIK_ZARAR_USD:g} $; korelasyonlu toplam risk ≤ {KOR_RISK_MAKS * RISK_USD:g} $; art arda {ARD_KAYIP} kayıpta {MOLA_SAAT} saat mola",
                      "yonetim": ("1R'de stop başabaşa, sonra en iyi fiyattan 3 × ATR(1s) izleyen stop" if AYAR[2] == "AVIZE" else
                                  f"−{5 * RISK_USD / 8:g} $ + yapı bozuk → kapat · −{7 * RISK_USD / 8:g} $ + momentum ters → yarısı · +{5 * RISK_USD / 8:g} $ başabaş · "
                                  f"+{8 * RISK_USD / 8:g} $ %30 · +{10 * RISK_USD / 8:g} $ %30 + izleyen stop · +{20 * RISK_USD / 8:g} $ kalanın yarısı")

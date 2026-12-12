@@ -222,6 +222,7 @@ def calistir(cikti, tf="G", pz="kripto"):
                     "t_sinama": None if tk_s is None else round(tk_s, 2), "dsr": round(dsr, 3), "egitim": round(float(e.mean()), 3) if len(e) else None, "sinama": round(float(s_.mean()), 3) if len(s_) else None,
                     "sinama_n": int(len(s_)), "wf_arti": wf, "fark_R": round(a["fark"], 3), "kazanma": round(float((r > 0).mean()), 3),
                     "fark_sinama_R": round(fark_s, 3), "onyukleme_alt_R": None if boot is None else round(boot, 3),
+                    "sinama_olcut": __import__("olcut").olcutler(list(s_), tl_s),   # görülmemiş dönem: Sharpe / Sortino / Calmar / kâr faktörü / kuyruk riski
                     "sinama_dusus_R": round(dd_R, 2), "en_uzun_kayip_serisi": int(en_seri), "diger_cikis_fark_R": None if diger_fark is None else round(diger_fark, 3),
                     "karar": "geçti" if not neden else ("ileri test" if (len(s_) and s_.mean() > 0 and fark_s >= 0.05 and (tk_s or 0) >= 2 and dsr >= 0.5 and len(neden) <= 2) else "kaldı"), "neden": neden})
     # aynı tetik + yön için yalnız en iyisi (benzer adaylar aynı işlemleri sayar)

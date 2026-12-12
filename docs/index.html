@@ -1517,7 +1517,7 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
   { const SK = s.strateji_kaynak || {}, ESK = ["firsat", "fibo", "bolge", "mtf4s", "majorG", "ict"], ED = await Promise.all(ESK.map(k => al(`oto/${k}_kripto_vadeli.json`)));
     const ak = (s.acik || []).filter(p => p.cikis_modu === "KAYNAK");
     const TFb = await Promise.all(["G", "4S"].map(t => al(`degerlendirme/teknik_fabrika_${t}.json`)));
-    const tfSat = TFb.map((x, i) => x ? `${i ? "4 saatlik" : "Günlük"}: ${tr(x.aday_sayisi || 0, 0)} aday denendi (${x.ozellik_sayisi || "–"} teknik özellik) · ✅ ${(x.gecen || []).length} geçti · 👻 ${(x.ileri || []).length} ileri test${(x.gecen || []).length ? "<br>" + x.gecen.slice(0, 5).map(z => `${z.yon > 0 ? "UZUN" : "KISA"} · ${esc(z.ad)} · ${esc(z.cikis_ad)} · ${z.n} işlem, ort. ${tr(z.ort_R, 2)}R`).join("<br>") : ""}` : "").filter(Boolean).join("<br>");
+    const tfSat = TFb.map((x, i) => x ? `${i ? "4 saatlik" : "Günlük"}: ${tr(x.aday_sayisi || 0, 0)} aday denendi (${x.ozellik_sayisi || "–"} teknik özellik) · ✅ ${(x.gecen || []).length} geçti · 👻 ${(x.ileri || []).length} ileri test${(x.gecen || []).length ? "<br>" + x.gecen.slice(0, 5).map(z => `${z.yon > 0 ? "UZUN" : "KISA"} · ${esc(z.ad)} · ${esc(z.cikis_ad)} · ${z.n} işlem, ort. ${tr(z.ort_R, 2)}R${olcutSat(z.sinama_olcut) ? `<br><small>📐 görülmemiş dönem: ${olcutSat(z.sinama_olcut)}</small>` : ""}`).join("<br>") : ""}` : "").filter(Boolean).join("<br>");
     h += `<div class="kart" style="font-size:12px"><b>🏭 Strateji fabrikası → ekip</b>
       <div class="not" style="font-size:11px;margin-top:3px">Kripto vadeli tarafını yalnız bu ekip yönetir. Sıkı testi GÜNCEL olarak geçen stratejilerin taze sinyali ekibe giriş yolu olur (risk: stopta ≈4 $, CRO vetosu, en çok 5 pozisyon, aynı yönde 2, günlük zarar sınırı); çıkış stratejinin testte ölçülen çıkışıdır. İleri testteki stratejiler gölgede (parasız) izlenir. Testler her hafta yenilenir: düşen strateji kendiliğinden çıkar, geçen girer.</div>
       ${tfSat ? `<div class="not" style="font-size:11px;margin-top:4px"><b>🔬 Teknik fabrika</b> (mum formasyonları, price action, yapı, SMC/ICT, likidite, göstergeler, hacim, Wyckoff, Fibonacci, seans seviyeleri × süzgeç × çıkış, uzun + kısa):<br>${tfSat}</div>` : ""}
@@ -1552,6 +1552,18 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
   if (yeni.length) h += `<div class="kart" style="font-size:12px"><b>Yeni SMC/ICT kuralları (kripto)</b>${yeni.map(x => `<div class="not" style="font-size:11px;margin-top:3px">${x.karar === "geçti" ? "✅" : x.karar === "ileri test" ? "⏳" : "⬜"} ${esc(x.ad || x.model)} · ${esc(x.tf)} · ${x.yon === "uzun" ? "LONG" : "SHORT"} · ${x.islem} işlem${x.ort_R != null ? " · " + tr(x.ort_R, 2) + "R" : ""}${x.t != null ? " · t " + tr(x.t, 1) : ""}</div>`).join("")}</div>`;
   el.innerHTML = h;
 }
+function olcutSat(q, bir) {   // ortak ölçütler (olcut.py): Sharpe / Sortino / Calmar yıllık (haftalık toplamlardan), kuyruk riski = en kötü %5 işlemin ortalaması
+  if (!q || !q.n || q.beklenti == null) return "";
+  const b = bir || "R", p = [];
+  if (q.sharpe_yillik != null) p.push(`Sharpe ${tr(q.sharpe_yillik, 2)}`); else if (q.sharpe_islem != null) p.push(`Sharpe (işlem başı) ${tr(q.sharpe_islem, 2)}`);
+  if (q.sortino_yillik != null) p.push(`Sortino ${tr(q.sortino_yillik, 2)}`); else if (q.sortino_islem != null) p.push(`Sortino (işlem başı) ${tr(q.sortino_islem, 2)}`);
+  if (q.calmar != null) p.push(`Calmar ${tr(q.calmar, 2)}`);
+  if (q.kar_faktoru != null) p.push(`kâr faktörü ${tr(q.kar_faktoru, 2)}`);
+  if (q.toparlanma != null) p.push(`toparlanma ${tr(q.toparlanma, 2)}`);
+  p.push(`kuyruk riski (en kötü %5) ${tr(q.kuyruk_cvar5, 2)}${b}`, `en büyük düşüş ${tr(q.en_buyuk_dusus, 2)}${b}`);
+  return `${q.n} işlem · ` + p.join(" · ");
+}
+
 async function kvMasaHtml(S) {   // 🧠 Kripto vadeli ekibi: 8 puan + 11 aday uzman, 100 puan, CRO vetosu, pozisyon yönetim motoru, öğrenme
   S = S || {}; const U = {smc_ict: "SMC/ICT", pa: "Price Action", formasyon: "Formasyon", momentum: "Momentum", trend: "Trend/yapı", hacim: "Hacim/akış", btc: "BTC riski", risk: "Risk/maliyet"};
   const iz = ((S.izleme || []).length ? S.izleme : (S.en_iyi || [])).slice(0, 8).map(x => `<div style="font-size:11.5px;padding:4px 0;border-top:1px solid var(--s3)"><b>${esc(x.kod.replace("/USDT", ""))}</b> ${x.yon > 0 ? "LONG" : "SHORT"} · <b>${tr(x.puan, 0)}</b>/100${x.veto && x.veto.length ? ` · ⛔ ${esc(x.veto.join("; "))}` : ""}<div class="not" style="font-size:10.5px">${Object.entries(x.uzman || {}).map(([k, v]) => `${U[k] || k} ${tr(v, 0)}`).join(" · ")}</div></div>`).join("");
@@ -1586,7 +1598,7 @@ async function pfOto(sabit, pzSec) {   // sabit: "firsat" | "fibo" (Fırsatlar s
     const o = S.ozet || {}, pr = OTO_PARA[S.para] || "";
     h += `<details class="kart"${i === 0 ? " open" : ""}><summary><b>${OTO_AD[ad]}</b> · <span class="${rk(o.getiri)}">${yz(o.getiri, 1)}</span>${ykRozet(ad)}</summary>${ykNot(ad)}
       <div class="izgara" style="margin-top:8px">${[["Özkaynak", pr + tr(o.ozkaynak, 0)], ["Kapanan", `${o.kapanan} · %${o.kazanma == null ? "–" : tr(o.kazanma * 100, 0)}`], ["En büyük düşüş", yz(o.en_buyuk_dusus, 1)], ["Kâr faktörü", o.kar_faktoru == null ? "–" : tr(o.kar_faktoru, 2)], ["Ort. sonuç", o.ort_R == null ? "–" : tr(o.ort_R, 2) + "R"], ["En uzun kayıp", o.en_uzun_kayip == null ? "–" : o.en_uzun_kayip + " işlem"]]
-        .map(([a, b]) => `<div class="mini"><small>${a}</small><b>${b}</b></div>`).join("")}</div>${S.fren ? `<div class="uyari" style="margin-top:6px">${esc(S.fren)}</div>` : ""}${ozkEgri(S.egri)}
+        .map(([a, b]) => `<div class="mini"><small>${a}</small><b>${b}</b></div>`).join("")}</div>${olcutSat(o.olcut_R) ? `<div class="not" style="font-size:10.5px;margin-top:4px">📐 ${olcutSat(o.olcut_R)}</div>` : ""}${S.fren ? `<div class="uyari" style="margin-top:6px">${esc(S.fren)}</div>` : ""}${ozkEgri(S.egri)}
       <div class="not" style="font-size:10.5px">${S.baslama ? "Başlangıç " + S.baslama.split("-").reverse().join(".") : ""}${S.kurallar && S.kurallar.kaldirac ? " · Kaldıraç: " + esc(S.kurallar.kaldirac) : ""}</div>
       ${(S.acik || []).map(p => { const vk = fiboVKod(({bist: "bist", abd: "abd", emtia: "emtia"})[ad] || "kripto", p.kod);
         if (!p.kaldirac) return brokerPoz(p, vk, pr, ad === "bist", (S.kurallar || {}).kom, ({bist: "bist", abd: "abd", emtia: "emtia"})[ad]);

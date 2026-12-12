@@ -1806,3 +1806,46 @@ def test_binance_kaynak_okunamazsa_kapatmaz(monkeypatch):
         assert "kvmasa|z1" in D["poz"] and B.poz[("ZECUSDT", "SHORT")] == -0.025 and any(o["tip"] == "uyari" for o in ol)
     V["oto/kvmasa_kripto_vadeli.json"] = {"acik": []}                 # okundu ve gerçekten kapandı
     BV.tur(H, lambda y: V.get(y), D, t0 + dt.timedelta(hours=3)); assert not D["poz"] and B.poz[("ZECUSDT", "SHORT")] == 0
+
+
+def test_masa_haftalik_ve_korelasyon_riski():
+    """Haftalık zarar sınırı (kayan 7 gün) ve korelasyonlu toplam risk: aynı yönde yüksek korelasyonlu ikinci pozisyon veto, düşük korelasyonlu serbest."""
+    import datetime as dt, numpy as np, pandas as pd, kv_masa as KM
+    simdi = dt.datetime(2026, 12, 12, 20, tzinfo=dt.timezone.utc)
+    S = {"acik": [], "kapali": [{"kod": "A/USDT", "yon": 1, "kar": -9.0, "kapanis": "2026-12-08T10:00+00:00"},
+                                {"kod": "B/USDT", "yon": 1, "kar": -9.0, "kapanis": "2026-12-10T10:00+00:00"},
+                                {"kod": "C/USDT", "yon": 1, "kar": -9.0, "kapanis": "2026-12-04T10:00+00:00"}]}   # 8 gün önce: pencere dışı
+    assert KM.haftalik_zarar(S, simdi) == -18.0
+    S["kapali"].append({"kod": "D/USDT", "yon": -1, "kar": -8.0, "kapanis": "2026-12-11T09:00+00:00"})
+    v = KM.cro(S, "E/USDT", 1, 0.03, 3, simdi, [], {}, True)
+    assert any("haftalık zarar" in x for x in v)
+    rng = np.random.default_rng(1); i = pd.date_range("2026-12-01", periods=200, freq="h", tz="UTC")
+    r = rng.normal(0, 0.01, 200); ortak = pd.DataFrame({"Close": 100 * np.exp(np.cumsum(r))}, index=i)
+    yakin = pd.DataFrame({"Close": 50 * np.exp(np.cumsum(r + rng.normal(0, 0.002, 200)))}, index=i)
+    bagimsiz = pd.DataFrame({"Close": 10 * np.exp(np.cumsum(rng.normal(0, 0.01, 200)))}, index=i)
+    VERI = {"X": ({"1h": ortak},), "Y": ({"1h": yakin},), "Z": ({"1h": bagimsiz},)}
+    assert KM.korelasyon(VERI, "X/USDT", "Y/USDT") > 0.9 and abs(KM.korelasyon(VERI, "X/USDT", "Z/USDT")) < 0.3
+    S2 = {"acik": [{"kod": "X/USDT", "yon": 1, "risk_usd": 4.0}], "kapali": []}
+    assert any("korelasyonlu" in x for x in KM.cro(S2, "Y/USDT", 1, 0.03, 3, simdi, [], {}, True, VERI))
+    assert not any("korelasyonlu" in x for x in KM.cro(S2, "Z/USDT", 1, 0.03, 3, simdi, [], {}, True, VERI))
+    assert not any("korelasyonlu" in x for x in KM.cro(S2, "Y/USDT", -1, 0.03, 3, simdi, [], {}, True, VERI))   # ters yön
+    assert any("korelasyonlu" in x for x in KM.cro(S2, "Q/USDT", 1, 0.03, 3, simdi, [], {}, True, VERI))      # ölçülemiyor: temkinli 0,8
+
+
+def test_meta_etiketleme_kapilari():
+    """Meta-etiketleme: bilgisiz özellikte geçmez; gerçek ilişkide geçer; özellik fonksiyonu geleceğe bakmaz."""
+    import numpy as np, pandas as pd, meta_etiket as ME, ict_kural as IK
+    rng = np.random.default_rng(3); n = 3000
+    T = pd.date_range("2020-01-01", periods=n, freq="9h"); TC = T + pd.Timedelta(days=5); X = rng.normal(0, 1, (n, 10))
+    for etki, beklenen in ((0.0, "kaldı"), (1.6, "geçti")):
+        p = 0.45 + etki * 0.25 * np.tanh(X[:, 0]); y = (rng.random(n) < p).astype(float); R = np.where(y > 0, rng.uniform(0.5, 2.5, n), -1.0)
+        assert ME.degerlendir(X, y, R, [str(t) for t in T], [str(t) for t in TC])["karar"] == beklenen
+    def s(m=700):
+        r = rng.normal(0, 0.03, m); c = 100 * np.exp(np.cumsum(r)); o = np.r_[c[0], c[:-1]]
+        return pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.01, "Low": np.minimum(o, c) * 0.99, "Close": c}, index=pd.date_range("2022-01-01", periods=m, freq="D"))
+    B = s(); V = {f"C{i}": s() for i in range(5)}; d = V["C1"]; kur = [("IFVG", -1)]
+    for k in (300, 600):
+        tam = ME.ozellik(IK.ayna(d), k, 0.05, "IFVG", -1, {1: ME.btc_ozellik(B), -1: ME.btc_ozellik(IK.ayna(B))}, ME.genislik_serisi(V), kur)
+        Bk = B.iloc[:k + 1]; Vk = {a: b.iloc[:k + 1] for a, b in V.items()}
+        kes = ME.ozellik(IK.ayna(d.iloc[:k + 1]), k, 0.05, "IFVG", -1, {1: ME.btc_ozellik(Bk), -1: ME.btc_ozellik(IK.ayna(Bk))}, ME.genislik_serisi(Vk), kur)
+        assert np.allclose(tam, kes) and tam[-1] == 1.0

@@ -89,7 +89,8 @@ def _ters_r(o, h, l, c, x):
     return None if res is None else (res[0], (Em - Sm) / Em, res[1])
 
 
-def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=None, saat=None):
+def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=None, saat=None, topla=None):
+    """topla: liste verilirse her işlem (x, net R, giriş uzayındaki mum tablosu) eklenir (meta_etiket.py havuzu için; sonuç değişmez)."""
     rng = rng or np.random.default_rng(5); T, P = [], []
     for kod, d0 in V.items():
         d = d0 if yon == "uzun" else IK.ayna(d0)
@@ -114,6 +115,7 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
         for x in L:
             k_ = x["k"]; x["oz"] = [x["risk"], rs[k_] / 100, cc[k_] / e50[k_] - 1, A[k_] / cc[k_], float(pd.Timestamp(x["t"]).dayofweek) / 6]
             x["kod"] = kod; x["tc"] = str(d.index[min(int(x["ci"]), len(d) - 1)]); T.append(x)   # kapanış zamanı (öğrenen için)
+            if topla is not None: x["_d"] = d
         P.append((d, L))
     # rastgele kıyas: her işlem için aynı varlıkta rastgele mumda aynı stop %, aynı çıkış kuralı ve süre (işlem başı `kat` deneme)
     kat = int(min(200, max(8, 300_000 // max(1, len(T))))); rast = []
@@ -131,6 +133,7 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
     ozet = {"model": model, "ad": IK.AD[model], "pz": pz, "tf": tf, "yon": yon, "varlik": len(V), "islem": len(T), "maliyet": mal}
     if len(T) < 30: return {**ozet, "karar": "az işlem", "neden": [f"yalnız {len(T)} işlem"]}
     risk = np.array([x["risk"] for x in T]); r = np.array([x["r"] for x in T]); net = r - mal / risk; net2 = r - 2 * mal / risk
+    if topla is not None: topla.extend((x, float(v), x.pop("_d", None)) for x, v in zip(T, net))
     # 12.12.2026: günlerce açık kalan işlemler ardışık günlerde aynı fiyat hareketini paylaşır → HAFTAYA göre kümelenmiş hata (+ az küme düzeltmesi)
     import kv_masa_test as KT_
     gun = pd.Series(net - net.mean()).groupby(pd.Index([KT_._kume(x["t"]) for x in T])).sum().to_numpy(); G_ = max(len(gun), 2)
