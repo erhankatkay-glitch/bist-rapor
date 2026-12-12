@@ -52,6 +52,12 @@ def yayinla(cikti, mesaj):
             if any(b.startswith("karne" + os.sep) for b in B) and os.path.isdir(kd):
                 for x in os.listdir(kd):
                     if os.path.isfile(os.path.join(kd, x)): os.remove(os.path.join(kd, x))
+            gd = os.path.join(tmp, "masa_gunluk")   # masa özellik günlüğü: 4 saatte bir dosya; yayın dalı şişmesin diye son 120 gün tutulur
+            if any(b.startswith("masa_gunluk" + os.sep) for b in B) and os.path.isdir(gd):
+                import datetime as _dt
+                sinir = (_dt.date.today() - _dt.timedelta(days=120)).isoformat()
+                for x in os.listdir(gd):
+                    if x[:10] < sinir and x[:4].isdigit(): os.remove(os.path.join(gd, x))
             # FiboAyna çıktıları kullanıcının şifresiyle (FIBO_SIFRE) şifrelenir; şifre yoksa olduğu gibi.
             # Şifre tanımlıyken şifreleme başarısız olursa YAYINLANMAZ (açık depoya düz metin gitmesin): hata yukarı çıkar.
             import sifre as SF

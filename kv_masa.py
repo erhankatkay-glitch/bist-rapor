@@ -799,7 +799,7 @@ def evren(al):
 def ozellik_gunlugu(cikti, simdi, hepsi):
     """Masanın taradığı her coin × yönün ham uzman puanları + aday uzmanlar + geçmişi olmayan dış veriler (fonlama, açık pozisyon,
     long/short oranı, vadeli prim, emir defteri, balina) 4 saatte bir masa_gunluk/<tarih_saat>.json.gz'ye yazılır.
-    Amaç: geçmiş testte boş kalan uzmanları 30–60 gün sonra gerçek veriyle sınamak (sonuç = sonraki mumlardan hesaplanır)."""
+    Son 120 gün tutulur (yayinla.py). Amaç: geçmiş testte boş kalan uzmanları 30–60 gün sonra gerçek veriyle sınamak (sonuç = sonraki mumlardan hesaplanır)."""
     import gzip
     sat = [{"k": x["kod"].split("/")[0], "y": x["yon"], "p": x["puan"], "u": {u: round(v / AGIRLIK[u], 3) if AGIRLIK.get(u) else v for u, v in x["uzman"].items()},
             "a": x.get("aday"), "ut": x.get("ut"), "h": x.get("ham"), "d": x.get("defter_ham"), "s": x["stop_yuzde"], "o": x.get("olasilik"), "yol": x.get("yol")} for x in hepsi]
