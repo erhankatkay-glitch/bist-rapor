@@ -38,7 +38,38 @@ MAL = 0.001 + 0.002
 def log(*a): print(*a, flush=True)
 
 
+RASTGELE = os.environ.get("MASA_RASTGELE") == "1"   # sızıntı sınaması: gerçek veri yerine rastgele yürüyüş (öngörülemez)
+
+
+def _rastgele_veri(baz, aralik, bas_ms):
+    f = {"4h": "4h", "1h": "h", "15m": "15min"}[aralik]; off = pd.tseries.frequencies.to_offset(f)
+    son = pd.Timestamp.now("UTC").tz_localize(None).floor(f) - off
+    n = int((son - pd.Timestamp(int(bas_ms), unit="ms")) / pd.Timedelta(off)) + 1
+    rng = np.random.default_rng(abs(hash((baz, aralik))) % 2**32)
+    i = pd.date_range(end=son, periods=n, freq=f); c = 50 * np.exp(rng.normal(0, 0.006 if f == "15min" else 0.012, n).cumsum()); o = np.r_[c[0], c[:-1]]
+    return pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.003, "Low": np.minimum(o, c) * 0.997, "Close": c, "Volume": rng.random(n) + 1,
+                         "TakerBuy": rng.random(n) * 0.5 + 0.5, "ct": 0.0}, index=i)
+
+
+def rastgele_sinama():
+    """Her testten önce: aynı kod RASTGELE YÜRÜYÜŞTE (öngörülemez fiyat) çalıştırılır. Burada öğrenen katman 'geçti' der ya da Binance yol
+    kapısı açılırsa testte geleceği gören bir sızıntı var demektir → gerçek sonuç canlıda kullanılmaz (12.12.2026'da böyle bir sızıntı bulundu)."""
+    import subprocess, tempfile, json as _j
+    d = tempfile.mkdtemp()
+    env = {**os.environ, "MASA_RASTGELE": "1", "MASA_COIN": "RA,RB,RC", "MASA_GUN": "120"}
+    try:
+        subprocess.run([sys.executable, os.path.abspath(__file__), d], env=env, check=True, timeout=1800, capture_output=True)
+        J = _j.load(open(os.path.join(d, "degerlendirme", "kv_masa.json"))); O = J.get("ogrenen") or {}
+        f = (O.get("filtre") or {}).get("ust_20") or {}
+        gecti = O.get("karar") == "geçti" or M.yol_testi(f, True) or bool((J.get("ayar") or {}).get("gecerli"))
+        return {"gecti_mi": bool(gecti), "ogrenen": O.get("karar"), "tabana_fark_t": O.get("tabana_fark_t"),
+                "ust_20": {k: f.get(k) for k in ("n", "ort_R", "t_kume", "wf_arti")}, "ayar_gecerli": (J.get("ayar") or {}).get("gecerli")}
+    except Exception as ex:
+        return {"hata": str(ex)[:200]}
+
+
 def veri(baz, aralik, bas_ms):
+    if RASTGELE: return _rastgele_veri(baz, aralik, bas_ms)
     import bist_kripto as KR
     out, t = [], bas_ms
     for _ in range(80):
@@ -58,6 +89,7 @@ FON = {}   # baz → (zaman ms dizisi, oran dizisi): Binance vadeli fonlama geç
 
 
 def fonlama_gecmis(baz, bas_ms):
+    if RASTGELE: return None
     """Binance USDT-M fonlama uzlaşmaları (8 / 4 / 1 saatte bir). Kaynak sırası: fapi (ABD sunucularında kapalı) → Binance açık veri arşivi
     (data.binance.vision aylık CSV) + son ayların boşluğu için OKX geçmişi. Hiçbiri yoksa None (fonlama 0 sayılır; raporda listelenir)."""
     out = []
@@ -106,6 +138,7 @@ TUREV = {}   # baz → tablo (oi, taker, ls; 5 dk): Binance açık veri arşivi 
 def turev_gecmis(baz, bas_ms):
     """Binance USDT-M günlük metrics arşivi (5 dk: sum_open_interest_value, sum_taker_long_short_vol_ratio, count_long_short_ratio) →
     tablo (oi, taker, ls) saatlik örneklenmiş; alınamazsa None. Canlıda aynı ölçümler OKX rubik'ten (kv_masa.turev_okx)."""
+    if RASTGELE: return None
     import io, zipfile
     from concurrent.futures import ThreadPoolExecutor
     gunler = pd.date_range(pd.Timestamp(int(bas_ms), unit="ms").normalize(), pd.Timestamp.now("UTC").tz_localize(None).normalize() - pd.Timedelta(days=1))
@@ -519,6 +552,11 @@ def calistir(cikti):
         try: out["ayar"] = ayar_arastir(K, PR); log("ayar:", {k_: out["ayar"].get(k_) for k_ in ("en_iyi", "en_iyi_sonuc", "varsayilan_sonuc", "gecerli")})
         except Exception as ex: out["ayar"] = {"hata": str(ex)[:120]}
     except Exception as ex: out["ogrenen"] = {"hata": str(ex)[:120]}
+    if not RASTGELE:   # sızıntı sınaması: aynı kod rastgele yürüyüşte bir kapıyı geçerse gerçek sonuç canlıda kullanılmaz
+        rs = rastgele_sinama(); out["rastgele_sinama"] = rs; log("rastgele sınama:", rs)
+        if rs.get("gecti_mi") or rs.get("hata"):
+            if isinstance(out.get("ogrenen"), dict): out["ogrenen"]["sizintisiz"] = False
+            if isinstance(out.get("ayar"), dict): out["ayar"]["gecerli"] = False
     # ICT kural sinyali + masa puanı birlikte (yalnız bilgi): masa puanı yüksekken ICT'nin geçen kurallarıyla aynı yönde mi?
     os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
     json.dump(out, open(os.path.join(cikti, "degerlendirme", "kv_masa.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
