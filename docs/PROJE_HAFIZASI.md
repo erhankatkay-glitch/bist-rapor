@@ -626,3 +626,4 @@
 - Denetim 14: fapi GitHub (ABD) sunucularında kapalı (oto hesaplarda fon_kaynak hep OKX) → masa testi fonlaması data.binance.vision aylık arşiv + OKX son aylar. Test yeniden başlatıldı.
 - Denetim 17: sanal masa 5 dk anlık fiyat arasında stopa / limite değen iğneyi görmüyordu → OKX işaret fiyatı 1 dk mumlarıyla (son_kontrol'den beri) stop stoptan kapatır, limit dolar (kv_masa.uclar).
 - Denetim 19: AVIZE başabaş / izleyen stop kontroller arasındaki en iyi fiyatı (1 dk işaret mumları) da kullanır; yeni stopun gerisindeyse hemen kapanır (testte sonraki mum açılışı).
+- Denetim 20: Binance 'borsada stop' kapanışında kâr/zarar gerçek dolumdan (userTrades, son kısmi kapanıştan sonra); stop emri MARK_PRICE ile masa (OKX işaret) uyumlu.

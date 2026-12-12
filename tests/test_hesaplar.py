@@ -1045,7 +1045,18 @@ class _SahteBinance:
             if y == "POST": self.n += 1; self.algo[self.n] = dict(p, algoStatus="NEW"); return {"algoId": self.n}
             if y == "DELETE": self.algo[p["algoId"]]["algoStatus"] = "CANCELED"; return {}
             return {"algoStatus": self.algo[p["algoId"]]["algoStatus"]}
+        if yol == "/fapi/v1/userTrades": return getattr(self, "dolumlar", [])
         raise AssertionError(yol)
+
+
+def test_binance_stop_gercek_dolum():
+    """Borsada stop çalışınca kâr/zarar gerçek dolum fiyatıyla (kayma dahil); okunamazsa stop seviyesi."""
+    import binance_vadeli as BV
+    B = _SahteBinance(); H = BV.Hesap(B)
+    B.dolumlar = [{"side": "BUY", "qty": "0.1", "price": "885", "time": 2000}, {"side": "BUY", "qty": "0.1", "price": "887", "time": 2001},
+                  {"side": "SELL", "qty": "0.2", "price": "800", "time": 1000}]
+    assert abs(H.dolum("ZECUSDT", -1, 1500) - 886.0) < 1e-9
+    B.dolumlar = []; assert H.dolum("ZECUSDT", -1, 1500) is None
 
 
 def test_binance_aynalama(monkeypatch):

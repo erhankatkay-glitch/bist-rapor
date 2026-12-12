@@ -146,6 +146,16 @@ class Hesap:
         if not self.cift_mod(): p["reduceOnly"] = "true"
         return self.B.istek("POST", "/fapi/v1/algoOrder", p).get("algoId")
 
+    def dolum(self, sem, yon, bas_ms):
+        """bas_ms'den sonra pozisyonu kapatan yöndeki gerçek dolumlar → ortalama fiyat ya da None (stop piyasa emri kayabilir)."""
+        try:
+            T = self.B.istek("GET", "/fapi/v1/userTrades", {"symbol": sem, "startTime": int(bas_ms), "limit": 100})
+            x = [t for t in T if t.get("side") == ("SELL" if yon > 0 else "BUY") and int(t.get("time", 0)) >= bas_ms]
+            q = sum(float(t["qty"]) for t in x)
+            return sum(float(t["price"]) * float(t["qty"]) for t in x) / q if q > 0 else None
+        except Exception:
+            return None
+
     def stop_iptal(self, algo_id):
         try: self.B.istek("DELETE", "/fapi/v1/algoOrder", {"algoId": algo_id})
         except HataBinance: pass
@@ -161,6 +171,11 @@ def _ort_fiyat(cevap, yedek):
         return f if f > 0 else yedek
     except Exception:
         return yedek
+
+
+def _ms_(z):
+    try: return int(dt.datetime.fromisoformat(str(z).replace("Z", "+00:00")).timestamp() * 1000)
+    except Exception: return int(time.time() * 1000) - 7 * 86400_000
 
 
 def kaynak_pozisyonlari(oku, YK):
@@ -188,7 +203,9 @@ def tur(H, oku, D, simdi, ol=None):
         st = H.stop_durum(m["stop_id"]) if m.get("stop_id") else None
         ps = H._ps(m["yon"]); miktar = abs(canli.get((m["sem"], ps), 0.0))
         if st in ("TRIGGERED", "FINISHED") or miktar == 0:
-            f = m["stop"]; kar = m.get("gerceklesen", 0) + (f - m["giris"]) * m["yon"] * m["adet"]   # kademeli alınan kâr dahil
+            # 12.12.2026: gerçek dolum fiyatı (stop piyasa emri kayabilir); okunamazsa stop seviyesi
+            f = H.dolum(m["sem"], m["yon"], m.get("son_kapat_ms") or _ms_(m["acilis"])) or m["stop"]
+            kar = m.get("gerceklesen", 0) + (f - m["giris"]) * m["yon"] * m["adet"]   # kademeli alınan kâr dahil
             D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "cikis": f, "kar": round(kar, 4), "sebep": "borsada stop"})
             ol.append({"tip": "kapandi", **m, "cikis": f, "kar": kar, "sebep": "borsada stop"}); del D["poz"][k]; continue
         src = K.get(k)
@@ -210,6 +227,7 @@ def tur(H, oku, D, simdi, ol=None):
             if az > 0:
                 r = H.kapat(m["sem"], m["yon"], _yuvarla(az, s["adim"])); f = _ort_fiyat(r, H.isaret(m["sem"]))
                 kar = (f - m["giris"]) * m["yon"] * az; m["adet"] = round(m["adet"] - az, 12); m["gerceklesen"] = round(m.get("gerceklesen", 0) + kar, 4)
+                m["son_kapat_ms"] = int(time.time() * 1000) + 1000   # sonraki stop dolumu bu kısmi kapanışla karışmasın
                 ol.append({"tip": "kar", **m, "cikis": f, "kar": kar, "pay": az / m["adet0"]})
         if m["adet"] <= 0:
             H.stop_iptal(m["stop_id"]); D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "kar": m.get("gerceklesen", 0), "sebep": "kademeli kapandı"})
