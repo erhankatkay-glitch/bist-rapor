@@ -617,3 +617,4 @@
 - Karne: örneği az uzman "ölçülemez" (zayıf sayılmaz). 24 coinlik test yeni kodla yeniden başlatıldı (run 48941383067).
 - Denetim 6: öğrenen giriş eşiği son modelin ölçeğinde (son_esik, filtre_esik_ad); test 48941383067 iptal, yeni kodla yeniden başlatıldı.
 - Denetim 7: masa sayfasında bekleyen limit emirler gösteriliyor (v166). Aynalama, CVD, çıkış benzetimi canlıyla uyumlu; hata yok.
+- Denetim 8: CRO'ya aynı coin+yön kapanış sonrası 4 saat bekleme (test 4 saatte bir değerlendirir, canlı saatlik). v167.

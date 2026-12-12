@@ -20,7 +20,7 @@ Pozisyon yönetim motoru (giriş ekibinin fikrine bağlı kalmadan; canlı fiyat
   İzleyen stop: ATR (2 × ATR 1s), yapı (son higher low / lower high) ve EMA21 (1s) içinden fiyata en yakın olanı; stop asla gevşemez.
   BTC acil protokolü: oto_sanal BTC kalkanı tetiklenirse ters yöndeki altcoin pozisyonları KAPAT (PROTECT); veri yoksa yeni işlem yok.
 Güvenlik: izole marjin, en çok 20x (aynı riskte en düşük uygun kaldıraç), stopta ≈4 $ risk, aynı coinde tek pozisyon, en çok 5 pozisyon
-(bekleyen limit emirler dahil), aynı yönde en çok 2, günlük zarar sınırı 10 $, art arda 3 kayıpta 12 saat mola, kayıp telafisi için büyütme yok, fonlama ve komisyon net kâra dahil.
+(bekleyen limit emirler dahil), aynı yönde en çok 2, aynı coin + yönde kapanıştan sonra 4 saat bekleme, günlük zarar sınırı 10 $, art arda 3 kayıpta 12 saat mola, kayıp telafisi için büyütme yok, fonlama ve komisyon net kâra dahil.
 Öğrenme: her işlemde uzman puanları saklanır; ogrenme özeti hangi uzman olumluyken net R'nin daha iyi olduğunu gösterir.
 Ağırlıklar ancak geçmiş veri + ileriye dönük testle doğrulanınca değişir (bu sürümde sabit).
 Kullanım: python kv_masa.py <cikti>   (sanal; gerçek emir yok. Yatırım tavsiyesi değildir.)"""
@@ -476,6 +476,14 @@ def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam):
     if kalkan.get("yon"): v.append("BTC acil protokolü (kalkan tetikli): yeni işlem yok")
     tum = S["acik"] + (S.get("bekleyen") or [])   # bekleyen limit girişler de sayılır (dolunca açık pozisyon olur)
     if any(p["kod"] == kod for p in tum): v.append("aynı coinde açık pozisyon / bekleyen emir")
+    # 12.12.2026: geçmiş test her coine 4 saatte bir bakar; canlı masa saatlik → stop olan coine 1 saat sonra aynı yönde yeniden girebiliyordu.
+    # Testteki koşulla aynı: aynı coin + yönde son kapanıştan 4 saat geçmeden yeni işlem yok.
+    for x in reversed(S["kapali"][-60:]):
+        if x.get("kod") == kod and x.get("yon") == yon:
+            try:
+                if (simdi - pd.Timestamp(x["kapanis"]).to_pydatetime()).total_seconds() < 4 * 3600: v.append("aynı coin ve yönde son 4 saatte işlem kapandı (testteki aralık)")
+            except Exception: pass
+            break
     if len(tum) >= MAKS: v.append(f"en çok {MAKS} pozisyon")
     if sum(1 for p in tum if p["yon"] == yon) >= AYNI_YON: v.append(f"aynı yönde en çok {AYNI_YON} (altcoinler BTC ile birlikte hareket eder: tek BTC hamlesi hepsini vurur)")
     bugun = simdi.date().isoformat()

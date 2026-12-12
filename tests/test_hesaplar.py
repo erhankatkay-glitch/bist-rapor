@@ -1360,3 +1360,12 @@ def test_masa_ogrenen_esigi_son_model_olceginde():
     src = inspect.getsource(K.calistir)
     assert 'get("son_esik")' in src and 'fad = "ust_20"' in src
     assert 'O_["son_esik"]' in inspect.getsource(T.calistir)
+
+
+def test_masa_ayni_coin_yon_4_saat_bekleme():
+    import datetime as dt, kv_masa as K
+    t = dt.datetime(2026, 12, 12, 10, tzinfo=dt.timezone.utc)
+    S = {"acik": [], "bekleyen": [], "kapali": [{"kod": "X/USDT", "yon": 1, "kar": -4, "kapanis": "2026-12-12T08:30+00:00"}]}
+    assert any("4 saat" in v for v in K.cro(S, "X/USDT", 1, 0.02, 3, t, [], {}, True))
+    assert not any("4 saat" in v for v in K.cro(S, "X/USDT", -1, 0.02, 3, t, [], {}, True))
+    assert not any("4 saat" in v for v in K.cro(S, "X/USDT", 1, 0.02, 3, t + dt.timedelta(hours=3), [], {}, True))
