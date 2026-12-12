@@ -1025,11 +1025,17 @@ def calistir(cikti):
     except Exception as ex:
         AKL = {}; log("akıllı cüzdan alınamadı:", str(ex)[:80])
     ICT, ICT_OTO = {}, set()   # testi geçen / ileri testteki ICT kurallarının son 2 gündeki açık sinyalleri (ict_canli.py): {(baz, yön): kural}
+    # 12.12.2026: sinyaldeki oto / ileri etiketi sinyal ANINDAKİ test kararıdır; kural sonradan (ör. sızıntısız haftalık ölçütle) "ileri test"e
+    # düşmüş olabilir → kuralın GÜNCEL kararı degerlendirme/ict.json'dan okunur (yoksa sinyaldeki etiket)
+    ICTD = al("degerlendirme/ict.json") or {}
+    GUNCEL = {(s_["model"], s_["tf"], s_["yon"]): s_.get("karar") for s_ in ICTD.get("sonuc", []) if s_.get("pz") == "kripto"}
     for tf in ("G", "4S", "1S"):
         for x in ((al(f"ict/kayit_kripto_{tf}.json") or {}).get("acik") or []):
             if (x.get("oto") or x.get("ileri")) and not x.get("elendi") and str(x.get("acilis", ""))[:10] >= (simdi - dt.timedelta(days=2)).date().isoformat():
                 a_ = (str(x["kod"]).split("/")[0], int(x.get("yon", 1)))
-                gecti = bool(x.get("oto")) and not x.get("ileri")   # ict_canli'de "oto" ileri testi de kapsar; yalnız "geçti" kararı giriş yoludur
+                gk = GUNCEL.get((x.get("model"), tf, "uzun" if int(x.get("yon", 1)) > 0 else "kisa")) if GUNCEL else None
+                if GUNCEL and gk not in ("geçti", "ileri test"): continue   # kural artık geçmiyor
+                gecti = (gk == "geçti") if GUNCEL else (bool(x.get("oto")) and not x.get("ileri"))   # yalnız güncel "geçti" kararı giriş yoludur
                 if a_ not in ICT_OTO: ICT[a_] = f"{x.get('model')} {tf}" + ("" if gecti else " (ileri test)")
                 if gecti: ICT_OTO.add(a_)
     PRIM = primler(); log("vadeli prim:", len(PRIM), "coin")
