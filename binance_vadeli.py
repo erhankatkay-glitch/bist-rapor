@@ -233,15 +233,30 @@ def tur(H, oku, D, simdi, ol=None):
         yeni_stop = p.get("stop_guncel") or p.get("stop")
         if hedef < m["adet"] - 1e-12 and hedef >= 0:
             az = float(_yuvarla(m["adet"] - hedef, s["adim"]))
+            # 12.12.2026: kısmi kapanış Binance alt sınırının (en az adet / tutar) altındaysa reddedilir ve tur yarıda kalırdı (sonraki
+            # pozisyonların stopu taşınmaz, yeni işlem açılmaz; her turda tekrar). Kalan da alt sınırın altına düşecekse hepsi kapatılır; değilse
+            # bu kısmi kapanış atlanır (stop yine korur). Hata olursa not düşülür, tur devam eder.
+            try: fx = H.isaret(m["sem"])
+            except HataBinance: fx = m["giris"]
+            mn_a, mn_t = s.get("min_adet", 0), s.get("min_tutar", 5)
+            if az > 0 and hedef > 0 and (hedef < mn_a or hedef * fx < mn_t):
+                az = float(_yuvarla(m["adet"], s["adim"]))   # geride alt sınırın altında (kapatılamaz) artık kalacak: hepsini kapat
+            elif az > 0 and (az < mn_a or az * fx < mn_t):   # kısmi kapanış alt sınırın altında: atlanır (bir kez not; stop korur)
+                if m.get("atlanan_hedef") != hedef: ol.append({"tip": "not", "metin": f"{m['kod']}: kısmi kâr Binance alt sınırının altında, atlandı (stop koruyor)"})
+                m["atlanan_hedef"] = hedef; az = 0.0
             if az > 0:
-                r = H.kapat(m["sem"], m["yon"], _yuvarla(az, s["adim"])); f = _ort_fiyat(r, H.isaret(m["sem"]))
+                try: r = H.kapat(m["sem"], m["yon"], _yuvarla(az, s["adim"]))
+                except HataBinance as h_: ol.append({"tip": "not", "metin": f"{m['kod']}: kısmi kapanış reddedildi ({h_.kod})"}); r = None
+            if az > 0 and r is not None:
+                f = _ort_fiyat(r, H.isaret(m["sem"]))
                 kar = (f - m["giris"]) * m["yon"] * az; m["adet"] = round(m["adet"] - az, 12); m["gerceklesen"] = round(m.get("gerceklesen", 0) + kar, 4)
                 m["son_kapat_ms"] = int(time.time() * 1000) + 1000   # sonraki stop dolumu bu kısmi kapanışla karışmasın
                 ol.append({"tip": "kar", **m, "cikis": f, "kar": kar, "pay": az / m["adet0"]})
         if m["adet"] <= 0:
             H.stop_iptal(m["stop_id"]); D["kapali"].append({**m, "kapanis": simdi.isoformat(timespec="minutes"), "kar_net": H.net_kar(m["sem"], _ms_(m["acilis"]) - 60_000), "kar": m.get("gerceklesen", 0), "sebep": "kademeli kapandı"})
             del D["poz"][k]; continue
-        if (yeni_stop and abs(yeni_stop - m["stop"]) > s["tik"] / 2) or hedef < m.get("stop_adet", m["adet"]) - 1e-12:
+        # stop yeniden konur: seviye değiştiyse ya da pozisyon GERÇEKTEN küçüldüyse (hedefe göre değil: atlanan kısmi kapanışta her tur yeniden konmasın)
+        if (yeni_stop and abs(yeni_stop - m["stop"]) > s["tik"] / 2) or m["adet"] < m.get("stop_adet", m["adet"]) - 1e-12:
             fs = float(_yuvarla(yeni_stop or m["stop"], s["tik"], asagi=False))
             try:
                 yeni = H.stop_koy(m["sem"], m["yon"], _yuvarla(m["adet"], s["adim"]), fs)

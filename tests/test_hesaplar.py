@@ -1528,3 +1528,25 @@ def test_masa_sizintili_model_canlida_kullanilmaz():
     assert K.ogrenen_olasilik({**O, "sizintisiz": True}, {u: 0.5 for u in K.AGIRLIK0}, 1, d1, 0.02) is not None
     f = {"n": 100, "ort_R": 0.3, "t_kume": 5, "wf_arti": 6, "long": {"ort_R": 0.2}, "short": {"ort_R": 0.2}}
     assert K.yol_testi(f, True) and not K.yol_testi(f, False)
+
+
+def test_binance_kismi_kapanis_alt_sinir(monkeypatch):
+    """Kısmi kapanış Binance alt sınırının (5 $) altındaysa tur yarıda kalmaz: atlanır (bir kez not, stop yeniden konmaz);
+    kalan da alt sınırın altına düşecekse pozisyonun hepsi kapatılır."""
+    import datetime as dt, binance_vadeli as BV
+    monkeypatch.setenv("BINANCE_KAYNAK", "ict")
+    B = _SahteBinance(); H = BV.Hesap(B)
+    t0 = dt.datetime(2026, 12, 6, 12, tzinfo=dt.timezone.utc)
+    p = {"id": "z1", "kod": "ZEC/USDT", "yon": -1, "kaldirac": 2, "giris": 800.0, "stop": 880.0, "acilis": "2026-12-06T12:30+00:00", "kalan": 1.0}
+    V = {"oto/ict_kripto_vadeli.json": {"acik": [p]}, "yonetim/kararlar.json": {"hesaplar": {}}}
+    oku = lambda y: V.get(y); D = {"baslama": "2026-12-06T12:00+00:00"}
+    BV.tur(H, oku, D, t0 + dt.timedelta(hours=1)); assert B.poz[("ZECUSDT", "SHORT")] == -0.025   # 20 $
+    n_algo = len(B.algo)
+    p.update(kalan=0.9)                                   # 0,0025 × 800 = 2 $ < 5 $: atlanır
+    ol = BV.tur(H, oku, D, t0 + dt.timedelta(hours=2))
+    assert B.poz[("ZECUSDT", "SHORT")] == -0.025 and sum(1 for o in ol if o["tip"] == "not") == 1 and len(B.algo) == n_algo
+    ol = BV.tur(H, oku, D, t0 + dt.timedelta(hours=3))   # tekrar: not yinelenmez, stop yeniden konmaz
+    assert not any(o["tip"] == "not" for o in ol) and len(B.algo) == n_algo
+    p.update(kalan=0.1)                                   # kalan 0,0025 (2 $) da alt sınırın altında: hepsi kapanır
+    BV.tur(H, oku, D, t0 + dt.timedelta(hours=4))
+    assert B.poz[("ZECUSDT", "SHORT")] == 0 and not D["poz"]
