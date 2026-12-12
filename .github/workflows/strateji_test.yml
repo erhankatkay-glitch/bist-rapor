@@ -40,6 +40,7 @@ jobs:
             tahmin) pip install -q torch --index-url https://download.pytorch.org/whl/cpu && pip install -q -U transformers safetensors
                     TM_ADIM=6 python -u tahmin_modeli_test.py cikti timesfm ;;
             kv_masa) python -u kv_masa_test.py cikti ;;
+            gecikme) python -u gecikme_testi.py cikti ;;
             klasik6) python -u strateji_test.py cikti klasik6 ;;
             finbert) pip install -q transformers torch --extra-index-url https://download.pytorch.org/whl/cpu && python -u haber_finbert_test.py cikti 3 ;;
             asker) python -u asker_test.py cikti ;;
