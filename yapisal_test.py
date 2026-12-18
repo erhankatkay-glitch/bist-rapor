@@ -30,7 +30,8 @@ def portfoy(skor, getiri, fon, maske, yon_ters=False, mal=MAL, rng=None):
     gunler = skor.index; out, onceki = [], {}
     for i in range(60, len(gunler) - TUT, TUT):
         t, t2 = gunler[i], gunler[i + TUT]
-        s = skor.loc[t][maske.loc[t]].dropna()
+        mk = maske.loc[t].reindex(skor.columns).fillna(False).astype(bool)   # sütunları farklı (fonlaması olmayan coin) maske
+        s = skor.loc[t][mk.to_numpy()].dropna()
         g = getiri.loc[t2] / getiri.loc[t] - 1
         s = s[g.reindex(s.index).notna()]
         if len(s) < 15: continue
@@ -100,7 +101,7 @@ def calistir(cikti, adet=120):
         if skor is None: sonuc[ad] = {"karar": "veri yok"}; continue
         Cx, Sx, Mx, Fx = C, skor, M, FON
         if bas: Cx, Sx, Mx = C[C.index >= bas], skor[skor.index >= bas], M[M.index >= bas]; Fx = FON[FON.index >= bas] if FON is not None else None
-        Mx = Mx & Sx.notna()
+        Mx = (Mx.reindex(columns=Sx.columns).fillna(False).astype(bool) & Sx.notna())
         net = portfoy(Sx, Cx, Fx, Mx, ters); net2 = portfoy(Sx, Cx, Fx, Mx, ters, mal=2 * MAL)
         rs = [float(portfoy(Sx, Cx, Fx, Mx, ters, rng=rng).mean()) for _ in range(100)]
         esik = float(np.mean(rs) + 1.645 * np.std(rs, ddof=1))

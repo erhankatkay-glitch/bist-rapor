@@ -2140,6 +2140,9 @@ def test_yapisal_fonlamasi_eksik_coin():
     F = pd.DataFrame(0.0005, index=ix, columns=C.columns[:15])   # 5 coinin fonlama geçmişi yok
     r = Y.portfoy(C / C.shift(21) - 1, C, F, (C.shift(21).notna()), mal=0.001)
     assert len(r) > 20 and r.notna().all()
+    Sk = F.rolling(7, min_periods=5).mean()   # fonlama skoru: 15 sütun; maske 20 sütun (calistir'daki gibi)
+    Mx = (C.notna().reindex(columns=Sk.columns).fillna(False).astype(bool) & Sk.notna())
+    r2 = Y.portfoy(Sk, C, F, Mx, True, mal=0.001); assert len(r2) > 10
 
 
 def test_bist_bolunme_duzeltme():
