@@ -18,6 +18,8 @@ import pandas as pd
 
 MAKS = 10
 ONDER = {"bist": "XU100", "abd": "^GSPC", "kripto": "BTC"}
+SICRAMA = {"bist": 0.25, "abd": 0.6, "kripto": 0.8, "emtia": 0.4}   # bunu aşan tek günlük hareket veri hatası sayılır
+ATILAN = {}
 
 
 def log(*a): print(*a, flush=True)
@@ -39,7 +41,11 @@ def islemleri_topla(pz, V, karar):
             d = d.dropna(subset=["Open", "Close"])
             if len(d) < 300: continue
             _, sin = ST.K6[st][0](d) if st in ST.K6 else ST.ema_jma_sinyal(d)
+            cc = d["Close"].to_numpy(float); oo = d["Open"].to_numpy(float)
+            sic = np.abs(np.r_[0.0, cc[1:] / cc[:-1] - 1])
             for x in ST.islemler(d, sin, "uzun"):
+                # veri hatası: BIST'te günlük fiyat sınırı ±%10 → ±%25'i aşan gün bölünme / bedelsiz düzeltilmemiş veridir; işlem dışarıda
+                if sic[x["gi"]:x["ci"] + 1].max() > SICRAMA[pz] or abs(oo[x["ci"]] / cc[x["ci"] - 1] - 1) > SICRAMA[pz]: ATILAN[pz] = ATILAN.get(pz, 0) + 1; continue
                 if EV is not None:
                     e_ = EV.get(k)
                     if e_ is None or x["gi"] >= len(e_) or not e_[x["gi"]]: continue
@@ -120,9 +126,9 @@ def calistir(cikti):
                 d0, dv = t0.get("en_buyuk_dusus", 0), tv.get("en_buyuk_dusus", 0)
                 if not (d0 < 0 and dv >= 0.8 * d0 and tv.get("toplam", -9) >= 0.9 * t0.get("toplam", 0) if t0.get("toplam", 0) > 0 else tv.get("toplam", -9) >= t0.get("toplam", 0)): return False
             return True
-        out["piyasa"][pz] = {"kurallar": kurallar, "islem_havuzu": len(T), "varyant": sonuc,
+        out["piyasa"][pz] = {"kurallar": kurallar, "islem_havuzu": len(T), "veri_hatasi_atilan": ATILAN.get(pz, 0), "varyant": sonuc,
                              "karar": {ad: ("uygula" if uygula(ad) else "uygulama") for ad in sonuc if ad != "temel"}}
-        log("SPOT", pz, kurallar, {ad: (v["islem"], v["hepsi"].get("toplam"), v["hepsi"].get("en_buyuk_dusus")) for ad, v in sonuc.items()}, out["piyasa"][pz]["karar"])
+        log("SPOT", pz, "veri hatası nedeniyle atılan işlem:", ATILAN.get(pz, 0), kurallar, {ad: (v["islem"], v["hepsi"].get("toplam"), v["hepsi"].get("en_buyuk_dusus")) for ad, v in sonuc.items()}, out["piyasa"][pz]["karar"])
     os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
     json.dump(out, open(os.path.join(cikti, "degerlendirme", "spot_masa.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
