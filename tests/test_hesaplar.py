@@ -2111,3 +2111,14 @@ def test_masa_boga_rejiminde_short_yok():
         assert any("short yok" in x for x in KM.cro(S, "E/USDT", -1, 0.03, 3, simdi, [], {}, True))
         assert not any("short yok" in x for x in KM.cro(S, "E/USDT", 1, 0.03, 3, simdi, [], {}, True))
     finally: KM.REJIM["boga"] = None
+
+
+def test_spot_masa_portfoy_getirisi():
+    import numpy as np, pandas as pd, spot_masa_test as SM
+    ix = pd.date_range("2020-01-01", periods=400, freq="D")
+    d = pd.DataFrame({"Open": np.linspace(100, 200, 400), "Close": np.linspace(100, 200, 400)}, index=ix)
+    s, n = SM.portfoy([(ix[10], ix[110], "A", "x", 10, 110)], {"A": d}, 0.0)
+    beklenen = (d["Open"].iloc[110] / d["Open"].iloc[10] - 1) / SM.MAKS
+    assert n == 1 and abs(s.sum() - beklenen) < 1e-9 and s.index.max() == ix[110]   # çıkış açılışında kapanır, geleceğe uzanmaz
+    s2, n2 = SM.portfoy([(ix[10], ix[110], "A", "x", 10, 110)], {"A": d}, 0.0, giris_izin=lambda k, t: False)
+    assert n2 == 0 and len(s2) == 0
