@@ -936,10 +936,17 @@ def kor_risk(tum, kod, yon, VERI, risk_c=None):
     return round(r, 2), ayr
 
 
+def _kapanmis_yol(p):
+    """Artık hiç işlem açamayan (kapatılmış) giriş yolundan kalan işlem mi: geçersiz sayılıp kapatılan ya da eski ICT kuralı / öğrenen / puan 75+."""
+    y = str(p.get("yol") or "")
+    return bool(p.get("gecersiz")) or y.startswith("ICT kuralı") or y.startswith("öğrenen") or y == "puan 75+"
+
+
 def haftalik_zarar(S, simdi):
-    """Son 7 günde (kayan pencere) kapanan işlemlerin net kârı ($)."""
+    """Son 7 günde (kayan pencere) kapanan işlemlerin net kârı ($). 18.12.2026: kapatılmış giriş yollarından kalan işlemler SAYILMAZ —
+    o yollar artık işlem açamıyor; zararları testi geçen strateji sinyallerini haftalık sınırla engelliyordu (karşı-olgu: 2 sinyal)."""
     sinir = (simdi - dt.timedelta(days=7)).isoformat(timespec="minutes")
-    return round(sum(p.get("kar", 0) for p in S.get("kapali", []) if str(p.get("kapanis", "")) >= sinir), 2)
+    return round(sum(p.get("kar", 0) for p in S.get("kapali", []) if str(p.get("kapanis", "")) >= sinir and not _kapanmis_yol(p)), 2)
 
 
 def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam, VERI=None):
