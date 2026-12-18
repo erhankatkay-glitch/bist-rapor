@@ -200,7 +200,7 @@ def calistir(cikti, tf="G", pz="kripto"):
         if k0 in gor0: continue
         gor0.add(k0); secilen.append(a)
         if len(secilen) >= SEC_K: break
-    son = []
+    son = []; pbo_seri = []   # PBO (bilgi): adayların bütün dönem işlem zamanları + R'leri
     for a in secilen:
         D = satir[YONLER.index(a["yon"])]
         m = D[a["tetik"]].to_numpy(bool).copy()
@@ -213,6 +213,7 @@ def calistir(cikti, tf="G", pz="kripto"):
         if len(tek) < NMIN[tf] // 2: continue
         tl = [str(x[0]) for x in tek]; r = np.array([x[1] for x in tek]); tt_ = pd.to_datetime(pd.Series([x[0] for x in tek]))
         mal_r = np.array([x[2] for x in tek])   # işlemin maliyeti R cinsinden
+        pbo_seri.append((tt_.to_numpy("datetime64[ns]").astype("int64"), r))
         # sınamada rastgele giriş kıyası: aynı süzgeçler + aynı çıkışla 2024+ HER mumda giriş
         mb = np.ones(len(D), bool)
         for f in a["suzgec"]: mb &= D[f].to_numpy(bool)
@@ -269,13 +270,32 @@ def calistir(cikti, tf="G", pz="kripto"):
         gor.add(k); sec.append(x)
     gecen = [x for x in sec if x["karar"] == "geçti"][:12]; ileri = [x for x in sec if x["karar"] == "ileri test"][:12]
     os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
-    out = {"zaman": pd.Timestamp.now(tz="UTC").isoformat(timespec="minutes"), "pz": pz, "tf": tf, "aday_sayisi": tum, "on_eleme": len(aday),
+    pbo = pbo_hesap(pbo_seri)
+    out = {"pbo": pbo, "zaman": pd.Timestamp.now(tz="UTC").isoformat(timespec="minutes"), "pz": pz, "tf": tf, "aday_sayisi": tum, "on_eleme": len(aday),
            "ozellik_sayisi": int(len([c for c in satir[0].columns if c[:2] in ("E_", "S_")])) if satir[0] is not None else 0,
            "gecen": gecen, "ileri": ileri, "yakin": [x for x in sec if x["karar"] == "kaldı"][:10],
            "sinir": str(SINIR)[:16], "kurallar": ("Tetik × ≤2 süzgeç × çıkış × yön; o tarihteki ilk 70 coin" if pz == "kripto" else "Tetik × ≤2 süzgeç × çıkış; yalnız uzun; bütün evren") + f"; maliyet %{mal * 100:.1f}; adaylar YALNIZ {str(SINIR)[:10]} öncesi veriyle seçilir (fark ≥ 0,05R, farkın t'si ≥ 3), tetik × yön başına en iyi {SEC_K} aday sonrasındaki görülmemiş dönemde FAZLA getiriyle sınanır: artı, kümelenmiş t ≥ 2, DSR ({SEC_K} deneme) ≥ 0,95, 2 kat maliyette artı; ileriye yürüyen 5/6; coin başına tek işlem."}
     json.dump(out, open(os.path.join(cikti, "degerlendirme", dosya(pz, tf)), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
     print("geçen", len(gecen), "ileri", len(ileri), "süre", round(time.time() - t0), "sn")
     return out
+
+
+def pbo_hesap(seriler, blok=8):
+    """Aşırı uyum olasılığı (PBO, CSCV; saglamlik.probability_of_backtest_overfitting) — YALNIZ BİLGİ, karar kurallarına girmez.
+    Seçilen adayların bütün dönem işlemleri takvimde eşit 8 zaman bloğuna bölünür; skor = bloktaki ortalama R (işlem yoksa 0).
+    70 eğitim/sınama bölmesinde eğitimde en iyi adayın sınamada ortanın altında kalma oranı. %50 civarı = seçim şanstan farksız."""
+    S_ = [(t, r) for t, r in seriler if len(r) >= 8]
+    if len(S_) < 2: return {"var": False, "neden": "en az 2 aday gerekir"}
+    lo = min(int(t.min()) for t, _ in S_); hi = max(int(t.max()) for t, _ in S_) + 1
+    sinir = np.linspace(lo, hi, blok + 1)
+    M = []
+    for t, r in S_:
+        b = np.clip(np.searchsorted(sinir, t, side="right") - 1, 0, blok - 1)
+        M.append([float(r[b == k].mean()) if (b == k).any() else 0.0 for k in range(blok)])
+    import saglamlik as SG
+    p = SG.probability_of_backtest_overfitting(M)
+    return {"var": bool(p.get("available")), "olasilik": round(float(p.get("probability", 0)), 3), "bolme": int(p.get("samples", 0)),
+            "aday": len(M), "blok": blok, "ortanca_logit": p.get("medianLogit")}
 
 
 if __name__ == "__main__":

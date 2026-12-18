@@ -2000,3 +2000,16 @@ def test_yonetici_tutarli_kayip_suresi():
     assert SY._canli_tutarli_kayip(K, simdi) and not SY._canli_tutarli_kayip(K, simdi + dt.timedelta(days=60))
     assert not SY._canli_tutarli_kayip(K[:9], simdi)                                  # 10 işlemden az
     assert not SY._canli_tutarli_kayip([{"R": -1.0, "kapanis": "2026-12-05T10:00"}] * 12, simdi)   # tek gün = tek olay
+
+
+def test_teknik_fabrika_pbo_bilgi():
+    import numpy as np, teknik_fabrika as TF
+    rng = np.random.default_rng(3); t = np.arange(400, dtype="int64") * 3600 * 10**9
+    ort = []
+    for sd in range(8):
+        r_ = np.random.default_rng(100 + sd); sans = [(t, r_.normal(0, 1, 400)) for _ in range(10)]
+        p = TF.pbo_hesap(sans); assert p["var"] and p["aday"] == 10; ort.append(p["olasilik"])
+    assert 0.3 <= np.mean(ort) <= 0.8   # şans adaylarında PBO ortalaması ≈ %50
+    iyi = [(t, rng.normal(0, 1, 400) + (0.5 if i == 0 else 0)) for i in range(10)]
+    assert TF.pbo_hesap(iyi)["olasilik"] < 0.2   # gerçek üstün aday her bölmede kazanır
+    assert TF.pbo_hesap(sans[:1])["var"] is False
