@@ -476,13 +476,27 @@ def capraz_ekle(idx, CS, kapanis):
 
 
 def capraz_veri():
-    """Yahoo'dan dört seri (fabrika ve canlı aynı kaynak). → capraz_serisi(...) ya da None."""
+    """Yahoo'dan dört seri (fabrika ve canlı aynı kaynak), TEK TEK ve iş parçacıksız (18.12.2026: toplu indirmede yfinance önbelleği
+    'database is locked' verip ^IXIC düşüyordu → Nasdaq süzgeçli strateji canlıda sessizce sinyal vermezdi). Eksik seri açıkça yazılır.
+    → capraz_serisi(...) ya da None."""
+    import time as _t
     try:
-        import firsat_fabrika as FF
-        Y = FF._yf(list(CAPRAZ_SEM.values()), "max")
-        return capraz_serisi({k: Y.get(v) for k, v in CAPRAZ_SEM.items()})
+        import yfinance as yf
     except Exception:
         return None
+    D = {}
+    for k, sem in CAPRAZ_SEM.items():
+        for den in range(3):
+            try:
+                v = yf.download(sem, period="max", interval="1d", auto_adjust=True, progress=False, threads=False)
+                if isinstance(v.columns, pd.MultiIndex): v.columns = v.columns.get_level_values(0)
+                v = v.dropna(subset=["Close"])
+                if len(v) >= 300: D[k] = v; break
+            except Exception as ex:
+                print("piyasalar arası veri", sem, "deneme", den + 1, str(ex)[:60])
+            _t.sleep(2 + 3 * den)
+        if k not in D: print(f"UYARI: piyasalar arası seri alınamadı: {sem} → bu süzgeçli stratejiler bu tur sinyal vermez")
+    return capraz_serisi(D) if D else None
 
 
 def ayna(d):
