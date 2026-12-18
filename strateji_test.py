@@ -106,6 +106,27 @@ def k6_iz_stop(d):
     return None, sin
 
 
+def k6_elder(d, n=10, kat=2.5, ema_n=22):
+    """Elder SafeZone (A. Elder, "Come Into My Trading Room", 2002; kullanıcının ilettiği iDeal sistemi, 19.12.2026 — kod çalıştırılmadı,
+    kural kitaptan yazıldı): yön = EMA(22) eğimi (bir önceki bardan yüksek). Eğim yukarı dönünce gir. Koruyucu stop (SafeZone, uzun):
+    önceki dip − kat × son n mumdaki ortalama aşağı taşma (dip bir önceki dibin altına ne kadar indiyse); stop yalnız yukarı taşınır.
+    Çıkış: kapanış stopun altında (ertesi açılışta) ya da EMA eğimi aşağı döner."""
+    lo = d["Low"].to_numpy(float); c = d["Close"].to_numpy(float); e = d["Close"].ewm(span=ema_n, adjust=False).mean().to_numpy()
+    tas = np.r_[0.0, np.maximum(lo[:-1] - lo[1:], 0.0)]; say = np.r_[0.0, (lo[1:] < lo[:-1]).astype(float)]
+    ts = pd.Series(tas).rolling(n).sum().to_numpy(); ss = pd.Series(say).rolling(n).sum().to_numpy()
+    ort = np.where(ss > 0, ts / np.maximum(ss, 1), 0.0)
+    sin, ic, stop = [], False, -np.inf
+    for i in range(2, len(c)):
+        yukari, onceki_yukari = e[i] > e[i - 1], e[i - 1] > e[i - 2]
+        sz = lo[i - 1] - kat * ort[i] if ort[i] == ort[i] else -np.inf
+        if not ic:
+            if yukari and not onceki_yukari: ic = True; stop = sz; sin.append((i, 1))
+        else:
+            if c[i] < stop or not yukari: ic = False; sin.append((i, -1))
+            else: stop = max(stop, sz)
+    return None, sin
+
+
 def k6_bosluk(d, yon_mod="uzun"):
     """Boşluk dolumu: açılış önceki kapanıştan %2'den fazla aşağıda (uzun) / yukarıda (kısa) → açılışta gir, önceki kapanışa dönerse oradan,
     dönmezse günün kapanışında çık (aynı gün; ileriye bakma yok: giriş bilgisi açılışta belli)."""
@@ -145,7 +166,8 @@ def k6_trend_ens(d):
 K6 = {"k6_ema": (k6_ema, "EMA 12/26 kesişimi"), "k6_bollinger": (k6_bollinger, "Bollinger alt bant dönüşü → orta bantta çık"),
       "k6_macd": (k6_macd, "MACD histogram artıya geçer → zayıflayınca çık"), "k6_donchian": (k6_donchian, "Donchian: 55 gün zirvesi → 20 gün dibinde çık"),
       "k6_bosluk": (None, "Boşluk dolumu: %2'den büyük açılış boşluğu → önceki kapanışta çık"), "k6_iz_stop": (k6_iz_stop, "SMA 200 üstü giriş + %8 izleyen stop"),
-      "k6_trend_ens": (k6_trend_ens, "Trend topluluğu: 9 Donchian modeli (5–360 gün), yarısı uzunsa gir (Zarattini vd. 2025)")}
+      "k6_trend_ens": (k6_trend_ens, "Trend topluluğu: 9 Donchian modeli (5–360 gün), yarısı uzunsa gir (Zarattini vd. 2025)"),
+      "k6_elder": (k6_elder, "Elder SafeZone: EMA 22 eğimi yukarı dönünce gir → SafeZone stopu (2,5 × ort. aşağı taşma) ya da eğim aşağı")}
 
 
 # ------------------------------------------------------------------ işlemler ve sınama

@@ -2122,3 +2122,12 @@ def test_spot_masa_portfoy_getirisi():
     assert n == 1 and abs(s.sum() - beklenen) < 1e-9 and s.index.max() == ix[110]   # çıkış açılışında kapanır, geleceğe uzanmaz
     s2, n2 = SM.portfoy([(ix[10], ix[110], "A", "x", 10, 110)], {"A": d}, 0.0, giris_izin=lambda k, t: False)
     assert n2 == 0 and len(s2) == 0
+
+
+def test_k6_elder_safezone_gelecege_bakmaz():
+    import numpy as np, pandas as pd, strateji_test as ST
+    rng = np.random.default_rng(1); n = 800; c = 100 * np.exp(np.cumsum(rng.normal(0, 0.02, n)))
+    d = pd.DataFrame({"Open": c, "High": c * 1.01, "Low": c * 0.99, "Close": c}, index=pd.date_range("2020", periods=n))
+    _, s = ST.k6_elder(d); assert s and s[0][1] == 1 and all(a[1] != b[1] for a, b in zip(s, s[1:]))   # gir / çık sırayla
+    d2 = d.copy(); d2.iloc[700:, :] *= 2; _, s2 = ST.k6_elder(d2)
+    assert [x for x in s if x[0] < 699] == [x for x in s2 if x[0] < 699]
