@@ -111,6 +111,11 @@ class Hesap:
                     self.B.istek("POST", "/fapi/v1/positionSide/dual", {"dualSidePosition": "true"}); self._cift = True
             except HataBinance:
                 pass
+            # 18.12.2026 (maliyet): komisyonu BNB ile öde (USDⓈ-M vadelide %10 indirim; cüzdanda BNB yoksa borsa USDT keser). Hata işlemi engellemez.
+            try:
+                if not self.B.istek("GET", "/fapi/v1/feeBurn").get("feeBurn"): self.B.istek("POST", "/fapi/v1/feeBurn", {"feeBurn": "true"})
+            except Exception:
+                pass
         return bool(self._cift)
 
     def isaret(self, sem):
