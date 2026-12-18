@@ -2096,3 +2096,18 @@ def test_yapisal_portfoy_gelecege_bakmaz():
     # fonlama: kısa bacak alır, uzun öder
     F = pd.DataFrame(0.001, index=ix, columns=C.columns)
     a = Y.portfoy(C / C.shift(21) - 1, C, F, M & C.shift(21).notna(), mal=0.0); assert abs((a - r).mean()) < 1e-9   # eşit fonlama nötr
+
+
+def test_masa_boga_rejiminde_short_yok():
+    import numpy as np, pandas as pd, datetime as dt, kv_masa as KM
+    ix = pd.date_range(end=pd.Timestamp.now(tz="UTC").normalize(), periods=80, freq="D")
+    yukari = pd.DataFrame({"Close": np.linspace(100, 200, 80)}, index=ix); asagi = pd.DataFrame({"Close": np.linspace(200, 100, 80)}, index=ix)
+    assert KM.btc_boga(yukari) is True and KM.btc_boga(asagi) is False and KM.btc_boga(None) is None
+    # bugünkü açık mum sıçrasa bile karar dünkü kapanışla
+    a2 = asagi.copy(); a2.iloc[-1, 0] = 10_000; assert KM.btc_boga(a2) is False
+    simdi = dt.datetime(2026, 12, 12, 20, tzinfo=dt.timezone.utc); S = {"acik": [], "kapali": []}
+    KM.REJIM["boga"] = True
+    try:
+        assert any("short yok" in x for x in KM.cro(S, "E/USDT", -1, 0.03, 3, simdi, [], {}, True))
+        assert not any("short yok" in x for x in KM.cro(S, "E/USDT", 1, 0.03, 3, simdi, [], {}, True))
+    finally: KM.REJIM["boga"] = None
