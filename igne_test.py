@@ -190,5 +190,41 @@ def calistir(cikti, adet=120, gun=730):
     json.dump(out, open(os.path.join(cikti, "degerlendirme", "igne.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
 
-if __name__ == "__main__":
+def dokunma(cikti, adet=120, gun=730):
+    """SAF OLASILIK TESTİ (kullanıcı sorusu 18.12.2026): uyarıdaki en yakın seviyeye 1 / 3 / 6 / 24 saat içinde dokunma oranı, uyarı olmayan
+    rastgele saatlerde AYNI uzaklıktaki (ATR katı), aynı yöndeki bir seviyeye dokunma oranıyla karşılaştırılır. Stop / hedef / maliyet yok.
+    Sinyal kapanmış mumla (t), dokunma t+1'den itibaren aranır."""
+    import kv_masa as KM, kv_masa_test as KT, oto_sanal as OS
+    rng = np.random.default_rng(7); EV = KM.evren(OS._al)[:adet]; S_K, R_K = [], []
+    for b in EV:
+        try: d = saatlik(b, gun)
+        except Exception: continue
+        if d is None or len(d) < PENCERE + 200: continue
+        h, l, c = (d[x].to_numpy(float) for x in ("High", "Low", "Close")); A = atr_seri(h, l, c); n = len(c)
+        def ilk(t, yon, sev):
+            for j in range(t + 1, min(t + 25, n)):
+                if (yon < 0 and l[j] <= sev) or (yon > 0 and h[j] >= sev): return j - t
+            return 99
+        for t, yon, s1, p, a in sinyaller(h, l, c):
+            if t + 25 >= n or not a > 0: continue
+            k = abs(s1 - p) / a
+            S_K.append((str(d.index[t])[:10], ilk(t, yon, s1), k))
+            for _ in range(3):
+                r = int(rng.integers(PENCERE, n - 26)); ar = A[r]
+                if ar > 0: R_K.append((str(d.index[r])[:10], ilk(r, yon, c[r] + yon * k * ar), k))
+        log(b, len(S_K))
+    out = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "sinyal": len(S_K), "rastgele": len(R_K), "saat": {}}
+    for H_ in (1, 3, 6, 24):
+        s_ = np.array([x[1] <= H_ for x in S_K], float); r_ = np.array([x[1] <= H_ for x in R_K], float)
+        out["saat"][H_] = {"sinyal_orani": round(float(s_.mean()), 4), "rastgele_orani": round(float(r_.mean()), 4), "fark": round(float(s_.mean() - r_.mean()), 4),
+                           "t_kume": round(float(KT._t_kume(s_ - r_.mean(), [x[0] for x in S_K]) or 0), 2)}
+    k_ = np.array([x[2] for x in S_K]); out["uzaklik_atr"] = {"ortanca": round(float(np.median(k_)), 2), "ort": round(float(k_.mean()), 2)}
+    log("DOKUNMA:", out)
+    os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
+    json.dump(out, open(os.path.join(cikti, "degerlendirme", "igne_dokunma.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "dokunma":
+    dokunma(sys.argv[2] if len(sys.argv) > 2 else "cikti")
+elif __name__ == "__main__":
     calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti", int(sys.argv[2]) if len(sys.argv) > 2 else 120, int(sys.argv[3]) if len(sys.argv) > 3 else 730)
