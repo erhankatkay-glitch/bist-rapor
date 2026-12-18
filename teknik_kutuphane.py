@@ -499,6 +499,90 @@ def capraz_veri():
     return capraz_serisi(D) if D else None
 
 
+# ---------------- BAĞLAM SÜZGEÇLERİ (18.12.2026): göreceli güç, üst zaman dilimi uyumu, piyasa genişliği, takvim — fabrikaya ADAY süzgeç
+# (fabrika kendi testleriyle seçer; FiboAyna ve fırsat fabrikası kurallarına dokunmaz). Yöne göre yazılır (kısada işlem yönünde = zayıflık),
+# aynalanmaz: hepsi gerçek fiyattan. Her değer mumun KAPANIŞINDA bilinir (geleceğe bakmaz; test: test_baglam_gelecege_bakmaz).
+BAGLAM_AD = {"S_rg_lehte": "Göreceli güç işlem yönünde (öncüye oranı 50 mum ortalamasının üstünde; kısada altında)",
+             "S_rg_ivme": "Göreceli güç ivmesi işlem yönünde (öncüye göre 20 mumluk fazla getiri; kısada eksi)",
+             "S_ust_tf_uyumlu": "Üst zaman dilimi uyumlu (4 saatlikte günlük, günlükte haftalık trend işlem yönünde)",
+             "S_genislik_lehte": "Piyasa genişliği işlem yönünde (evrenin %60'ı 50 mum ortalamasının üstünde; kısada %40'ın altı)",
+             "S_gun_pzt_sal": "Takvim: pazartesi / salı", "S_gun_cuma": "Takvim: cuma",
+             "S_ay_basi": "Takvim: ayın ilk 3 günü", "S_ay_sonu": "Takvim: ayın son 3 günü"}
+
+
+def _utc_naif(ix):
+    ix = pd.DatetimeIndex(ix)
+    return ix.tz_convert("UTC").tz_localize(None) if ix.tz is not None else ix
+
+
+def _bilinen_degeri(seri, t):
+    """seri: indeksi BİLİNDİĞİ an olan değerler; t: anlar → o anda bilinen son değer (yoksa NaN)."""
+    if seri is None or not len(seri): return np.full(len(t), np.nan)
+    j = np.searchsorted(seri.index.values, t.values, side="right") - 1
+    return np.where(j >= 0, seri.to_numpy(float)[np.clip(j, 0, None)], np.nan)
+
+
+def ust_tf_trend(d, tf):
+    """Üst zaman diliminin trendi (+1 / −1), indeks = bilindiği an. 4S → tamamlanmış günler, SMA50; G → haftalar (pazar biter), SMA20."""
+    if tf == "4S":
+        D = gunluk_yap(d); c = D["Close"].astype(float); n = 50; bil = pd.Timedelta(days=1)
+        c.index = _utc_naif(c.index).normalize()
+    else:
+        c = d["Close"].astype(float).copy(); c.index = _utc_naif(c.index)
+        c = c.resample("W-SUN").last().dropna(); n = 20; bil = pd.Timedelta(days=1)   # hafta pazar biter → pazartesi 00:00'da kesin
+    sm = c.rolling(n, min_periods=n).mean()
+    r = pd.Series(np.where(c > sm, 1.0, -1.0), index=c.index).where(sm.notna())
+    r.index = r.index + bil
+    return r[~r.index.duplicated(keep="last")].sort_index()
+
+
+def genislik_serisi(V, EV=None, n=50, en_az=10):
+    """Piyasa genişliği: her mumda evrendeki (o tarihteki evren maskesi EV varsa yalnız onlar) varlıkların SMA50 üstündeki oranı.
+    Aynı zaman diliminin kapanışları aynı anda bilinir. En az `en_az` varlık yoksa NaN."""
+    U, S = [], []
+    for k, d in V.items():
+        if d is None or len(d) < n + 5: continue
+        c = d["Close"].astype(float); sm = c.rolling(n, min_periods=n).mean()
+        ust = (c > sm).astype(float).where(sm.notna())
+        if EV is not None and k in EV:
+            ust = ust.where(pd.Series(EV[k], index=d.index).reindex(ust.index).fillna(False).to_numpy(bool))
+        ix = _utc_naif(ust.index); ust.index = ix; U.append(ust[~ix.duplicated(keep="last")])
+    if not U: return None
+    T = pd.concat(U, axis=1)
+    say = T.notna().sum(1)
+    return T.mean(1).where(say >= en_az)
+
+
+def baglam(d, yon, tf, lider=None, genislik=None):
+    """d'nin her mumu için BAĞLAM süzgeçleri (bool DataFrame, indeks d.index). lider: öncünün aynı zaman dilimindeki mumları (yoksa göreceli
+    güç kapalı); genislik: genislik_serisi() (yoksa kapalı). Göreceli güç / genişlik aynı mumun kapanışıyla (aynı anda bilinir); üst zaman
+    dilimi yalnız TAMAMLANMIŞ gün / haftadan."""
+    idx = d.index; n = len(d); c = d["Close"].astype(float).to_numpy(); out = {}
+    tn = _utc_naif(idx)
+    if lider is not None and len(lider):
+        lc = lider["Close"].astype(float).copy(); lc.index = _utc_naif(lc.index); lc = lc[~lc.index.duplicated(keep="last")].sort_index()
+        l_ = _bilinen_degeri(lc, tn)   # aynı zaman damgalı öncü mumu (aynı anda kapanır) ya da öncekiler
+        oran = pd.Series(c / l_)
+        sm = oran.rolling(50, min_periods=50).mean(); iv = oran / oran.shift(20) - 1
+        out["S_rg_lehte"] = ((oran - sm) * yon > 0).to_numpy() & sm.notna().to_numpy()
+        out["S_rg_ivme"] = (iv * yon > 0).to_numpy() & iv.notna().to_numpy()
+    else:
+        out["S_rg_lehte"] = np.zeros(n, bool); out["S_rg_ivme"] = np.zeros(n, bool)
+    adim = pd.Timedelta(days=1) if tf == "G" else pd.Timedelta(hours=4)
+    try: ut = _bilinen_degeri(ust_tf_trend(d, tf), tn + adim)
+    except Exception: ut = np.full(n, np.nan)
+    out["S_ust_tf_uyumlu"] = np.nan_to_num(ut) * yon > 0
+    if genislik is not None:
+        g = genislik.reindex(tn).to_numpy(float)
+        out["S_genislik_lehte"] = (g >= 0.6) if yon > 0 else (g <= 0.4)
+        out["S_genislik_lehte"] &= np.isfinite(g)
+    else: out["S_genislik_lehte"] = np.zeros(n, bool)
+    gun = tn.weekday; ay_g = tn.day; ay_son = tn.days_in_month
+    out["S_gun_pzt_sal"] = np.isin(gun, (0, 1)); out["S_gun_cuma"] = (gun == 4)
+    out["S_ay_basi"] = ay_g <= 3; out["S_ay_sonu"] = ay_g >= ay_son - 2
+    return pd.DataFrame({k: np.asarray(v, bool) for k, v in out.items()}, index=idx)
+
+
 def ayna(d):
     """KISA yön için: fiyat ekseni aynası (ict_kural.ayna) + alıcı payı satıcıya döner."""
     import ict_kural as IK
@@ -547,7 +631,7 @@ AD = {   # Türkçe açıklama (kullanıcıya gösterilecek; UZUN adı — kısa
     "S_guclu_boga_trendi": "Güçlü boğa trendi (fiyat > EMA50 > EMA200, eğim yukarı)", "S_erken_boga_gecisi": "Erken boğa geçişi (EMA200 altında 20/50 kesişimi)",
     "S_asiri_uzama": "Aşırı uzama (EMA20'nin 3 ATR üstü)", "E_ayi_tuzagi": "Ayı tuzağı (dip altı kapanış geri alındı)", "S_kirilim_kabul_gordu": "Kırılım kabul gördü (2 kapanış üstte)",
     "S_dusuk_hacimli_kirilim": "Hacimsiz kırılım (tuzak riski)", "E_kirilim_geri_dondu": "Kırılım geri döndü (sahte kırılım)", "E_pdl_supurme": "Önceki gün dibi süpürüldü", "E_ikili_dip": "İkili dip (boyun kırılımı)", "E_bayrak_boga": "Boğa bayrağı"}
-AD.update(REJIM_AD); AD.update(CAPRAZ_AD)
+AD.update(REJIM_AD); AD.update(CAPRAZ_AD); AD.update(BAGLAM_AD)
 
 
 KATMAN = {   # listedeki profesyonel çerçevenin katmanları (rejim ayrıca: piyasa rejimi uzmanı)
@@ -623,6 +707,7 @@ def ad_yon(k, yon):
     """Özelliğin yöne göre adı: kısada (aynalı) ayı karşılığı. Piyasa rejimi ve piyasalar arası durum aynalanmaz (gerçek piyasa)."""
     if k in REJIM_AD: return REJIM_AD[k]
     if k in CAPRAZ_AD: return CAPRAZ_AD[k]
+    if k in BAGLAM_AD: return BAGLAM_AD[k]
     if yon > 0: return AD.get(k, k)
     if k in _KISA_OZEL: return _KISA_OZEL[k]
     s = AD.get(k, k)

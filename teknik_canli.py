@@ -85,10 +85,22 @@ def calistir(cikti, tf="G", pz="kripto"):
     ADIM = pd.Timedelta(days=1) if tf == "G" else pd.Timedelta(hours=4)
     KAP = {"kripto": ADIM, "bist": pd.Timedelta(hours=15)}.get(pz, pd.Timedelta(hours=21))   # testteki aynı kapanış zamanı
     CS = TK.capraz_veri() if any(f in TK.CAPRAZ_AD for s_ in STR for f in s_.get("suzgec", [])) else None
+    # BAĞLAM süzgeçleri (testteki aynı tanım: teknik_kutuphane.baglam): öncü aynı zaman diliminde, genişlik bütün evrenin son mumlarından
+    BGF = {f for s_ in STR for f in s_.get("suzgec", []) if f in TK.BAGLAM_AD}
+    LDR = GEN = None; ON = {}
+    if BGF & {"S_rg_lehte", "S_rg_ivme"}:
+        try: LDR = KM.mumlar("BTC", ARALIK[tf], 600) if pz == "kripto" else LIDER
+        except Exception as ex: print("öncü alınamadı (göreceli güç süzgeci kapalı):", str(ex)[:60])
+    if "S_genislik_lehte" in BGF:
+        for b_ in EV:
+            try: ON[b_] = mum(b_)
+            except Exception: ON[b_] = None
+        try: GEN = TK.genislik_serisi({k_: v_ for k_, v_ in ON.items() if v_ is not None})
+        except Exception as ex: print("genişlik hesaplanamadı (süzgeç kapalı):", str(ex)[:60])
     gereken = set(EV) | {str(x["kod"]).split("/")[0] if pz == "kripto" else x["kod"] for x in acik}
     print(pz, tf, "strateji", len(STR), "evren", len(EV), "açık", len(acik), flush=True)
     for b in sorted(gereken):
-        d = mum(b)
+        d = ON[b] if b in ON else mum(b)
         if d is None or len(d) < 300: continue
         for yon in ((1, -1) if pz == "kripto" else (1,)):
             dd = d if yon > 0 else TK.ayna(d)
@@ -103,6 +115,11 @@ def calistir(cikti, tf="G", pz="kripto"):
                 for c_, v_ in TK.capraz_ekle(d.index[-1:], CS, KAP).iloc[-1].items(): F[c_] = bool(v_)
             else:
                 for c_ in TK.CAPRAZ_AD: F[c_] = False
+            try:
+                for c_, v_ in TK.baglam(d, yon, tf, LDR if b != "BTC" else None, GEN).iloc[-1].items(): F[c_] = bool(v_)
+            except Exception as ex:
+                print("bağlam", b, str(ex)[:60])
+                for c_ in TK.BAGLAM_AD: F[c_] = False
             for s in STR:
                 if s["yon"] != yon or not F.get(s["tetik"]) or not all(F.get(f) for f in s["suzgec"]): continue
                 sid = strateji_id(s); key = f"{b}|{sid}|{d.index[-1]}"

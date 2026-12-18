@@ -124,10 +124,14 @@ def calistir(cikti, tf="G", pz="kripto"):
     # PİYASALAR ARASI (18.12.2026): DXY / Nasdaq / ABD 10Y / VIX durumları süzgeç olarak; mumun KAPANIŞINDA bilinen değer
     KAP = {"kripto": pd.Timedelta(days=1) if tf == "G" else pd.Timedelta(hours=4), "bist": pd.Timedelta(hours=15)}.get(pz, pd.Timedelta(hours=21))
     CS = TK.capraz_veri(); print("piyasalar arası:", None if CS is None else list(CS.columns), flush=True)
+    # BAĞLAM (18.12.2026): göreceli güç için öncünün AYNI zaman dilimindeki mumları (kripto BTC, BIST XU100, ABD S&P 500; emtia yok)
+    LDR = V.get("BTC") if pz == "kripto" else (V.get(onder) if onder else None)
     if onder in V and pz != "kripto": V = {k: d for k, d in V.items() if k != onder}   # piyasa öncüsü endeks (XU100, S&P 500) varlık değil
     if pz == "kripto": EV = ST.tarihteki_evren(V, pencere=180 if tf == "4S" else 30)   # 30 günlük hacim (4 saatlikte 180 mum; önceden 5 gündü)
     else: EV = {k: np.ones(len(d), bool) for k, d in V.items()}   # hisse / emtia evreni sabit liste (kripto gibi sonradan doğan kazanan yok)
     YONLER = (1, -1) if pz == "kripto" else (1,)
+    try: GEN = TK.genislik_serisi(V, EV)   # piyasa genişliği (o tarihteki evrenle)
+    except Exception as ex: print("genişlik:", str(ex)[:80], file=sys.stderr); GEN = None
     satir = []   # her yön için birleşik panel
     for yon in YONLER:
         parca = []
@@ -148,6 +152,10 @@ def calistir(cikti, tf="G", pz="kripto"):
             else: df["_rj"] = np.nan
             if CS is not None:
                 for c_, v_ in TK.capraz_ekle(d.index[m], CS, KAP).items(): df[c_] = v_.to_numpy(bool)
+            try:
+                BG = TK.baglam(d, yon, tf, LDR if k != "BTC" else None, GEN)
+                for c_ in BG.columns: df[c_] = BG[c_].to_numpy(bool)[m]
+            except Exception as ex: print("bağlam", k, str(ex)[:60], file=sys.stderr)
             for ck in CIKIS:
                 # veri hatası temizliği (gerçeklik denetçisi; fırsat / FiboAyna fabrikalarıyla aynı): |R| > 30 hatalı mum sayılır (atılır),
                 # kalanlar −5R / +10R ile sınırlanır (Yahoo'da fiyatın bir gün 1000 kat sıçraması R'yi 10²⁵'e çıkarıyordu)

@@ -2013,3 +2013,30 @@ def test_teknik_fabrika_pbo_bilgi():
     iyi = [(t, rng.normal(0, 1, 400) + (0.5 if i == 0 else 0)) for i in range(10)]
     assert TF.pbo_hesap(iyi)["olasilik"] < 0.2   # gerçek üstün aday her bölmede kazanır
     assert TF.pbo_hesap(sans[:1])["var"] is False
+
+
+def test_baglam_gelecege_bakmaz():
+    import numpy as np, pandas as pd, teknik_kutuphane as TK
+    rng = np.random.default_rng(5)
+    def seri(n, frek, tohum):
+        r = np.random.default_rng(tohum).normal(0, 0.02, n); c = 100 * np.exp(np.cumsum(r))
+        return pd.DataFrame({"Open": c, "High": c * 1.01, "Low": c * 0.99, "Close": c}, index=pd.date_range("2022-01-03", periods=n, freq=frek, tz="UTC"))
+    for tf, frek, n in (("G", "D", 600), ("4S", "4h", 1500)):
+        d = seri(n, frek, 1); L = seri(n, frek, 2); V = {f"A{i}": seri(n, frek, 10 + i) for i in range(12)}
+        G = TK.genislik_serisi(V)
+        for yon in (1, -1):
+            B = TK.baglam(d, yon, tf, L, G)
+            assert set(B.columns) == set(TK.BAGLAM_AD) and len(B) == n
+            k = n - 200   # geleceği boz: k'dan sonrası değişirse k'ya kadar olan süzgeçler aynı kalmalı
+            d2 = d.copy(); d2.iloc[k + 1:, :] *= 3; L2 = L.copy(); L2.iloc[k + 1:, :] *= 0.3
+            V2 = {a: (x.copy().assign(Close=np.r_[x["Close"].to_numpy()[:k + 1], x["Close"].to_numpy()[k + 1:] * 5])) for a, x in V.items()}
+            B2 = TK.baglam(d2, yon, tf, L2, TK.genislik_serisi(V2))
+            assert B.iloc[:k + 1].equals(B2.iloc[:k + 1]), (tf, yon)
+        assert B["S_ust_tf_uyumlu"].any() and B["S_genislik_lehte"].dtype == bool
+    # takvim
+    ix = pd.DatetimeIndex(["2026-12-14", "2026-12-18", "2026-12-01", "2026-12-30"], tz="UTC")
+    d = pd.DataFrame({"Open": 1.0, "High": 1.0, "Low": 1.0, "Close": 1.0}, index=ix)
+    B = TK.baglam(d, 1, "G")
+    assert list(B["S_gun_pzt_sal"]) == [True, False, True, False] and list(B["S_gun_cuma"]) == [False, True, False, False]
+    assert list(B["S_ay_basi"]) == [False, False, True, False] and list(B["S_ay_sonu"]) == [False, False, False, True]
+    assert not B["S_rg_lehte"].any() and not B["S_genislik_lehte"].any()   # öncü / genişlik yoksa kapalı
