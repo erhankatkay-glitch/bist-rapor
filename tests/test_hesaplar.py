@@ -1908,3 +1908,33 @@ def test_saglik_karnesi_kumeleme_ve_durum():
     kotu = SG.canli_ozet([(-0.6 + (0.3 if i % 2 else -0.3), f"2026-11-{i + 1:02d}") for i in range(24)])
     d, z = SG.durum("geçti", 0.25, kotu); assert d == "bozuldu" and z <= -2
     d2, _ = SG.durum("geçti", 0.25, kotu, ayni_birim=False); assert d2 == "uyumlu"   # birim farklıysa sapma hesaplanmaz
+
+
+def test_kriz_lab_portfoy():
+    """İşlem yolu toplamı net R'ye eşit; portföy kuralları (aynı yön sınırı, aynı coin) uygulanır; günlük $ ve en kötü gün doğru."""
+    import numpy as np, pandas as pd, kriz_lab as KL
+    ix = pd.date_range("2024-01-01", periods=10, freq="D")
+    dd = pd.DataFrame({"Close": [100, 101, 99, 97, 98, 96, 95, 100, 102, 103.0]}, index=ix)
+    x = {"gi": 1, "ci": 6, "E": 100.0, "S": 95.0, "risk": 0.05}
+    yol = KL.islem_yolu(x, -1.02, dd, 0.001)
+    assert len(yol) == 6 and abs(sum(d for _, d in yol) + 1.02) < 1e-12 and abs(yol[0][1] - 0.2) < 1e-12
+    T = [(ix[1], ix[6], "A", -1, -1.02, yol), (ix[2], ix[5], "B", -1, 0.5, [(ix[2], 0.2), (ix[5], 0.3)]),
+         (ix[3], ix[8], "C", -1, 1.0, [(ix[3], 1.0)]),            # aynı yönde 3. pozisyon: alınmaz
+         (ix[7], ix[9], "A", -1, 2.0, [(ix[7], 1.0), (ix[9], 1.0)])]  # A kapandıktan sonra yeniden alınır
+    s, al = KL.portfoy(T, 5, 2, 4.0)
+    assert [a[2] for a in al] == ["A", "B", "A"] and abs(s.sum() - 4.0 * (-1.02 + 0.5 + 2.0)) < 1e-9
+    o = KL.ozet(s, al)
+    assert o["islem"] == 3 and o["en_kotu_gun_usd"] == round(float(s.min()), 2) and o["en_buyuk_dusus_usd"] <= 0
+    w = KL.pencere(s, al, "2024-01-02", "2024-01-07"); assert w["pozisyon"] == 2 and w["stop"] == 1
+
+
+def test_sok_senaryosu():
+    """BTC −%20: kısa pozisyon kazanır, uzun altcoin beta × hareket kaybeder; kayıp marjini aşmaz (tasfiye)."""
+    import kv_masa as KM
+    S = {"acik": [{"kod": "ETH/USDT", "yon": 1, "giris": 100.0, "son_px": 100.0, "tutar": 50.0, "kaldirac": 5, "kalan": 1.0},
+                  {"kod": "BTC/USDT", "yon": -1, "giris": 100.0, "son_px": 100.0, "tutar": 40.0, "kaldirac": 2, "kalan": 0.5}],
+         "ozet": {"ozkaynak": 1000.0}}
+    o = KM.sok_senaryosu(S)
+    # −%20: ETH uzun 250 $ × −26% = −65 → marjin sınırı −50; BTC kısa 40 $ × +20% = +8 → toplam −42
+    assert o["senaryo"]["BTC -20%"] == -42.0 and o["senaryo"]["BTC +5%"] == round(250 * 0.065 - 40 * 0.05, 2)
+    assert o["en_kotu_usd"] == -42.0 and o["en_kotu_yuzde"] == -4.2 and o["pozisyon"] == 2

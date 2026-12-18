@@ -50,6 +50,7 @@ jobs:
             finbert) pip install -q transformers torch --extra-index-url https://download.pytorch.org/whl/cpu && python -u haber_finbert_test.py cikti 3 ;;
             asker) python -u asker_test.py cikti ;;
             meta) python -u meta_etiket.py cikti ;;
+            kriz) python -u kriz_lab.py cikti ;;
             ict_kripto_gunici) ICT_SADECE="kripto:1S,kripto:5D" python -u ict_test.py cikti ;;
             *) python -u strateji_test.py cikti ${{ inputs.ad }} ;;
           esac

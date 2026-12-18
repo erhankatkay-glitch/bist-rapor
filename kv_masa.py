@@ -846,6 +846,29 @@ def karsi_olgu_ozet(S):
     return out
 
 
+SOK_SENARYO = (-0.20, -0.10, -0.05, 0.05, 0.10, 0.20)   # BTC'nin ani hareketi
+SOK_BETA = 1.3   # altcoinler sert harekette BTC'den büyük oynar (korelasyon ≈ 1, beta > 1)
+
+
+def sok_senaryosu(S):
+    """Açık pozisyonlar varken BTC birden ±%5 / %10 / %20 oynasa (altcoinler × SOK_BETA, hepsi aynı yönde): stoplar boşlukla geçilir
+    (dolum şok fiyatından, stop fiyatından değil), kayıp en çok pozisyonun marjini (tasfiye). → {senaryo: $ sonuç}, en kötü, özkaynağa oranı."""
+    P = [p for p in S.get("acik", []) if p.get("giris")]
+    out = {}
+    for m in SOK_SENARYO:
+        top = 0.0
+        for p in P:
+            px = float(p.get("son_px") or p["giris"]); b = str(p.get("kod", "")).split("/")[0]
+            h = m if b == "BTC" else m * SOK_BETA
+            notional = float(p.get("tutar") or 0) * float(p.get("kaldirac") or 1) * float(p.get("kalan", 1.0) or 1.0)
+            pnl = notional * p["yon"] * h
+            top += max(pnl, -float(p.get("tutar") or 0) * float(p.get("kalan", 1.0) or 1.0))   # en çok marjin gider
+        out[f"BTC {m * 100:+.0f}%"] = round(top, 2)
+    ozk = (S.get("ozet") or {}).get("ozkaynak") or S.get("baslangic") or 1000.0
+    en = min(out.values()) if out else 0.0
+    return {"senaryo": out, "en_kotu_usd": round(en, 2), "en_kotu_yuzde": round(en / ozk * 100, 2), "pozisyon": len(P), "beta": SOK_BETA}
+
+
 def borsa_stopu(p):
     """Gerçek hesapta borsaya konacak stop fiyatı: normalde güncel stop; kapanış stoplu kaynakta felaket sınırının fiyatı."""
     st = p.get("stop_guncel") or p.get("stop")
@@ -1209,6 +1232,7 @@ def yonet_hesap(S, fiyat, simdi_iso, kalkan=None, mumlar_=None, fon=False, uc=No
         if p.get("cikis_modu") == "KAYNAK": p["_kaynak_x"] = _kaynak_x(kaynak, p)
         karar, pay, neden = yonet(p, f, simdi_iso, kalkan=kalkan, uc=u_)
         if karar == "CLOSE" and p.get("_cikis_px") is not None: f = p.pop("_cikis_px")
+        p["son_px"] = f   # şok senaryosu (kriz laboratuvarı) için son fiyat
         if karar == "HOLD": p["kar_simdi"] = round(_kar(p, f) + p.get("realize", 0.0) - p.get("fonlama", 0.0), 2); kalan.append(p); continue
         degisti = True
         p.setdefault("olaylar", []).append({"t": simdi_iso, "karar": karar, "neden": neden, "fiyat": f})
@@ -1748,6 +1772,8 @@ def calistir(cikti):
     if S["egri"] and S["egri"][-1][0] == gun: S["egri"][-1] = [gun, oz]
     else: S["egri"].append([gun, oz])
     S["ozet"] = _ozet(S); S["ogrenme"] = ogrenme(S); S["zaman"] = sz
+    try: S["sok"] = sok_senaryosu(S)
+    except Exception as ex: log("şok senaryosu:", str(ex)[:80])
     S["ayar"] = {"stop": AYAR[0], "giris": AYAR[1], "cikis": AYAR[2], "filtre": AYAR[3], "kaynak": "geçmiş test (görülmemiş dönemde üstünse)" if AY.get("gecerli") else "varsayılan"}
     S["kurallar"] = {"baslangic": 1000.0, "tutar": TUTAR_MAKS, "maks": MAKS, "kom": KOM, "vadeli": True, "agirlik": AGIRLIK,
                      "esik": {"islem": ESIK_ISLEM, "guclu": ESIK_GUCLU, "izleme": ESIK_IZLE},

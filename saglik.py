@@ -149,7 +149,7 @@ def calistir(cikti):
         out["masa"] = {"ozet": {k: (S.get("ozet") or {}).get(k) for k in ("ozkaynak", "getiri", "kapanan", "ort_R", "en_buyuk_dusus", "kazanma")},
                        "strateji_yolu": canli_ozet([(p.get("R"), p.get("kapanis")) for p in gecerli]), "acik": len(S.get("acik") or []),
                        "golge": canli_ozet([(p.get("R"), p.get("kapanis")) for p in (S.get("golge") or {}).get("kapali", [])]),
-                       "karsi_olgu": S.get("karsi_olgu_ozet"), "binance_kapilari": {"hazir": hz, "eksik": eksik},
+                       "karsi_olgu": S.get("karsi_olgu_ozet"), "binance_kapilari": {"hazir": hz, "eksik": eksik}, "sok": S.get("sok"),
                        "yas_saat": _yas_saat(S.get("zaman"), simdi)}
     except BaseException as ex:
         out["masa"] = {"hata": f"masa defteri okunamadı ({type(ex).__name__})"}
@@ -171,6 +171,9 @@ def calistir(cikti):
         tz.append({"ad": ad, "dosya": yol, "yas_saat": yas, "maks_saat": maks,
                    "durum": "yok" if d_ is None else ("bilinmiyor" if not isinstance(yas, (int, float)) else ("taze" if yas <= maks else "bayat"))})
     out["tazelik"] = tz
+    KL = al("degerlendirme/kriz_lab.json") or {}
+    if KL.get("temel"): out["kriz_lab"] = {"temel": KL["temel"], "yorum": KL.get("yorum"), "zaman": KL.get("zaman"),
+                                           "kriz_en_kotu": sorted(KL.get("kriz") or [], key=lambda k: k.get("sonuc_usd") if k.get("sonuc_usd") is not None else 0)[:3]}
     sy = {}
     for m in M: sy[m["durum"]] = sy.get(m["durum"], 0) + 1
     out["sayim"] = sy; out["bayat"] = [t["ad"] for t in tz if t["durum"] == "bayat"]
