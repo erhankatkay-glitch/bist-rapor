@@ -90,7 +90,7 @@ def calistir(cikti):
     out = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "aciklama": __doc__, "piyasa": {}}
     for pz in ("bist", "abd", "kripto", "emtia"):
         try:
-            v = FF.veri(pz, "G", kripto_n=150) if pz == "kripto" else FF.veri(pz, "G"); V, onder = v if isinstance(v, tuple) else (v, None)
+            v = FF.veri(pz, "G", kripto_n=150) if pz == "kripto" else FF.veri(pz, "G"); V, onder = v if isinstance(v, tuple) else (v, None); V = __import__("veri_temizle").temizle(V, pz)
         except Exception as ex: log("veri", pz, ex); continue
         karar = {("k6", s["strateji"]): (s.get("karar_sik") or s.get("karar")) for s in K6 if s.get("pz") == pz and s.get("tf") == "G" and s.get("yon", "uzun") == "uzun"}
         for s in EJ:

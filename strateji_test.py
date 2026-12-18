@@ -275,7 +275,7 @@ def calistir(cikti, ad="ema_jma"):
     sonuc = []
     for pz, tf in (("bist", "G"), ("abd", "G"), ("kripto", "G"), ("emtia", "G"), ("kripto", "4S"), ("bist", "4S")):
         try:
-            v = FF.veri(pz, tf, kripto_n=150) if pz == "kripto" else FF.veri(pz, tf); veri = v[0] if isinstance(v, tuple) else v
+            v = FF.veri(pz, tf, kripto_n=150) if pz == "kripto" else FF.veri(pz, tf); veri = __import__("veri_temizle").temizle(v[0] if isinstance(v, tuple) else v, pz)
             for ym in (("uzun", "kisa") if pz == "kripto" else ("uzun",)):
                 s = degerlendir(veri, pz, tf, ym); sonuc.append(s)
                 print(pz, tf, ym, s.get("islem"), s.get("tum"), s.get("karar"), s.get("neden"), flush=True)
@@ -295,7 +295,7 @@ def calistir_k6(cikti):
     sonuc = []
     for pz, tf in (("bist", "G"), ("abd", "G"), ("kripto", "G"), ("emtia", "G")):
         try:
-            v = FF.veri(pz, tf, kripto_n=150) if pz == "kripto" else FF.veri(pz, tf); veri = v[0] if isinstance(v, tuple) else v
+            v = FF.veri(pz, tf, kripto_n=150) if pz == "kripto" else FF.veri(pz, tf); veri = __import__("veri_temizle").temizle(v[0] if isinstance(v, tuple) else v, pz)
         except Exception as x:
             print("veri", pz, x, file=sys.stderr); continue
         for st in K6:

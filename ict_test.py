@@ -297,7 +297,7 @@ def calistir(cikti):
     for pz in ("bist", "abd", "emtia", "kripto"):
         if not ist(pz, "G"): continue
         try:
-            V, onder = FF.veri(pz, "G")
+            V, onder = FF.veri(pz, "G"); V = __import__("veri_temizle").temizle(V, pz)
             if onder in V:
                 try: G[f"haftalik_{pz}"] = {"varlik": onder, **haftalik_profil(V[onder])}
                 except Exception: pass
