@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v191";
+const SAYFA_SURUM = "v192";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -3110,6 +3110,8 @@ async function saglikHtml() {   // 🩺 modül sağlık karnesi (saglik.py): tes
     ${K.moduller.map(sat).join("")}
     ${M.strateji_yolu ? `<div class="not" style="font-size:11px;margin-top:6px"><b>Kripto Vadeli Ekibi</b>: strateji yolu canlı ${M.strateji_yolu.n || 0} işlem${M.strateji_yolu.n ? ` (${M.strateji_yolu.olay} gün) ${tr(M.strateji_yolu.ort_R, 2)}R` : ""} · gölge ${(M.golge || {}).n || 0} işlem${(M.golge || {}).n ? ` ${tr(M.golge.ort_R, 2)}R` : ""} · gerçek hesap kapıları: ${(M.binance_kapilari || {}).hazir ? "✅ hazır" : "kapalı (" + esc(((M.binance_kapilari || {}).eksik || []).slice(0, 2).join("; ")) + ")"}</div>` : ""}
     ${ko ? `<div class="not" style="font-size:11px;margin-top:6px"><b>Karşı-olgu defteri</b> (alınmayan sinyaller, kaynağın gerçekleşen sonucu):<br>${ko}${UF ? `<br>Uygulama farkı (alınanlarda masa − kaynak): ${tr(UF.fark_R, 2)}R (${UF.n} işlem)` : ""}</div>` : `<div class="not" style="font-size:11px;margin-top:6px"><b>Karşı-olgu defteri</b>: alınmayan sinyallerin sonuçları kapandıkça burada birikecek.</div>`}
+    ${M.akibet && Object.keys(M.akibet).length ? `<div class="not" style="font-size:11px;margin-top:6px"><b>Strateji sinyallerinin akıbeti</b> (test–canlı uyumu):<br>${Object.entries(M.akibet).slice(0, 8).map(([n, v]) => `${esc(n)}: ${v}`).join("<br>")}</div>` : ""}
+    ${M.sirali_test && Object.keys(M.sirali_test).length ? `<div class="not" style="font-size:11px;margin-top:6px"><b>Sıralı test</b> (strateji başına, aynı gün tek gözlem):<br>${Object.entries(M.sirali_test).map(([n, v]) => `${esc(n)}: ${esc(v.karar || "karar için veri birikiyor")} · ${v.n} gün · ort ${tr(v.ort_R, 2)}R`).join("<br>")}</div>` : ""}
     ${og ? `<div class="not" style="font-size:11px;margin-top:6px"><b>Öğrenen katmanlar</b><br>${og}</div>` : ""}
     ${tz ? `<div class="not" style="font-size:11px;margin-top:6px"><b>Veri tazeliği</b>: ${tz}</div>` : `<div class="not" style="font-size:11px;margin-top:6px">Veri tazeliği: hepsi taze ✅</div>`}
   </details>`;

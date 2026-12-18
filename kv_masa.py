@@ -1885,6 +1885,17 @@ def calistir(cikti):
                 n_ = NED.get(sg["id"]) or ("alındı / gölgede" if sg["id"] in (S.get("kaynak_alinan") or []) else ("evren dışı (Binance vadeli yok / hacim < 1 milyon $ / veri eksik)" if b_ not in VERI or not (VERI.get(b_) or [None])[0] else "masa değerlendirmedi"))
                 _ak.setdefault(("geçti" if sg["gecti"] else "ileri test") + " → " + _re.sub(r"[-+]?\d+([.,]\d+)?", "#", n_), []).append(f"{b_}{'+' if y_ > 0 else '-'}")
         log("strateji sinyali akıbeti:", {k_: v_[:6] for k_, v_ in sorted(_ak.items())})
+        # madde 3 (test–canlı uyumu): akıbet sayaçları kalıcı — her sinyal kimliği bir kez sayılır (son nedeni); sağlık karnesinde görünür
+        AKS = S.setdefault("akibet", {})
+        for (b_, y_), lst in STR.items():
+            for sg in lst:
+                n_ = NED.get(sg["id"]) or ("alındı / gölgede" if sg["id"] in (S.get("kaynak_alinan") or []) else "evren dışı / değerlendirilmedi")
+                AKS[sg["id"]] = {"t": sz, "gecti": sg["gecti"], "neden": _re.sub(r"[-+]?\d+([.,]\d+)?", "#", n_)[:90]}
+        if len(AKS) > 2000:
+            for k_ in sorted(AKS, key=lambda k_: AKS[k_]["t"])[: len(AKS) - 2000]: AKS.pop(k_)
+        oz_ = {}
+        for e_ in AKS.values(): oz_.setdefault(("geçti" if e_["gecti"] else "ileri test") + " → " + e_["neden"], 0); oz_[("geçti" if e_["gecti"] else "ileri test") + " → " + e_["neden"]] += 1
+        S["akibet_ozet"] = dict(sorted(oz_.items(), key=lambda z: -z[1]))
     except Exception as ex: log("akıbet günlüğü:", str(ex)[:80])
     try: karsi_olgu_guncelle(S, STR, KR, NED, simdi)
     except Exception as ex: log("karşı-olgu defteri:", str(ex)[:100])

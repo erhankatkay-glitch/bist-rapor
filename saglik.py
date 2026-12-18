@@ -149,7 +149,7 @@ def calistir(cikti):
         out["masa"] = {"ozet": {k: (S.get("ozet") or {}).get(k) for k in ("ozkaynak", "getiri", "kapanan", "ort_R", "en_buyuk_dusus", "kazanma")},
                        "strateji_yolu": canli_ozet([(p.get("R"), p.get("kapanis")) for p in gecerli]), "acik": len(S.get("acik") or []),
                        "golge": canli_ozet([(p.get("R"), p.get("kapanis")) for p in (S.get("golge") or {}).get("kapali", [])]),
-                       "karsi_olgu": S.get("karsi_olgu_ozet"), "binance_kapilari": {"hazir": hz, "eksik": eksik}, "sok": S.get("sok"),
+                       "karsi_olgu": S.get("karsi_olgu_ozet"), "akibet": S.get("akibet_ozet"), "sirali_test": S.get("sprt"), "binance_kapilari": {"hazir": hz, "eksik": eksik}, "sok": S.get("sok"),
                        "yas_saat": _yas_saat(S.get("zaman"), simdi)}
     except BaseException as ex:
         out["masa"] = {"hata": f"masa defteri okunamadı ({type(ex).__name__})"}
