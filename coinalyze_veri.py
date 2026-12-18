@@ -17,6 +17,7 @@ import requests
 
 API = "https://api.coinalyze.net/v1"
 SINIR = 36          # dakikada en çok istek (40'ın altında pay)
+BUTCE_SN = 21 * 60  # iş 25 dk sınırlı: yazma ve yayın için pay
 _cagri = []
 
 
@@ -45,15 +46,20 @@ def evren():
 
 def calistir(cikti):
     if not (os.environ.get("COINALYZE_KEY") or "").strip(): log("COINALYZE_KEY yok: atlandı"); return
-    ex = al("exchanges"); kod = next((e["code"] for e in ex if str(e.get("name", "")).lower() == "binance"), None)
-    if not kod: log("Binance borsa kodu bulunamadı", ex[:5]); return
+    t0 = time.time()
+    try: ex = al("exchanges")
+    except Exception as e: log("borsa listesi alınamadı:", str(e)[:80]); ex = []
+    kod = next((e["code"] for e in ex if str(e.get("name", "")).lower() == "binance"), None) or "A"   # Coinalyze'da Binance = A (18.12.2026: /exchanges 404 verdi)
     piyasa = {}
     for m in al("future-markets"):
         if m.get("exchange") == kod and m.get("is_perpetual") and m.get("quote_asset") == "USDT":
             piyasa.setdefault(str(m["base_asset"]).upper(), m["symbol"])
     EV = [b for b in evren() if b in piyasa]; log("Binance kodu", kod, "· evren", len(EV), "coin")
+    # 18.12.2026: evren 352 coine çıkınca (dakikada 36 istek, her sembol × 4 uç) tur ~40 dk sürüp 25 dk sınırına takılıyordu → 6 gün veri yok.
+    # Evren hacme göre sıralı: süre bütçesi dolunca durulur, o ana kadarki (en likit) coinler yazılır.
     simdi = int(time.time()); bas = simdi - 26 * 3600; O = {}
     for i in range(0, len(EV), 20):
+        if time.time() - t0 > BUTCE_SN: log(f"süre bütçesi doldu: {i} / {len(EV)} coin işlendi"); break
         parti = EV[i:i + 20]; S = ",".join(piyasa[b] for b in parti); ters = {piyasa[b]: b for b in parti}
         try:
             for x in al("open-interest-history", symbols=S, interval="1hour", **{"from": bas, "to": simdi}, convert_to_usd="true"):
