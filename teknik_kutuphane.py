@@ -431,6 +431,60 @@ def rejim_ekle(idx, rj, adim):
     return pd.DataFrame({k: (v == r_) for k, r_ in REJIM.items()}, index=idx)
 
 
+# ---------------- PİYASALAR ARASI REJİM (18.12.2026): DXY, Nasdaq, ABD 10 yıllık faiz, VIX — Yahoo günlük; ABD kapanışı ≈ 21:00-22:00 UTC
+CAPRAZ_SEM = {"dxy": "DX-Y.NYB", "nasdaq": "^IXIC", "faiz": "^TNX", "vix": "^VIX"}
+CAPRAZ_AD = {"S_dxy_yukselen": "Dolar endeksi (DXY) 50 günlük ortalamasının üstünde", "S_nasdaq_boga": "Nasdaq 200 günlük ortalamasının üstünde",
+             "S_faiz_yukselen": "ABD 10 yıllık faizi 20 günde yükselmiş", "S_vix_yuksek": "VIX 20'nin üstünde (korku yüksek)"}
+CAPRAZ_HAZIR = pd.Timedelta(hours=22)   # ABD günlük verisi o gün 22:00 UTC'den sonra kesin kabul edilir (temkinli)
+
+
+def capraz_serisi(D):
+    """D: {dxy|nasdaq|faiz|vix: günlük OHLC}. → durum tablosu (bool), indeks = BİLİNDİĞİ an (gün + 22 saat, UTC, saat dilimsiz)."""
+    cols = {}
+    def kap(k):
+        d = D.get(k)
+        if d is None or not len(d): return None
+        c = d["Close"].astype(float); ix = pd.DatetimeIndex(c.index)
+        ix = ix.tz_convert("UTC").tz_localize(None) if ix.tz is not None else ix
+        c.index = ix.normalize(); return c[~c.index.duplicated(keep="last")]
+    c = kap("dxy")
+    if c is not None: cols["S_dxy_yukselen"] = (c > c.rolling(50, min_periods=50).mean()).where(c.rolling(50, min_periods=50).mean().notna())
+    c = kap("nasdaq")
+    if c is not None: cols["S_nasdaq_boga"] = (c > c.rolling(200, min_periods=200).mean()).where(c.rolling(200, min_periods=200).mean().notna())
+    c = kap("faiz")
+    if c is not None: cols["S_faiz_yukselen"] = (c > c.shift(20)).where(c.shift(20).notna())
+    c = kap("vix")
+    if c is not None: cols["S_vix_yuksek"] = (c > 20).where(c.notna())
+    if not cols: return None
+    T = pd.DataFrame(cols).sort_index().ffill()
+    T.index = T.index + CAPRAZ_HAZIR
+    return T
+
+
+def capraz_ekle(idx, CS, kapanis):
+    """Mum açılış zamanları (idx) + mumun KAPANIŞ süresi (kapanis: Timedelta) → o anda bilinen piyasalar arası durumlar (bool DataFrame).
+    Veri yoksa hepsi False (süzgeç kapalı)."""
+    t = pd.DatetimeIndex(idx); t = t.tz_convert("UTC").tz_localize(None) if t.tz is not None else t
+    t = t + kapanis
+    out = {}
+    for k in CAPRAZ_AD:
+        if CS is None or k not in CS: out[k] = np.zeros(len(t), bool); continue
+        s = CS[k]; j = np.searchsorted(s.index.values, t.values, side="right") - 1
+        v = np.where(j >= 0, s.to_numpy()[np.clip(j, 0, None)], np.nan)
+        out[k] = np.asarray(v == 1.0) | np.asarray(v == True)   # noqa: E712 (NaN → False)
+    return pd.DataFrame(out, index=idx)
+
+
+def capraz_veri():
+    """Yahoo'dan dört seri (fabrika ve canlı aynı kaynak). → capraz_serisi(...) ya da None."""
+    try:
+        import firsat_fabrika as FF
+        Y = FF._yf(list(CAPRAZ_SEM.values()), "max")
+        return capraz_serisi({k: Y.get(v) for k, v in CAPRAZ_SEM.items()})
+    except Exception:
+        return None
+
+
 def ayna(d):
     """KISA yön için: fiyat ekseni aynası (ict_kural.ayna) + alıcı payı satıcıya döner."""
     import ict_kural as IK
@@ -479,7 +533,7 @@ AD = {   # Türkçe açıklama (kullanıcıya gösterilecek; UZUN adı — kısa
     "S_guclu_boga_trendi": "Güçlü boğa trendi (fiyat > EMA50 > EMA200, eğim yukarı)", "S_erken_boga_gecisi": "Erken boğa geçişi (EMA200 altında 20/50 kesişimi)",
     "S_asiri_uzama": "Aşırı uzama (EMA20'nin 3 ATR üstü)", "E_ayi_tuzagi": "Ayı tuzağı (dip altı kapanış geri alındı)", "S_kirilim_kabul_gordu": "Kırılım kabul gördü (2 kapanış üstte)",
     "S_dusuk_hacimli_kirilim": "Hacimsiz kırılım (tuzak riski)", "E_kirilim_geri_dondu": "Kırılım geri döndü (sahte kırılım)", "E_pdl_supurme": "Önceki gün dibi süpürüldü", "E_ikili_dip": "İkili dip (boyun kırılımı)", "E_bayrak_boga": "Boğa bayrağı"}
-AD.update(REJIM_AD)
+AD.update(REJIM_AD); AD.update(CAPRAZ_AD)
 
 
 KATMAN = {   # listedeki profesyonel çerçevenin katmanları (rejim ayrıca: piyasa rejimi uzmanı)
@@ -552,8 +606,9 @@ _KISA_OZEL = {"E_ters_obo": "Omuz-baş-omuz (boyun kırılımı)", "E_uclu_dip":
 
 
 def ad_yon(k, yon):
-    """Özelliğin yöne göre adı: kısada (aynalı) ayı karşılığı. Piyasa rejimi aynalanmaz (gerçek piyasa)."""
+    """Özelliğin yöne göre adı: kısada (aynalı) ayı karşılığı. Piyasa rejimi ve piyasalar arası durum aynalanmaz (gerçek piyasa)."""
     if k in REJIM_AD: return REJIM_AD[k]
+    if k in CAPRAZ_AD: return CAPRAZ_AD[k]
     if yon > 0: return AD.get(k, k)
     if k in _KISA_OZEL: return _KISA_OZEL[k]
     s = AD.get(k, k)

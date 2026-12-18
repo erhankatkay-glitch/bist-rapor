@@ -121,6 +121,9 @@ def calistir(cikti, tf="G", pz="kripto"):
         RJ = TK.rejim_serisi(ld_ if tf == "G" else TK.gunluk_yap(ld_)) if ld_ is not None else None
     except Exception as ex: print("rejim:", str(ex)[:80], file=sys.stderr); RJ = None
     print("rejim serisi:", None if RJ is None else RJ.value_counts().to_dict(), flush=True)
+    # PİYASALAR ARASI (18.12.2026): DXY / Nasdaq / ABD 10Y / VIX durumları süzgeç olarak; mumun KAPANIŞINDA bilinen değer
+    KAP = {"kripto": pd.Timedelta(days=1) if tf == "G" else pd.Timedelta(hours=4), "bist": pd.Timedelta(hours=15)}.get(pz, pd.Timedelta(hours=21))
+    CS = TK.capraz_veri(); print("piyasalar arası:", None if CS is None else list(CS.columns), flush=True)
     if onder in V and pz != "kripto": V = {k: d for k, d in V.items() if k != onder}   # piyasa öncüsü endeks (XU100, S&P 500) varlık değil
     if pz == "kripto": EV = ST.tarihteki_evren(V, pencere=180 if tf == "4S" else 30)   # 30 günlük hacim (4 saatlikte 180 mum; önceden 5 gündü)
     else: EV = {k: np.ones(len(d), bool) for k, d in V.items()}   # hisse / emtia evreni sabit liste (kripto gibi sonradan doğan kazanan yok)
@@ -143,6 +146,8 @@ def calistir(cikti, tf="G", pz="kripto"):
                 for c_, v_ in G_.items(): df[c_] = v_.to_numpy(bool)
                 df["_rj"] = np.select([G_[k_].to_numpy(bool) for k_ in TK.REJIM], list(TK.REJIM.values()), np.nan)
             else: df["_rj"] = np.nan
+            if CS is not None:
+                for c_, v_ in TK.capraz_ekle(d.index[m], CS, KAP).items(): df[c_] = v_.to_numpy(bool)
             for ck in CIKIS:
                 # veri hatası temizliği (gerçeklik denetçisi; fırsat / FiboAyna fabrikalarıyla aynı): |R| > 30 hatalı mum sayılır (atılır),
                 # kalanlar −5R / +10R ile sınırlanır (Yahoo'da fiyatın bir gün 1000 kat sıçraması R'yi 10²⁵'e çıkarıyordu)

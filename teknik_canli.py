@@ -83,6 +83,8 @@ def calistir(cikti, tf="G", pz="kripto"):
             RJ = TK.rejim_serisi(ld_) if ld_ is not None else None
         except Exception as ex: print("rejim alınamadı (rejim süzgeçli strateji bu tur sinyal vermez):", str(ex)[:60])
     ADIM = pd.Timedelta(days=1) if tf == "G" else pd.Timedelta(hours=4)
+    KAP = {"kripto": ADIM, "bist": pd.Timedelta(hours=15)}.get(pz, pd.Timedelta(hours=21))   # testteki aynı kapanış zamanı
+    CS = TK.capraz_veri() if any(f in TK.CAPRAZ_AD for s_ in STR for f in s_.get("suzgec", [])) else None
     gereken = set(EV) | {str(x["kod"]).split("/")[0] if pz == "kripto" else x["kod"] for x in acik}
     print(pz, tf, "strateji", len(STR), "evren", len(EV), "açık", len(acik), flush=True)
     for b in sorted(gereken):
@@ -97,6 +99,10 @@ def calistir(cikti, tf="G", pz="kripto"):
             F = TK.ozellikler(dd).iloc[-1].copy(); a_ = A[-1]
             RJb = RJ if RJ is not None else (TK.rejim_serisi(d) if pz == "emtia" else None)   # emtia: varlığın kendi rejimi (testteki gibi)
             for c_ in TK.REJIM: F[c_] = bool(TK.rejim_ekle(d.index[-1:], RJb, ADIM)[c_].iloc[-1]) if RJb is not None else False   # rejim yoksa süzgeç kapalı
+            if CS is not None:
+                for c_, v_ in TK.capraz_ekle(d.index[-1:], CS, KAP).iloc[-1].items(): F[c_] = bool(v_)
+            else:
+                for c_ in TK.CAPRAZ_AD: F[c_] = False
             for s in STR:
                 if s["yon"] != yon or not F.get(s["tetik"]) or not all(F.get(f) for f in s["suzgec"]): continue
                 sid = strateji_id(s); key = f"{b}|{sid}|{d.index[-1]}"

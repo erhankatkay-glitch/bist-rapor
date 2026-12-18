@@ -1961,3 +1961,15 @@ def test_igne_braket_limit_dolum_mumu():
     assert IT.braket(o, h, l, c, 0, 1, 99.0, 96.0, 105.0, 2)[1] == 0                   # piyasa girişinde aynı mum sayılır
     r, j = IT.braket(np.array([100, 94.0]), np.array([101, 95.0]), np.array([99, 93.0]), np.array([100, 94.0]), 0, 1, 100.0, 97.0, 110.0, 1)
     assert j == 1 and abs(r - (94 - 100) / 3) < 1e-12                                   # boşluklu açılış: stop açılıştan
+
+
+def test_piyasalar_arasi_gelecege_bakmaz():
+    """DXY / Nasdaq / faiz / VIX durumu mumun kapanışında BİLİNEN ABD gününden: BIST (15:00 UTC) önceki günü, kripto günlük (24:00) aynı günü görür."""
+    import numpy as np, pandas as pd, teknik_kutuphane as TK
+    ix = pd.bdate_range("2023-01-02", periods=300)
+    v = pd.DataFrame({"Close": np.r_[np.full(149, 10.0), np.full(151, 30.0)]}, index=ix)    # VIX ix[149]'da 30'a çıkar
+    CS = TK.capraz_serisi({"vix": v}); g = ix[149]
+    bist = TK.capraz_ekle(pd.DatetimeIndex([g]), CS, pd.Timedelta(hours=15))["S_vix_yuksek"].iloc[0]
+    kripto = TK.capraz_ekle(pd.DatetimeIndex([g]), CS, pd.Timedelta(days=1))["S_vix_yuksek"].iloc[0]
+    assert not bist and kripto
+    assert not TK.capraz_ekle(pd.DatetimeIndex([g]), None, pd.Timedelta(days=1)).any().any()
