@@ -51,6 +51,7 @@ jobs:
             asker) python -u asker_test.py cikti ;;
             meta) python -u meta_etiket.py cikti ;;
             kriz) python -u kriz_lab.py cikti ;;
+            yapisal) python -u yapisal_test.py cikti 120 ;;
             igne) python -u igne_test.py cikti 120 730 ;;
             igne_dokunma) python -u igne_test.py dokunma cikti ;;
             ict_kripto_gunici) ICT_SADECE="kripto:1S,kripto:5D" python -u ict_test.py cikti ;;

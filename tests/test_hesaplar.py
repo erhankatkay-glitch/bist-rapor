@@ -2081,3 +2081,18 @@ def test_masa_sistem_cok_test_engeli():
          "degerlendirme/klasik6.json": {"sonuc": [{"pz": "kripto", "strateji": "k6_x", "tf": "G", "yon": "uzun", "karar": "geçti", "t_kume": 2.28}]}}
     K = KM.karar_haritasi_sistem(lambda y: D.get(y))
     assert K[("ict", "A", "G", "kisa")] == "geçti" and K[("ict", "B", "G", "kisa")] == "ileri test" and K[("klasik", "k6_x", "G", "uzun")] == "ileri test"
+
+
+def test_yapisal_portfoy_gelecege_bakmaz():
+    import numpy as np, pandas as pd, yapisal_test as Y
+    rng = np.random.default_rng(4); n, k = 900, 40; ix = pd.date_range("2022-01-01", periods=n, freq="D")
+    C = pd.DataFrame(100 * np.exp(np.cumsum(rng.normal(0, 0.03, (n, k)), 0)), index=ix, columns=[f"C{i}" for i in range(k)])
+    M = pd.DataFrame(True, index=ix, columns=C.columns)
+    r = Y.portfoy(C / C.shift(21) - 1, C, None, M & C.shift(21).notna(), mal=0.0)
+    assert abs(r.mean()) / (r.std() / np.sqrt(len(r))) < 3   # rastgele yürüyüşte momentum avantajı yok
+    # gelecek getiriyi skor yapan (sızıntılı) sinyal açıkça kazanır → portfoy t'den SONRAKİ getiriyi ölçüyor
+    sizinti = (C.shift(-7) / C - 1)
+    assert Y.portfoy(sizinti, C, None, M & sizinti.notna(), mal=0.0).mean() > 0.02
+    # fonlama: kısa bacak alır, uzun öder
+    F = pd.DataFrame(0.001, index=ix, columns=C.columns)
+    a = Y.portfoy(C / C.shift(21) - 1, C, F, M & C.shift(21).notna(), mal=0.0); assert abs((a - r).mean()) < 1e-9   # eşit fonlama nötr
