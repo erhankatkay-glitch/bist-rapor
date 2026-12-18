@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v189";
+const SAYFA_SURUM = "v190";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1492,6 +1492,7 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
     ["Öğrenen katman şansı geçti", !!(T && T.ogrenen && T.ogrenen.karar === "geçti")],
     [`En az 30 gün sanal işlem (${gun} gün)`, gun >= 30], [`En az 30 kapanmış sanal işlem (${kp.length})`, kp.length >= 30],
     ["Sanal işlemlerde ortalama R > 0", ortR != null && ortR > 0], ["En büyük düşüş %10'dan az", (o.en_buyuk_dusus || 0) > -0.10]];
+  if (Array.isArray(s.kapilar) && s.kapilar.length) kapi.splice(0, kapi.length, ...s.kapilar.map(k => [k[0], !!k[1]]));   // 18.12.2026: masanın hesapladığı kapılar (strateji yolu, stop kayması)
   const hazir = kapi.every(k => k[1]);
   let h = (masaKilit ? `<div class="uyari">🔒 Ekip defteri FiboAyna sinyallerini içerdiği için şifreli. FiboAyna şifresini girince pozisyonlar görünür.</div>` : "") + `<h2>🧠 Kripto Vadeli Masası</h2>
     <div class="kart" style="font-size:12px;border:1px solid ${hazir ? "#22C55E" : "#F59E0B"}"><b>${hazir ? "✅ Binance'e bağlanmaya hazır" : "⏳ Binance'e bağlanmadı: kapılar geçilmedi"}</b>

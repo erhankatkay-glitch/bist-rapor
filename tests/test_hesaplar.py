@@ -1167,7 +1167,7 @@ def test_cro_engel_butun_hesaplar():
 def test_binance_gercekte_masa_kapilari():
     import kv_masa as M
     hz, eksik = M.binance_hazir(lambda y: {})
-    assert not hz and any("< 30" in e for e in eksik)    # kapılar geçilmeden gerçek hesapta masa işlemi açılmaz
+    assert not hz and any("En az 30" in e for e in eksik)    # kapılar geçilmeden gerçek hesapta masa işlemi açılmaz
 
 
 def test_masa_cikis_modlari_ve_limit():
@@ -1973,3 +1973,20 @@ def test_piyasalar_arasi_gelecege_bakmaz():
     kripto = TK.capraz_ekle(pd.DatetimeIndex([g]), CS, pd.Timedelta(days=1))["S_vix_yuksek"].iloc[0]
     assert not bist and kripto
     assert not TK.capraz_ekle(pd.DatetimeIndex([g]), None, pd.Timedelta(days=1)).any().any()
+
+
+def test_gercek_hesap_kapilari():
+    """Kapılar yalnız strateji yolunun demo işlemlerini sayar; stop kayması Binance aynasının gerçek dolumlarından (en az 5 stop, ort. < %0,3)."""
+    import datetime as dt, kv_masa as KM
+    eski = [{"yol": "learner", "R": -1.0, "kar": -5.0, "acilis": "2026-11-01T00:00", "kapanis": "2026-11-02T00:00"}] * 6
+    st = [{"yol": "strateji: ICT", "R": 0.4, "kar": 2.0, "acilis": f"2026-11-{10 + i % 15:02d}T00:00", "kapanis": f"2026-11-{11 + i % 15:02d}T00:00"} for i in range(30)]
+    S = {"baslangic": 1000.0, "kapali": eski + st, "acik": []}
+    B = {"kapali": [{"sebep": "borsada stop", "stop": 100.0, "cikis": 99.9, "yon": 1}] * 5}
+    K = KM.kapilar(S, B, dt.date(2026, 12, 18))
+    assert all(ok for _, ok in K), K
+    B2 = {"kapali": [{"sebep": "borsada stop", "stop": 100.0, "cikis": 99.0, "yon": 1}] * 5 + [{"sebep": "kaynak kapattı", "stop": 1, "cikis": 50, "yon": 1}]}
+    assert KM.stop_kaymasi(B2) == (0.01, 5) and not KM.kapilar(S, B2, dt.date(2026, 12, 18))[-1][1]
+    assert not KM.kapilar(S, {}, dt.date(2026, 12, 18))[-1][1]                               # kayma ölçülmeden kapı açılmaz
+    assert not KM.kapilar(S, B, dt.date(2026, 11, 30))[0][1]                                 # 30 gün dolmadı
+    S["kapali"] = st + [{"yol": "strateji: X", "R": -1.0, "kar": -120.0, "acilis": "2026-11-20T00:00", "kapanis": "2026-11-30T00:00"}]
+    assert not KM.kapilar(S, B, dt.date(2026, 12, 18))[3][1]                                 # %10'dan büyük düşüş

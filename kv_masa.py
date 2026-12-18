@@ -1304,18 +1304,49 @@ def yol_testi(f, sizintisiz=True):
                 and ((f.get("long") or {}).get("ort_R") or 0) > 0 and ((f.get("short") or {}).get("ort_R") or 0) > 0)
 
 
+KAPI_GUN, KAPI_ISLEM, KAPI_DUSUS, KAPI_KAYMA, KAPI_KAYMA_N = 30, 30, 0.10, 0.003, 5
+
+
+def stop_kaymasi(B):
+    """Binance aynasının stopla kapanan pozisyonları: gerçek dolum ile stop seviyesi arasındaki fark (oran; artı = aleyhte). → (ortalama, sayı)"""
+    k = []
+    for x in (B or {}).get("kapali") or []:
+        if str(x.get("sebep") or "") not in ("borsada stop", "stop seviyesi geçildi"): continue
+        try:
+            st, f, y = float(x["stop"]), float(x["cikis"]), int(x["yon"])
+            if st > 0 and f > 0: k.append((st - f) * y / st)
+        except Exception:
+            pass
+    return (float(np.mean(k)) if k else None), len(k)
+
+
+def kapilar(S, B=None, bugun=None):
+    """GERÇEK HESAP KAPILARI (kullanıcı kararı 18.12.2026): masanın ŞU ANKİ giriş yolunun (testi geçen strateji sinyalleri) demo sonuçları.
+    Eski / geçersiz yollardan kalan işlemler sayılmaz. → [(metin, geçti mi)]"""
+    bugun = bugun or dt.date.today()
+    yol = lambda p: str(p.get("yol") or "").startswith("strateji") and not p.get("gecersiz")
+    kp = sorted([p for p in S.get("kapali") or [] if yol(p)], key=lambda p: str(p.get("kapanis") or ""))
+    ilk = min([str(p.get("acilis") or "9")[:10] for p in kp + [q for q in S.get("acik") or [] if yol(q)]] or ["9"])
+    try: gun = (bugun - dt.date.fromisoformat(ilk)).days
+    except Exception: gun = 0
+    ortR = float(np.mean([p.get("R") or 0 for p in kp])) if kp else None
+    eg = np.cumsum([float(p.get("kar") or 0) for p in kp]) if kp else np.array([0.0])
+    dd = float((eg - np.maximum.accumulate(np.r_[0.0, eg])[1:]).min()) / float(S.get("baslangic") or 1000.0)
+    ky, kn = stop_kaymasi(B)
+    return [(f"En az {KAPI_GUN} gün demo, strateji yolu ({gun} gün)", gun >= KAPI_GUN),
+            (f"En az {KAPI_ISLEM} kapanmış işlem ({len(kp)})", len(kp) >= KAPI_ISLEM),
+            ("Ortalama R artıda" + (f" ({ortR:+.2f}R)" if ortR is not None else ""), ortR is not None and ortR > 0),
+            (f"En büyük düşüş %{KAPI_DUSUS * 100:.0f}'dan az (%{dd * 100:.1f})", dd > -KAPI_DUSUS),
+            (f"Ortalama stop kayması %{KAPI_KAYMA * 100:.1f}'ten az (" + (f"%{ky * 100:.2f}, {kn} stop" if ky is not None else "henüz ölçülmedi") + f"; en az {KAPI_KAYMA_N} stop gerekir)",
+             ky is not None and kn >= KAPI_KAYMA_N and ky < KAPI_KAYMA)]
+
+
 def binance_hazir(oku):
-    """Gerçek Binance hesabına bağlanma kapıları (uygulamadaki 🧠 Masa sayfasıyla aynı): geçmiş test — masanın asıl giriş yolu olan
-    öğrenen katmanın en iyi %20'si (≥30 işlem, ort. R > 0, haftaya göre kümelenmiş t ≥ 2,5, sızıntısız test, 6 dönemin ≥5'i artı, long ve short ayrı ayrı artı),
-    öğrenen katman şansı geçti, ≥30 gün (kullanıcı kararı 11.12.2026) ve ≥30 kapanmış sanal işlem, sanal ort. R > 0, en büyük düşüş %10'dan az. → (hazır mı, eksikler)"""
-    S = oku(f"oto/{HESAP}.json") or {}; T = oku("degerlendirme/kv_masa.json") or {}
-    f = (((T.get("ogrenen") or {}).get("filtre") or {}).get("ust_20")) or {}; kp = S.get("kapali") or []; o = S.get("ozet") or {}
-    gun = (dt.date.today() - dt.date.fromisoformat(S["baslama"])).days if S.get("baslama") else 0
-    ortR = float(np.mean([x.get("R") or 0 for x in kp])) if kp else None
-    K = [("geçmiş testte öğrenen katman yolu (en iyi %20) artıda değil", yol_testi(f, bool((T.get("ogrenen") or {}).get("sizintisiz")))),
-         ("öğrenen katman şansı geçmedi", (T.get("ogrenen") or {}).get("karar") == "geçti"),
-         (f"sanal süre {gun} gün < 30", gun >= 30), (f"kapanmış sanal işlem {len(kp)} < 30", len(kp) >= 30),
-         ("sanal ortalama R artıda değil", ortR is not None and ortR > 0), ("en büyük düşüş %10'u aştı", (o.get("en_buyuk_dusus") or 0) > -0.10)]
+    """Gerçek Binance hesabına bağlanma kapıları (kapilar(); uygulamadaki 🧠 Masa sayfasıyla aynı). → (hazır mı, eksikler)"""
+    S = oku(f"oto/{HESAP}.json") or {}
+    try: B = oku("gercek/binance.json") or {}
+    except BaseException: B = {}
+    K = kapilar(S, B)
     eksik = [a for a, ok in K if not ok]
     return not eksik, eksik
 
@@ -1772,6 +1803,8 @@ def calistir(cikti):
     if S["egri"] and S["egri"][-1][0] == gun: S["egri"][-1] = [gun, oz]
     else: S["egri"].append([gun, oz])
     S["ozet"] = _ozet(S); S["ogrenme"] = ogrenme(S); S["zaman"] = sz
+    try: S["kapilar"] = kapilar(S, al("gercek/binance.json") or {})   # uygulama kapıları buradan gösterir (tek kaynak)
+    except BaseException as ex: log("kapılar:", type(ex).__name__)
     try: S["sok"] = sok_senaryosu(S)
     except Exception as ex: log("şok senaryosu:", str(ex)[:80])
     S["ayar"] = {"stop": AYAR[0], "giris": AYAR[1], "cikis": AYAR[2], "filtre": AYAR[3], "kaynak": "geçmiş test (görülmemiş dönemde üstünse)" if AY.get("gecerli") else "varsayılan"}
