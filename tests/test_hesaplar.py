@@ -2131,3 +2131,12 @@ def test_k6_elder_safezone_gelecege_bakmaz():
     _, s = ST.k6_elder(d); assert s and s[0][1] == 1 and all(a[1] != b[1] for a, b in zip(s, s[1:]))   # gir / çık sırayla
     d2 = d.copy(); d2.iloc[700:, :] *= 2; _, s2 = ST.k6_elder(d2)
     assert [x for x in s if x[0] < 699] == [x for x in s2 if x[0] < 699]
+
+
+def test_yapisal_fonlamasi_eksik_coin():
+    import numpy as np, pandas as pd, yapisal_test as Y
+    rng = np.random.default_rng(2); ix = pd.date_range("2022-01-01", periods=300, freq="D")
+    C = pd.DataFrame(100 * np.exp(np.cumsum(rng.normal(0, 0.03, (300, 20)), 0)), index=ix, columns=[f"C{i}" for i in range(20)])
+    F = pd.DataFrame(0.0005, index=ix, columns=C.columns[:15])   # 5 coinin fonlama geçmişi yok
+    r = Y.portfoy(C / C.shift(21) - 1, C, F, (C.shift(21).notna()), mal=0.001)
+    assert len(r) > 20 and r.notna().all()

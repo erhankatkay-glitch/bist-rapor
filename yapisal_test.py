@@ -39,8 +39,8 @@ def portfoy(skor, getiri, fon, maske, yon_ters=False, mal=MAL, rng=None):
         ust, alt = list(sira[-k:]), list(sira[:k])
         uzun, kisa = (alt, ust) if yon_ters else (ust, alt)
         f = fon.iloc[i + 1:i + TUT + 1].sum() if fon is not None else None   # t'den sonra ödenen fonlama (uzun öder, kısa alır)
-        ru = float((g[uzun] - (f[uzun].fillna(0) if f is not None else 0)).mean())
-        rk = float((-g[kisa] + (f[kisa].fillna(0) if f is not None else 0)).mean())
+        ru = float((g[uzun] - (f.reindex(uzun).fillna(0) if f is not None else 0)).mean())   # fonlama geçmişi olmayan coin: 0
+        rk = float((-g[kisa] + (f.reindex(kisa).fillna(0) if f is not None else 0)).mean())
         w = {**{c: 1 / len(uzun) for c in uzun}, **{c: -1 / len(kisa) for c in kisa}}
         devir = sum(abs(w.get(c, 0) - onceki.get(c, 0)) for c in set(w) | set(onceki)); onceki = w
         out.append((t2, (ru + rk) / 2 - devir * mal / 2))
