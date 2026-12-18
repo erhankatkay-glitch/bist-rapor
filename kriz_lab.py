@@ -120,6 +120,42 @@ def calistir(cikti):
         T3.append((a, b, c, d, e, yol))
     s3, al3 = portfoy(T3, KM.MAKS, KM.AYNI_YON, KM.RISK_USD); stres["borsa_kesintisi_1gun"] = ozet(s3, al3)
     out["stres"] = stres
+    # 18.12.2026 PORTFÖY RİSKİ (madde 5): yükseliş rejiminde short riskini azaltmak / hedef oynaklık işe yarıyor mu? Rejim ve oynaklık GİRİŞTEN
+    # ÖNCEKİ günün kapanışıyla (geleceğe bakmaz). Karar: iki yarıda da en büyük düşüş ≥ %20 iyileşir VE toplam kâr ≥ %90 korunursa "uygula".
+    btc = IK.REF["kripto"]["Close"].astype(float); sm50 = btc.rolling(50).mean(); vol20 = btc.pct_change().rolling(20).std() * np.sqrt(365)
+    hedef_vol = float(vol20.median())
+    def _once(seri, t):
+        w = seri[seri.index < pd.Timestamp(t).normalize()]
+        return float(w.iloc[-1]) if len(w) and w.iloc[-1] == w.iloc[-1] else None
+    def _carpan(ad, t, yon):
+        if ad == "temel": return 1.0
+        c, m = _once(btc, t), _once(sm50, t)
+        boga = c is not None and m is not None and c > m
+        if ad == "boga_short_yok": return 0.0 if (boga and yon < 0) else 1.0
+        if ad == "boga_short_yarim": return 0.5 if (boga and yon < 0) else 1.0
+        if ad == "hedef_oynaklik":
+            v = _once(vol20, t); return 1.0 if not v else float(min(1.5, max(0.5, hedef_vol / v)))
+        return 1.0
+    yv = {}
+    for ad in ("temel", "boga_short_yok", "boga_short_yarim", "hedef_oynaklik"):
+        TV = []
+        for a_, b_, c_, d_, e_, yol_ in yalin:
+            k_ = _carpan(ad, a_, d_)
+            if k_ > 0: TV.append((a_, b_, c_, d_, e_ * k_, [(t, r * k_) for t, r in yol_]))
+        sv, alv = portfoy(TV, KM.MAKS, KM.AYNI_YON, KM.RISK_USD)
+        orta = sv.index[len(sv) // 2] if len(sv) else None
+        yv[ad] = {"hepsi": ozet(sv, alv), "ilk_yari": ozet(sv[sv.index < orta], [x for x in alv if pd.Timestamp(x[1]) < orta]) if orta is not None else {},
+                  "ikinci_yari": ozet(sv[sv.index >= orta], [x for x in alv if pd.Timestamp(x[1]) >= orta]) if orta is not None else {}}
+    def _uygula(ad):
+        ok = True
+        for y in ("ilk_yari", "ikinci_yari"):
+            t0, tv = yv["temel"][y], yv[ad][y]
+            d0, dv = t0.get("en_buyuk_dusus_usd", 0), tv.get("en_buyuk_dusus_usd", 0)
+            ok &= (dv >= 0.8 * d0) and (tv.get("toplam_usd", 0) >= 0.9 * t0.get("toplam_usd", 0)) if d0 < 0 else False
+        return bool(ok)
+    out["portfoy_riski"] = {"varyant": yv, "hedef_vol_yillik": round(hedef_vol, 3),
+                            "karar": {ad: ("uygula" if _uygula(ad) else "uygulama") for ad in yv if ad != "temel"}}
+    log("PORTFÖY RİSKİ:", {ad: (v["hepsi"].get("toplam_usd"), v["hepsi"].get("en_buyuk_dusus_usd")) for ad, v in yv.items()}, out["portfoy_riski"]["karar"])
     out["kriz"] = [{"ad": ad, "bas": b, "bit": e, **pencere(s0, al0, b, e), "stop_kaymasi_%3_usd": pencere(S3K[0], S3K[1], b, e).get("sonuc_usd")} for ad, b, e in KRIZ]
     ozk = 1000.0
     out["yorum"] = {"baslangic_usd": ozk, "en_kotu_gun_yuzde": round(out["temel"].get("en_kotu_gun_usd", 0) / ozk * 100, 2),
