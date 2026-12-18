@@ -101,10 +101,11 @@ def fren_hesapla(Sler, simdi, eski):
                f"(sınır %{FREN_DUSUS * 100:.0f}); {F['bitis'][:10]} tarihine kadar yeni işlem yok") if aktif else None
 
 
-def _canli_tutarli_kayip(K):
+def _canli_tutarli_kayip(K, simdi=None, gun=45):
     """Az işlemle de görülebilen tutarlı kayıp (testi geçmiş stratejide beklenmez): ≥ 10 kapanmış işlem, kazanma ≤ %15 ve en az 4 FARKLI
     kapanış gününün ≥ %80'i eksi (aynı gün kapananlar tek piyasa hareketi sayılır). → açıklama ya da None."""
-    R = [(float(x["R"]), str(x.get("kapanis") or "")[:10]) for x in K if isinstance(x.get("R"), (int, float))]
+    sinir = (simdi - dt.timedelta(days=gun)).isoformat()[:10] if simdi else ""   # yalnız son 45 gün: askı süresiz kalmasın (eski kayıplar yeniden askıya almaz)
+    R = [(float(x["R"]), str(x.get("kapanis") or "")[:10]) for x in K if isinstance(x.get("R"), (int, float)) and str(x.get("kapanis") or "")[:10] >= sinir]
     if len(R) < 10: return None
     kaz = sum(1 for r, _ in R if r > 0) / len(R)
     gun = {}
@@ -150,8 +151,8 @@ def kararlar(oku, simdi, onceki=None, fren=None):
                 d, ne = "askıda", f"tepeden %{-dd * 100:.0f} düştü (sınır %25)"
             elif n >= 15 and ortR < 0 and t is not None and t <= -2:
                 d, ne = "askıda", f"{n} işlemde ort. {ortR:+.2f}R (t {t:.1f})"
-            elif n >= 10 and ortR is not None and ortR <= -0.5 and _canli_tutarli_kayip(S.get("kapali") or []):
-                d, ne = "askıda", f"canlı sonuç testle çelişiyor: {n} işlemde ort. {ortR:+.2f}R, {_canli_tutarli_kayip(S.get('kapali') or [])}"   # 18.12.2026 (bölge ABD: 12 işlemin 12'si stop)
+            elif n >= 10 and ortR is not None and ortR <= -0.5 and _canli_tutarli_kayip(S.get("kapali") or [], simdi):
+                d, ne = "askıda", f"canlı sonuç testle çelişiyor: son 45 günde {_canli_tutarli_kayip(S.get('kapali') or [], simdi)} (toplam {n} işlem, ort. {ortR:+.2f}R)"   # 18.12.2026 (bölge ABD: 12 işlemin 12'si stop)
             elif onc.get("durum") == "askıda" and onc.get("tarih", "") > (simdi - dt.timedelta(days=30)).isoformat():
                 d, ne = "askıda", onc.get("neden")                                    # askı 30 gün sürer
             elif not hesap.endswith("vadeli") and (E[pz]["olumsuz_fark"] or 0) >= 0.5:

@@ -1990,3 +1990,13 @@ def test_gercek_hesap_kapilari():
     assert not KM.kapilar(S, B, dt.date(2026, 11, 30))[0][1]                                 # 30 gün dolmadı
     S["kapali"] = st + [{"yol": "strateji: X", "R": -1.0, "kar": -120.0, "acilis": "2026-11-20T00:00", "kapanis": "2026-11-30T00:00"}]
     assert not KM.kapilar(S, B, dt.date(2026, 12, 18))[3][1]                                 # %10'dan büyük düşüş
+
+
+def test_yonetici_tutarli_kayip_suresi():
+    """Az işlemli tutarlı kayıp kuralı: aynı gün kapananlar tek olay; yalnız son 45 gün (askı süresiz kalmaz)."""
+    import datetime as dt, strateji_yoneticisi as SY
+    K = [{"R": -1.0, "kapanis": f"2026-12-{d:02d}T10:00"} for d in (5, 5, 7, 8, 9, 9, 10, 11, 12, 15)]
+    simdi = dt.datetime(2026, 12, 18, tzinfo=dt.timezone.utc)
+    assert SY._canli_tutarli_kayip(K, simdi) and not SY._canli_tutarli_kayip(K, simdi + dt.timedelta(days=60))
+    assert not SY._canli_tutarli_kayip(K[:9], simdi)                                  # 10 işlemden az
+    assert not SY._canli_tutarli_kayip([{"R": -1.0, "kapanis": "2026-12-05T10:00"}] * 12, simdi)   # tek gün = tek olay
