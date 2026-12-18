@@ -200,7 +200,8 @@ def hesap_guncelle(S, ad, para, bas, tutar, kom, vadeli, FV, hit, BR, simdi):
         neden = None
         if not ku or not ku.get("giris") or (ku["giris"] - ku["stop"]) * ku["yon"] <= 0: neden = "kurulum kurulamadı (geçmiş veri yok ya da stop %25'ten uzak)"
         elif ku["mc"]["beklenen_r"] <= 0: neden = f"Monte Carlo beklenen sonuç {ku['mc']['beklenen_r']:+.2f}R"
-        elif (tst.get("tum") or {}).get("n", 0) >= 30 and not tst.get("gecer"):
+        elif (tst.get("tum") or {}).get("n", 0) < 30: neden = f"geçmiş testte {e['tetik']} için yeterli örnek yok ({(tst.get('tum') or {}).get('n', 0)} işlem < 30): testsiz tetikle girilmez"   # 18.12.2026: önceden testsiz / az örnekli tetik girebiliyordu
+        elif not tst.get("gecer"):
             sn = (tst.get("sinama") or {}).get("ort_R")
             neden = (f"geçmiş testte {tst.get('ad', e['tetik'])} geçmedi (ort. {tst['tum']['ort_R']:+.2f}R, rastgele giriş {(tst.get('rastgele_ort_R') or 0):+.2f}R"
                      + (f", 2024 sonrası {sn:+.2f}R)" if sn is not None else ")"))

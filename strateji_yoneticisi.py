@@ -101,6 +101,19 @@ def fren_hesapla(Sler, simdi, eski):
                f"(sınır %{FREN_DUSUS * 100:.0f}); {F['bitis'][:10]} tarihine kadar yeni işlem yok") if aktif else None
 
 
+def _canli_tutarli_kayip(K):
+    """Az işlemle de görülebilen tutarlı kayıp (testi geçmiş stratejide beklenmez): ≥ 10 kapanmış işlem, kazanma ≤ %15 ve en az 4 FARKLI
+    kapanış gününün ≥ %80'i eksi (aynı gün kapananlar tek piyasa hareketi sayılır). → açıklama ya da None."""
+    R = [(float(x["R"]), str(x.get("kapanis") or "")[:10]) for x in K if isinstance(x.get("R"), (int, float))]
+    if len(R) < 10: return None
+    kaz = sum(1 for r, _ in R if r > 0) / len(R)
+    gun = {}
+    for r, g in R: gun[g] = gun.get(g, 0.0) + r
+    if kaz > 0.15 or len(gun) < 4: return None
+    eksi = sum(1 for v in gun.values() if v < 0) / len(gun)
+    return f"kazanma %{kaz * 100:.0f}, {len(gun)} farklı günün %{eksi * 100:.0f}'i eksi" if eksi >= 0.8 else None
+
+
 def kararlar(oku, simdi, onceki=None, fren=None):
     """oku(yol) → dict | None. onceki: bir önceki kararlar (askı süresi için). fren: {para: fren durumu} (yerinde güncellenir)."""
     onceki = onceki or {}; fren = fren if fren is not None else {}; PARA_S = {}
@@ -137,6 +150,8 @@ def kararlar(oku, simdi, onceki=None, fren=None):
                 d, ne = "askıda", f"tepeden %{-dd * 100:.0f} düştü (sınır %25)"
             elif n >= 15 and ortR < 0 and t is not None and t <= -2:
                 d, ne = "askıda", f"{n} işlemde ort. {ortR:+.2f}R (t {t:.1f})"
+            elif n >= 10 and ortR is not None and ortR <= -0.5 and _canli_tutarli_kayip(S.get("kapali") or []):
+                d, ne = "askıda", f"canlı sonuç testle çelişiyor: {n} işlemde ort. {ortR:+.2f}R, {_canli_tutarli_kayip(S.get('kapali') or [])}"   # 18.12.2026 (bölge ABD: 12 işlemin 12'si stop)
             elif onc.get("durum") == "askıda" and onc.get("tarih", "") > (simdi - dt.timedelta(days=30)).isoformat():
                 d, ne = "askıda", onc.get("neden")                                    # askı 30 gün sürer
             elif not hesap.endswith("vadeli") and (E[pz]["olumsuz_fark"] or 0) >= 0.5:

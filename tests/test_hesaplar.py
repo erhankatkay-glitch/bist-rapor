@@ -835,7 +835,8 @@ def test_montecarlo_kurulum():
 
 def test_bolge_durum_ve_hesap(monkeypatch):
     import supurme as SP, bolge_radar as BRD
-    monkeypatch.setattr(__import__("strateji_yoneticisi"), "durum", lambda ad: "aktif")   # hesap mekaniği: yönetici kararından bağımsız
+    monkeypatch.setattr(__import__("strateji_yoneticisi"), "durum", lambda ad: "aktif")
+    BR_ = {"A_pda1_igne": {"gecer": True, "tum": {"n": 100, "ort_R": 0.5}}}   # tetiğin geçmiş testi geçmiş olmalı (18.12.2026)   # hesap mekaniği: yönetici kararından bağımsız
     fv = {"tip": "dusus", "p1": [48225.1, 44966.3], "p2": [33028.0, 29769.2]}
     e = SP.bolge_durum({"Open": 46000, "High": 46500, "Low": 43900, "Close": 45500}, fv)
     assert e and e[0]["tetik"] == "A_pda1_alt"
@@ -845,7 +846,7 @@ def test_bolge_durum_ve_hesap(monkeypatch):
     assert SP.bolge_durum({"Open": 46000, "High": 46500, "Low": 43900, "Close": 45500}, dict(fv, tip="gz", p2=None))[0]["bolge"] == "Golden Zone"
     ku = {"yon": 1, "giris": 100.0, "stop": 96.0, "hedef": [106.0, 112.0], "mc": {"beklenen_r": 0.3}}
     hit = {"X/USDT": {"tarih": "2026-12-01", "fiyat": 100.0, "olaylar": [{"bolge": "PDA-1", "tetik": "A_pda1_igne", "olay": "iğne", "ust": 101, "alt": 97}], "kurulum": ku}}
-    S = BRD.hesap_guncelle(None, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {}, hit, {}, "t0")
+    S = BRD.hesap_guncelle(None, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {}, hit, BR_, "t0")
     p = S["acik"][0]   # %4 stop: stopta ≈10 $ (komisyon + kayma dahil), en düşük uygun kaldıraç
     assert len(S["acik"]) == 1 and p["kaldirac"] == 2 and abs(p["tutar"] * 2 * (p["risk_yuzde"] + 2 * p["kom"] + 0.002) - 10) < 0.05
     FV = {"X/USDT": {"t": "2026-12-02", "mum": [100, 107, 99, 106.5]}}
@@ -858,14 +859,15 @@ def test_bolge_durum_ve_hesap(monkeypatch):
 
 def test_bolge_hesap_sat(monkeypatch):
     import supurme as SP, bolge_radar as BRD
-    monkeypatch.setattr(__import__("strateji_yoneticisi"), "durum", lambda ad: "aktif")   # hesap mekaniği: yönetici kararından bağımsız
+    monkeypatch.setattr(__import__("strateji_yoneticisi"), "durum", lambda ad: "aktif")
+    BR_ = {"S_boga_kirilim": {"gecer": True, "tum": {"n": 100, "ort_R": 0.3}}}   # tetiğin geçmiş testi geçmiş olmalı (18.12.2026)   # hesap mekaniği: yönetici kararından bağımsız
     e = SP.bolge_durum({"Open": 101, "High": 102, "Low": 97, "Close": 98, "PrevClose": 101}, {"tip": "yukselis", "boga": 100.0})
     assert e and e[0]["tetik"] == "S_boga_kirilim" and e[0]["sat"]
     ku = {"yon": -1, "giris": 100.0, "stop": 104.0, "hedef": [94.0, 88.0], "mc": {"beklenen_r": 0.2}}
     hit = {"X/USDT": {"tarih": "2026-12-01", "fiyat": 100.0, "olaylar": [dict(e[0])], "kurulum": ku}}
-    S = BRD.hesap_guncelle(None, "kripto_spot", "USDT", 1000.0, 200.0, 0.001, False, {}, hit, {}, "t0")
+    S = BRD.hesap_guncelle(None, "kripto_spot", "USDT", 1000.0, 200.0, 0.001, False, {}, hit, BR_, "t0")
     assert not S["acik"]                                   # spotta açığa satış yok
-    S = BRD.hesap_guncelle(None, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {}, hit, {}, "t0")
+    S = BRD.hesap_guncelle(None, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {}, hit, BR_, "t0")
     assert S["acik"][0]["yon"] == -1 and S["acik"][0]["kaldirac"] in (1, 2)
     S = BRD.hesap_guncelle(S, "kripto_vadeli", "USDT", 1000.0, 200.0, 0.0005, True, {"X/USDT": {"t": "2026-12-02", "mum": [99, 100, 87, 88]}}, {}, {}, "t1")
     assert not S["acik"] and S["kapali"][0]["sebep"] == "hedef-2" and S["kapali"][0]["R"] == 2.25 and S["kapali"][0]["kar"] > 0
@@ -1938,3 +1940,14 @@ def test_sok_senaryosu():
     # −%20: ETH uzun 250 $ × −26% = −65 → marjin sınırı −50; BTC kısa 40 $ × +20% = +8 → toplam −42
     assert o["senaryo"]["BTC -20%"] == -42.0 and o["senaryo"]["BTC +5%"] == round(250 * 0.065 - 40 * 0.05, 2)
     assert o["en_kotu_usd"] == -42.0 and o["en_kotu_yuzde"] == -4.2 and o["pozisyon"] == 2
+
+
+def test_bolge_testsiz_tetik_girmez(monkeypatch):
+    """Geçmiş testi olmayan ya da 30'dan az örnekli tetikle bölge hesabı işlem açmaz (önceden açabiliyordu)."""
+    import bolge_radar as BRD, montecarlo as MC
+    monkeypatch.setattr(__import__("strateji_yoneticisi"), "durum", lambda ad: "aktif")
+    ku = {"yon": 1, "giris": 100.0, "stop": 96.0, "hedef": [106.0, 112.0], "mc": {"beklenen_r": 0.3}}
+    hit = {"X.US": {"tarih": "2026-12-01", "fiyat": 100.0, "olaylar": [{"bolge": "PDA-1", "tetik": "A_pda1_igne", "olay": "iğne", "ust": 101, "alt": 97}], "kurulum": ku}}
+    for BR in ({}, {"A_pda1_igne": {"gecer": True, "tum": {"n": 12}}}):
+        S = BRD.hesap_guncelle(None, "abd", "USD", 1000.0, 200.0, 0.0005, False, {}, hit, BR, "t0")
+        assert not S["acik"] and any("yeterli örnek yok" in a["neden"] for a in S.get("atlanan", []))

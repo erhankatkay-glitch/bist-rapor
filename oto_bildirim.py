@@ -124,6 +124,9 @@ def olaylar(yeni_dir, onceki_dir=None):
             if p["id"] in ok_ or p["id"] not in oa: continue   # yalnız bu turda kapananlar
             k = p.get("kar") or 0; ar = "+" if k >= 0 else "−"
             yz_ = f"{ar}%{abs((p.get('getiri') or 0) * 100):.1f}".replace(".", ","); R_ = f"{(p.get('R') or 0):+.2f}R".replace(".", ",")
+            # 18.12.2026: pozisyon yüzdesi (USAR −%23) geniş stoplu küçük pozisyonda hesabın kaybını olduğundan büyük gösteriyordu → hesabın yüzdesi
+            hb_ = Y.get("baslangic") or (Y.get("ozet") or {}).get("ozkaynak")
+            if hb_: yz_ = f"{ar}%{abs(k / hb_ * 100):.1f} hesap".replace(".", ",") + f" · poz. {yz_}"
             sat.append({"tip": "kapandi", "kod": p["kod"], "pz": pz,
                         "metin": f"{'✅' if k >= 0 else '🔴'} <b>KAPANDI</b> · {bas}\n<b>{_kod(p['kod'])}</b> {ar}{pr}{_sayi(abs(k))} ({yz_}) · {R_} · {p.get('sebep') or ''}",
                         "sol": f"{_kod(p['kod'])} {_yon(p, vadeli)}", "sag": f"{ar}{pr}{_sayi(abs(k))}  ({yz_})", "sag_renk": "yesil" if k >= 0 else "kirmizi",
