@@ -16,7 +16,7 @@ concurrency:
 jobs:
   cz:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 32
     env:
       GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
       COINALYZE_KEY: ${{ secrets.COINALYZE_KEY }}

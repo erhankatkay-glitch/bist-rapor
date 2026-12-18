@@ -17,7 +17,7 @@ import requests
 
 API = "https://api.coinalyze.net/v1"
 SINIR = 36          # dakikada en çok istek (40'ın altında pay)
-BUTCE_SN = 21 * 60  # iş 25 dk sınırlı: yazma ve yayın için pay
+BUTCE_SN = 17 * 60  # iş 32 dk sınırlı; tek çağrı hız sınırında uzun bekleyebildiği için (18.12: 21 dk bütçe 23,5 dk sürdü) geniş pay
 _cagri = []
 
 
