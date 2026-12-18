@@ -46,7 +46,7 @@ jobs:
             python -u teknik_fabrika.py cikti G; python -u teknik_fabrika.py cikti 4S
             for p in bist abd emtia; do python -u teknik_fabrika.py cikti G $p || true; done
             python -u meta_etiket.py cikti || true
-            python -u kriz_lab.py cikti || true   # öğrenen katman: testi geçen ICT sinyallerini süzen meta-etiketleme (haftalık yeniden)
+            python -u kriz_lab.py cikti || true   # kriz laboratuvarı (haftalık)
           elif [ "${{ github.event.schedule }}" = "52 15 * * 1-5" ]; then
             DURUM_KLON=onceki python -u teknik_canli.py cikti G bist
           elif [ "${{ github.event.schedule }}" = "48 21 * * 1-5" ]; then
