@@ -717,6 +717,35 @@ def _karar_haritasi(al):
     return K
 
 
+SISTEM_T_ESIGI = 3.0   # 19.12.2026 SİSTEM ÇAPI ÇOKLU TEST ENGELİ (Harvey, Liu & Zhu 2016: finans faktör araştırmasında yeni bulgu için t ≥ 3).
+# Fabrikalar ayrı ayrı yüzlerce kurgu deniyor (ICT 264, teknik, klasik, EMA–JMA, büyük coinler...); her biri kendi t ≥ 2,5 eşiğiyle geçince
+# bütün sistemde şansla geçen sayısı büyür. Masa (gerçek paraya giden yol) yalnız kümeli t ≥ 3 olanla girer; altındakiler GÖLGEDE izlenir.
+
+
+def _t_degeri(s_):
+    for k in ("t_kume", "t"):
+        try:
+            if s_.get(k) is not None: return float(s_[k])
+        except Exception: pass
+    return None
+
+
+def karar_haritasi_sistem(al):
+    """_karar_haritasi + sistem çapı engel: "geçti" ama kümeli t < SISTEM_T_ESIGI → "ileri test" (gölge). t bilinmiyorsa karar değişmez."""
+    K = _karar_haritasi(al); T = {}
+    for s_ in (al("degerlendirme/ict.json") or {}).get("sonuc", []):
+        if s_.get("pz") == "kripto": T[("ict", s_.get("model"), s_.get("tf"), s_.get("yon"))] = _t_degeri(s_)
+    for s_ in (al("degerlendirme/majors.json") or {}).get("sonuc", []): T[("major", s_.get("ad"), s_.get("tf"), s_.get("yon"))] = _t_degeri(s_)
+    for s_ in (al("degerlendirme/ema_jma.json") or {}).get("sonuc", []):
+        if s_.get("pz") == "kripto": T[("ejma", "ema_jma", s_.get("tf"), s_.get("yon"))] = _t_degeri(s_)
+    for s_ in (al("degerlendirme/klasik6.json") or {}).get("sonuc", []):
+        if s_.get("pz") == "kripto": T[("klasik", s_.get("strateji"), s_.get("tf"), s_.get("yon"))] = _t_degeri(s_)
+    for k, v in list(K.items()):
+        t = T.get(k)
+        if v == "geçti" and t is not None and t < SISTEM_T_ESIGI: K[k] = "ileri test"
+    return K
+
+
 class _Kayitlar(dict):
     """kaynak_kayitlari çıktısı; .eksik = bu tur okunamayan kaynak dosyaları (ağ / şifre hatası)."""
     eksik = ()
@@ -761,7 +790,7 @@ def kaynak_kayitlari(al):
 
 def strateji_sinyalleri(al, simdi, KR=None):
     """{(baz, yön): [sinyal]} — taze (≤ TAZE_SAAT), açık, GÜNCEL kararı "geçti" (giriş) ya da "ileri test" (gölge) olan strateji sinyalleri."""
-    KH = _karar_haritasi(al); KR = KR if KR is not None else kaynak_kayitlari(al); out = {}
+    KH = karar_haritasi_sistem(al); KR = KR if KR is not None else kaynak_kayitlari(al); out = {}
     for id_, x in KR.items():
         kay, tf = x["_kaynak"], x["_tf"]
         sinir = (simdi - dt.timedelta(hours=TAZE_SAAT.get(tf, 2))).isoformat(timespec="minutes")

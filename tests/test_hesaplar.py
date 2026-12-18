@@ -2072,3 +2072,12 @@ def test_binance_kademeli_gercek_para():
     g = lambda k, n: [{"kar": k, "risk_usd": 1.0, "ortam": "gercek"}] * n
     assert B.kademe({"kapali": g(0.5, 20)})[0] == 0.5 and B.kademe({"kapali": g(0.5, 30)})[0] == 1.0
     assert B.kademe({"kapali": g(-0.3, 40)})[0] == 0.25   # sonuç kötüyse küçük kalır
+
+
+def test_masa_sistem_cok_test_engeli():
+    import kv_masa as KM
+    D = {"degerlendirme/ict.json": {"sonuc": [{"pz": "kripto", "model": "A", "tf": "G", "yon": "kisa", "karar": "geçti", "t": 3.76},
+                                              {"pz": "kripto", "model": "B", "tf": "G", "yon": "kisa", "karar": "geçti", "t": 2.96}]},
+         "degerlendirme/klasik6.json": {"sonuc": [{"pz": "kripto", "strateji": "k6_x", "tf": "G", "yon": "uzun", "karar": "geçti", "t_kume": 2.28}]}}
+    K = KM.karar_haritasi_sistem(lambda y: D.get(y))
+    assert K[("ict", "A", "G", "kisa")] == "geçti" and K[("ict", "B", "G", "kisa")] == "ileri test" and K[("klasik", "k6_x", "G", "uzun")] == "ileri test"
