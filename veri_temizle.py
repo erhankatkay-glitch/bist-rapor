@@ -12,7 +12,10 @@ def bolunme_duzelt(d, esik=0.25):
     """→ (düzeltilmiş DataFrame, düzeltme sayısı). Sıçrama günü j: açılış / önceki kapanış (yoksa kapanış / önceki kapanış) − 1, |·| > esik.
     Oran = o günün açılışı / önceki kapanış; j'den önceki OHLC × oran, hacim ÷ oran."""
     if d is None or len(d) < 3 or "Close" not in d: return d, 0
-    d = d.copy(); c = d["Close"].to_numpy(float); o = d["Open"].to_numpy(float) if "Open" in d else c
+    d = d.copy()
+    for kol in ("Open", "High", "Low", "Close", "Adj Close", "Volume"):
+        if kol in d: d[kol] = d[kol].astype(float)   # tam sayı hacim sütununa ondalık yazılamaz
+    c = d["Close"].to_numpy(float); o = d["Open"].to_numpy(float) if "Open" in d else c
     say = 0
     for j in range(1, len(d)):
         if not (c[j - 1] > 0 and o[j] > 0 and c[j] > 0): continue

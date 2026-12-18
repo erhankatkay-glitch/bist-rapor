@@ -2146,7 +2146,7 @@ def test_bist_bolunme_duzeltme():
     import numpy as np, pandas as pd, veri_temizle as VT
     ix = pd.date_range("2024-01-01", periods=10, freq="D")
     c = np.array([100, 101, 102, 103, 104, 52.5, 53, 54, 55, 56], float)   # 1'e 1 bedelsiz: 5. gün yarıya düştü (düzeltilmemiş)
-    d = pd.DataFrame({"Open": c, "High": c * 1.01, "Low": c * 0.99, "Close": c, "Volume": 1000.0}, index=ix)
+    d = pd.DataFrame({"Open": c, "High": c * 1.01, "Low": c * 0.99, "Close": c, "Volume": 1000}, index=ix)   # hacim tam sayı (Yahoo gibi)
     d2, n = VT.bolunme_duzelt(d)
     assert n == 1 and abs(d2["Close"].iloc[4] - 52.5) < 1e-9 and d2["Close"].iloc[5] == 52.5 and abs(d2["Volume"].iloc[0] - 1000 * 104 / 52.5) < 1e-6
     assert (d2["Close"].pct_change().abs().dropna() < 0.25).all()
