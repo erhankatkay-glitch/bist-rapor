@@ -33,6 +33,17 @@ AYAR = {"BUTCE": 100.0, "TEMINAT": 10.0, "MAKS_KALDIRAC": 5, "GEC_SAAT": 3.0, "Z
 DEFTER = "gercek/binance.json"
 
 
+def kademe(D):
+    """Gerçek hesapta risk çarpanı (kademeli büyüme): ilk 15 gerçek işlem ×0,25; 15–30 arası ort. R ≥ 0 ise ×0,5;
+    30+ işlem ve ort. R > 0 ise ×1. Sonuç kötüleşirse kademe geri iner. → (çarpan, açıklama)"""
+    R = [x["kar"] / x["risk_usd"] for x in (D.get("kapali") or []) if x.get("ortam") == "gercek"
+         and x.get("risk_usd") and x.get("kar") is not None]
+    n = len(R); m = sum(R) / n if n else 0.0
+    if n >= 30 and m > 0: return 1.0, f"tam risk ({n} gerçek işlem, ort {m:+.2f}R)"
+    if n >= 15 and m >= 0: return 0.5, f"yarım risk ({n} gerçek işlem, ort {m:+.2f}R)"
+    return 0.25, f"çeyrek risk ({n} gerçek işlem" + (f", ort {m:+.2f}R" if n else "") + ")"
+
+
 def ayar(k):
     v = os.environ.get("BINANCE_" + k)
     if v in (None, ""): return AYAR[k]
@@ -341,6 +352,8 @@ def _yeni(H, K, D, sem, gorulen, bas, simdi, ol, bakiye, kullanilabilir, sinir_a
         # stop gelirse kayıp en çok bütçenin %2'si (oto_sanal.RISK_MAKS ile aynı kural); teminat en çok TEMINAT
         # 12.12.2026: kaynak pozisyonun kendi riski (masa: ≈4 $) esas; yoksa eski kural. Hep bütçenin %2'si ve 10 $ ile sınırlı.
         risk_usd = min(float(p.get("risk_usd") or 1e9), 0.02 * max(bakiye, ayar("BUTCE") * 0.5), __import__("oto_sanal").VADELI_RISK_USD)
+        if H.B.ortam == "gercek":   # 18.12.2026 KADEMELİ GERÇEK PARA: ilk işlemler küçük riskle; canlı sonuç testi doğruladıkça büyür
+            kd_, kn_ = kademe(D); risk_usd *= kd_
         teminat = min(ayar("TEMINAT"), risk_usd / (abs(f / stop - 1) * kal))
         adet = _yuvarla(teminat * kal / f, s["adim"])
         if float(adet) < s["min_adet"] or float(adet) * f < s["min_tutar"]: atla("tutar Binance alt sınırının altında"); continue
@@ -355,7 +368,7 @@ def _yeni(H, K, D, sem, gorulen, bas, simdi, ol, bakiye, kullanilabilir, sinir_a
             try: H.kapat(sm, yon, adet); atla(f"stop konamadı ({h.kod}): pozisyon hemen kapatıldı"); continue
             except HataBinance as h2:   # kapatma da olmadı: stopsuz kayıt (sonraki turda kaynak kapanınca / yeniden denenir), uyarı
                 sid = None; ol.append({"tip": "uyari", "metin": f"{p['kod']}: stop konamadı ({h.kod}) ve kapatılamadı ({h2.kod}) — elle kontrol edin"})
-        m = {"kaynak": kay, "id": p["id"], "kod": p["kod"], "sem": sm, "carpan": crp, "yon": yon, "kaldirac": kal, "adet": float(adet), "adet0": float(adet), "giris": giris,
+        m = {"kaynak": kay, "id": p["id"], "kod": p["kod"], "sem": sm, "carpan": crp, "yon": yon, "kaldirac": kal, "adet": float(adet), "adet0": float(adet), "giris": giris, "risk_usd": round(risk_usd, 3), "ortam": H.B.ortam,
              "stop": fs, "stop_id": sid, "stop_adet": float(adet), "acilis": simdi.isoformat(timespec="minutes"), "teminat": round(teminat, 2)}
         D["poz"][k] = m; kullanilabilir -= teminat; ol.append({"tip": "acildi", **m})
 

@@ -2050,3 +2050,25 @@ def test_baglam_gelecege_bakmaz():
     assert list(B["S_gun_pzt_sal"]) == [True, False, True, False] and list(B["S_gun_cuma"]) == [False, True, False, False]
     assert list(B["S_ay_basi"]) == [False, False, True, False] and list(B["S_ay_sonu"]) == [False, False, False, True]
     assert not B["S_rg_lehte"].any() and not B["S_genislik_lehte"].any()   # öncü / genişlik yoksa kapalı
+
+
+def test_masa_sirali_test():
+    import kv_masa as KM
+    assert KM.sprt([-1.0] * 12)[0] == "avantaj yok"
+    assert KM.sprt([-1.0] * 4)[0] is None   # az veri: karar yok
+    assert KM.sprt([0.6, 0.4, 0.5, 0.7, 0.3] * 5)[0] == "testle uyumlu"
+    # aynı gün kapanan 12 kayıp TEK gözlem: hızlı (sahte) eleme yok
+    S = {"karsi_olgu": {str(i): {"ad": "ICT X G", "R": -1.0, "kapanis": "2026-12-18T10:00"} for i in range(12)}}
+    assert KM.sprt_strateji(S)["ICT X G"]["karar"] is None and KM.sprt_strateji(S)["ICT X G"]["n"] == 1
+    S = {"karsi_olgu": {str(i): {"ad": "ICT X G (ileri test)", "R": -1.0, "kapanis": f"2026-12-{i + 1:02d}T10:00"} for i in range(12)}}
+    assert KM.sprt_strateji(S)["ICT X G"]["karar"] == "avantaj yok"
+
+
+def test_binance_kademeli_gercek_para():
+    import binance_vadeli as B
+    assert B.kademe({"ortam": "gercek", "kapali": []})[0] == 0.25
+    demo = [{"kar": 2.0, "risk_usd": 1.0}] * 40   # demo işlemleri (ortam etiketi yok) gerçek kademeyi büyütmez
+    assert B.kademe({"ortam": "gercek", "kapali": demo})[0] == 0.25
+    g = lambda k, n: [{"kar": k, "risk_usd": 1.0, "ortam": "gercek"}] * n
+    assert B.kademe({"kapali": g(0.5, 20)})[0] == 0.5 and B.kademe({"kapali": g(0.5, 30)})[0] == 1.0
+    assert B.kademe({"kapali": g(-0.3, 40)})[0] == 0.25   # sonuç kötüyse küçük kalır

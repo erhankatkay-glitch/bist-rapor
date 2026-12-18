@@ -25,6 +25,7 @@ Güvenlik: izole marjin, en çok 20x (aynı riskte en düşük uygun kaldıraç)
 Ağırlıklar ancak geçmiş veri + ileriye dönük testle doğrulanınca değişir (bu sürümde sabit).
 Kullanım: python kv_masa.py <cikti>   (sanal; gerçek emir yok. Yatırım tavsiyesi değildir.)"""
 import datetime as dt
+import math
 import json
 import os
 import sys
@@ -788,6 +789,33 @@ def strateji_sinyalleri(al, simdi, KR=None):
 
 
 KO_ALINDI = "alındı"
+SPRT_MU0, SPRT_MU1, SPRT_A, SPRT_PENCERE = 0.15, 0.0, 0.10, 60   # sıralı test: H0 "testteki gibi ≥ +0,15R" vs H1 "avantaj yok (0R)", α = β = %10
+
+
+def sprt(R, mu0=SPRT_MU0, mu1=SPRT_MU1, a=SPRT_A):
+    """Wald sıralı olasılık oranı testi (normal yaklaşım, σ veriden, en az 0,8R). → ("avantaj yok" | "testle uyumlu" | None, Λ, n).
+    30 işlem beklemeden: kötü strateji ~10–20 sinyalde elenir, iyisi erken teyit edilir. Son SPRT_PENCERE sinyal (eski sonuçlar unutulur)."""
+    R = [float(r) for r in R if r is not None][-SPRT_PENCERE:]
+    if len(R) < 5: return None, 0.0, len(R)
+    m = sum(R) / len(R); sd = max(0.8, (sum((r - m) ** 2 for r in R) / (len(R) - 1)) ** 0.5)
+    lam = sum(((r - mu0) ** 2 - (r - mu1) ** 2) / (2 * sd * sd) for r in R)   # log(L1 / L0)
+    ust, alt = math.log((1 - a) / a), math.log(a / (1 - a))
+    return ("avantaj yok" if lam >= ust else "testle uyumlu" if lam <= alt else None), round(lam, 2), len(R)
+
+
+def sprt_strateji(S):
+    """Karşı-olgu defterinden (testi geçen HER sinyal; alınsın alınmasın, kaynağın kendi R'si) strateji başına sıralı test."""
+    G = {}   # aynı gün kapanan sinyaller birlikte hareket eder (BTC hamlesi): gün başına ORTALAMA R tek gözlem sayılır (sahte hızlı karar olmasın)
+    for e in (S.get("karsi_olgu") or {}).values():
+        if e.get("R") is not None:
+            G.setdefault(str(e.get("ad") or "").replace(" (ileri test)", ""), {}).setdefault(str(e.get("kapanis") or e.get("son") or "")[:10], []).append(float(e["R"]))
+    out = {}
+    for ad, gunler in G.items():
+        R = [sum(v) / len(v) for _, v in sorted(gunler.items())]
+        k, lam, n = sprt(R)
+        out[ad] = {"karar": k, "lam": lam, "n": n, "sinyal": sum(len(v) for v in gunler.values()),
+                   "ort_R": round(sum(R[-SPRT_PENCERE:]) / len(R[-SPRT_PENCERE:]), 3)}
+    return out
 
 
 def karsi_olgu_guncelle(S, STR, KR, NED, simdi):
@@ -1626,6 +1654,9 @@ def calistir(cikti):
     TEMEL = {str(k).split("/")[0]: t.get("Temel puan") for k, t in ((al("temel/kripto.json") or {}).get("satirlar") or {}).items()}
     KR = kaynak_kayitlari(al); STR = strateji_sinyalleri(al, simdi, KR)   # strateji fabrikası → masa
     NED = {}   # karşı-olgu defteri: bu turda her strateji sinyalinin alınma / alınmama nedeni
+    try: SPRT_S = sprt_strateji(S); S["sprt"] = SPRT_S
+    except Exception as ex: SPRT_S = {}; log("sıralı test:", str(ex)[:80])
+    log("sıralı test (strateji başına):", {k_: (v_["karar"], v_["n"], v_["ort_R"]) for k_, v_ in SPRT_S.items()})
     log("strateji sinyali (taze, güncel kararı geçti / ileri test):", sum(len(v) for v in STR.values()), sorted(STR)[:10])
     # 12.12.2026: GEÇERSİZ GİRİŞ YOLU — testi geçmediği anlaşılan / kapatılan yoldan açılmış pozisyon tutulmaz (girişin dayanağı kalmadı).
     # Eski ICT yolu (kural masa çıkışıyla değil kendi çıkışıyla test edilmişti), sızıntılı öğrenen, izlemeye alınan puan 75+.
@@ -1702,6 +1733,8 @@ def calistir(cikti):
                     sgl = sg; break
                 for sg in STR.get((b, yon)) or []:
                     if sgl and sg["id"] != sgl["id"] and sg["id"] not in NED and sg["id"] not in KA_: NED[sg["id"]] = "aynı coinde başka strateji sinyali seçildi"
+                if sgl and sgl["gecti"] and (SPRT_S.get(sgl["ad"]) or {}).get("karar") == "avantaj yok":
+                    sp_ = SPRT_S[sgl["ad"]]; NED[sgl["id"]] = f"sıralı test: canlıda avantaj yok ({sp_['n']} gün / {sp_['sinyal']} sinyal, ort {sp_['ort_R']:+.2f}R)"; sgl = None
                 if sgl and sgl["gecti"]:   # testi geçen strateji önceliklidir (puan 75+ gölgesi / öğrenen yolu yerine; sert süzgeç testinde yoktu)
                     yol = f"strateji: {sgl['ad']}"
                 elif sgl and not sgl["gecti"]:   # ileri testteki strateji: gölgede (parasız), kaynağın çıkışıyla izlenir
