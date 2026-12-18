@@ -7,7 +7,7 @@ on:
   schedule:
     - cron: "37 * * * *"         # kripto: saatte bir
     - cron: "45 7-15 * * 1-5"    # BIST seansı (10:45-18:45 TSİ)
-    - cron: "15 15,17,19,21 * * 1-5"   # ABD + emtia seansı (18:15-00:15 TSİ, iki saatte bir)
+    - cron: "15 14-21 * * 1-5"   # ABD + emtia seansı (17:15-00:15 TSİ, saatte bir; GitHub bazı tetikleri atlıyor)
   workflow_dispatch:
     inputs:
       piyasa:
@@ -34,7 +34,7 @@ jobs:
           case "${{ github.event.schedule }}" in
             "37 * * * *") P="kripto" ;;
             "45 7-15 * * 1-5") P="bist" ;;
-            "15 15,17,19,21 * * 1-5") P="abd emtia" ;;
+            "15 14-21 * * 1-5") P="abd emtia" ;;
             *) P="${{ inputs.piyasa || 'kripto' }}" ;;
           esac
           echo "liste=$P" >> $GITHUB_OUTPUT
