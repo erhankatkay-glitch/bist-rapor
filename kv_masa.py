@@ -976,13 +976,13 @@ def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam, VERI=None
     if len(tum) >= MAKS: v.append(f"en çok {MAKS} pozisyon")
     if sum(1 for p in tum if p["yon"] == yon) >= AYNI_YON: v.append(f"aynı yönde en çok {AYNI_YON} (altcoinler BTC ile birlikte hareket eder: tek BTC hamlesi hepsini vurur)")
     bugun = simdi.date().isoformat()
-    gz = sum(p.get("kar", 0) for p in S["kapali"] if str(p.get("kapanis", ""))[:10] == bugun)
+    gz = sum(p.get("kar", 0) for p in S["kapali"] if str(p.get("kapanis", ""))[:10] == bugun and not _kapanmis_yol(p))   # 18.12: kapatılmış yollar sayılmaz
     if gz <= -GUNLUK_ZARAR_USD: v.append(f"günlük zarar sınırı ({gz:.1f} $)")
     hz = haftalik_zarar(S, simdi)
     if hz <= -HAFTALIK_ZARAR_USD: v.append(f"haftalık zarar sınırı (son 7 gün {hz:.1f} $ ≤ −{HAFTALIK_ZARAR_USD:g} $)")
     kr, kra = kor_risk(tum, kod, yon, VERI)
     if kr > KOR_RISK_MAKS * RISK_USD: v.append(f"korelasyonlu toplam risk {kr:.1f} $ > {KOR_RISK_MAKS * RISK_USD:.1f} $ (" + ", ".join(f"{k_.split('/')[0]} ρ {r_:.2f}" for k_, r_ in kra) + ")")
-    son = S["kapali"][-ARD_KAYIP:]
+    son = [p for p in S["kapali"] if not _kapanmis_yol(p)][-ARD_KAYIP:]   # 18.12: art arda kayıp molası kapatılmış yolların zararıyla tetiklenmez
     if len(son) == ARD_KAYIP and all(p.get("kar", 0) < 0 for p in son):
         t = pd.Timestamp(son[-1]["kapanis"]).to_pydatetime()
         if (simdi - t).total_seconds() < MOLA_SAAT * 3600: v.append(f"art arda {ARD_KAYIP} kayıp: {MOLA_SAAT} saat mola")
@@ -1796,6 +1796,14 @@ def calistir(cikti):
             log("LİMİT", k["kod"], "LONG" if k["yon"] > 0 else "SHORT", f"{gir:g}"); continue
         S["nakit"] -= tutar; S["acik"].append(p)
         log("AÇ", k["kod"], "LONG" if k["yon"] > 0 else "SHORT", puan, f"{L}x", tutar)
+    try:   # tanı: testi geçen her taze strateji sinyalinin bu turdaki akıbeti (alınmadıysa neden) — günlükte görünür
+        _ak = {}
+        for (b_, y_), lst in STR.items():
+            for sg in lst:
+                n_ = NED.get(sg["id"]) or ("alındı / gölgede" if sg["id"] in (S.get("kaynak_alinan") or []) else ("evren dışı (Binance vadeli yok / hacim < 1 milyon $ / veri eksik)" if b_ not in VERI or not (VERI.get(b_) or [None])[0] else "masa değerlendirmedi"))
+                _ak.setdefault(("geçti" if sg["gecti"] else "ileri test") + " → " + _re.sub(r"[-+]?\d+([.,]\d+)?", "#", n_), []).append(f"{b_}{'+' if y_ > 0 else '-'}")
+        log("strateji sinyali akıbeti:", {k_: v_[:6] for k_, v_ in sorted(_ak.items())})
+    except Exception as ex: log("akıbet günlüğü:", str(ex)[:80])
     try: karsi_olgu_guncelle(S, STR, KR, NED, simdi)
     except Exception as ex: log("karşı-olgu defteri:", str(ex)[:100])
     S["izleme"] = sorted(izleme, key=lambda x: -x["puan"])[:20]

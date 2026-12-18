@@ -1822,6 +1822,12 @@ def test_masa_haftalik_ve_korelasyon_riski():
                                    {"kar": -9.0, "kapanis": "2026-12-11T10:00+00:00", "yol": "strateji: X", "gecersiz": "giriş yolu artık geçerli değil"},
                                    {"kar": -4.0, "kapanis": "2026-12-11T10:00+00:00", "yol": "strateji: ICT"}]}
     assert KM.haftalik_zarar(S2, simdi) == -22.0   # kapatılmış yollardan kalan zararlar strateji yolunu engellemez
+    S3 = {"acik": [], "kapali": [{"kod": f"X{i}/USDT", "yon": 1, "kar": -12.0, "kapanis": f"2026-12-12T1{i}:00+00:00", "yol": "puan 75+"} for i in range(3)]}
+    v3 = KM.cro(S3, "E/USDT", 1, 0.03, 3, simdi, [], {}, True)
+    assert not any(("günlük zarar" in x or "art arda" in x or "haftalık" in x) for x in v3), v3   # eski yolun 3 kaybı: mola / günlük sınır yok
+    S3["kapali"] = [dict(x, yol="strateji: ICT") for x in S3["kapali"]]
+    v4 = KM.cro(S3, "E/USDT", 1, 0.03, 3, simdi, [], {}, True)
+    assert any("günlük zarar" in x for x in v4) and any("art arda" in x for x in v4)
     S["kapali"].append({"kod": "D/USDT", "yon": -1, "kar": -8.0, "kapanis": "2026-12-11T09:00+00:00"})
     v = KM.cro(S, "E/USDT", 1, 0.03, 3, simdi, [], {}, True)
     assert any("haftalık zarar" in x for x in v)

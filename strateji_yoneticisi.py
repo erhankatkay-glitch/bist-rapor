@@ -57,6 +57,12 @@ def durum(ad):
     return ((_D["k"].get(ad) or {}).get("durum")) or "aktif"
 
 
+def _kapanmis_yol(p):
+    """kv_masa._kapanmis_yol ile aynı: artık işlem açamayan (kapatılmış) giriş yolundan kalan işlem (geçersiz / eski ICT kuralı / öğrenen / puan 75+)."""
+    y = str(p.get("yol") or "")
+    return bool(p.get("gecersiz")) or y.startswith("ICT kuralı") or y.startswith("öğrenen") or y == "puan 75+"
+
+
 def _istat(K):
     R = [x.get("R") for x in K if x.get("R") is not None]
     if len(R) < 2: return len(R), (R[0] if R else None), None
@@ -134,7 +140,8 @@ def kararlar(oku, simdi, onceki=None, fren=None):
             if kay != "fibo": PARA_S.setdefault(S.get("para") or "TL", []).append((ad, S))
             oz = (S.get("ozet") or {}); bas = S.get("baslangic") or 1.0; ozk = oz.get("ozkaynak") or bas
             eg = [v for _, v in (S.get("egri") or [])] or [ozk]; tepe = max(eg + [bas]); dd = ozk / tepe - 1
-            n, ortR, t = _istat(S.get("kapali") or [])
+            KAP = [x for x in (S.get("kapali") or []) if not _kapanmis_yol(x)]   # 18.12.2026: kapatılmış giriş yollarının işlemleri hesabın bugünkü kurallarını yargılamaz
+            n, ortR, t = _istat(KAP)
             olcum = {"ozkaynak_orani": round(ozk / bas, 3), "tepeden_dusus": round(dd, 3), "islem": n,
                      "ort_R": None if ortR is None else round(ortR, 3), "t": None if t is None else round(t, 2),
                      "ekip_olumsuz_fark": None if E[pz]["olumsuz_fark"] is None else round(E[pz]["olumsuz_fark"], 2)}
@@ -151,8 +158,8 @@ def kararlar(oku, simdi, onceki=None, fren=None):
                 d, ne = "askıda", f"tepeden %{-dd * 100:.0f} düştü (sınır %25)"
             elif n >= 15 and ortR < 0 and t is not None and t <= -2:
                 d, ne = "askıda", f"{n} işlemde ort. {ortR:+.2f}R (t {t:.1f})"
-            elif n >= 10 and ortR is not None and ortR <= -0.5 and _canli_tutarli_kayip(S.get("kapali") or [], simdi):
-                d, ne = "askıda", f"canlı sonuç testle çelişiyor: son 45 günde {_canli_tutarli_kayip(S.get('kapali') or [], simdi)} (toplam {n} işlem, ort. {ortR:+.2f}R)"   # 18.12.2026 (bölge ABD: 12 işlemin 12'si stop)
+            elif n >= 10 and ortR is not None and ortR <= -0.5 and _canli_tutarli_kayip(KAP, simdi):
+                d, ne = "askıda", f"canlı sonuç testle çelişiyor: son 45 günde {_canli_tutarli_kayip(KAP, simdi)} (toplam {n} işlem, ort. {ortR:+.2f}R)"   # 18.12.2026 (bölge ABD: 12 işlemin 12'si stop)
             elif onc.get("durum") == "askıda" and onc.get("tarih", "") > (simdi - dt.timedelta(days=30)).isoformat():
                 d, ne = "askıda", onc.get("neden")                                    # askı 30 gün sürer
             elif not hesap.endswith("vadeli") and (E[pz]["olumsuz_fark"] or 0) >= 0.5:
