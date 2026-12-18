@@ -1951,3 +1951,13 @@ def test_bolge_testsiz_tetik_girmez(monkeypatch):
     for BR in ({}, {"A_pda1_igne": {"gecer": True, "tum": {"n": 12}}}):
         S = BRD.hesap_guncelle(None, "abd", "USD", 1000.0, 200.0, 0.0005, False, {}, hit, BR, "t0")
         assert not S["acik"] and any("yeterli örnek yok" in a["neden"] for a in S.get("atlanan", []))
+
+
+def test_igne_braket_limit_dolum_mumu():
+    """Limit emirle dolan mumda yalnız stop denetlenir (mumun tepesi dolumdan önce olmuş olabilir); boşlukta stop açılıştan dolar."""
+    import numpy as np, igne_test as IT
+    o = np.array([100, 99, 101.0]); h = np.array([106, 100, 107.0]); l = np.array([98, 97, 100.0]); c = np.array([99, 99.5, 106.0])
+    assert IT.braket(o, h, l, c, 0, 1, 99.0, 96.0, 105.0, 2, limit=True)[1] == 2       # 0. mumdaki 106 sayılmaz, hedef 2. mumda
+    assert IT.braket(o, h, l, c, 0, 1, 99.0, 96.0, 105.0, 2)[1] == 0                   # piyasa girişinde aynı mum sayılır
+    r, j = IT.braket(np.array([100, 94.0]), np.array([101, 95.0]), np.array([99, 93.0]), np.array([100, 94.0]), 0, 1, 100.0, 97.0, 110.0, 1)
+    assert j == 1 and abs(r - (94 - 100) / 3) < 1e-12                                   # boşluklu açılış: stop açılıştan
