@@ -1,0 +1,53 @@
+name: FiboAyna canlı çizim
+
+# 18.12.2026: TradingView'deki FiboAyna yapıyı son (kapanmamış) mumla da kurar; günlük tarama yalnız kapanmış mumla çalışır. Gün içinde
+# uygulamada açılan grafik TradingView ile aynı çizimi göstersin diye aynı kurallar (fibo_tarama.bugun) açık gün dahil veriyle yeniden
+# çalıştırılır → fibo/canli_<pz>.json (şifreli). Yalnız çizim alanları; sinyaller, kayıt ve stratejiler günlük taramada kalır.
+on:
+  schedule:
+    - cron: "37 * * * *"         # kripto: saatte bir
+    - cron: "45 7-15 * * 1-5"    # BIST seansı (10:45-18:45 TSİ)
+    - cron: "15 15,17,19,21 * * 1-5"   # ABD + emtia seansı (18:15-00:15 TSİ, iki saatte bir)
+  workflow_dispatch:
+    inputs:
+      piyasa:
+        description: 'kripto / bist / abd / emtia'
+        required: false
+        default: 'kripto'
+
+permissions:
+  contents: write
+
+env:
+  FIBO_SIFRE: ${{ secrets.FIBO_SIFRE }}
+
+jobs:
+  ciz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      FIBO_ANAHTAR: ${{ secrets.FIBO_ANAHTAR }}
+      GH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+    steps:
+      - id: p
+        run: |
+          case "${{ github.event.schedule }}" in
+            "37 * * * *") P="kripto" ;;
+            "45 7-15 * * 1-5") P="bist" ;;
+            "15 15,17,19,21 * * 1-5") P="abd emtia" ;;
+            *) P="${{ inputs.piyasa || 'kripto' }}" ;;
+          esac
+          echo "liste=$P" >> $GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt cryptography numba
+      - name: Canlı çizim
+        run: |
+          for p in ${{ steps.p.outputs.liste }}; do
+            python -u fibo_yukle.py fibo_tarama canli cikti $p 3000 || echo "canlı çizim $p başarısız"
+          done
+      - name: Yayınla
+        run: python yayinla.py cikti "FiboAyna canlı çizim ${{ steps.p.outputs.liste }} $(date -u +%FT%H%M)"

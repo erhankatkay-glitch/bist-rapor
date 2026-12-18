@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v188";
+const SAYFA_SURUM = "v189";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -2324,7 +2324,15 @@ async function ozet() {
 
 // ---------------------------------------------------------------- FiboAyna (kullanıcının göstergesi; kurallar şifreli, burada yalnız sonuçlar: bulten/fibo/<pz>.json)
 const FIBO = {};
-async function fiboAl(pz) { if (!(pz in FIBO)) FIBO[pz] = (await al(`fibo/${pz}.json`)) || null; return FIBO[pz]; }
+async function fiboAl(pz) {   // FiboAyna: günlük tarama (kapanmış mum) + canlı çizim (açık mum dahil, TradingView'in o anki çizimi; 18.12.2026)
+  if (!(pz in FIBO)) {
+    const [A, C] = await Promise.all([al(`fibo/${pz}.json`), al(`fibo/canli_${pz}.json`)]);
+    if (A && A.varliklar && C && C.varliklar && String(C.zaman || "") > String(A.zaman || ""))   // yalnız çizim alanları; sinyaller (sin) günlük taramadan kalır
+      for (const [k, v] of Object.entries(C.varliklar)) if (A.varliklar[k]) Object.assign(A.varliklar[k], v, {canli_zaman: C.zaman});
+    FIBO[pz] = A || null;
+  }
+  return FIBO[pz];
+}
 const fiboKod = (pz, kod) => kod;   // ABD dahil karne koduyla aynı (ör. AAPL.US)
 const fiboVKod = (pz, kod) => pz === "abd" && !String(kod).endsWith(".US") ? kod + ".US" : kod;
 const TIP_AD = {dusus: "↘ Düşüş yapısı", gz: "↗ Golden Zone", bant: "↔ Bant", yukselis: "↑ Yükseliş yapısı"};
