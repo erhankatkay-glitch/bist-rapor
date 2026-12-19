@@ -53,6 +53,7 @@ jobs:
             kriz) python -u kriz_lab.py cikti ;;
             yapisal) python -u yapisal_test.py cikti 120 ;;
             siralayici) python -u siralayici_test.py cikti ;;
+            siralayici_kripto) python -u siralayici_test.py cikti kripto ;;
             sure) python -u sure_test.py cikti ;;
             fibo_ufuk)
               mkdir -p gelen && curl -sfL -o gelen/fibo-model3.enc "https://raw.githubusercontent.com/${{ github.repository }}/fibo-sonuc/fibo-model3.enc" || true

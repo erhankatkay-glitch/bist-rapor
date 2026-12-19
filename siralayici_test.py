@@ -33,7 +33,17 @@ def _ix(ix):
 def veri(pz):
     import firsat_fabrika as FF, veri_temizle as VT
     if pz == "kripto":
-        V, _ = FF.veri("kripto", "G", kripto_n=2000)          # Binance'teki bütün USDT çiftleri (kapanis.kripto_evren)
+        # BÜTÜN Binance spot USDT çiftleri (bugünkü hacim şartı YOK — kapanis.kripto_evren bugün ≥ 2 milyon $ olanları alıyordu, ~65 coin;
+        # bugün zayıflamış ama geçmişte likit olanlar da girsin). Likidite her TARİHTE ayrıca süzülür (LIKIT). Borsadan silinenler yine yok.
+        import bist_kripto as KR, time as _t
+        pr = KR.binance_pariteler(); bazlar = sorted({b for b in pr[pr["parite"] == "USDT"]["baz"] if b not in KR.STABIL and not KR.hisse_tokeni_mu(b)})
+        V = {}
+        for b in bazlar:
+            try:
+                d = FF._binance_uzun(b, "1d", "2019-01-01")
+                if len(d) >= 150: V[b] = d
+            except Exception as ex: log("veri", b, str(ex)[:50])
+        log("kripto bütün çiftler:", len(bazlar), "verisi alınan:", len(V))
     else:
         import bist_evren as EV
         df, _, _ = EV.bist_listesi(); kod = sorted(df["Kod"])
@@ -208,8 +218,12 @@ def calistir(cikti, piyasalar=("kripto", "bist")):
         except Exception as ex:
             import traceback; traceback.print_exc(); out["piyasa"][pz] = {"hata": str(ex)[:200]}
     os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
+    try:   # yalnız bazı piyasalar çalıştıysa ötekilerin önceki sonucu korunur
+        eski = (__import__("oto_sanal")._al("degerlendirme/siralayici.json") or {}).get("piyasa") or {}
+        out["piyasa"] = {**{k: v for k, v in eski.items() if k not in piyasalar}, **out["piyasa"]}
+    except Exception: pass
     json.dump(out, open(os.path.join(cikti, "degerlendirme", "siralayici.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
 
 if __name__ == "__main__":
-    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti")
+    calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti", tuple(sys.argv[2].split(",")) if len(sys.argv) > 2 else ("kripto", "bist"))
