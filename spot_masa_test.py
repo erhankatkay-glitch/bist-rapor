@@ -92,13 +92,15 @@ def calistir(cikti):
     al = __import__("oto_sanal")._al
     K6 = (al("degerlendirme/klasik6.json") or {}).get("sonuc", []); EJ = (al("degerlendirme/ema_jma.json") or {}).get("sonuc", [])
     out = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "aciklama": __doc__, "piyasa": {}}
-    for pz in ("bist", "abd", "kripto", "emtia"):
+    # SPOT_KARAR=karar: masanın kullandığı karar alanı ("karar"; spot hesaplar "karar_sik") — kripto UZUN masa stratejileri için rejim testi
+    alan = os.environ.get("SPOT_KARAR", "karar_sik"); pzl = [p_ for p_ in os.environ.get("SPOT_PZ", "bist,abd,kripto,emtia").split(",") if p_]
+    for pz in pzl:
         try:
             v = FF.veri(pz, "G", kripto_n=150) if pz == "kripto" else FF.veri(pz, "G"); V, onder = v if isinstance(v, tuple) else (v, None); V = __import__("veri_temizle").temizle(V, pz)
         except Exception as ex: log("veri", pz, ex); continue
-        karar = {("k6", s["strateji"]): (s.get("karar_sik") or s.get("karar")) for s in K6 if s.get("pz") == pz and s.get("tf") == "G" and s.get("yon", "uzun") == "uzun"}
+        karar = {("k6", s["strateji"]): ((s.get(alan) or s.get("karar")) if alan == "karar_sik" else s.get(alan)) for s in K6 if s.get("pz") == pz and s.get("tf") == "G" and s.get("yon", "uzun") == "uzun"}
         for s in EJ:
-            if s.get("pz") == pz and s.get("tf") == "G": karar[("ejma",)] = s.get("karar_sik") or s.get("karar")
+            if s.get("pz") == pz and s.get("tf") == "G": karar[("ejma",)] = (s.get(alan) or s.get("karar")) if alan == "karar_sik" else s.get(alan)
         on = V.get(onder) if onder else None
         V = {k: d.dropna(subset=["Open", "Close"]) for k, d in V.items() if k != onder and d is not None}
         V = {k: d for k, d in V.items() if len(d) > 300}
@@ -134,7 +136,8 @@ def calistir(cikti):
                              "karar": {ad: ("uygula" if uygula(ad) else "uygulama") for ad in sonuc if ad != "temel"}}
         log("SPOT", pz, "veri hatası nedeniyle atılan işlem:", ATILAN.get(pz, 0), kurallar, {ad: (v["islem"], v["hepsi"].get("toplam"), v["hepsi"].get("en_buyuk_dusus")) for ad, v in sonuc.items()}, out["piyasa"][pz]["karar"])
     os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
-    json.dump(out, open(os.path.join(cikti, "degerlendirme", "spot_masa.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
+    dosya = "spot_masa.json" if alan == "karar_sik" else "masa_uzun_rejim.json"
+    json.dump(out, open(os.path.join(cikti, "degerlendirme", dosya), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=str)
 
 
 if __name__ == "__main__":

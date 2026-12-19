@@ -54,6 +54,7 @@ jobs:
             yapisal) python -u yapisal_test.py cikti 120 ;;
             yapisal_golge) git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki; DURUM_KLON=onceki python -u yapisal_golge.py cikti ;;
             spot_masa) python -u spot_masa_test.py cikti ;;
+            masa_uzun_rejim) SPOT_KARAR=karar SPOT_PZ=kripto python -u spot_masa_test.py cikti ;;
             igne) python -u igne_test.py cikti 120 730 ;;
             igne_dokunma) python -u igne_test.py dokunma cikti ;;
             ict_kripto_gunici) ICT_SADECE="kripto:1S,kripto:5D" python -u ict_test.py cikti ;;

@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v193";
+const SAYFA_SURUM = "v194";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1265,7 +1265,9 @@ async function pfYonetici() {
       ${y.durum !== "aktif" ? `<div class="not" style="font-size:11px;margin-top:3px;color:${r[1]}">${esc(y.neden || "")}${y.aciklama ? " → " + esc(y.aciklama) : ""}</div>` : ""}
       ${(y.engelli_kurulum || []).length ? `<div class="not" style="font-size:10.5px;margin-top:2px">Engellenen kurulum: ${esc(y.engelli_kurulum.join(", "))}</div>` : ""}</div>`; };
   const sira = adlar.map((a, i) => [a, i]);
-  const dikkat = sira.filter(([a]) => H[a].durum !== "aktif"), izleme = sira.filter(([a]) => H[a].durum === "aktif" && (a.startsWith("ict_") || a.startsWith("majorG_"))),
+  const arsivMi = a => ["askıda", "kapalı"].includes(H[a].durum) && /^Kullanıcı kararı/.test(H[a].neden || "");   // 19.12: kalıcı kapatılan (ör. vadeli → masa) hesaplar arşivde
+  const arsiv = sira.filter(([a]) => arsivMi(a));
+  const dikkat = sira.filter(([a]) => H[a].durum !== "aktif" && !arsivMi(a)), izleme = sira.filter(([a]) => H[a].durum === "aktif" && (a.startsWith("ict_") || a.startsWith("majorG_"))),
     diger = sira.filter(([a]) => H[a].durum === "aktif" && !a.startsWith("ict_") && !a.startsWith("majorG_"));
   ic().innerHTML = `<div class="cip">${OTO_KAYNAK.map(([k, a]) => `<button data-ok="${k}" class="${k === "yonetici" ? "s" : ""}">${a}</button>`).join("")}</div>
     <div class="kart" style="font-size:12.5px"><b>🧭 Strateji yöneticisi</b><div class="not" style="font-size:11.5px;margin-top:4px">Bütün oto hesapları ${Y.zaman ? "en son " + esc(new Date(Y.zaman).toLocaleString("tr-TR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})) + "'de" : ""} denetledi (her 5 dakikada bir). Kararlar önceden yazılmış kurallarla verilir; karar değişince Telegram'a bildirim gelir.</div>
@@ -1273,6 +1275,7 @@ async function pfYonetici() {
     ${dikkat.length ? `<h2>Dikkat · kısıtlı hesaplar</h2>` + dikkat.map(([a, i]) => satir(a, i)).join("") : ""}
     ${izleme.length ? `<h2>İzlemede · yeni ve ileri test hesapları</h2>` + izleme.map(([a, i]) => satir(a, i)).join("") : ""}
     <details class="kart"><summary><b>Diğer hesaplar · ${diger.length}</b></summary>${diger.map(([a, i]) => satir(a, i)).join("")}</details>
+    ${arsiv.length ? `<details class="kart"><summary><b>🗄️ Arşiv · ${arsiv.length}</b> <span class="not" style="font-size:11px">kalıcı kapatılan hesaplar (işlem açmıyor)</span></summary>${arsiv.map(([a, i]) => satir(a, i)).join("")}</details>` : ""}
     <details class="kart"><summary><b>Yöneticinin kuralları</b></summary><pre style="white-space:pre-wrap;font-size:11px;line-height:1.45;margin:8px 0 0">${esc(Y.kurallar || "")}</pre></details>
     <div class="not" style="font-size:10.5px;margin:6px 4px">Bir hesaba dokununca o stratejinin hesap sayfası açılır.</div>`;
   ic().querySelectorAll("[data-ok]").forEach(b => b.onclick = () => { LS.set("kk_oto_kaynak", b.dataset.ok); pfOto(); });

@@ -162,8 +162,10 @@ def kararlar(oku, simdi, onceki=None, fren=None):
                 d, ne = "askıda", f"canlı sonuç testle çelişiyor: son 45 günde {_canli_tutarli_kayip(KAP, simdi)} (toplam {n} işlem, ort. {ortR:+.2f}R)"   # 18.12.2026 (bölge ABD: 12 işlemin 12'si stop)
             elif onc.get("durum") == "askıda" and onc.get("tarih", "") > (simdi - dt.timedelta(days=30)).isoformat():
                 d, ne = "askıda", onc.get("neden")                                    # askı 30 gün sürer
-            elif not hesap.endswith("vadeli") and (E[pz]["olumsuz_fark"] or 0) >= 0.5:
-                d, ne = "temkinli", f"uzman ekibi piyasada belirgin olumsuz (olumsuz görüş, olumluyu %{E[pz]['olumsuz_fark'] * 100:.0f} aşıyor)"
+            # 19.12.2026: "uzman ekibi piyasada olumsuz → temkinli (yalnız 75+ puan)" kuralı KALDIRILDI. Hiç test edilmemişti; 5.12'den beri 16 spot
+            # hesabı kısıyordu (sabit puanlı EMA–JMA / ICT hesaplarında hiç işlem açılmıyordu). Aynı türden süzgeç (endeks < SMA50 → alım yok)
+            # spot masa testinde hiçbir piyasada iki yarıda da işe yaramadı; masanın uzman puanı yolu da canlıda 7/7 kaybetti. Görüş bilgi olarak
+            # olcum["ekip_olumsuz_fark"]'ta kalır. Testi geçen stratejileri yalnız kendi canlı sonuçları ve risk sınırları durdurur.
             else:
                 d, ne = "aktif", None
             dk = DK.get(ad) if kay not in ("fibo", "fibomodel") else None    # Denetim kurulu ayarı: yalnız daha temkinli yöne, FiboAyna hariç
