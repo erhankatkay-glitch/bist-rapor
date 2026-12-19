@@ -53,6 +53,15 @@ jobs:
             kriz) python -u kriz_lab.py cikti ;;
             yapisal) python -u yapisal_test.py cikti 120 ;;
             siralayici) python -u siralayici_test.py cikti ;;
+            sure) python -u sure_test.py cikti ;;
+            fibo_ufuk)
+              mkdir -p gelen && curl -sfL -o gelen/fibo-model3.enc "https://raw.githubusercontent.com/${{ github.repository }}/fibo-sonuc/fibo-model3.enc" || true
+              export FIBO_MODEL3=$(python - <<'PY'
+          import io, zipfile, tempfile, fibo_yukle as Y
+          z = zipfile.ZipFile(io.BytesIO(Y.coz_dosya("gelen/fibo-model3.enc"))); d = tempfile.mkdtemp(); z.extractall(d); print(d + "/fibo_model3.json")
+          PY
+              )
+              pip install -q numba; for p in kripto bist abd emtia; do python -u fibo_yukle.py fibo_tarama ufuk cikti $p 300 || true; done ;;
             yapisal_golge) git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki; DURUM_KLON=onceki python -u yapisal_golge.py cikti ;;
             spot_masa) python -u spot_masa_test.py cikti ;;
             masa_uzun_rejim) SPOT_KARAR=karar SPOT_PZ=kripto python -u spot_masa_test.py cikti ;;

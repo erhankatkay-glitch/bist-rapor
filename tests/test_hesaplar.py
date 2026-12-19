@@ -2199,3 +2199,13 @@ def test_siralayici_ogrenir_ve_gelecege_bakmaz():
     DV0 = pd.DataFrame(np.exp(15 + rng.normal(0, 1, (n, k))), index=ix, columns=C.columns)
     X0 = SR.ozellikler(C0, DV0); r0, _ = SR.ileri_yuru(SR.panel(C0, DV0, X0, 0.0), list(X0), "kripto", 0.0)
     assert abs(r0.mean() / (r0.std() / np.sqrt(len(r0)))) < 3
+
+
+def test_sure_testi_sinirsiz_esit_ve_sinir_calisir():
+    import numpy as np, pandas as pd, strateji_test as ST, sure_test as SU
+    rng = np.random.default_rng(2); n = 900; c = 100 * np.exp(np.cumsum(rng.normal(0, 0.02, n)))
+    d = pd.DataFrame({"Open": c, "High": c * 1.01, "Low": c * 0.99, "Close": c, "Volume": 1e6}, index=pd.date_range("2020", periods=n))
+    _, sin = ST.k6_ema(d)
+    a = [(x["gi"], x["ci"]) for x in ST.islemler(d, sin)]; b = [(x["gi"], x["ci"]) for x in SU.islemler_sureli(d, sin, None)]
+    assert a == b and len(a) > 5   # sınırsız = asıl test motoru
+    c10 = SU.islemler_sureli(d, sin, 10); assert c10 and max(x["gun"] for x in c10) <= 10
