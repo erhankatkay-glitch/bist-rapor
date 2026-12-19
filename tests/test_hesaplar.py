@@ -2266,3 +2266,19 @@ def test_klasik_canli_dusen_strateji_acigi_izlenir(monkeypatch, tmp_path):
     assert o["stratejiler"] == [] and o["dusen"] == [st]
     p = (o["acik"] + o["kapali"])[0]; assert p["son_mum"] == "2026-12-17" and p["son_fiyat"] == 130.0   # açık güncellendi
     assert len(o["acik"]) + len(o["kapali"]) == 1   # yeni giriş yok
+
+
+def test_yayinla_api_yedek_yolu(monkeypatch, tmp_path):
+    import yayinla as Y, requests, sifre
+    (tmp_path / "vadeli_mum").mkdir(); (tmp_path / "vadeli_mum" / "isaret.json").write_text('{"a":1}')
+    yazilan = []
+    class R:
+        def __init__(s, k, j=None): s.status_code = k; s._j = j or {}
+        def json(s): return s._j
+    monkeypatch.setattr(requests, "get", lambda *a, **k: R(200, {"sha": "x"}))
+    monkeypatch.setattr(requests, "put", lambda u, **k: (yazilan.append((u, k["json"]["sha"], k["json"]["branch"])), R(200))[1])
+    monkeypatch.setattr(sifre, "sifrele_klasor", lambda *a, **k: None)
+    url = "https://x-access-token:T@github.com/o/r.git"
+    assert Y._api_yayinla(str(tmp_path), ["vadeli_mum/isaret.json"], url, "bulten", "m")
+    assert yazilan == [("https://api.github.com/repos/o/r/contents/vadeli_mum/isaret.json", "x", "bulten")]
+    assert not Y._api_yayinla(str(tmp_path), ["vadeli_mum"], url, "bulten", "m")   # klasör birimi → yedek yol yok

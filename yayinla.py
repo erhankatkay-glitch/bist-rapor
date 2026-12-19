@@ -29,12 +29,45 @@ def birimler(cikti):
     return out
 
 
+def _api_yayinla(cikti, B, url, dal, mesaj):
+    """19.12.2026 YEDEK YOL: yoğun saatlerde klon → itme penceresinde başkası yayınlıyor, Oracle (yavaş klon) saatlerce hep kaybediyordu
+    (Binance işaret fiyatı 5+ saat bayat kaldı). Birimler yalnız küçük DOSYAYSA (klasör değil) GitHub içerik API'siyle dosya dosya yazılır:
+    her dosya yazımı kendi içinde atomik; dalın geri kalanı korunur. Şifreleme aynı (sifre.sifrele_klasor)."""
+    import base64, re, requests
+    m = re.search(r"x-access-token:([^@]+)@github\.com/(.+?)(?:\.git)?$", url)
+    if not m or len(B) > 10 or any(os.path.isdir(os.path.join(cikti, b)) for b in B): return False
+    tok, repo = m.group(1), m.group(2); H = {"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"}
+    tmp = tempfile.mkdtemp()
+    try:
+        for b in B:
+            os.makedirs(os.path.dirname(os.path.join(tmp, b)) or tmp, exist_ok=True); shutil.copy2(os.path.join(cikti, b), os.path.join(tmp, b))
+        import sifre as SF
+        SF.sifrele_klasor(tmp, yalniz=B)
+        for b in B:
+            yol = b.replace(os.sep, "/"); icerik = base64.b64encode(open(os.path.join(tmp, b), "rb").read()).decode()
+            for _ in range(6):
+                g = requests.get(f"https://api.github.com/repos/{repo}/contents/{yol}", headers=H, params={"ref": dal}, timeout=30)
+                sha = g.json().get("sha") if g.status_code == 200 else None
+                r = requests.put(f"https://api.github.com/repos/{repo}/contents/{yol}", headers=H, timeout=60,
+                                 json={"message": mesaj, "content": icerik, "branch": dal, **({"sha": sha} if sha else {})})
+                if r.status_code in (200, 201): break
+                time.sleep(2 + random.random() * 3)
+            else:
+                return False
+        print(f"Yayınlandı (içerik API, {len(B)} birim): {', '.join(B)}"); return True
+    except Exception as x:
+        print("içerik API yayını olmadı:", str(x)[:120]); return False
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def yayinla(cikti, mesaj):
     url = os.environ["GH_URL"]; dal = os.environ.get("YAYIN_DAL", "bulten")
     if not os.path.isdir(cikti) or not os.listdir(cikti):
         print("Yayınlanacak çıktı yok."); return
     B = birimler(cikti)
     for deneme in range(int(os.environ.get("YAYIN_DENEME", "14"))):   # 12.12.2026: 8 → 14; yoğun saatlerde 8 deneme yetmedi
+        if deneme == 3 and _api_yayinla(cikti, B, url, dal, mesaj): return   # 3 çakışmadan sonra küçük dosyalar için yedek yol
         tmp = tempfile.mkdtemp()
         try:
             r = sh("git", "clone", "-q", "--depth", "1", "--branch", dal, url, tmp, kontrol=False)
