@@ -2119,7 +2119,11 @@ def test_spot_masa_portfoy_getirisi():
     d = pd.DataFrame({"Open": np.linspace(100, 200, 400), "Close": np.linspace(100, 200, 400)}, index=ix)
     s, n = SM.portfoy([(ix[10], ix[110], "A", "x", 10, 110)], {"A": d}, 0.0)
     beklenen = (d["Open"].iloc[110] / d["Open"].iloc[10] - 1) / SM.MAKS
-    assert n == 1 and abs(s.sum() - beklenen) < 1e-9 and s.index.max() == ix[110]   # çıkış açılışında kapanır, geleceğe uzanmaz
+    assert n == 1 and abs(float((1 + s).prod() - 1) - beklenen) < 1e-9 and s.index.max() == ix[110]   # çıkış açılışında kapanır, geleceğe uzanmaz
+    # bileşik: ikinci işlem büyümüş özkaynağın 1/MAKS'ı kadar; tek gün kaybı özkaynağın %100'ünü aşamaz
+    T2 = [(ix[10], ix[110], "A", "x", 10, 110), (ix[120], ix[200], "B", "x", 120, 200)]
+    s3, _ = SM.portfoy(T2, {"A": d, "B": d.assign(Close=np.r_[d["Close"].to_numpy()[:150], d["Close"].to_numpy()[150:] * 0.01], Open=np.r_[d["Open"].to_numpy()[:150], d["Open"].to_numpy()[150:] * 0.01])}, 0.0)
+    assert -0.2 < s3.min() < -0.09   # tek pozisyonun %99 çöküşü özkaynağın ~%10'u (eski hatada sınırsız)
     s2, n2 = SM.portfoy([(ix[10], ix[110], "A", "x", 10, 110)], {"A": d}, 0.0, giris_izin=lambda k, t: False)
     assert n2 == 0 and len(s2) == 0
 

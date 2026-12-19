@@ -66,12 +66,16 @@ def portfoy(T, V, mal, giris_izin=None, kor=None):
         if kor is not None and any(kor(kod, a[2], t0) for a in acik): continue
         acik.append((t0, t1, kod)); alinan += 1
         c, o = CL[kod], OP[kod]
-        g0 = float(o.iloc[gi]); onceki = 1.0
+        E0 = 1.0 + sum(v for g_, v in gun.items() if g_ < t0)   # 19.12 düzeltme: pozisyon = girişteki ÖZKAYNAĞIN 1/MAKS'ı (bileşik)
+        if E0 <= 0: continue
+        g0 = float(o.iloc[gi]); onceki = 1.0; w = E0 / MAKS
         for j in range(gi, ci):
-            v = float(c.iloc[j]) / g0; gun[c.index[j]] = gun.get(c.index[j], 0.0) + (v - onceki) / MAKS; onceki = v
-        v = float(o.iloc[ci]) / g0 * (1 - mal); gun[o.index[ci]] = gun.get(o.index[ci], 0.0) + (v - onceki) / MAKS
-    s = pd.Series(gun).sort_index()
-    return s, alinan
+            v = float(c.iloc[j]) / g0; gun[c.index[j]] = gun.get(c.index[j], 0.0) + (v - onceki) * w; onceki = v
+        v = float(o.iloc[ci]) / g0 * (1 - mal); gun[o.index[ci]] = gun.get(o.index[ci], 0.0) + (v - onceki) * w
+    p = pd.Series(gun).sort_index()   # günlük kâr/zarar (başlangıç sermayesi 1 birim)
+    if not len(p): return p, alinan
+    E = 1.0 + p.cumsum()
+    return p / E.shift(1).fillna(1.0), alinan   # günlük GETİRİ = o günün kâr/zararı / önceki günün özkaynağı
 
 
 def ozet(s):
