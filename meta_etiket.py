@@ -176,7 +176,7 @@ def calistir(cikti):
     import oto_sanal as OS
     KUR = kurallar_al(OS._al)
     if not KUR: log("kripto günlükte geçen / ileri testte ICT kuralı yok"); return
-    V, onder = FF.veri("kripto", "G")
+    V, onder = __import__("veri_temizle").veri("kripto", "G")
     BTCd = V[onder][["Open", "High", "Low", "Close"]].dropna()
     IK.REF["kripto"] = BTCd
     V = {k: v[["Open", "High", "Low", "Close"]].dropna() for k, v in V.items() if k != onder}

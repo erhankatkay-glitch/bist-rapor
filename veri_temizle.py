@@ -38,3 +38,29 @@ def temizle(V, pz):
         out[k], n = bolunme_duzelt(d, ESIK[pz]); top += n
     print(f"veri temizliği ({pz}): {top} düzeltilmemiş bölünme / bedelsiz düzeltildi", flush=True)
     return out
+
+
+def kripto_tum(tf="G"):
+    """TESTLER İÇİN kripto evreni (19.12.2026, hayatta kalma yanlılığı düzeltmesi): firsat_fabrika.veri("kripto") BUGÜN ≥ 2 milyon $ hacimli
+    ~65 coini alıyordu → bugün zayıflamış / çökmüş coinler geçmişten siliniyor, sonuçlar şişiyordu. Burada BÜTÜN Binance spot USDT çiftleri
+    (stabil ve hisse tokenleri hariç); testler zaten her tarihte o günün hacmine göre evren seçiyor (tarihteki_evren). Borsadan silinenler
+    yine yok (Binance verisi yok). → (V, "BTC")"""
+    import bist_kripto as KR, firsat_fabrika as FF
+    pr = KR.binance_pariteler(); bazlar = sorted({b for b in pr[pr["parite"] == "USDT"]["baz"] if b not in KR.STABIL and not KR.hisse_tokeni_mu(b)})
+    ar, bas = ("4h", "2023-06-01") if tf == "4S" else ("1d", "2019-01-01")
+    V = {}
+    for b in bazlar:
+        try:
+            d = FF._binance_uzun(b, ar, bas)
+            if d is not None and len(d) >= FF.NMIN.get(tf, 60): V[b] = d
+        except Exception: pass
+    print(f"kripto bütün evren ({tf}): {len(bazlar)} çift, verisi alınan {len(V)}", flush=True)
+    return V, "BTC"
+
+
+def veri(pz, tf="G", **kw):
+    """Testlerin ortak veri girişi: kripto → kripto_tum; diğerleri → firsat_fabrika.veri + BIST temizliği. Fırsat fabrikasının kendisi değişmez."""
+    import firsat_fabrika as FF
+    if pz == "kripto": return kripto_tum(tf)
+    v = FF.veri(pz, tf, **kw); V, on = v if isinstance(v, tuple) else (v, None)
+    return temizle(V, pz), on

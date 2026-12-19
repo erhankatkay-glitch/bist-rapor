@@ -102,6 +102,10 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
         except Exception as x:
             log("model", model, kod, str(x)[:80]); continue
         if not L: continue
+        ev_ = d0.attrs.get("evren")   # 19.12: kripto bütün evren → yalnız o TARİHTE hacme göre ilk 70'teyken girilen işlemler (likit, hayatta kalma yanlılığı yok)
+        if ev_ is not None:
+            L = [x for x in L if 0 <= x.get("gi", -1) < len(ev_) and ev_[x["gi"]]]
+            if not L: continue
         if TERS:   # her kurulumun ters işlemi (aynı giriş anı)
             o_, h_, l_, c_ = IK.diziler(d); L2 = []
             for x in L:
@@ -297,13 +301,20 @@ def calistir(cikti):
     for pz in ("bist", "abd", "emtia", "kripto"):
         if not ist(pz, "G"): continue
         try:
-            V, onder = FF.veri(pz, "G"); V = __import__("veri_temizle").temizle(V, pz)
+            V, onder = __import__("veri_temizle").veri(pz, "G")
             if onder in V:
                 try: G[f"haftalik_{pz}"] = {"varlik": onder, **haftalik_profil(V[onder])}
                 except Exception: pass
             if onder in V: IK.REF[pz] = V[onder][["Open", "High", "Low", "Close"]].dropna()
+            if pz == "kripto":   # o tarihteki evren (bütün Binance USDT çiftlerinden, 30 günlük dolar hacmine göre ilk 70)
+                import strateji_test as ST_
+                V = {k: v.dropna(subset=["Open", "High", "Low", "Close"]) for k, v in V.items()}
+                EVk = ST_.tarihteki_evren({k: v for k, v in V.items() if k != onder and "Volume" in v}, pencere=30)
+            else: EVk = {}
             V = {k: v[["Open", "High", "Low", "Close"]].dropna() for k, v in V.items() if k != onder}
-            for v in V.values(): v.attrs["ref"] = pz
+            for k_, v in V.items():
+                v.attrs["ref"] = pz
+                if k_ in EVk: v.attrs["evren"] = np.asarray(EVk[k_], bool)
             log(pz, "G varlık", len(V)); kos(V, MOD_G, pz, "G", "yil")
         except Exception as x:
             log("günlük veri", pz, x)

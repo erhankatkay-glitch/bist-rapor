@@ -81,7 +81,7 @@ def calistir(cikti):
     import firsat_fabrika as FF, ict_kural as IK, ict_test as IT, kv_masa as KM, meta_etiket as ME, oto_sanal as OS
     KUR = ME.kurallar_al(OS._al)
     if not KUR: log("kripto günlükte geçen / ileri testte ICT kuralı yok"); return
-    V, onder = FF.veri("kripto", "G")
+    V, onder = __import__("veri_temizle").veri("kripto", "G")
     IK.REF["kripto"] = V[onder][["Open", "High", "Low", "Close"]].dropna()
     V = {k: v[["Open", "High", "Low", "Close"]].dropna() for k, v in V.items() if k != onder}
     for v in V.values(): v.attrs["ref"] = "kripto"

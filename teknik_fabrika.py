@@ -110,7 +110,7 @@ def calistir(cikti, tf="G", pz="kripto"):
     """pz: kripto (vadeli: uzun + kısa; o tarihteki ilk 70) · bist / abd / emtia (spot: yalnız uzun, bütün evren)."""
     import firsat_fabrika as FF, strateji_test as ST, ict_test as IT, kv_masa_test as KT
     t0 = time.time(); NMIN = NMIN_PZ[pz]; mal = MALIYET[pz]
-    v = FF.veri(pz, tf, kripto_n=150) if pz == "kripto" else FF.veri(pz, tf); V = __import__("veri_temizle").temizle(v[0] if isinstance(v, tuple) else v, pz)
+    v = __import__("veri_temizle").veri(pz, tf); V = v[0]
     onder = v[1] if isinstance(v, tuple) and len(v) > 1 else None
     # PİYASA REJİMİ (öncünün günlük kapanışından; teknik_kutuphane.rejim_serisi): fabrikaya süzgeç olarak girer (rejime özel strateji) ve
     # her stratejinin rejim kimliği (yükseliş / düşüş / yatay sonuçları) raporlanır. 4 saatlikte öncünün tamamlanmış günleri kullanılır.
