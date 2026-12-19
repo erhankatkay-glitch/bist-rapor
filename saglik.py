@@ -174,6 +174,11 @@ def calistir(cikti):
     KL = al("degerlendirme/kriz_lab.json") or {}
     if KL.get("temel"): out["kriz_lab"] = {"temel": KL["temel"], "yorum": KL.get("yorum"), "zaman": KL.get("zaman"),
                                            "kriz_en_kotu": sorted(KL.get("kriz") or [], key=lambda k: k.get("sonuc_usd") if k.get("sonuc_usd") is not None else 0)[:3]}
+    YG = al("yapisal/golge.json") or {}; YT = (al("degerlendirme/yapisal.json") or {}).get("sonuc") or {}
+    if YG.get("ozet") is not None or YT:   # yapısal faktörler: test ↔ canlı gölge (haftalık)
+        out["yapisal"] = {"canli": YG.get("ozet") or {}, "zaman": YG.get("zaman"),
+                          "test": {k: {"karar": v.get("karar"), "t": (v.get("net") or {}).get("t"), "ort_hafta": (v.get("net") or {}).get("ort_hafta"),
+                                       "sharpe": (v.get("net") or {}).get("sharpe_yil")} for k, v in YT.items() if isinstance(v, dict)}}
     sy = {}
     for m in M: sy[m["durum"]] = sy.get(m["durum"], 0) + 1
     out["sayim"] = sy; out["bayat"] = [t["ad"] for t in tz if t["durum"] == "bayat"]
