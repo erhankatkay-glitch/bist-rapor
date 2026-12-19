@@ -274,7 +274,74 @@ def rejim_kontrol(cikti, adet=120, gun=730):
     json.dump(out, open(os.path.join(cikti, "degerlendirme", "igne_rejim.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
-if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "rejim":
+ERKEN = {   # (ad: (ivme penceresi saat, ivme eşiği, en yakın seviye en çok kaç ATR, en az kaç seviye %2 içinde))
+    "simdiki (3 saat %0,4, 1,5 ATR)": (3, 0.004, 1.5, 2),
+    "1 saat ivme (%0,3)": (1, 0.003, 1.5, 2),
+    "ivme şartı yok (yalnız yakınlık)": (1, -1.0, 1.5, 2),
+    "erken yaklaşım (2,5 ATR, 3 saat %0,4)": (3, 0.004, 2.5, 2),
+    "erken + ivme yok (2,5 ATR)": (1, -1.0, 2.5, 2),
+}
+
+
+def erken_kontrol(cikti, adet=120, gun=730):
+    """19.12.2026 (kullanıcı: "iğne sinyali en erken nasıl verilir; fiyat ve pozisyon avantajı"): uyarının TETİK şartları gevşetilerek
+    daha erken sinyal biçimleri aynı V1 işlemiyle (seviyeye doğru, sonraki açılış, stop 1 ATR, hedef = seviye, ≤ 24 saat) karşılaştırılır.
+    Uyarı seviyeleri canlı modülün kendisinden (igne.uyari); yalnız tetik eşikleri değişir. Her biri: hepsi / BTC rejimi yönünde ×
+    maliyet %0,15 / maker %0,05. Ölçüt: net R > 0, rastgeleye göre fazla ≥ 0,05R, haftaya kümeli t ≥ 3. Çıktı: degerlendirme/igne_erken.json."""
+    import kv_masa as KM, kv_masa_test as KT, oto_sanal as OS
+    rng = np.random.default_rng(17); EV = KM.evren(OS._al)[:adet]
+    def gun_rejim(d):
+        g = d["Close"].resample("1D").last().dropna(); sm = g.rolling(50).mean()
+        return pd.Series(np.where(g > sm, 1, -1), index=g.index).where(sm.notna()).shift(1)
+    btc = saatlik("BTC", gun); RB = gun_rejim(btc) if btc is not None else None
+    L = []
+    for b in EV:
+        try: d = saatlik(b, gun)
+        except Exception: continue
+        if d is None or len(d) < PENCERE + 200: continue
+        o, h, l, c = (d[x].to_numpy(float) for x in ("Open", "High", "Low", "Close")); A = atr_seri(h, l, c); n = len(c)
+        mesgul = {k: -1 for k in ERKEN}
+        for t in range(PENCERE, n - 2):
+            if all(t <= m for m in mesgul.values()): continue
+            sl = slice(t + 1 - PENCERE, t + 1)
+            try: u = IG.uyari(h[sl], l[sl], c[sl])
+            except Exception: u = None
+            if not u or not u.get("seviyeler"): continue
+            p = c[t]; a = IG.atr(h[sl], l[sl], c[sl]); s1 = float(u["seviyeler"][0]); yon = int(u["yon"])
+            if not a > 0: continue
+            yakin_say = sum(1 for x in u["seviyeler"] if abs(x - p) / p <= 0.02); uz = abs(s1 - p) / a
+            for ad, (sa, esik, maks_atr, min_say) in ERKEN.items():
+                if t <= mesgul[ad] or yakin_say < min_say or uz > maks_atr: continue
+                iv = (c[t] / c[t - sa] - 1) * yon
+                if iv < esik: continue
+                x = islem("V1", (t, yon, s1, float(p), float(a)), o, h, l, c, A)
+                if not x: continue
+                gi, cj, ty, R, st_k, hd_k, risk = x; mesgul[ad] = cj
+                rb = RB.asof(d.index[gi].normalize()) if RB is not None else np.nan
+                L.append({"ad": ad, "t": str(d.index[gi])[:10], "yon": ty, "Rb": R + MAL / risk, "risk": risk, "uzaklik_atr": uz,
+                          "rs": rastgele(rng, o, h, l, c, A, ty, st_k, hd_k), "btc_uyum": bool(rb == rb and rb == ty)})
+        log(b, len(L))
+    D = pd.DataFrame(L).dropna(subset=["rs"]); out = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "aciklama": erken_kontrol.__doc__, "sonuc": {}}
+    for ad in ERKEN:
+        for sz, m in (("hepsi", None), ("btc_yonunde", "btc_uyum")):
+            X = D[D["ad"] == ad]
+            if m: X = X[X[m]]
+            if len(X) < 30: continue
+            for mal_ad, mal in (("%0,15", MAL), ("maker %0,05", 0.0005)):
+                Rn = X["Rb"] - mal / X["risk"]; rsn = X["rs"] + (MAL - mal) / X["risk"]; fz = (Rn - rsn).to_numpy()
+                out["sonuc"][f"{ad} · {sz} · {mal_ad}"] = {"n": int(len(X)), "ort_R": round(float(Rn.mean()), 3), "fazla_R": round(float(fz.mean()), 3),
+                                                          "kazanma": round(float((Rn > 0).mean()), 3), "t_kume": round(float(KT._t_kume(fz, list(X["t"])) or 0), 2),
+                                                          "ort_uzaklik_atr": round(float(X["uzaklik_atr"].mean()), 2)}
+    iyi = [k for k, x in out["sonuc"].items() if x["ort_R"] > 0 and x["fazla_R"] >= 0.05 and x["t_kume"] >= 3]
+    out["karar"] = ("tam kapıya alınmaya değer: " + ", ".join(iyi)) if iyi else "kaldı (daha erken sinyal de t ≥ 3 ile artıya geçmedi)"
+    log("İĞNE ERKEN:", {k: (x["n"], x["ort_R"], x["fazla_R"], x["t_kume"]) for k, x in out["sonuc"].items()}, out["karar"])
+    os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
+    json.dump(out, open(os.path.join(cikti, "degerlendirme", "igne_erken.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "erken":
+    erken_kontrol(sys.argv[2] if len(sys.argv) > 2 else "cikti")
+elif __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "rejim":
     rejim_kontrol(sys.argv[2] if len(sys.argv) > 2 else "cikti")
 elif __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "dokunma":
     dokunma(sys.argv[2] if len(sys.argv) > 2 else "cikti")
