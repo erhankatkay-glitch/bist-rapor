@@ -89,6 +89,9 @@ def _ters_r(o, h, l, c, x):
     return None if res is None else (res[0], (Em - Sm) / Em, res[1])
 
 
+_EVREN = {}   # "pz:kod" → o tarihteki evren maskesi (bool dizi)
+
+
 def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=None, saat=None, topla=None):
     """topla: liste verilirse her işlem (x, net R, giriş uzayındaki mum tablosu) eklenir (meta_etiket.py havuzu için; sonuç değişmez)."""
     rng = rng or np.random.default_rng(5); T, P = [], []
@@ -102,7 +105,7 @@ def degerlendir(V, model, pz, tf, yon, mal, donem="yil", rng=None, vadeli_mal=No
         except Exception as x:
             log("model", model, kod, str(x)[:80]); continue
         if not L: continue
-        ev_ = d0.attrs.get("evren")   # 19.12: kripto bütün evren → yalnız o TARİHTE hacme göre ilk 70'teyken girilen işlemler (likit, hayatta kalma yanlılığı yok)
+        ev_ = _EVREN.get(d0.attrs.get("evren_k"))   # 19.12: kripto bütün evren → yalnız o TARİHTE hacme göre ilk 70'teyken girilen işlemler (likit, hayatta kalma yanlılığı yok)
         if ev_ is not None:
             L = [x for x in L if 0 <= x.get("gi", -1) < len(ev_) and ev_[x["gi"]]]
             if not L: continue
@@ -315,7 +318,7 @@ def calistir(cikti):
             V = {k: v[["Open", "High", "Low", "Close"]].dropna() for k, v in V.items() if k != onder}
             for k_, v in V.items():
                 v.attrs["ref"] = pz
-                if k_ in EVk: v.attrs["evren"] = np.asarray(EVk[k_], bool)
+                if k_ in EVk: _EVREN[f"{pz}:{k_}"] = np.asarray(EVk[k_], bool); v.attrs["evren_k"] = f"{pz}:{k_}"   # dizi attrs'a konmaz (pandas karşılaştırması bozulur)
             log(pz, "G varlık", len(V)); kos(V, MOD_G, pz, "G", "yil")
         except Exception as x:
             log("günlük veri", pz, x)

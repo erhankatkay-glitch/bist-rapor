@@ -2235,3 +2235,19 @@ def test_binance_anlik_kz():
     assert abs(D["poz"]["a"]["kar_acik"] - 0.39) < 1e-9 and D["poz"]["a"]["isaret"] == 0.105
     assert abs(D["poz"]["b"]["kar_acik"] - 5.0) < 1e-9          # SHORT, işaret positionRisk'te yok → premiumIndex
     assert abs(D["kar_acik"] - 5.39) < 1e-9
+
+
+def test_ict_evren_maskesi_attrs_disinda():
+    import numpy as np, pandas as pd, ict_test as IT, ict_kural as IK, strateji_test as ST
+    rng = np.random.default_rng(1); V = {}
+    for i in range(6):
+        n = 900; ix = pd.date_range(end="2026-12-18", periods=n, freq="D", tz="UTC")
+        c = 100 * np.exp(np.cumsum(rng.normal(0, .03, n))); o = np.r_[c[0], c[:-1]]
+        V[f"C{i}"] = pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.01, "Low": np.minimum(o, c) * 0.99, "Close": c, "Volume": 1e6 * (i + 1)}, index=ix)
+    EVk = ST.tarihteki_evren(V, n=3, pencere=30)
+    W = {k: v[["Open", "High", "Low", "Close"]].dropna() for k, v in V.items()}
+    IK.REF["kripto"] = W["C0"]
+    tum = IT.degerlendir(W, "IFVG", "kripto", "G", "uzun", 0.001, "yil").get("islem", 0)
+    for k, v in W.items(): v.attrs["ref"] = "kripto"; IT._EVREN["kripto:" + k] = np.asarray(EVk[k], bool); v.attrs["evren_k"] = "kripto:" + k
+    mask = IT.degerlendir(W, "IFVG", "kripto", "G", "uzun", 0.001, "yil").get("islem", 0)
+    assert tum > 0 and 0 < mask < tum   # maske işlem siler ama hepsini değil (eski hata: dizi attrs'ta → model hatası, 0 işlem)
