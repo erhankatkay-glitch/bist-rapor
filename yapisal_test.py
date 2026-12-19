@@ -116,7 +116,9 @@ def calistir(cikti, adet=120):
             if bas: Cx, Sx, Mx = C[C.index >= bas], skor[skor.index >= bas], M[M.index >= bas]; Fx = FON[FON.index >= bas] if FON is not None else None
             Mx = (Mx.reindex(columns=Sx.columns).fillna(False).astype(bool) & Sx.notna())
             R_[ad] = (portfoy(Sx, Cx, Fx, Mx, ters), portfoy(Sx, Cx, Fx, Mx, ters, mal=2 * MAL))
-        ort = pd.concat([R_[a_][0] for a_ in R_], axis=1).dropna(); ort2 = pd.concat([R_[a_][1] for a_ in R_], axis=1).dropna()
+        hft = lambda r: r.groupby(r.index.to_period("W")).sum()   # iki faktörün yeniden dengeleme günleri farklı: takvim haftasına göre eşle
+        ort = pd.concat([hft(R_[a_][0]) for a_ in R_], axis=1).dropna(); ort2 = pd.concat([hft(R_[a_][1]) for a_ in R_], axis=1).dropna()
+        ort.index = ort.index.to_timestamp(); ort2.index = ort2.index.to_timestamp()
         b1, b2 = ort.mean(1), ort2.mean(1); I, I2 = istat(b1), istat(b2)
         esik_b = float(np.mean([sonuc[a_]["rastgele_ort"] for a_ in R_]) + 1.645 * 0.5 * math.sqrt(sum((sonuc[a_]["rastgele_esik95"] - sonuc[a_]["rastgele_ort"]) ** 2 for a_ in R_)))
         k, n_ = karar(I, I2, esik_b)
