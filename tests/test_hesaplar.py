@@ -2214,3 +2214,24 @@ def test_sure_testi_sinirsiz_esit_ve_sinir_calisir():
     a = [(x["gi"], x["ci"]) for x in ST.islemler(d, sin)]; b = [(x["gi"], x["ci"]) for x in SU.islemler_sureli(d, sin, None)]
     assert a == b and len(a) > 5   # sınırsız = asıl test motoru
     c10 = SU.islemler_sureli(d, sin, 10); assert c10 and max(x["gun"] for x in c10) <= 10
+
+
+def test_binance_anlik_kz():
+    """19.12.2026: kart için açık aynaların işaret fiyatı ve gerçekleşmemiş K/Z (ayna başına; emir göndermez)."""
+    import binance_vadeli as BV
+
+    class B:
+        ortam = "testnet"
+        def istek(self, y, yol, p=None, imzali=True):
+            assert y == "GET"
+            if yol == "/fapi/v2/positionRisk": return [{"symbol": "LISTAUSDT", "positionSide": "LONG", "positionAmt": "100", "markPrice": "0.1050"}]
+            if yol == "/fapi/v1/premiumIndex": return {"markPrice": "2.0"}
+            raise AssertionError(yol)
+
+    H = BV.Hesap(B())
+    D = {"poz": {"a": {"sem": "LISTAUSDT", "yon": 1, "adet": 100.0, "giris": 0.1011},
+                 "b": {"sem": "XUSDT", "yon": -1, "adet": 10.0, "giris": 2.5}}}
+    BV._anlik(H, D)
+    assert abs(D["poz"]["a"]["kar_acik"] - 0.39) < 1e-9 and D["poz"]["a"]["isaret"] == 0.105
+    assert abs(D["poz"]["b"]["kar_acik"] - 5.0) < 1e-9          # SHORT, işaret positionRisk'te yok → premiumIndex
+    assert abs(D["kar_acik"] - 5.39) < 1e-9

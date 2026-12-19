@@ -319,7 +319,29 @@ def tur(H, oku, D, simdi, ol=None):
     finally:
         D["gorulen"] = sorted(gorulen)[-3000:]; D["kapali"] = D["kapali"][-1000:]
         D["bakiye"] = bakiye; D["zaman"] = simdi.isoformat(timespec="minutes"); D["ortam"] = H.B.ortam
+        try: _anlik(H, D)
+        except Exception as ex: print("anlık K/Z okunamadı:", type(ex).__name__)
     return ol
+
+
+def _anlik(H, D):
+    """19.12.2026: açık aynaların anlık durumu (uygulama kartı için): borsanın işaret fiyatı ve gerçekleşmemiş K/Z.
+    K/Z ayna başına işaret fiyatından hesaplanır (aynı coinde iki ayna aynı yönde olsa da borsanın toplam rakamı iki kez sayılmasın).
+    Hiçbir emir göndermez; okunamazsa kart eski haliyle kalır."""
+    isaret = {}
+    for x in H.B.istek("GET", "/fapi/v2/positionRisk") or []:
+        try: f = float(x.get("markPrice") or 0)
+        except (TypeError, ValueError): f = 0.0
+        if f > 0: isaret[x["symbol"]] = f
+    top = 0.0
+    for m in D.get("poz", {}).values():
+        f = isaret.get(m["sem"])
+        if not f:
+            try: f = H.isaret(m["sem"])
+            except Exception: continue
+        kz = (f - m["giris"]) * m["yon"] * m["adet"]
+        m["isaret"] = f; m["kar_acik"] = round(kz, 4); top += kz
+    D["kar_acik"] = round(top, 4); D["anlik_zaman"] = D.get("zaman")
 
 
 def _yeni(H, K, D, sem, gorulen, bas, simdi, ol, bakiye, kullanilabilir, sinir_alti, oku):

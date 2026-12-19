@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v194";
+const SAYFA_SURUM = "v195";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1514,7 +1514,12 @@ async function masaSayfa() {   // 🧠 Kripto Vadeli Masası: ayrı bölüm (Bin
     const bk = (BN.kapali || []).filter(x => x.kaynak === "kvmasa"), net = x => x.kar_net != null ? x.kar_net : (x.kar || 0), top = bk.reduce((a, x) => a + net(x), 0);
     const ort = {testnet: "DEMO (sahte para)", demo: "DEMO (sahte para)", gercek: "GERÇEK HESAP"}[BN.ortam] || BN.ortam || "";
     h += `<div class="kart" style="font-size:12px"><b>🟡 Binance · ${esc(ort)}</b> · bakiye $${tr(BN.bakiye || 0, 2)}${BN.bakiye0 ? ` (başlangıç $${tr(BN.bakiye0, 2)})` : ""} · açık ${Object.keys(BN.poz || {}).length} · masa kapanan ${bk.length}${bk.length ? ` · net ${top >= 0 ? "+" : "−"}$${tr(Math.abs(top), 2)}` : ""}
-      ${Object.values(BN.poz || {}).map(m => `<div class="not" style="font-size:11px;margin-top:3px">${esc(String(m.kod).replace("/USDT", ""))} ${m.yon > 0 ? "LONG" : "SHORT"} ${m.kaldirac}x · giriş ${tr(m.giris / (m.carpan || 1), 6)} · borsada stop ${tr(m.stop / (m.carpan || 1), 6)}${m.stop_id ? "" : " ⚠️ stop yok"}</div>`).join("")}
+      ${BN.kar_acik != null && Object.keys(BN.poz || {}).length ? `<div style="font-size:12px;margin-top:4px">Anlık özkaynak <b>$${tr((BN.bakiye || 0) + BN.kar_acik, 2)}</b> · açık pozisyonlar <b class="${rk(BN.kar_acik)}">${BN.kar_acik >= 0 ? "+" : "−"}$${tr(Math.abs(BN.kar_acik), 2)}</b></div>` : ""}
+      ${Object.values(BN.poz || {}).map(m => { const c = m.carpan || 1, g = m.giris / c, st = m.stop / c, f = m.isaret != null ? m.isaret / c : null;
+        const R = m.kar_acik != null && m.risk_usd > 0 ? m.kar_acik / (m.risk_usd * (m.adet0 ? m.adet / m.adet0 : 1)) : null;
+        const yuzde = f != null && g ? (f - g) / g * m.yon * 100 : null, stopUzak = f != null && f ? Math.abs(f - st) / f * 100 : null;
+        const kz = m.kar_acik == null ? "" : `<br><span style="font-size:12px">şimdi ${tr(f, 6)} · <b class="${rk(m.kar_acik)}">${m.kar_acik >= 0 ? "+" : "−"}$${tr(Math.abs(m.kar_acik), 2)} (${yuzde >= 0 ? "+" : "−"}%${tr(Math.abs(yuzde), 2)}${R != null ? " · " + (R >= 0 ? "+" : "") + tr(R, 2) + "R" : ""})</b>${stopUzak != null ? ` · stopa %${tr(stopUzak, 1)}` : ""}</span>`;
+        return `<div class="not" style="font-size:11px;margin-top:3px">${esc(String(m.kod).replace("/USDT", ""))} ${m.yon > 0 ? "LONG" : "SHORT"} ${m.kaldirac}x · giriş ${tr(g, 6)} · borsada stop ${tr(st, 6)}${m.stop_id ? "" : " ⚠️ stop yok"}${kz}</div>`; }).join("")}
       ${bk.slice(-5).reverse().map(x => `<div class="not" style="font-size:11px;margin-top:3px">${net(x) >= 0 ? "✅" : "🔴"} ${esc(String(x.kod).replace("/USDT", ""))} ${x.yon > 0 ? "LONG" : "SHORT"} ${net(x) >= 0 ? "+" : "−"}$${tr(Math.abs(net(x)), 2)}${x.kar_net != null ? " (net)" : ""} · ${esc(x.sebep || "")}</div>`).join("")}
       <div class="not" style="font-size:10.5px;margin-top:4px">Son aynalama: ${esc(tarihSaat(BN.zaman))}. Net = Binance gelir kaydı (kâr/zarar + komisyon + fonlama).</div></div>`;
   }
