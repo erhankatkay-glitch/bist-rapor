@@ -44,7 +44,7 @@ def veri(pz):
     DV = pd.DataFrame({k: pd.Series((d["Close"] * d["Volume"]).astype(float).to_numpy(), index=_ix(d.index))[lambda z: ~z.index.duplicated()] for k, d in V.items()}).sort_index()
     bugun = pd.Timestamp.now(tz="UTC").tz_localize(None).normalize()
     C, DV = C[C.index < bugun], DV.reindex(C.index)[C.index < bugun]
-    return C, DV
+    return C, DV, V
 
 
 def fonlama(kodlar, bas="2020-01-01"):
@@ -82,6 +82,20 @@ def ozellikler_ta(C):
             "ema200_uzak": C / ema(200) - 1, "bollinger_b": (C - (m20 - 2 * s20)) / (4 * s20), "donchian20_konum": (C - lo20) / (hi20 - lo20),
             "macd_hist": (macd - macd.ewm(span=9, adjust=False).mean()) / C, "stokastik14": (C - lo14) / (hi14 - lo14),
             "yukselen_gun21": (g > 0).astype(float).rolling(21, min_periods=15).mean()}
+
+
+def ozellikler_fibo(V, C, kripto):
+    """FiboAyna günlük yapısının GENEL adlı sayısal sonuçları (şifreli modül yalnız çağrılır; kural değişmez, kayda yazılmaz). Her haftalık
+    tarih için yalnız o güne kadarki mumlar. Anahtar yoksa boş."""
+    if not os.environ.get("FIBO_ANAHTAR"): return {}
+    import fibo_yukle; fibo_yukle.ac(); import fibo_tarama as FT
+    tarihler = [C.index[i] for i in range(70, len(C.index) - TUT, TUT)]; kayit = {}
+    for k, d in V.items():
+        try: kayit[k] = FT.siralayici_ozellik(d, kripto, tarihler)
+        except Exception: pass
+    adlar = sorted({a for o in kayit.values() for v in o.values() for a in v})
+    return {a: pd.DataFrame({k: pd.Series({t: v.get(a) for t, v in o.items()}, dtype=float) for k, o in kayit.items()}).reindex(C.index).reindex(columns=C.columns)
+            for a in adlar}
 
 
 def _sira(s):
@@ -156,15 +170,22 @@ def calistir(cikti, piyasalar=("kripto", "bist")):
     out = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "aciklama": __doc__, "piyasa": {}}
     for pz in piyasalar:
         try:
-            C, DV = veri(pz)
+            C, DV, V = veri(pz)
             F = fonlama(list(C.columns)) if pz == "kripto" else None
             X0 = ozellikler(C, DV, F); XT = {**X0, **ozellikler_ta(C)}
+            try: XF = ozellikler_fibo(V, C, pz == "kripto")
+            except Exception as ex: XF = {}; log("fibo özellikleri alınamadı:", str(ex)[:80])
+            XT_all = {**XT, **XF}
             X = X0; ozl = list(X)   # teknik göstergeler gerçekten bilgi katıyor mu? aynı panel ve haftalarda iki set karşılaştırılır
-            P = panel(C, DV, XT, LIKIT[pz])   # panel bütün özelliklerle; varyantlar sütun alt kümesi
+            P = panel(C, DV, XT_all, LIKIT[pz])   # panel bütün özelliklerle; varyantlar sütun alt kümesi
             log(pz, "varlık", C.shape[1], "hafta", len(P), "ort. kesit", round(float(np.mean([len(p) for p in P])), 1) if P else 0)
             if len(P) < EGIT_ILK + 60: out["piyasa"][pz] = {"not": f"yetersiz hafta ({len(P)})"}; continue
             netT, katsT = ileri_yuru(P, list(XT), pz, MAL[pz]); IT = istat(netT)
             log("SIRALAYICI", pz, "teknik eklenmiş (", len(XT), "özellik):", IT)
+            IF, katsF = {}, []
+            if XF:
+                netF, katsF = ileri_yuru(P, ozl + list(XF), pz, MAL[pz]); IF = istat(netF)
+                log("SIRALAYICI", pz, "FiboAyna eklenmiş (", len(ozl) + len(XF), "özellik):", IF)
             net, kats = ileri_yuru(P, ozl, pz, MAL[pz]); net2, _ = ileri_yuru(P, ozl, pz, 2 * MAL[pz])
             kv = kiyas(P, pz, MAL[pz], set(net.index))
             I, I2, K = istat(net), istat(net2), istat(kv)
@@ -179,7 +200,10 @@ def calistir(cikti, piyasalar=("kripto", "bist")):
                                  "katsayi_gecmisi": kats[-8:],
                                  "teknik_eklenmis": {"ozellik": len(XT), "sonuc": IT, "son_katsayilar": katsT[-1][1] if katsT else None,
                                                      "yorum": ("teknik göstergeler katkı sağladı" if (IT.get("sharpe_yil") or 0) > (I.get("sharpe_yil") or 0) + 0.1
-                                                               else "teknik göstergeler ek bilgi katmadı")}}
+                                                               else "teknik göstergeler ek bilgi katmadı")},
+                                 "fibo_eklenmis": ({"ozellik": len(ozl) + len(XF), "sonuc": IF, "son_katsayilar": katsF[-1][1] if katsF else None,
+                                                    "yorum": ("FiboAyna yapısı katkı sağladı" if (IF.get("sharpe_yil") or 0) > (I.get("sharpe_yil") or 0) + 0.1
+                                                              else "FiboAyna yapısı ek bilgi katmadı")} if XF else {"not": "anahtar yok / özellik alınamadı"})}
             log("SIRALAYICI", pz, karar, I, "kıyas", K, neden, "katsayı", kats[-1][1] if kats else None)
         except Exception as ex:
             import traceback; traceback.print_exc(); out["piyasa"][pz] = {"hata": str(ex)[:200]}
