@@ -2177,4 +2177,6 @@ def test_yapisal_golge_haftalik_defter(tmp_path, monkeypatch):
     assert set(D["acik"]) == {"momentum_3h", "fonlama_tasima"} and D["hafta"] == []
     assert len(D["acik"]["momentum_3h"]["uzun"]) == 10 and not set(D["acik"]["momentum_3h"]["uzun"]) & set(D["acik"]["momentum_3h"]["kisa"])
     monkeypatch.setenv("DURUM_KLON", str(tmp_path / "c1")); YG.calistir(str(tmp_path / "c2"))
-    D2 = json.load(open(tmp_path / "c2" / "yapisal" / "golge.json")); assert len(D2["hafta"]) == 2   # geçen haftanın listeleri kapandı
+    D2 = json.load(open(tmp_path / "c2" / "yapisal" / "golge.json")); assert len(D2["hafta"]) == 3   # iki faktör kapandı + birleşik
+    b_ = [h for h in D2["hafta"] if h["ad"] == "birlesik"][0]; m_ = [h["getiri"] for h in D2["hafta"] if h["ad"] != "birlesik"]
+    assert abs(b_["getiri"] - sum(m_) / 2) < 1e-5
