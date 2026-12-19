@@ -73,6 +73,7 @@ jobs:
             ict_kripto_gunici) ICT_SADECE="kripto:1S,kripto:5D" python -u ict_test.py cikti ;;
             ict_bist) ICT_SADECE="bist:G" python -u ict_test.py cikti ;;
             ict_kripto_g) ICT_SADECE="kripto:G" python -u ict_test.py cikti ;;
+            ict_abd) ICT_SADECE="abd:G" python -u ict_test.py cikti ;;
             *) python -u strateji_test.py cikti ${{ inputs.ad }} ;;
           esac
       - run: python yayinla.py cikti "Strateji değerlendirmesi ${{ inputs.ad }} $(date -u +%FT%H%M)"

@@ -35,7 +35,8 @@ def islemleri_topla(pz, V, karar):
     import strateji_test as ST
     T = []
     kurallar = [k for k in ST.K6 if karar.get(("k6", k)) == "geçti" and k != "k6_bosluk"] + (["ema_jma"] if karar.get(("ejma",)) == "geçti" else [])
-    EV = ST.tarihteki_evren(V, pencere=30) if pz == "kripto" else None
+    _N = __import__("veri_temizle").EVREN_N.get(pz)
+    EV = ST.tarihteki_evren(V, n=_N, pencere=30) if _N else None
     for st in kurallar:
         for k, d in V.items():
             d = d.dropna(subset=["Open", "Close"])

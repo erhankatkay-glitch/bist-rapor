@@ -62,7 +62,8 @@ def calistir(cikti):
             V = VT.veri(pz, "G")[0]
         except Exception as ex: log("veri", pz, ex); continue
         V = {k: d.dropna(subset=["Open", "Close"]) for k, d in V.items() if d is not None and k not in ("XU100", "^GSPC")}
-        EV = ST.tarihteki_evren(V, pencere=30) if pz == "kripto" else None
+        _N = VT.EVREN_N.get(pz)
+        EV = ST.tarihteki_evren(V, n=_N, pencere=30) if _N else None
         mal = ST.MALIYET[pz]
         for st in kur:
             L = {s: [] for s in SURE}

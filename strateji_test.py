@@ -201,7 +201,8 @@ def tarihteki_evren(veri, n=EVREN_N, pencere=30):
 def degerlendir(veri, pz, tf, yon_mod="uzun", tohum=7, strateji="ema_jma"):
     mal = MALIYET[pz]; rng = np.random.default_rng(tohum)
     T, rast, bh, sure = [], [], [], 0
-    EV = tarihteki_evren(veri, pencere=180 if tf == "4S" else 30) if pz == "kripto" else None   # 30 GÜN (4 saatlikte 180 mum)
+    _N = __import__("veri_temizle").EVREN_N.get(pz) if (pz == "kripto" or tf == "G") else None
+    EV = tarihteki_evren(veri, n=_N, pencere=180 if tf == "4S" else 30) if _N else None   # o tarihteki evren (kripto 70 / BIST 150 / ABD 200)
     for k, d in veri.items():
         d = d.dropna(subset=["Open", "Close"])
         if len(d) < 300: continue

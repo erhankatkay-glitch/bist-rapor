@@ -58,9 +58,27 @@ def kripto_tum(tf="G"):
     return V, "BTC"
 
 
+EVREN_N = {"kripto": 70, "bist": 150, "abd": 200}   # testlerde her TARİHTE o günün 30 günlük hacmine göre seçilen evren büyüklüğü
+
+
 def veri(pz, tf="G", **kw):
-    """Testlerin ortak veri girişi: kripto → kripto_tum; diğerleri → firsat_fabrika.veri + BIST temizliği. Fırsat fabrikasının kendisi değişmez."""
+    """Testlerin ortak veri girişi (19.12.2026 — "sektörü bütün içindeki hisse / coinle tara"): BÜTÜN evren indirilir, testler her tarihte
+    o günün hacmine göre ilk EVREN_N[pz]'yi kullanır (tarihteki_evren) → bugün büyük olanı geçmişe taşıyan hayatta kalma yanlılığı yok.
+    kripto: bütün Binance USDT çiftleri · bist: bütün BIST hisseleri (önceden bugünkü hacimle ilk 150) · abd: likit ABD hisselerinin ilk 1000'i
+    (önceden bugünkü hacimle ilk 200; Yahoo'da borsadan silinenler yok) · emtia: sabit liste. Fırsat fabrikasının kendisi değişmez."""
     import firsat_fabrika as FF
     if pz == "kripto": return kripto_tum(tf)
+    if pz == "bist" and tf == "G":
+        import bist_evren as EVB
+        df, _, _ = EVB.bist_listesi(); ham = FF._yf([k + ".IS" for k in sorted(df["Kod"])] + ["XU100.IS"], "10y")
+        V = {k[:-3]: d for k, d in ham.items()}
+        print(f"bist bütün evren: {len(df)} hisse, verisi alınan {len(V)}", flush=True)
+        return temizle(V, "bist"), "XU100"
+    if pz == "abd" and tf == "G":
+        import bist_abd as AB
+        lk, _ = AB.likit_hisseler(AB.tum_hisseler()); sem = list(lk.sort_values("Dolar hacim", ascending=False).head(1000)["Sembol"]) + ["^GSPC"]
+        out = FF._yf(sem, "10y"); out = {("SPX" if k == "^GSPC" else k): d for k, d in out.items()}
+        print(f"abd geniş evren: {len(sem) - 1} hisse, verisi alınan {len(out)}", flush=True)
+        return out, "SPX"
     v = FF.veri(pz, tf, **kw); V, on = v if isinstance(v, tuple) else (v, None)
     return temizle(V, pz), on

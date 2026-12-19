@@ -127,7 +127,8 @@ def calistir(cikti, tf="G", pz="kripto"):
     # BAĞLAM (18.12.2026): göreceli güç için öncünün AYNI zaman dilimindeki mumları (kripto BTC, BIST XU100, ABD S&P 500; emtia yok)
     LDR = V.get("BTC") if pz == "kripto" else (V.get(onder) if onder else None)
     if onder in V and pz != "kripto": V = {k: d for k, d in V.items() if k != onder}   # piyasa öncüsü endeks (XU100, S&P 500) varlık değil
-    if pz == "kripto": EV = ST.tarihteki_evren(V, pencere=180 if tf == "4S" else 30)   # 30 günlük hacim (4 saatlikte 180 mum; önceden 5 gündü)
+    _N = __import__("veri_temizle").EVREN_N.get(pz) if (pz == "kripto" or tf == "G") else None
+    if _N: EV = ST.tarihteki_evren({k: d for k, d in V.items() if "Volume" in d}, n=_N, pencere=180 if tf == "4S" else 30)   # 30 günlük hacim (4 saatlikte 180 mum; önceden 5 gündü)
     else: EV = {k: np.ones(len(d), bool) for k, d in V.items()}   # hisse / emtia evreni sabit liste (kripto gibi sonradan doğan kazanan yok)
     YONLER = (1, -1) if pz == "kripto" else (1,)
     try: GEN = TK.genislik_serisi(V, EV)   # piyasa genişliği (o tarihteki evrenle)

@@ -306,10 +306,11 @@ def calistir(cikti):
                 try: G[f"haftalik_{pz}"] = {"varlik": onder, **haftalik_profil(V[onder])}
                 except Exception: pass
             if onder in V: IK.REF[pz] = V[onder][["Open", "High", "Low", "Close"]].dropna()
-            if pz == "kripto":   # o tarihteki evren (bütün Binance USDT çiftlerinden, 30 günlük dolar hacmine göre ilk 70)
+            _N = __import__("veri_temizle").EVREN_N.get(pz)
+            if _N:   # o tarihteki evren (bütün evrenden, 30 günlük hacme göre ilk N: kripto 70 / BIST 150 / ABD 200)
                 import strateji_test as ST_
                 V = {k: v.dropna(subset=["Open", "High", "Low", "Close"]) for k, v in V.items()}
-                EVk = ST_.tarihteki_evren({k: v for k, v in V.items() if k != onder and "Volume" in v}, pencere=30)
+                EVk = ST_.tarihteki_evren({k: v for k, v in V.items() if k != onder and "Volume" in v}, n=_N, pencere=30)
             else: EVk = {}
             V = {k: v[["Open", "High", "Low", "Close"]].dropna() for k, v in V.items() if k != onder}
             for k_, v in V.items():
