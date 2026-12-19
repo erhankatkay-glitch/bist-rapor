@@ -2,8 +2,8 @@
 Soru "bu tek sinyal kazanır mı?" değil: "önümüzdeki hafta hangi varlıklar diğerlerinden İYİ gider?" (Gu, Kelly & Xiu 2020; kripto: Liu,
 Tsyvinski & Wu 2022). BÜTÜN evren (Binance'teki bütün USDT coinleri / bütün BIST hisseleri), her tarihte yalnız O TARİHTE yeterince likit
 olanlar (60 gün ort. işlem hacmi ≥ eşik; sonradan büyüyen kazanan geçmişe taşınmaz).
-Özellikler (t kapanışında bilinen; her hafta kesitsel sıra, −0,5…+0,5): getiri 5/21/63 gün, 21 gün oynaklık, 21 günün en büyük günlük
-getirisi (piyango), hacim ivmesi (5/60 gün), büyüklük (60 gün hacim), kriptoda 7 gün ortalama fonlama.
+Özellikler (t kapanışında bilinen; her hafta kesitsel sıra, −0,5…+0,5) — iki set aynı haftalarda karşılaştırılır: TEMEL = getiri 5/21/63 gün, 21 gün oynaklık, 21 günün en büyük günlük
+getirisi (piyango), hacim ivmesi (5/60 gün), büyüklük (60 gün hacim), kriptoda 7 gün ortalama fonlama; TEKNİK EKLENMİŞ = temel + RSI,\nEMA 20/50/200 uzaklığı, Bollinger %B, Donchian konumu, MACD histogramı, stokastik, yükselen gün oranı (teknik kütüphanenin sürekli karşılıkları).
 Hedef: t → t+7 gün getirisinin kesitsel sırası. Model: ridge (kapalı biçim), GENİŞLEYEN pencere, 13 haftada bir yeniden eğitim, hedefle
 çakışmasın diye son 1 hafta eğitime girmez (arındırma). İlk 104 hafta yalnız eğitim.
 Portföy: kripto uzun üst üçte bir − kısa alt üçte bir (piyasa nötr); BIST yalnız uzun üst üçte bir − evren ortalaması (açığa satış yok).
@@ -67,6 +67,21 @@ def ozellikler(C, DV, F=None):
          "buyukluk": np.log(DV.rolling(60, min_periods=40).mean())}
     if F is not None and len(F.columns): X["fon7"] = F.reindex(C.index).reindex(columns=C.columns).rolling(7, min_periods=5).mean()
     return X
+
+
+def ozellikler_ta(C):
+    """Teknik kütüphanedeki göstergelerin SÜREKLİ (sıralanabilir) karşılıkları — kapanıştan: RSI 14, EMA 20/50/200 uzaklığı, Bollinger %B,
+    Donchian 20 konumu, MACD histogramı (fiyata oranla), stokastik 14, 21 günde yükselen gün oranı. Hepsi t kapanışında bilinir."""
+    g = C.diff(); up = g.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean(); dn = (-g.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean()
+    ema = lambda n: C.ewm(span=n, adjust=False, min_periods=n).mean()
+    m20, s20 = C.rolling(20, min_periods=15).mean(), C.rolling(20, min_periods=15).std()
+    hi20, lo20 = C.rolling(20, min_periods=15).max(), C.rolling(20, min_periods=15).min()
+    hi14, lo14 = C.rolling(14, min_periods=10).max(), C.rolling(14, min_periods=10).min()
+    macd = ema(12) - ema(26)
+    return {"rsi14": 100 - 100 / (1 + up / dn.replace(0, np.nan)), "ema20_uzak": C / ema(20) - 1, "ema50_uzak": C / ema(50) - 1,
+            "ema200_uzak": C / ema(200) - 1, "bollinger_b": (C - (m20 - 2 * s20)) / (4 * s20), "donchian20_konum": (C - lo20) / (hi20 - lo20),
+            "macd_hist": (macd - macd.ewm(span=9, adjust=False).mean()) / C, "stokastik14": (C - lo14) / (hi14 - lo14),
+            "yukselen_gun21": (g > 0).astype(float).rolling(21, min_periods=15).mean()}
 
 
 def _sira(s):
@@ -143,10 +158,13 @@ def calistir(cikti, piyasalar=("kripto", "bist")):
         try:
             C, DV = veri(pz)
             F = fonlama(list(C.columns)) if pz == "kripto" else None
-            X = ozellikler(C, DV, F); ozl = list(X)
-            P = panel(C, DV, X, LIKIT[pz])
+            X0 = ozellikler(C, DV, F); XT = {**X0, **ozellikler_ta(C)}
+            X = X0; ozl = list(X)   # teknik göstergeler gerçekten bilgi katıyor mu? aynı panel ve haftalarda iki set karşılaştırılır
+            P = panel(C, DV, XT, LIKIT[pz])   # panel bütün özelliklerle; varyantlar sütun alt kümesi
             log(pz, "varlık", C.shape[1], "hafta", len(P), "ort. kesit", round(float(np.mean([len(p) for p in P])), 1) if P else 0)
             if len(P) < EGIT_ILK + 60: out["piyasa"][pz] = {"not": f"yetersiz hafta ({len(P)})"}; continue
+            netT, katsT = ileri_yuru(P, list(XT), pz, MAL[pz]); IT = istat(netT)
+            log("SIRALAYICI", pz, "teknik eklenmiş (", len(XT), "özellik):", IT)
             net, kats = ileri_yuru(P, ozl, pz, MAL[pz]); net2, _ = ileri_yuru(P, ozl, pz, 2 * MAL[pz])
             kv = kiyas(P, pz, MAL[pz], set(net.index))
             I, I2, K = istat(net), istat(net2), istat(kv)
@@ -158,7 +176,10 @@ def calistir(cikti, piyasalar=("kripto", "bist")):
             karar = "geçti" if not neden else ("ileri test" if (I.get("t") or 0) >= 2 else "kaldı")
             out["piyasa"][pz] = {"karar": karar, "neden": neden, "siralayici": I, "maliyet_2x": I2, "basit_kiyas": K, "varlik": int(C.shape[1]),
                                  "ort_kesit": round(float(np.mean([len(p) for p in P])), 1), "son_katsayilar": kats[-1][1] if kats else None,
-                                 "katsayi_gecmisi": kats[-8:]}
+                                 "katsayi_gecmisi": kats[-8:],
+                                 "teknik_eklenmis": {"ozellik": len(XT), "sonuc": IT, "son_katsayilar": katsT[-1][1] if katsT else None,
+                                                     "yorum": ("teknik göstergeler katkı sağladı" if (IT.get("sharpe_yil") or 0) > (I.get("sharpe_yil") or 0) + 0.1
+                                                               else "teknik göstergeler ek bilgi katmadı")}}
             log("SIRALAYICI", pz, karar, I, "kıyas", K, neden, "katsayı", kats[-1][1] if kats else None)
         except Exception as ex:
             import traceback; traceback.print_exc(); out["piyasa"][pz] = {"hata": str(ex)[:200]}
