@@ -2062,6 +2062,8 @@ def test_masa_sirali_test():
     assert KM.sprt_strateji(S)["ICT X G"]["karar"] is None and KM.sprt_strateji(S)["ICT X G"]["n"] == 1
     S = {"karsi_olgu": {str(i): {"ad": "ICT X G (ileri test)", "R": -1.0, "kapanis": f"2026-12-{i + 1:02d}T10:00"} for i in range(12)}}
     assert KM.sprt_strateji(S)["ICT X G"]["karar"] == "avantaj yok"
+    S["karsi_olgu"].update({f"e{i}": {"ad": "Y", "R": -1.0, "kapanis": f"2026-11-{i + 1:02d}", "neden": "öğrenen katman eledi"} for i in range(12)})
+    assert "Y" not in KM.sprt_strateji(S)
 
 
 def test_binance_kademeli_gercek_para():

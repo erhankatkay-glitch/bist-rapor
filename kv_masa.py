@@ -836,6 +836,7 @@ def sprt_strateji(S):
     """Karşı-olgu defterinden (testi geçen HER sinyal; alınsın alınmasın, kaynağın kendi R'si) strateji başına sıralı test."""
     G = {}   # aynı gün kapanan sinyaller birlikte hareket eder (BTC hamlesi): gün başına ORTALAMA R tek gözlem sayılır (sahte hızlı karar olmasın)
     for e in (S.get("karsi_olgu") or {}).values():
+        if e.get("neden") == "öğrenen katman eledi": continue   # öğrenen katmanın elediği (masanın hiç almayacağı) sinyaller stratejiyi yargılamaz
         if e.get("R") is not None:
             G.setdefault(str(e.get("ad") or "").replace(" (ileri test)", ""), {}).setdefault(str(e.get("kapanis") or e.get("son") or "")[:10], []).append(float(e["R"]))
     out = {}
@@ -1879,17 +1880,19 @@ def calistir(cikti):
         S["nakit"] -= tutar; S["acik"].append(p)
         log("AÇ", k["kod"], "LONG" if k["yon"] > 0 else "SHORT", puan, f"{L}x", tutar)
     try:   # tanı: testi geçen her taze strateji sinyalinin bu turdaki akıbeti (alınmadıysa neden) — günlükte görünür
+        _poz = {p_.get("kaynak_id") for p_ in (S.get("acik") or []) + (S.get("kapali") or []) if p_.get("kaynak_id")}
+        _alin = lambda i_: "alındı (masa pozisyonu)" if i_ in _poz else "gölgede (testi geçmedi / ileri test)"
         _ak = {}
         for (b_, y_), lst in STR.items():
             for sg in lst:
-                n_ = NED.get(sg["id"]) or ("alındı / gölgede" if sg["id"] in (S.get("kaynak_alinan") or []) else ("evren dışı (Binance vadeli yok / hacim < 1 milyon $ / veri eksik)" if b_ not in VERI or not (VERI.get(b_) or [None])[0] else "masa değerlendirmedi"))
+                n_ = NED.get(sg["id"]) or (_alin(sg["id"]) if sg["id"] in (S.get("kaynak_alinan") or []) else ("evren dışı (Binance vadeli yok / hacim < 1 milyon $ / veri eksik)" if b_ not in VERI or not (VERI.get(b_) or [None])[0] else "masa değerlendirmedi"))
                 _ak.setdefault(("geçti" if sg["gecti"] else "ileri test") + " → " + _re.sub(r"[-+]?\d+([.,]\d+)?", "#", n_), []).append(f"{b_}{'+' if y_ > 0 else '-'}")
         log("strateji sinyali akıbeti:", {k_: v_[:6] for k_, v_ in sorted(_ak.items())})
         # madde 3 (test–canlı uyumu): akıbet sayaçları kalıcı — her sinyal kimliği bir kez sayılır (son nedeni); sağlık karnesinde görünür
         AKS = S.setdefault("akibet", {})
         for (b_, y_), lst in STR.items():
             for sg in lst:
-                n_ = NED.get(sg["id"]) or ("alındı / gölgede" if sg["id"] in (S.get("kaynak_alinan") or []) else "evren dışı / değerlendirilmedi")
+                n_ = NED.get(sg["id"]) or (_alin(sg["id"]) if sg["id"] in (S.get("kaynak_alinan") or []) else "evren dışı / değerlendirilmedi")
                 AKS[sg["id"]] = {"t": sz, "gecti": sg["gecti"], "neden": _re.sub(r"[-+]?\d+([.,]\d+)?", "#", n_)[:90]}
         if len(AKS) > 2000:
             for k_ in sorted(AKS, key=lambda k_: AKS[k_]["t"])[: len(AKS) - 2000]: AKS.pop(k_)
