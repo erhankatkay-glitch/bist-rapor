@@ -45,7 +45,10 @@ def calistir(cikti, pzler):
     for pz in pzler:
         G = gecenler(pz)
         onceki = _al(f"klasik/kayit_{pz}.json") or {"acik": [], "kapali": []}
-        if not G:
+        # 19.12.2026: testten DÜŞEN stratejinin açık pozisyonları da izlenir (çıkış kuralıyla kapanır), yalnız YENİ giriş yapılmaz.
+        # Önceden düşen stratejinin açıkları dondurulup kalıyordu (masa da kaynağın çıkışını buradan izliyor).
+        DUS = sorted({x.get("strateji") for x in onceki.get("acik", []) if x.get("strateji") in ST.K6} - set(G))
+        if not G and not DUS:
             print(pz, "sıkı sınamayı geçen klasik strateji yok"); continue
         V, onder = FF.veri(pz, "G"); IL = ileri(pz)
         if pz == "kripto":   # Binance günlük: bugünün (UTC) oluşan mumu atılır, yalnız kapanmış mumlar
@@ -53,7 +56,7 @@ def calistir(cikti, pzler):
             V = {(k if k == onder else k + "/USDT"): v[v.index.tz_localize(None).normalize() < bugun] if v.index.tz is not None else v[v.index.normalize() < bugun]
                  for k, v in V.items()}
         acik = {x["id"]: x for x in onceki.get("acik", [])}; kapali = onceki.get("kapali", [])
-        for st in G:
+        for st in G + DUS:
             fn, ad = ST.K6[st]
             for kod, d in V.items():
                 if kod == onder or len(d) < 260: continue
@@ -71,7 +74,7 @@ def calistir(cikti, pzler):
                         p["R"] = (c[-1] / p["giris"] - 1) / p["risk_yuzde"]
                         if -1 in son_sin:
                             p.update({"durum": "kapandı", "sebep": "stratejinin çıkış kuralı", "kapanis": simdi}); kapali.append(p); acik.pop(p["id"], None)
-                    if 1 in son_sin and not ac:
+                    if 1 in son_sin and not ac and st in G:
                         risk = 0.08 if st == "k6_iz_stop" else max(0.01, 2 * atr / c[-1])
                         p = {"id": f"{anahtar}-{tarih}", "kod": kod, "yon": 1, "giris": float(c[-1]), "giris_mum": tarih, "acilis": simdi,
                              "stop": float(c[-1] * (1 - risk)), "risk_yuzde": round(risk, 5), "puan": 70, "R": 0.0, "son_fiyat": float(c[-1]),
@@ -81,7 +84,7 @@ def calistir(cikti, pzler):
                 except Exception as x:
                     print("klasik", pz, st, kod, str(x)[:60])
         out = {"zaman": simdi, "pz": pz, "tf": "G", "stratejiler": G, "acik": list(acik.values()), "kapali": kapali[-1000:],
-               "kural": {st: ST.K6[st][1] for st in G}, "ileri_test": sorted(IL), "not": "Sıkı sınamayı geçen ya da ileri testteki strateji × piyasa; sanal."}
+               "kural": {st: ST.K6[st][1] for st in G}, "ileri_test": sorted(IL), "dusen": DUS, "not": "Sıkı sınamayı geçen ya da ileri testteki strateji × piyasa; sanal."}
         json.dump(out, open(os.path.join(cikti, "klasik", f"kayit_{pz}.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"), default=float)
         print(pz, G, "açık", len(out["acik"]), "kapalı", len(out["kapali"]))
 

@@ -2251,3 +2251,18 @@ def test_ict_evren_maskesi_attrs_disinda():
     for k, v in W.items(): v.attrs["ref"] = "kripto"; IT._EVREN["kripto:" + k] = np.asarray(EVk[k], bool); v.attrs["evren_k"] = "kripto:" + k
     mask = IT.degerlendir(W, "IFVG", "kripto", "G", "uzun", 0.001, "yil").get("islem", 0)
     assert tum > 0 and 0 < mask < tum   # maske işlem siler ama hepsini değil (eski hata: dizi attrs'ta → model hatası, 0 işlem)
+
+
+def test_klasik_canli_dusen_strateji_acigi_izlenir(monkeypatch, tmp_path):
+    import numpy as np, pandas as pd, json, klasik_canli as KC, strateji_test as ST, firsat_fabrika as FF
+    ix = pd.date_range(end="2026-12-17", periods=300, freq="D"); c = np.linspace(100, 130, 300)
+    d = pd.DataFrame({"Open": c, "High": c * 1.01, "Low": c * 0.99, "Close": c}, index=ix)
+    st = next(iter(ST.K6))
+    onceki = {"acik": [{"id": f"klasik-bist-{st}-AAA-2026-01-01", "kod": "AAA", "giris": 100.0, "risk_yuzde": 0.05, "strateji": st}], "kapali": []}
+    monkeypatch.setattr(KC, "_al", lambda p: onceki if "kayit" in p else {"sonuc": []})
+    monkeypatch.setattr(FF, "veri", lambda pz, tf: ({"AAA": d, "XU100": d}, "XU100"))
+    KC.calistir(str(tmp_path), ["bist"])
+    o = json.load(open(tmp_path / "klasik" / "kayit_bist.json"))
+    assert o["stratejiler"] == [] and o["dusen"] == [st]
+    p = (o["acik"] + o["kapali"])[0]; assert p["son_mum"] == "2026-12-17" and p["son_fiyat"] == 130.0   # açık güncellendi
+    assert len(o["acik"]) + len(o["kapali"]) == 1   # yeni giriş yok
