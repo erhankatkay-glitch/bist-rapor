@@ -52,6 +52,7 @@ jobs:
             meta) python -u meta_etiket.py cikti ;;
             kriz) python -u kriz_lab.py cikti ;;
             yapisal) python -u yapisal_test.py cikti 120 ;;
+            siralayici) python -u siralayici_test.py cikti ;;
             yapisal_golge) git clone -q --depth 1 --branch bulten "$GH_URL" onceki || mkdir -p onceki; DURUM_KLON=onceki python -u yapisal_golge.py cikti ;;
             spot_masa) python -u spot_masa_test.py cikti ;;
             masa_uzun_rejim) SPOT_KARAR=karar SPOT_PZ=kripto python -u spot_masa_test.py cikti ;;

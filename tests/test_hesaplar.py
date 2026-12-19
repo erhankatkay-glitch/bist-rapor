@@ -2182,3 +2182,20 @@ def test_yapisal_golge_haftalik_defter(tmp_path, monkeypatch):
     D2 = json.load(open(tmp_path / "c2" / "yapisal" / "golge.json")); assert len(D2["hafta"]) == 3   # iki faktör kapandı + birleşik
     b_ = [h for h in D2["hafta"] if h["ad"] == "birlesik"][0]; m_ = [h["getiri"] for h in D2["hafta"] if h["ad"] != "birlesik"]
     assert abs(b_["getiri"] - sum(m_) / 2) < 1e-5
+
+
+def test_siralayici_ogrenir_ve_gelecege_bakmaz():
+    import numpy as np, pandas as pd, siralayici_test as SR
+    rng = np.random.default_rng(8); n, k = 1300, 60; ix = pd.date_range("2020-01-01", periods=n, freq="D")
+    # gizli etken: her coinin kalıcı "kalite"si hem hacmini hem gelecek getirisini belirler → model 'buyukluk'tan öğrenmeli
+    kal = rng.normal(0, 1, k); g = rng.normal(0, 0.03, (n, k)) + 0.0015 * kal
+    C = pd.DataFrame(100 * np.exp(np.cumsum(g, 0)), index=ix, columns=[f"C{i}" for i in range(k)])
+    DV = pd.DataFrame(np.exp(15 + kal + rng.normal(0, 0.1, (n, k))), index=ix, columns=C.columns)
+    X = SR.ozellikler(C, DV); P = SR.panel(C, DV, X, 0.0)
+    net, kats = SR.ileri_yuru(P, list(X), "kripto", 0.0)
+    assert len(net) > 50 and net.mean() > 0 and kats[-1][1]["buyukluk"] > 0
+    # rastgele yürüyüşte (etken yok) anlamlı avantaj yok
+    C0 = pd.DataFrame(100 * np.exp(np.cumsum(rng.normal(0, 0.03, (n, k)), 0)), index=ix, columns=C.columns)
+    DV0 = pd.DataFrame(np.exp(15 + rng.normal(0, 1, (n, k))), index=ix, columns=C.columns)
+    X0 = SR.ozellikler(C0, DV0); r0, _ = SR.ileri_yuru(SR.panel(C0, DV0, X0, 0.0), list(X0), "kripto", 0.0)
+    assert abs(r0.mean() / (r0.std() / np.sqrt(len(r0)))) < 3
