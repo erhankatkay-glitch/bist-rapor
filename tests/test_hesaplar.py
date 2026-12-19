@@ -2100,7 +2100,7 @@ def test_yapisal_portfoy_gelecege_bakmaz():
     a = Y.portfoy(C / C.shift(21) - 1, C, F, M & C.shift(21).notna(), mal=0.0); assert abs((a - r).mean()) < 1e-9   # eşit fonlama nötr
 
 
-def test_masa_boga_rejiminde_short_yok():
+def test_masa_rejim_dususte_uzun_yok_yukseliste_short_serbest():
     import numpy as np, pandas as pd, datetime as dt, kv_masa as KM
     ix = pd.date_range(end=pd.Timestamp.now(tz="UTC").normalize(), periods=80, freq="D")
     yukari = pd.DataFrame({"Close": np.linspace(100, 200, 80)}, index=ix); asagi = pd.DataFrame({"Close": np.linspace(200, 100, 80)}, index=ix)
@@ -2110,8 +2110,8 @@ def test_masa_boga_rejiminde_short_yok():
     simdi = dt.datetime(2026, 12, 12, 20, tzinfo=dt.timezone.utc); S = {"acik": [], "kapali": []}
     KM.REJIM["boga"] = True
     try:
-        assert any("short yok" in x for x in KM.cro(S, "E/USDT", -1, 0.03, 3, simdi, [], {}, True))
-        assert not any("short yok" in x or "uzun yok" in x for x in KM.cro(S, "E/USDT", 1, 0.03, 3, simdi, [], {}, True))
+        # yükselişte short artık serbest (19.12 bütün-evren kriz testi: kârın %41'ini siliyordu → kaldırıldı)
+        assert not any("rejiminde" in x for x in KM.cro(S, "E/USDT", -1, 0.03, 3, simdi, [], {}, True) + KM.cro(S, "E/USDT", 1, 0.03, 3, simdi, [], {}, True))
         KM.REJIM["boga"] = False   # düşüş rejimi: uzun yok, short serbest
         assert any("uzun yok" in x for x in KM.cro(S, "E/USDT", 1, 0.03, 3, simdi, [], {}, True))
         assert not any("short yok" in x or "uzun yok" in x for x in KM.cro(S, "E/USDT", -1, 0.03, 3, simdi, [], {}, True))

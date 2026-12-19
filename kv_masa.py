@@ -1024,11 +1024,11 @@ def btc_boga(d):
 def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam, VERI=None):
     """Baş Risk Sorumlusu: veto nedenleri (boşsa onay)."""
     v = []
-    # Kriz laboratuvarı (8 yıl, testi geçen ICT short kuralları, portföy): BTC boğa rejimindeyken short almamak toplam kârı 457 → 577 $,
-    # en büyük düşüşü −132 → −52 $ yaptı; iki yarıda da (düşüş ≥ %20 iyi, kâr ≥ %90). Hedef oynaklık işe yaramadı (uygulanmadı).
-    if yon < 0 and REJIM.get("boga"): v.append("BTC yükseliş rejiminde (önceki gün kapanışı 50 günlük ortalamanın üstünde): short yok")
-    # 19.12.2026 uzun tarafı (masa_uzun_rejim testi, kripto uzun kuralları portföyü 2019–2026): BTC düşüş rejimindeyken uzun almamak yıllık getiriyi
-    # %39 → %77, Sharpe 0,70 → 1,23, en büyük düşüşü −%77 → −%59, en kötü günü −%36 → −%15 yaptı; iki yarıda da (ikinci yarı −%4 → +%314).
+    # 19.12.2026 KALDIRILDI: "BTC yükselişte short yok" — bütün evrenle (hayatta kalma yanlılığı düzeltilmiş) kriz laboratuvarında düşüşü iki yarıda
+    # azalttı (−97→−71 $, −63→−37 $) ama ikinci yarıda kârın %41'ini sildi (456→270 $; ölçüt kâr ≥ %90) → "uygulama". Eski olumlu sonuç dar (bugünkü
+    # likit 65 coin) veriydi. Yarım boy varyantı da kaldı (ikinci yarı %85).
+    # 19.12.2026 uzun tarafı — bütün evrenle YENİDEN DOĞRULANDI (masa_uzun_rejim, EMA–JMA kripto uzun portföyü): BTC düşüş rejimindeyken uzun almamak
+    # Sharpe 0,42 → 1,03, en büyük düşüş −%95 → −%66; iki yarıda da (ilk 0,98→1,59 / −%81→−%59; ikinci −0,35→+0,29 / −%89→−%66). Kalıyor.
     if yon > 0 and REJIM.get("boga") is False: v.append("BTC düşüş rejiminde (önceki gün kapanışı 50 günlük ortalamanın altında): uzun yok")
     try:
         import serbest_veri as SVM
@@ -1693,7 +1693,7 @@ def calistir(cikti):
     btc1, btc4 = mumlar("BTC", "1h"), mumlar("BTC", "4h")
     try: REJIM["boga"] = btc_boga(mumlar("BTC", "1d", 80))
     except Exception as ex: REJIM["boga"] = None; log("BTC rejimi:", str(ex)[:60])
-    log("BTC rejimi:", {True: "yükseliş (short yok)", False: "düşüş (uzun yok)", None: "bilinmiyor (süzgeç kapalı)"}[REJIM["boga"]])
+    log("BTC rejimi:", {True: "yükseliş (süzgeç yok)", False: "düşüş (uzun yok)", None: "bilinmiyor (süzgeç kapalı)"}[REJIM["boga"]])
     if btc1 is None or btc4 is None: log("BTC verisi yok: yeni işlem yok (CRO)"); return
     # 1) açık pozisyonlar: saatlik bağlam + yönetim
     mum_b = {}
