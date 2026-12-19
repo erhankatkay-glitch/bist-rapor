@@ -1,0 +1,25 @@
+{
+"4S": {
+"zaman": "2026-12-19T16:02:26.584311+00:00",
+"mum": null,
+"taranan": 81,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+},
+"G": {
+"zaman": "2026-12-19T00:03:24.909569+00:00",
+"mum": "2026-12-18T00:00:00",
+"taranan": 80,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "PAXG/USDT",
+"yon": -1,
+"kurulum": "Düşüş trendinde tepki satışı",
+"puan": 50.8
+}
+],
+"grafik": {}
+}
+}

@@ -1,0 +1,90 @@
+[
+{
+"zaman": "2026-12-15T11:32:53.962419+00:00",
+"id": "bist-PNSUT-4S-AL-202612071400",
+"metin": "✅ <b>PNSUT</b> AL (4 saatlik) H1 görüldü: 8,18 (+%2,3) → pozisyonun yarısını kapat, stopu girişe (8,00) çek",
+"kart": {
+"tur": "hedef",
+"sol": "PNSUT · AL · 4 saatlik",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 8,18 (+%2,3) · pozisyonun yarısını kapat, stopu girişe (8,00) çek"
+}
+},
+{
+"zaman": "2026-12-15T11:32:53.963865+00:00",
+"id": "bist-DOCO-G-AL-202612090000",
+"metin": "⛔ <b>DOCO</b> AL (günlük) stop oldu: 12.803,05 · sonuç −1,00R (−%4,9)",
+"kart": {
+"tur": "stop",
+"sol": "DOCO · AL · günlük",
+"sag": "−1,00R (−%4,9)",
+"alt": "Stop oldu · çıkış 12.803,05 · sonuç −%4,9"
+}
+},
+{
+"zaman": "2026-12-15T15:29:08.533616+00:00",
+"id": "bist-HATSN-4S-AL-202612111000",
+"metin": "✅ <b>HATSN</b> AL (4 saatlik) H1 görüldü: 21,09 (+%5,4) → pozisyonun yarısını kapat, stopu girişe (20,00) çek",
+"kart": {
+"tur": "hedef",
+"sol": "HATSN · AL · 4 saatlik",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 21,09 (+%5,4) · pozisyonun yarısını kapat, stopu girişe (20,00) çek"
+}
+},
+{
+"zaman": "2026-12-16T11:17:44.490562+00:00",
+"id": "bist-HATSN-4S-AL-202612111000",
+"metin": "✅ <b>HATSN</b> AL (4 saatlik) H2 görüldü: 22,91 (+%14,6) → %30'unu kapat\n🏁 <b>HATSN</b> AL (4 saatlik) tüm hedefler tamamlandı · sonuç +2,47R (+%10,6)",
+"kart": {
+"tur": "hedef",
+"sol": "HATSN · AL · 4 saatlik",
+"sag": "H2 görüldü",
+"alt": "H2 seviyesi 22,91 (+%14,6) · pozisyonun %30'unu kapat · kurulum tamamlandı, sonuç +2,47R (+%10,6)"
+}
+},
+{
+"zaman": "2026-12-16T11:17:44.490595+00:00",
+"id": "bist-HATSN-4S-AL-202612111000",
+"metin": "✅ <b>HATSN</b> AL (4 saatlik) H3 görüldü: 23,51 (+%17,6)\n🏁 <b>HATSN</b> AL (4 saatlik) tüm hedefler tamamlandı · sonuç +2,47R (+%10,6)",
+"kart": {
+"tur": "hedef",
+"sol": "HATSN · AL · 4 saatlik",
+"sag": "H3 görüldü",
+"alt": "H3 seviyesi 23,51 (+%17,6) · kalan pozisyonu kapat · kurulum tamamlandı, sonuç +2,47R (+%10,6)"
+}
+},
+{
+"zaman": "2026-12-16T11:17:44.491282+00:00",
+"id": "bist-AKCNS-4S-AL-202612151000",
+"metin": "⛔ <b>AKCNS</b> AL (4 saatlik) stop oldu: 153,51 · sonuç −1,00R (−%1,8)",
+"kart": {
+"tur": "stop",
+"sol": "AKCNS · AL · 4 saatlik",
+"sag": "−1,00R (−%1,8)",
+"alt": "Stop oldu · çıkış 153,51 · sonuç −%1,8"
+}
+},
+{
+"zaman": "2026-12-17T11:17:53.391030+00:00",
+"id": "bist-SARAE-G-AL-202612160000",
+"metin": "⛔ <b>SARAE</b> AL (günlük) stop oldu: 45,90 · sonuç −1,00R (−%6,9)",
+"kart": {
+"tur": "stop",
+"sol": "SARAE · AL · günlük",
+"sag": "−1,00R (−%6,9)",
+"alt": "Stop oldu · çıkış 45,90 · sonuç −%6,9"
+}
+},
+{
+"zaman": "2026-12-17T15:27:14.740912+00:00",
+"id": "bist-BIGEN-4S-AL-202612171000",
+"metin": "⛔ <b>BIGEN</b> AL (4 saatlik) stop oldu: 31,35 · sonuç −1,00R (−%5,6)",
+"kart": {
+"tur": "stop",
+"sol": "BIGEN · AL · 4 saatlik",
+"sag": "−1,00R (−%5,6)",
+"alt": "Stop oldu · çıkış 31,35 · sonuç −%5,6"
+}
+}
+]

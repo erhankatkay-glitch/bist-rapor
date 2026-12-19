@@ -1,0 +1,120 @@
+{
+ "piyasa": "bist",
+ "baslik": "Kapanış Teknik Bülteni – BIST",
+ "uretim": "18.12.2026 18:39",
+ "kapanis": "2026-12-18",
+ "adet": 628,
+ "hata": 1,
+ "grafikler": [
+  {
+   "kod": "XU100",
+   "ad": "BIST 100",
+   "etiket": "SAT",
+   "puan": 38.2,
+   "dosya": "grafik/XU100.png",
+   "yorum": "BIST 100 teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: Omuz-baş-omuz (OBO) – oluşumda; Yutan ayı. En yakın destek 10.918,27, en yakın direnç 11.165,61."
+  },
+  {
+   "kod": "THYAO",
+   "ad": "Türk Hava Yolları",
+   "etiket": "AL",
+   "puan": 72.3,
+   "dosya": "grafik/THYAO.png",
+   "yorum": "Türk Hava Yolları teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Yutan ayı. En yakın destek 334,17, en yakın direnç 342,18."
+  },
+  {
+   "kod": "ASELS",
+   "ad": "Aselsan",
+   "etiket": "NÖTR",
+   "puan": 53.3,
+   "dosya": "grafik/ASELS.png",
+   "yorum": "Aselsan teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) sat, uzun vadede (aylık) al görünümde. Öne çıkan: Sabah yıldızı; İkili tepe – oluşumda. En yakın destek 345,85, en yakın direnç 358,41."
+  },
+  {
+   "kod": "KCHOL",
+   "ad": "Koç Holding",
+   "etiket": "SAT",
+   "puan": 35.6,
+   "dosya": "grafik/KCHOL.png",
+   "yorum": "Koç Holding teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: Ölüm kesişimi (SMA50 < SMA200); Sabah yıldızı. En yakın destek 178,78, en yakın direnç 182,86."
+  },
+  {
+   "kod": "AKBNK",
+   "ad": "Akbank",
+   "etiket": "SAT",
+   "puan": 27.9,
+   "dosya": "grafik/AKBNK.png",
+   "yorum": "Akbank teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; Ayı bayrağı – oluşumda. En yakın destek 54,82, en yakın direnç 58,59."
+  },
+  {
+   "kod": "HRKET",
+   "ad": "Hareket Proje",
+   "etiket": "AL",
+   "puan": 73.9,
+   "dosya": "grafik/HRKET.png",
+   "yorum": "Hareket Proje teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Simetrik üçgen – YUKARI KIRILIM; Yutan ayı. En yakın destek 7,52, en yakın direnç 8,14."
+  },
+  {
+   "kod": "NETGL",
+   "ad": "Net Global",
+   "etiket": "AL",
+   "puan": 71.6,
+   "dosya": "grafik/NETGL.png",
+   "yorum": "Net Global teknik olarak kısa vadede (günlük) al görünümde. Öne çıkan: Yutan ayı; Yapı kırılımı yukarı (BOS). En yakın destek 17,87, en yakın direnç 22,32."
+  },
+  {
+   "kod": "BIMAS",
+   "ad": "BİM Birleşik Mağazalar",
+   "etiket": "AL",
+   "puan": 69.3,
+   "dosya": "grafik/BIMAS.png",
+   "yorum": "BİM Birleşik Mağazalar teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) al, uzun vadede (aylık) al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Omuz-baş-omuz (OBO) – oluşumda. En yakın destek 378,32, en yakın direnç 402,34."
+  },
+  {
+   "kod": "DOCO",
+   "ad": "DO & CO Aktiengesellschaft",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 80.5,
+   "dosya": "grafik/DOCO.png",
+   "yorum": "DO & CO Aktiengesellschaft teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Çekiç; Yükselen kama – içinde. En yakın destek 13.092,50, en yakın direnç 13.540,00."
+  },
+  {
+   "kod": "GARAN",
+   "ad": "Garanti BBVA",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 79.6,
+   "dosya": "grafik/GARAN.png",
+   "yorum": "Garanti BBVA teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: İkili dip – oluşumda; Pozitif uyumsuzluk (MACD). En yakın destek 137,57, en yakın direnç 140,81."
+  },
+  {
+   "kod": "OZYSR",
+   "ad": "Özyaşar Tel",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 79.1,
+   "dosya": "grafik/OZYSR.png",
+   "yorum": "Özyaşar Tel teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen kama – AŞAĞI KIRILIM; Yutan ayı. En yakın destek 14,74, en yakın direnç 15,29."
+  },
+  {
+   "kod": "HKTM",
+   "ad": "Hidropar",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 77.8,
+   "dosya": "grafik/HKTM.png",
+   "yorum": "Hidropar teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) al görünümde. Öne çıkan: Yükselen üçgen – içinde; Gizli pozitif uyumsuzluk (RSI). En yakın destek 12,92, en yakın direnç 13,39."
+  }
+ ],
+ "raporlar": [
+  "rapor/THYAO_Teknik.pdf",
+  "rapor/ASELS_Teknik.pdf",
+  "rapor/KCHOL_Teknik.pdf",
+  "rapor/AKBNK_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "BIST 100",
+  "etiket": "SAT",
+  "puan": 38.2,
+  "fiyat": 11009.9599609375,
+  "degisim": 0.010876367895836125,
+  "para": ""
+ }
+}

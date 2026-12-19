@@ -1,0 +1,33 @@
+{
+ "zaman": "2026-12-18T23:51+00:00",
+ "kaynak": "yahoo",
+ "tarih": "2026-12-19",
+ "bilesen": {
+  "kredi": -2.51,
+  "vix": 0.02,
+  "dolar": -3.0,
+  "reel": 0.09
+ },
+ "piyasa": {
+  "abd": {
+   "skor": -1.17,
+   "ay_once": -2.0,
+   "yorum": "makro koşullar baskılayıcı — öne çıkan: kredi spread'i aleyhte, uzun vadeli faiz lehte"
+  },
+  "bist": {
+   "skor": -2.0,
+   "ay_once": -2.0,
+   "yorum": "makro koşullar baskılayıcı — öne çıkan: dolar endeksi aleyhte, kredi spread'i aleyhte"
+  },
+  "kripto": {
+   "skor": -1.45,
+   "ay_once": -2.0,
+   "yorum": "makro koşullar baskılayıcı — öne çıkan: dolar endeksi aleyhte, kredi spread'i aleyhte"
+  },
+  "emtia": {
+   "skor": -1.78,
+   "ay_once": -2.0,
+   "yorum": "makro koşullar baskılayıcı — öne çıkan: dolar endeksi aleyhte, kredi spread'i aleyhte"
+  }
+ }
+}

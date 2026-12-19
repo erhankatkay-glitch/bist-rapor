@@ -1,0 +1,112 @@
+{
+ "piyasa": "emtia",
+ "baslik": "Kapanış Teknik Bülteni – Emtia",
+ "uretim": "19.12.2026 01:12",
+ "kapanis": "2026-12-18",
+ "adet": 17,
+ "hata": 0,
+ "grafikler": [
+  {
+   "kod": "ALTIN",
+   "ad": "Altın (ons)",
+   "etiket": "SAT",
+   "puan": 33.1,
+   "dosya": "grafik/ALTIN.png",
+   "yorum": "Altın (ons) teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Pozitif uyumsuzluk (RSI); Pozitif uyumsuzluk (MACD). En yakın destek 3.479,30, en yakın direnç 3.702,29."
+  },
+  {
+   "kod": "GRAMALTIN",
+   "ad": "Gram Altın (TL)",
+   "etiket": "SAT",
+   "puan": 39.7,
+   "dosya": "grafik/GRAMALTIN.png",
+   "yorum": "Gram Altın (TL) teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Pozitif uyumsuzluk (RSI). En yakın destek 5.955,68, en yakın direnç 6.137,12."
+  },
+  {
+   "kod": "GUMUS",
+   "ad": "Gümüş (ons)",
+   "etiket": "SAT",
+   "puan": 25.9,
+   "dosya": "grafik/GUMUS.png",
+   "yorum": "Gümüş (ons) teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) sat, uzun vadede (aylık) güçlü sat görünümde. Öne çıkan: İkili tepe – oluşumda; Düşen kanal – içinde. En yakın destek 41,49, en yakın direnç 46,02."
+  },
+  {
+   "kod": "BRENT",
+   "ad": "Brent Petrol",
+   "etiket": "NÖTR",
+   "puan": 45.9,
+   "dosya": "grafik/BRENT.png",
+   "yorum": "Brent Petrol teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) sat, uzun vadede (aylık) al görünümde. Öne çıkan: İkili tepe – oluşumda; MACD al kesişimi. En yakın destek 85,54, en yakın direnç 93,97."
+  },
+  {
+   "kod": "KAKAO",
+   "ad": "Kakao",
+   "etiket": "NÖTR",
+   "puan": 52.7,
+   "dosya": "grafik/KAKAO.png",
+   "yorum": "Kakao teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) nötr, uzun vadede (aylık) sat görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Yükselen kanal – YUKARI KIRILIM. En yakın destek 5.396,00, en yakın direnç 5.709,62."
+  },
+  {
+   "kod": "MISIR",
+   "ad": "Mısır",
+   "etiket": "NÖTR",
+   "puan": 44.7,
+   "dosya": "grafik/MISIR.png",
+   "yorum": "Mısır teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) nötr, uzun vadede (aylık) nötr görünümde. Öne çıkan: Düşen kanal – YUKARI KIRILIM; Ölüm kesişimi (SMA50 < SMA200). En yakın destek 434,70, en yakın direnç 444,43."
+  },
+  {
+   "kod": "WTI",
+   "ad": "WTI Petrol",
+   "etiket": "NÖTR",
+   "puan": 42.1,
+   "dosya": "grafik/WTI.png",
+   "yorum": "WTI Petrol teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; Ölüm kesişimi (SMA50 < SMA200). En yakın destek 78,41, en yakın direnç 84,37."
+  },
+  {
+   "kod": "KAHVE",
+   "ad": "Kahve",
+   "etiket": "SAT",
+   "puan": 40.8,
+   "dosya": "grafik/KAHVE.png",
+   "yorum": "Kahve teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) sat, uzun vadede (aylık) güçlü sat görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Alçalan üçgen – YUKARI KIRILIM. En yakın destek 284,20, en yakın direnç 292,00."
+  },
+  {
+   "kod": "PAMUK",
+   "ad": "Pamuk",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 79.3,
+   "dosya": "grafik/PAMUK.png",
+   "yorum": "Pamuk teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen kama – içinde; Boğa bayrağı – oluşumda. En yakın destek 88,60, en yakın direnç 92,67."
+  },
+  {
+   "kod": "SOYA",
+   "ad": "Soya Fasulyesi",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 79.3,
+   "dosya": "grafik/SOYA.png",
+   "yorum": "Soya Fasulyesi teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Sabah yıldızı; İkili tepe – oluşumda. En yakın destek 1.248,83, en yakın direnç 1.283,45."
+  },
+  {
+   "kod": "DOGALGAZ",
+   "ad": "Doğal Gaz",
+   "etiket": "AL",
+   "puan": 67.6,
+   "dosya": "grafik/DOGALGAZ.png",
+   "yorum": "Doğal Gaz teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) güçlü al, uzun vadede (aylık) al görünümde. Öne çıkan: Kayan yıldız; Yutan ayı. En yakın destek 3,46, en yakın direnç 3,79."
+  }
+ ],
+ "raporlar": [
+  "rapor/ALTIN_Teknik.pdf",
+  "rapor/GRAMALTIN_Teknik.pdf",
+  "rapor/GUMUS_Teknik.pdf",
+  "rapor/BRENT_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "Altın (ons)",
+  "etiket": "SAT",
+  "puan": 33.1,
+  "fiyat": 3634.16,
+  "degisim": -0.01593209405133922,
+  "para": "$"
+ }
+}

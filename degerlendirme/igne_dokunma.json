@@ -1,0 +1,35 @@
+{
+ "zaman": "2026-12-18T13:35+00:00",
+ "sinyal": 136373,
+ "rastgele": 409119,
+ "saat": {
+  "1": {
+   "sinyal_orani": 0.3745,
+   "rastgele_orani": 0.3569,
+   "fark": 0.0176,
+   "t_kume": 4.24
+  },
+  "3": {
+   "sinyal_orani": 0.5613,
+   "rastgele_orani": 0.5494,
+   "fark": 0.0119,
+   "t_kume": 2.58
+  },
+  "6": {
+   "sinyal_orani": 0.6766,
+   "rastgele_orani": 0.6648,
+   "fark": 0.0119,
+   "t_kume": 2.64
+  },
+  "24": {
+   "sinyal_orani": 0.8413,
+   "rastgele_orani": 0.8302,
+   "fark": 0.0111,
+   "t_kume": 3.33
+  }
+ },
+ "uzaklik_atr": {
+  "ortanca": 0.61,
+  "ort": 0.65
+ }
+}

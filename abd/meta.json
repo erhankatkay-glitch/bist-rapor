@@ -1,0 +1,112 @@
+{
+ "piyasa": "abd",
+ "baslik": "Kapanış Teknik Bülteni – ABD Borsaları",
+ "uretim": "19.12.2026 00:56",
+ "kapanis": "2026-12-18",
+ "adet": 1900,
+ "hata": 1,
+ "grafikler": [
+  {
+   "kod": "SP500",
+   "ad": "S&P 500",
+   "etiket": "NÖTR",
+   "puan": 49.1,
+   "dosya": "grafik/SP500.png",
+   "yorum": "S&P 500 teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) sat, uzun vadede (aylık) al görünümde. Öne çıkan: Alçalan üçgen – YUKARI KIRILIM; İkili tepe – oluşumda. En yakın destek 6.982,45, en yakın direnç 7.427,36."
+  },
+  {
+   "kod": "NVDA.US",
+   "ad": "NVIDIA Corporation",
+   "etiket": "SAT",
+   "puan": 36.1,
+   "dosya": "grafik/NVDA.US.png",
+   "yorum": "NVIDIA Corporation teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Düşen kanal – içinde; AB=CD (boğa). En yakın destek 134,60, en yakın direnç 149,72."
+  },
+  {
+   "kod": "AAPL.US",
+   "ad": "Apple Inc.",
+   "etiket": "NÖTR",
+   "puan": 52.7,
+   "dosya": "grafik/AAPL.US.png",
+   "yorum": "Apple Inc. teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) nötr, uzun vadede (aylık) al görünümde. Öne çıkan: İkili tepe – TEYİT (boyun çizgisi kırıldı); Yutan boğa. En yakın destek 330,50, en yakın direnç 342,35."
+  },
+  {
+   "kod": "MSFT.US",
+   "ad": "Microsoft Corporation",
+   "etiket": "SAT",
+   "puan": 35.9,
+   "dosya": "grafik/MSFT.US.png",
+   "yorum": "Microsoft Corporation teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Düşen kanal – YUKARI KIRILIM; Sabah yıldızı. En yakın destek 446,13, en yakın direnç 465,91."
+  },
+  {
+   "kod": "TSLA.US",
+   "ad": "Tesla, Inc.",
+   "etiket": "AL",
+   "puan": 65.9,
+   "dosya": "grafik/TSLA.US.png",
+   "yorum": "Tesla, Inc. teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) al, uzun vadede (aylık) al görünümde. Öne çıkan: EMA20 EMA50'yi aşağı kesti; SuperTrend sat sinyaline döndü. En yakın destek 386,16, en yakın direnç 413,69."
+  },
+  {
+   "kod": "PVLA.US",
+   "ad": "Palvella Therapeutics, Inc.",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 90.7,
+   "dosya": "grafik/PVLA.US.png",
+   "yorum": "Palvella Therapeutics, Inc. teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen kanal – YUKARI KIRILIM; Yapı kırılımı yukarı (BOS). En yakın destek 179,95, en yakın direnç 190,00."
+  },
+  {
+   "kod": "NTSK.US",
+   "ad": "Netskope, Inc.",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 89.2,
+   "dosya": "grafik/NTSK.US.png",
+   "yorum": "Netskope, Inc. teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al görünümde. Öne çıkan: Yükselen kama – YUKARI KIRILIM; 1 yıllık zirve aşıldı (52 hafta) – KIRILIM. En yakın destek 37,70, en yakın direnç 40,01."
+  },
+  {
+   "kod": "ALKS.US",
+   "ad": "Alkermes plc",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 88.3,
+   "dosya": "grafik/ALKS.US.png",
+   "yorum": "Alkermes plc teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen kanal – YUKARI KIRILIM; Momentum patlaması. En yakın destek 54,86."
+  },
+  {
+   "kod": "CSQR.US",
+   "ad": "Csquare, Inc. Common Stock",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 87.6,
+   "dosya": "grafik/CSQR.US.png",
+   "yorum": "Csquare, Inc. Common Stock teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Simetrik üçgen – YUKARI KIRILIM. En yakın destek 15,64, en yakın direnç 18,31."
+  },
+  {
+   "kod": "IBM.US",
+   "ad": "International Business Machines Corporation Common Stock",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 90.2,
+   "dosya": "grafik/IBM.US.png",
+   "yorum": "International Business Machines Corporation Common Stock teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Altın kesişim (SMA50 > SMA200); Boğa bayrağı – oluşumda. En yakın destek 269,04, en yakın direnç 288,93."
+  },
+  {
+   "kod": "NXPI.US",
+   "ad": "NXP Semiconductors N.V.",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 89.0,
+   "dosya": "grafik/NXPI.US.png",
+   "yorum": "NXP Semiconductors N.V. teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Altın kesişim (SMA50 > SMA200); Pivot direnci kırılımı. En yakın destek 263,36, en yakın direnç 284,85."
+  }
+ ],
+ "raporlar": [
+  "rapor/NVDA.US_Teknik.pdf",
+  "rapor/AAPL.US_Teknik.pdf",
+  "rapor/MSFT.US_Teknik.pdf",
+  "rapor/TSLA.US_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "S&P 500",
+  "etiket": "NÖTR",
+  "puan": 49.1,
+  "fiyat": 7301.330078125,
+  "degisim": 0.014552702532805384,
+  "para": ""
+ }
+}

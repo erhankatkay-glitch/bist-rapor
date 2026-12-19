@@ -1,0 +1,442 @@
+{
+ "zaman": "2026-12-19T06:15+00:00",
+ "aciklama": "HAFTALIK KESİTSEL SIRALAYICI (öğrenen katman, doğru soruya — 19.12.2026)\nSoru \"bu tek sinyal kazanır mı?\" değil: \"önümüzdeki hafta hangi varlıklar diğerlerinden İYİ gider?\" (Gu, Kelly & Xiu 2020; kripto: Liu,\nTsyvinski & Wu 2022). BÜTÜN evren (Binance'teki bütün USDT coinleri / bütün BIST hisseleri), her tarihte yalnız O TARİHTE yeterince likit\nolanlar (60 gün ort. işlem hacmi ≥ eşik; sonradan büyüyen kazanan geçmişe taşınmaz).\nÖzellikler (t kapanışında bilinen; her hafta kesitsel sıra, −0,5…+0,5) — iki set aynı haftalarda karşılaştırılır: TEMEL = getiri 5/21/63 gün, 21 gün oynaklık, 21 günün en büyük günlük\ngetirisi (piyango), hacim ivmesi (5/60 gün), büyüklük (60 gün hacim), kriptoda 7 gün ortalama fonlama; TEKNİK EKLENMİŞ = temel + RSI,\nEMA 20/50/200 uzaklığı, Bollinger %B, Donchian konumu, MACD histogramı, stokastik, yükselen gün oranı (teknik kütüphanenin sürekli karşılıkları).\nHedef: t → t+7 gün getirisinin kesitsel sırası. Model: ridge (kapalı biçim), GENİŞLEYEN pencere, 13 haftada bir yeniden eğitim, hedefle\nçakışmasın diye son 1 hafta eğitime girmez (arındırma). İlk 104 hafta yalnız eğitim.\nPortföy: kripto uzun üst üçte bir − kısa alt üçte bir (piyasa nötr); BIST yalnız uzun üst üçte bir − evren ortalaması (açığa satış yok).\nÖlçüt: haftalık getiride t ≥ 3, iki yarı artı, 2 kat maliyet artı VE aynı haftalarda basit kıyastan (kripto: momentum + fonlama birleşiği;\nBIST: 3 hafta momentum) yüksek Sharpe. Çıktı: degerlendirme/siralayici.json.",
+ "piyasa": {
+  "bist": {
+   "karar": "ileri test",
+   "neden": [
+    "t 2.02 < 3"
+   ],
+   "siralayici": {
+    "n": 248,
+    "ort_hafta": 0.00162,
+    "t": 2.02,
+    "sharpe_yil": 0.93,
+    "ilk_yari": 0.00116,
+    "ikinci_yari": 0.00208,
+    "en_buyuk_dusus": -0.213,
+    "bas": "2020-01-20",
+    "bit": "2026-12-15"
+   },
+   "maliyet_2x": {
+    "n": 248,
+    "ort_hafta": 4e-05,
+    "t": 0.05,
+    "sharpe_yil": 0.02,
+    "ilk_yari": -0.00048,
+    "ikinci_yari": 0.00056,
+    "en_buyuk_dusus": -0.26,
+    "bas": "2020-01-20",
+    "bit": "2026-12-15"
+   },
+   "basit_kiyas": {
+    "n": 248,
+    "ort_hafta": 0.00085,
+    "t": 0.82,
+    "sharpe_yil": 0.37,
+    "ilk_yari": -0.00021,
+    "ikinci_yari": 0.00191,
+    "en_buyuk_dusus": -0.214,
+    "bas": "2020-01-20",
+    "bit": "2026-12-15"
+   },
+   "varlik": 586,
+   "ort_kesit": 250.5,
+   "son_katsayilar": {
+    "r5": -0.0246,
+    "r21": 0.0436,
+    "r63": 0.031,
+    "oyn21": -0.0764,
+    "piyango21": -0.0103,
+    "hacim_ivme": -0.0421,
+    "buyukluk": -0.0116
+   },
+   "katsayi_gecmisi": [
+    [
+     "2024-05-23",
+     {
+      "r5": -0.0364,
+      "r21": 0.0471,
+      "r63": 0.0215,
+      "oyn21": -0.075,
+      "piyango21": -0.0102,
+      "hacim_ivme": -0.0586,
+      "buyukluk": -0.0143
+     }
+    ],
+    [
+     "2024-10-04",
+     {
+      "r5": -0.0346,
+      "r21": 0.0506,
+      "r63": 0.0213,
+      "oyn21": -0.08,
+      "piyango21": -0.0075,
+      "hacim_ivme": -0.053,
+      "buyukluk": -0.0166
+     }
+    ],
+    [
+     "2025-02-12",
+     {
+      "r5": -0.0311,
+      "r21": 0.0454,
+      "r63": 0.0211,
+      "oyn21": -0.0749,
+      "piyango21": -0.0111,
+      "hacim_ivme": -0.0498,
+      "buyukluk": -0.0169
+     }
+    ],
+    [
+     "2025-06-30",
+     {
+      "r5": -0.0299,
+      "r21": 0.0475,
+      "r63": 0.0218,
+      "oyn21": -0.071,
+      "piyango21": -0.0098,
+      "hacim_ivme": -0.0483,
+      "buyukluk": -0.0162
+     }
+    ],
+    [
+     "2025-11-06",
+     {
+      "r5": -0.0271,
+      "r21": 0.0469,
+      "r63": 0.0169,
+      "oyn21": -0.0694,
+      "piyango21": -0.0086,
+      "hacim_ivme": -0.0485,
+      "buyukluk": -0.0183
+     }
+    ],
+    [
+     "2026-03-16",
+     {
+      "r5": -0.026,
+      "r21": 0.0462,
+      "r63": 0.0225,
+      "oyn21": -0.0695,
+      "piyango21": -0.0122,
+      "hacim_ivme": -0.0485,
+      "buyukluk": -0.015
+     }
+    ],
+    [
+     "2026-07-31",
+     {
+      "r5": -0.0276,
+      "r21": 0.0449,
+      "r63": 0.0243,
+      "oyn21": -0.0662,
+      "piyango21": -0.0143,
+      "hacim_ivme": -0.0467,
+      "buyukluk": -0.0128
+     }
+    ],
+    [
+     "2026-12-08",
+     {
+      "r5": -0.0246,
+      "r21": 0.0436,
+      "r63": 0.031,
+      "oyn21": -0.0764,
+      "piyango21": -0.0103,
+      "hacim_ivme": -0.0421,
+      "buyukluk": -0.0116
+     }
+    ]
+   ],
+   "teknik_eklenmis": {
+    "ozellik": 16,
+    "sonuc": {
+     "n": 248,
+     "ort_hafta": 0.00189,
+     "t": 2.13,
+     "sharpe_yil": 0.97,
+     "ilk_yari": 0.00156,
+     "ikinci_yari": 0.00222,
+     "en_buyuk_dusus": -0.22,
+     "bas": "2020-01-20",
+     "bit": "2026-12-15"
+    },
+    "son_katsayilar": {
+     "r5": -0.0196,
+     "r21": 0.0207,
+     "r63": -0.0168,
+     "oyn21": -0.0824,
+     "piyango21": -0.0057,
+     "hacim_ivme": -0.0447,
+     "buyukluk": -0.0136,
+     "rsi14": 0.0232,
+     "ema20_uzak": -0.0393,
+     "ema50_uzak": 0.0453,
+     "ema200_uzak": 0.0366,
+     "bollinger_b": -0.0045,
+     "donchian20_konum": -0.0047,
+     "macd_hist": -0.002,
+     "stokastik14": 0.0016,
+     "yukselen_gun21": 0.0133
+    },
+    "yorum": "teknik göstergeler ek bilgi katmadı"
+   },
+   "fibo_eklenmis": {
+    "ozellik": 14,
+    "sonuc": {
+     "n": 248,
+     "ort_hafta": 0.00141,
+     "t": 1.86,
+     "sharpe_yil": 0.85,
+     "ilk_yari": 0.00055,
+     "ikinci_yari": 0.00226,
+     "en_buyuk_dusus": -0.231,
+     "bas": "2020-01-20",
+     "bit": "2026-12-15"
+    },
+    "son_katsayilar": {
+     "r5": -0.0238,
+     "r21": 0.0371,
+     "r63": 0.0233,
+     "oyn21": -0.0763,
+     "piyango21": -0.0096,
+     "hacim_ivme": -0.0436,
+     "buyukluk": -0.0124,
+     "fy_bd": 0.0209,
+     "fy_bulut": 0.0097,
+     "fy_gz": -0.0375,
+     "fy_konum": -0.0025,
+     "fy_var": 0.1043,
+     "fy_yas": 0.0058,
+     "fy_yon": -0.0325
+    },
+    "yorum": "FiboAyna yapısı ek bilgi katmadı"
+   }
+  },
+  "kripto": {
+   "karar": "kaldı",
+   "neden": [
+    "t 1.33 < 3",
+    "iki yarının biri eksi"
+   ],
+   "siralayici": {
+    "n": 252,
+    "ort_hafta": 0.00151,
+    "t": 1.33,
+    "sharpe_yil": 0.6,
+    "ilk_yari": -0.00098,
+    "ikinci_yari": 0.00399,
+    "en_buyuk_dusus": -0.235,
+    "bas": "2022-02-23",
+    "bit": "2026-12-16"
+   },
+   "maliyet_2x": {
+    "n": 252,
+    "ort_hafta": 0.00084,
+    "t": 0.74,
+    "sharpe_yil": 0.34,
+    "ilk_yari": -0.00166,
+    "ikinci_yari": 0.00335,
+    "en_buyuk_dusus": -0.286,
+    "bas": "2022-02-23",
+    "bit": "2026-12-16"
+   },
+   "basit_kiyas": {
+    "n": 252,
+    "ort_hafta": -0.00164,
+    "t": -1.45,
+    "sharpe_yil": -0.66,
+    "ilk_yari": -0.00206,
+    "ikinci_yari": -0.00121,
+    "en_buyuk_dusus": -0.365,
+    "bas": "2022-02-23",
+    "bit": "2026-12-16"
+   },
+   "varlik": 406,
+   "ort_kesit": 179.3,
+   "son_katsayilar": {
+    "r5": -0.0226,
+    "r21": 0.0025,
+    "r63": -0.0166,
+    "oyn21": -0.1128,
+    "piyango21": 0.0093,
+    "hacim_ivme": -0.0207,
+    "buyukluk": -0.0113,
+    "fon7": -0.0123
+   },
+   "katsayi_gecmisi": [
+    [
+     "2025-02-12",
+     {
+      "r5": -0.0289,
+      "r21": 0.0085,
+      "r63": -0.0293,
+      "oyn21": -0.0686,
+      "piyango21": -0.0166,
+      "hacim_ivme": -0.0208,
+      "buyukluk": -0.0232,
+      "fon7": -0.0264
+     }
+    ],
+    [
+     "2025-05-14",
+     {
+      "r5": -0.0302,
+      "r21": 0.005,
+      "r63": -0.0251,
+      "oyn21": -0.0778,
+      "piyango21": -0.0105,
+      "hacim_ivme": -0.0232,
+      "buyukluk": -0.0251,
+      "fon7": -0.0276
+     }
+    ],
+    [
+     "2025-08-13",
+     {
+      "r5": -0.0293,
+      "r21": 0.0052,
+      "r63": -0.0253,
+      "oyn21": -0.0876,
+      "piyango21": -0.0029,
+      "hacim_ivme": -0.0239,
+      "buyukluk": -0.0202,
+      "fon7": -0.0229
+     }
+    ],
+    [
+     "2025-11-12",
+     {
+      "r5": -0.0225,
+      "r21": 0.0026,
+      "r63": -0.0207,
+      "oyn21": -0.1035,
+      "piyango21": 0.0072,
+      "hacim_ivme": -0.0222,
+      "buyukluk": -0.0162,
+      "fon7": -0.0236
+     }
+    ],
+    [
+     "2026-02-11",
+     {
+      "r5": -0.0199,
+      "r21": 0.001,
+      "r63": -0.0171,
+      "oyn21": -0.1066,
+      "piyango21": 0.0048,
+      "hacim_ivme": -0.0223,
+      "buyukluk": -0.0174,
+      "fon7": -0.0202
+     }
+    ],
+    [
+     "2026-05-13",
+     {
+      "r5": -0.0206,
+      "r21": 0.0024,
+      "r63": -0.0175,
+      "oyn21": -0.1079,
+      "piyango21": 0.0075,
+      "hacim_ivme": -0.023,
+      "buyukluk": -0.0161,
+      "fon7": -0.0154
+     }
+    ],
+    [
+     "2026-08-12",
+     {
+      "r5": -0.023,
+      "r21": 0.004,
+      "r63": -0.0171,
+      "oyn21": -0.1094,
+      "piyango21": 0.0082,
+      "hacim_ivme": -0.0231,
+      "buyukluk": -0.0127,
+      "fon7": -0.0131
+     }
+    ],
+    [
+     "2026-11-11",
+     {
+      "r5": -0.0226,
+      "r21": 0.0025,
+      "r63": -0.0166,
+      "oyn21": -0.1128,
+      "piyango21": 0.0093,
+      "hacim_ivme": -0.0207,
+      "buyukluk": -0.0113,
+      "fon7": -0.0123
+     }
+    ]
+   ],
+   "teknik_eklenmis": {
+    "ozellik": 17,
+    "sonuc": {
+     "n": 252,
+     "ort_hafta": 0.00241,
+     "t": 2.02,
+     "sharpe_yil": 0.92,
+     "ilk_yari": 0.00037,
+     "ikinci_yari": 0.00445,
+     "en_buyuk_dusus": -0.202,
+     "bas": "2022-02-23",
+     "bit": "2026-12-16"
+    },
+    "son_katsayilar": {
+     "r5": -0.0086,
+     "r21": 0.0045,
+     "r63": -0.025,
+     "oyn21": -0.1163,
+     "piyango21": 0.0108,
+     "hacim_ivme": -0.0176,
+     "buyukluk": -0.0132,
+     "fon7": -0.0118,
+     "rsi14": 0.0398,
+     "ema20_uzak": -0.0282,
+     "ema50_uzak": -0.025,
+     "ema200_uzak": 0.0098,
+     "bollinger_b": -0.0075,
+     "donchian20_konum": 0.043,
+     "macd_hist": -0.0286,
+     "stokastik14": -0.024,
+     "yukselen_gun21": 0.0099
+    },
+    "yorum": "teknik göstergeler katkı sağladı"
+   },
+   "fibo_eklenmis": {
+    "ozellik": 15,
+    "sonuc": {
+     "n": 252,
+     "ort_hafta": 0.00195,
+     "t": 1.75,
+     "sharpe_yil": 0.8,
+     "ilk_yari": -4e-05,
+     "ikinci_yari": 0.00394,
+     "en_buyuk_dusus": -0.178,
+     "bas": "2022-02-23",
+     "bit": "2026-12-16"
+    },
+    "son_katsayilar": {
+     "r5": -0.0225,
+     "r21": 0.0006,
+     "r63": -0.0178,
+     "oyn21": -0.1131,
+     "piyango21": 0.0093,
+     "hacim_ivme": -0.0217,
+     "buyukluk": -0.0121,
+     "fon7": -0.0123,
+     "fy_bd": 0.0072,
+     "fy_bulut": 0.0046,
+     "fy_gz": -0.0049,
+     "fy_konum": -0.0109,
+     "fy_var": 0.0586,
+     "fy_yas": -0.0005,
+     "fy_yon": -0.0055
+    },
+    "yorum": "FiboAyna yapısı katkı sağladı"
+   }
+  }
+ }
+}

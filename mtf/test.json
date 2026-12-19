@@ -1,0 +1,187 @@
+{
+ "zaman": "2026-12-05T09:29+00:00",
+ "kurallar": [
+  "PDA-1 iğnesi",
+  "PDA-1 iğnesi + WaveTrend < 0",
+  "Boğa geri testi + son 10 günde bölge",
+  "Boğa: önce geçemedi, sonra geçti + son 10 günde bölge + Golden Zone",
+  "Boğa aşağı kırıldı",
+  "Boğa aşağı kırıldı + VIDYA 14 altı + endeks Boğa altı",
+  "Boğa'yı geçemedi + WaveTrend < 0 + endeks Boğa altı",
+  "Boğa aşağı geri testi",
+  "Boğa aşağı geri testi + WaveTrend < 0 + endeks Boğa altı"
+ ],
+ "olay": 2500,
+ "gunluk_giris": {
+  "piyasa": {
+   "n": 1924,
+   "ort_R": 0.243,
+   "isabet": 0.371,
+   "t": 5.55,
+   "ort_stop": 0.1367,
+   "kaldirac_uygun": 0.0,
+   "ort_kaldirac": null,
+   "ort_marjin_getiri": null,
+   "yil": {
+    "2022": {
+     "n": 180,
+     "ort_R": 0.324
+    },
+    "2023": {
+     "n": 350,
+     "ort_R": 0.293
+    },
+    "2024": {
+     "n": 352,
+     "ort_R": -0.123
+    },
+    "2025": {
+     "n": 459,
+     "ort_R": 0.563
+    },
+    "2026": {
+     "n": 583,
+     "ort_R": 0.159
+    }
+   }
+  }
+ },
+ "mtf": {
+  "1h": {
+   "piyasa": {
+    "n": 2380,
+    "ort_R": -0.069,
+    "isabet": 0.409,
+    "t": -2.76,
+    "ort_stop": 0.0339,
+    "kaldirac_uygun": 0.951,
+    "ort_kaldirac": 12.0,
+    "ort_marjin_getiri": -0.0207,
+    "yil": {
+     "2022": {
+      "n": 234,
+      "ort_R": 0.04
+     },
+     "2023": {
+      "n": 399,
+      "ort_R": -0.138
+     },
+     "2024": {
+      "n": 453,
+      "ort_R": -0.057
+     },
+     "2025": {
+      "n": 524,
+      "ort_R": -0.041
+     },
+     "2026": {
+      "n": 770,
+      "ort_R": -0.091
+     }
+    }
+   },
+   "limit": {
+    "n": 2380,
+    "ort_R": -0.034,
+    "isabet": 0.41,
+    "t": -1.38,
+    "ort_stop": 0.0339,
+    "kaldirac_uygun": 0.951,
+    "ort_kaldirac": 12.0,
+    "ort_marjin_getiri": -0.0087,
+    "yil": {
+     "2022": {
+      "n": 234,
+      "ort_R": 0.069
+     },
+     "2023": {
+      "n": 399,
+      "ort_R": -0.095
+     },
+     "2024": {
+      "n": 453,
+      "ort_R": -0.025
+     },
+     "2025": {
+      "n": 524,
+      "ort_R": -0.01
+     },
+     "2026": {
+      "n": 770,
+      "ort_R": -0.057
+     }
+    }
+   },
+   "gecer": false,
+   "gecer_piyasa": false
+  },
+  "4h": {
+   "piyasa": {
+    "n": 1777,
+    "ort_R": 0.039,
+    "isabet": 0.481,
+    "t": 1.58,
+    "ort_stop": 0.0755,
+    "kaldirac_uygun": 0.703,
+    "ort_kaldirac": 6.8,
+    "ort_marjin_getiri": 0.0268,
+    "yil": {
+     "2022": {
+      "n": 187,
+      "ort_R": 0.05
+     },
+     "2023": {
+      "n": 276,
+      "ort_R": 0.082
+     },
+     "2024": {
+      "n": 329,
+      "ort_R": 0.01
+     },
+     "2025": {
+      "n": 407,
+      "ort_R": 0.106
+     },
+     "2026": {
+      "n": 578,
+      "ort_R": -0.016
+     }
+    }
+   },
+   "limit": {
+    "n": 1777,
+    "ort_R": 0.054,
+    "isabet": 0.483,
+    "t": 2.19,
+    "ort_stop": 0.0755,
+    "kaldirac_uygun": 0.703,
+    "ort_kaldirac": 6.8,
+    "ort_marjin_getiri": 0.0336,
+    "yil": {
+     "2022": {
+      "n": 187,
+      "ort_R": 0.063
+     },
+     "2023": {
+      "n": 276,
+      "ort_R": 0.102
+     },
+     "2024": {
+      "n": 329,
+      "ort_R": 0.024
+     },
+     "2025": {
+      "n": 407,
+      "ort_R": 0.12
+     },
+     "2026": {
+      "n": 578,
+      "ort_R": -0.001
+     }
+    }
+   },
+   "gecer": false,
+   "gecer_piyasa": false
+  }
+ }
+}

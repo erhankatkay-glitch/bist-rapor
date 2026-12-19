@@ -1,0 +1,999 @@
+{
+ "zaman": "2026-12-06T09:03+00:00",
+ "kural": "'Maaşın Yetmiyor mu? Sıfırdan Al-Sat' serisi (Bölüm 1–6) sınaması — kripto vadeli, yalnız AL.\nGiriş (videodaki): 4 saatlik WT_CROSS_LB (kullanıcının göstergesiyle aynı formül) aşırı satımda yukarı kesişim (WT1 < −53),\n  + 4 saatlikte RSI pozitif uyumsuzluğu (fiyat daha düşük dip, RSI daha yüksek dip; dipler 5–60 mum arayla, 3+3 mum pivot)\n  + günlükte son 3 günde kapanış Bollinger (20, 2) alt bandının altında. Sinyal mum kapanışında, giriş sonraki açılışta.\nÇıkış A (videodaki \"asker\"): 10x, her asker hesabın %1'i teminat (500 $ → 5 $ teminat, 50 $ pozisyon); STOP YOK; toplam zarar\n  ilk teminatın −%250'sine inince 2. asker, −%500'üne inince 3., −%750'sine inince 4. (en çok 4); toplam teminata göre +%100\n  kârda çıkış; 180 gün dolarsa piyasadan kapanır. Sonuç hesabın %'si olarak.\nÇıkış B (disiplinli): tek asker, stop 2,5 ATR(14, 4 s), hedef fiyatın +%10'u, 30 gün; risk hesabın %1'i → sonuç R.\nMaliyet: vadeli %0,1 gidiş-dönüş (her asker için) + fonlama yok (iyimser).\nKıyas: aynı coinlerde rastgele 4 s mumda aynı çıkışla (200 deneme/işlem ortalaması); t, ≤2023 / 2024+.\nÇıktı: degerlendirme/asker.json",
+ "asker_yontemi_hesap_yuzde": {
+  "n": 97,
+  "ort": 0.9508,
+  "ortanca": 1.0,
+  "kazanma": 0.897,
+  "en_kotu": -5.7606,
+  "en_iyi": 4.0,
+  "t": 5.86,
+  "rastgele_ort": 0.6991,
+  "d1": 1.4932,
+  "d2": 0.586
+ },
+ "stoplu_R": {
+  "n": 97,
+  "ort": -0.2547,
+  "ortanca": -1.0118,
+  "kazanma": 0.299,
+  "en_kotu": -1.0411,
+  "en_iyi": 4.7,
+  "t": -1.9,
+  "rastgele_ort": -0.0104,
+  "d1": -0.0116,
+  "d2": -0.4182
+ },
+ "asker_dagilim": {
+  "4_asker": 5,
+  "180_gunde_kapanmayan": 2,
+  "en_kotu_10": [
+   {
+    "coin": "BCH",
+    "tarih": "2026-02-28 19:00",
+    "asker_hesap_%": -5.76,
+    "gun": 179.8,
+    "asker": 4,
+    "en_kotu_anlik_%": -17.03,
+    "stoplu_R": 0.07
+   },
+   {
+    "coin": "BTC",
+    "tarih": "2026-11-11 03:00",
+    "asker_hesap_%": -5.65,
+    "gun": 25.0,
+    "asker": 3,
+    "en_kotu_anlik_%": -7.39,
+    "stoplu_R": -1.03
+   },
+   {
+    "coin": "DOGE",
+    "tarih": "2026-11-11 03:00",
+    "asker_hesap_%": -3.67,
+    "gun": 25.0,
+    "asker": 3,
+    "en_kotu_anlik_%": -6.09,
+    "stoplu_R": -1.02
+   },
+   {
+    "coin": "ETH",
+    "tarih": "2026-11-10 23:00",
+    "asker_hesap_%": -3.4,
+    "gun": 25.2,
+    "asker": 3,
+    "en_kotu_anlik_%": -6.36,
+    "stoplu_R": -1.02
+   },
+   {
+    "coin": "ATOM",
+    "tarih": "2026-11-04 03:00",
+    "asker_hesap_%": -2.68,
+    "gun": 32.0,
+    "asker": 3,
+    "en_kotu_anlik_%": -5.52,
+    "stoplu_R": -1.02
+   },
+   {
+    "coin": "LINK",
+    "tarih": "2026-11-11 03:00",
+    "asker_hesap_%": -2.32,
+    "gun": 25.0,
+    "asker": 2,
+    "en_kotu_anlik_%": -3.49,
+    "stoplu_R": -1.02
+   },
+   {
+    "coin": "BCH",
+    "tarih": "2026-11-11 03:00",
+    "asker_hesap_%": -2.22,
+    "gun": 25.0,
+    "asker": 2,
+    "en_kotu_anlik_%": -4.22,
+    "stoplu_R": -1.02
+   },
+   {
+    "coin": "XRP",
+    "tarih": "2026-11-11 03:00",
+    "asker_hesap_%": -1.93,
+    "gun": 25.0,
+    "asker": 3,
+    "en_kotu_anlik_%": -5.57,
+    "stoplu_R": -1.02
+   },
+   {
+    "coin": "XRP",
+    "tarih": "2022-04-09 08:00",
+    "asker_hesap_%": -1.76,
+    "gun": 179.8,
+    "asker": 4,
+    "en_kotu_anlik_%": -17.98,
+    "stoplu_R": -1.02
+   },
+   {
+    "coin": "XLM",
+    "tarih": "2026-11-10 23:00",
+    "asker_hesap_%": -0.37,
+    "gun": 25.2,
+    "asker": 2,
+    "en_kotu_anlik_%": -3.44,
+    "stoplu_R": -1.02
+   }
+  ]
+ },
+ "islemler": [
+  {
+   "coin": "BTC",
+   "tarih": "2022-01-08 19:00",
+   "asker_hesap_%": 1.0,
+   "gun": 77.8,
+   "asker": 1,
+   "en_kotu_anlik_%": -2.11,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "BTC",
+   "tarih": "2024-08-04 00:00",
+   "asker_hesap_%": 1.0,
+   "gun": 72.3,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.94,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "BTC",
+   "tarih": "2026-06-26 04:00",
+   "asker_hesap_%": 1.0,
+   "gun": 25.2,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.46,
+   "stoplu_R": 2.07
+  },
+  {
+   "coin": "BTC",
+   "tarih": "2026-11-11 03:00",
+   "asker_hesap_%": -5.65,
+   "gun": 25.0,
+   "asker": 3,
+   "en_kotu_anlik_%": -7.39,
+   "stoplu_R": -1.03
+  },
+  {
+   "coin": "ETH",
+   "tarih": "2026-05-19 20:00",
+   "asker_hesap_%": 2.0,
+   "gun": 91.5,
+   "asker": 2,
+   "en_kotu_anlik_%": -3.31,
+   "stoplu_R": -1.03
+  },
+  {
+   "coin": "ETH",
+   "tarih": "2026-11-10 23:00",
+   "asker_hesap_%": -3.4,
+   "gun": 25.2,
+   "asker": 3,
+   "en_kotu_anlik_%": -6.36,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "SOL",
+   "tarih": "2024-06-15 04:00",
+   "asker_hesap_%": 1.0,
+   "gun": 30.5,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.59,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "SOL",
+   "tarih": "2024-08-05 16:00",
+   "asker_hesap_%": 1.0,
+   "gun": 0.3,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.04,
+   "stoplu_R": 0.54
+  },
+  {
+   "coin": "SOL",
+   "tarih": "2026-06-04 12:00",
+   "asker_hesap_%": 1.0,
+   "gun": 26.8,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.38,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "XRP",
+   "tarih": "2022-04-09 08:00",
+   "asker_hesap_%": -1.76,
+   "gun": 179.8,
+   "asker": 4,
+   "en_kotu_anlik_%": -17.98,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "XRP",
+   "tarih": "2023-10-12 16:00",
+   "asker_hesap_%": 1.0,
+   "gun": 7.2,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.1,
+   "stoplu_R": 2.74
+  },
+  {
+   "coin": "XRP",
+   "tarih": "2025-05-31 08:00",
+   "asker_hesap_%": 1.0,
+   "gun": 38.8,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.09,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "XRP",
+   "tarih": "2026-06-04 16:00",
+   "asker_hesap_%": 1.0,
+   "gun": 76.8,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.62,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "XRP",
+   "tarih": "2026-11-11 03:00",
+   "asker_hesap_%": -1.93,
+   "gun": 25.0,
+   "asker": 3,
+   "en_kotu_anlik_%": -5.57,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "BNB",
+   "tarih": "2021-05-18 00:00",
+   "asker_hesap_%": 3.0,
+   "gun": 1.3,
+   "asker": 3,
+   "en_kotu_anlik_%": -6.9,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "BNB",
+   "tarih": "2021-05-22 08:00",
+   "asker_hesap_%": 2.0,
+   "gun": 1.7,
+   "asker": 2,
+   "en_kotu_anlik_%": -4.24,
+   "stoplu_R": -1.0
+  },
+  {
+   "coin": "BNB",
+   "tarih": "2022-01-07 15:00",
+   "asker_hesap_%": 1.0,
+   "gun": 7.7,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.02,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "BNB",
+   "tarih": "2023-10-12 20:00",
+   "asker_hesap_%": 1.0,
+   "gun": 10.8,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.05,
+   "stoplu_R": 3.59
+  },
+  {
+   "coin": "DOGE",
+   "tarih": "2021-11-19 07:00",
+   "asker_hesap_%": 2.0,
+   "gun": 14.7,
+   "asker": 2,
+   "en_kotu_anlik_%": -4.21,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "DOGE",
+   "tarih": "2024-06-12 04:00",
+   "asker_hesap_%": 2.0,
+   "gun": 38.2,
+   "asker": 2,
+   "en_kotu_anlik_%": -4.7,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "DOGE",
+   "tarih": "2024-08-04 04:00",
+   "asker_hesap_%": 1.0,
+   "gun": 53.3,
+   "asker": 1,
+   "en_kotu_anlik_%": -2.46,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "DOGE",
+   "tarih": "2025-12-19 03:00",
+   "asker_hesap_%": 1.0,
+   "gun": 14.5,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.93,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "DOGE",
+   "tarih": "2026-06-04 16:00",
+   "asker_hesap_%": 1.0,
+   "gun": 78.3,
+   "asker": 1,
+   "en_kotu_anlik_%": -2.41,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "DOGE",
+   "tarih": "2026-11-11 03:00",
+   "asker_hesap_%": -3.67,
+   "gun": 25.0,
+   "asker": 3,
+   "en_kotu_anlik_%": -6.09,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "ADA",
+   "tarih": "2022-12-21 23:00",
+   "asker_hesap_%": 1.0,
+   "gun": 15.7,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.57,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "ADA",
+   "tarih": "2024-08-04 00:00",
+   "asker_hesap_%": 1.0,
+   "gun": 20.5,
+   "asker": 1,
+   "en_kotu_anlik_%": -2.41,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "ADA",
+   "tarih": "2026-06-26 04:00",
+   "asker_hesap_%": 1.0,
+   "gun": 6.2,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.38,
+   "stoplu_R": 1.29
+  },
+  {
+   "coin": "AVAX",
+   "tarih": "2022-01-07 15:00",
+   "asker_hesap_%": 3.0,
+   "gun": 18.7,
+   "asker": 3,
+   "en_kotu_anlik_%": -5.77,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "AVAX",
+   "tarih": "2022-05-12 08:00",
+   "asker_hesap_%": 1.0,
+   "gun": 0.0,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.22,
+   "stoplu_R": 0.24
+  },
+  {
+   "coin": "AVAX",
+   "tarih": "2024-08-04 04:00",
+   "asker_hesap_%": 1.0,
+   "gun": 18.2,
+   "asker": 1,
+   "en_kotu_anlik_%": -2.36,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "AVAX",
+   "tarih": "2026-06-04 16:00",
+   "asker_hesap_%": 2.0,
+   "gun": 76.8,
+   "asker": 2,
+   "en_kotu_anlik_%": -2.71,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "LINK",
+   "tarih": "2021-07-16 04:00",
+   "asker_hesap_%": 1.0,
+   "gun": 9.7,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.52,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "LINK",
+   "tarih": "2024-04-14 08:00",
+   "asker_hesap_%": 1.0,
+   "gun": 6.2,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.56,
+   "stoplu_R": 0.74
+  },
+  {
+   "coin": "LINK",
+   "tarih": "2024-06-12 04:00",
+   "asker_hesap_%": 2.0,
+   "gun": 33.3,
+   "asker": 2,
+   "en_kotu_anlik_%": -2.83,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "LINK",
+   "tarih": "2024-08-04 00:00",
+   "asker_hesap_%": 2.0,
+   "gun": 2.3,
+   "asker": 2,
+   "en_kotu_anlik_%": -3.13,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "LINK",
+   "tarih": "2026-06-04 16:00",
+   "asker_hesap_%": 1.0,
+   "gun": 52.3,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.33,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "LINK",
+   "tarih": "2026-11-11 03:00",
+   "asker_hesap_%": -2.32,
+   "gun": 25.0,
+   "asker": 2,
+   "en_kotu_anlik_%": -3.49,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "LTC",
+   "tarih": "2023-05-09 04:00",
+   "asker_hesap_%": 1.0,
+   "gun": 5.8,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.22,
+   "stoplu_R": 1.74
+  },
+  {
+   "coin": "LTC",
+   "tarih": "2023-08-18 08:00",
+   "asker_hesap_%": 1.0,
+   "gun": 66.5,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.17,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "LTC",
+   "tarih": "2024-08-04 00:00",
+   "asker_hesap_%": 1.0,
+   "gun": 72.5,
+   "asker": 1,
+   "en_kotu_anlik_%": -2.35,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "LTC",
+   "tarih": "2026-01-16 07:00",
+   "asker_hesap_%": 3.0,
+   "gun": 114.3,
+   "asker": 3,
+   "en_kotu_anlik_%": -5.28,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "LTC",
+   "tarih": "2026-06-04 12:00",
+   "asker_hesap_%": 1.0,
+   "gun": 77.7,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.54,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "TRX",
+   "tarih": "2022-01-11 03:00",
+   "asker_hesap_%": 1.0,
+   "gun": 5.7,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.16,
+   "stoplu_R": 1.57
+  },
+  {
+   "coin": "TRX",
+   "tarih": "2022-06-15 08:00",
+   "asker_hesap_%": 1.0,
+   "gun": 0.0,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.12,
+   "stoplu_R": 0.47
+  },
+  {
+   "coin": "TRX",
+   "tarih": "2023-08-18 12:00",
+   "asker_hesap_%": 1.0,
+   "gun": 24.8,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.08,
+   "stoplu_R": 3.4
+  },
+  {
+   "coin": "TRX",
+   "tarih": "2024-05-28 16:00",
+   "asker_hesap_%": 1.0,
+   "gun": 28.3,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.09,
+   "stoplu_R": 4.7
+  },
+  {
+   "coin": "BCH",
+   "tarih": "2021-07-17 16:00",
+   "asker_hesap_%": 1.0,
+   "gun": 8.2,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.35,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "BCH",
+   "tarih": "2022-01-09 03:00",
+   "asker_hesap_%": 2.0,
+   "gun": 29.5,
+   "asker": 2,
+   "en_kotu_anlik_%": -3.33,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "BCH",
+   "tarih": "2026-02-28 19:00",
+   "asker_hesap_%": -5.76,
+   "gun": 179.8,
+   "asker": 4,
+   "en_kotu_anlik_%": -17.03,
+   "stoplu_R": 0.07
+  },
+  {
+   "coin": "BCH",
+   "tarih": "2026-11-11 03:00",
+   "asker_hesap_%": -2.22,
+   "gun": 25.0,
+   "asker": 2,
+   "en_kotu_anlik_%": -4.22,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "DOT",
+   "tarih": "2022-05-12 12:00",
+   "asker_hesap_%": 1.0,
+   "gun": 0.3,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.68,
+   "stoplu_R": 0.34
+  },
+  {
+   "coin": "DOT",
+   "tarih": "2025-12-19 03:00",
+   "asker_hesap_%": 1.0,
+   "gun": 13.3,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.81,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "DOT",
+   "tarih": "2026-03-30 00:00",
+   "asker_hesap_%": 1.0,
+   "gun": 41.5,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.0,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "DOT",
+   "tarih": "2026-06-04 16:00",
+   "asker_hesap_%": 2.0,
+   "gun": 78.2,
+   "asker": 2,
+   "en_kotu_anlik_%": -4.1,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "NEAR",
+   "tarih": "2022-11-12 15:00",
+   "asker_hesap_%": 3.0,
+   "gun": 57.2,
+   "asker": 3,
+   "en_kotu_anlik_%": -6.14,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "NEAR",
+   "tarih": "2023-08-18 08:00",
+   "asker_hesap_%": 1.0,
+   "gun": 70.8,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.54,
+   "stoplu_R": -0.38
+  },
+  {
+   "coin": "NEAR",
+   "tarih": "2024-08-04 04:00",
+   "asker_hesap_%": 2.0,
+   "gun": 4.5,
+   "asker": 2,
+   "en_kotu_anlik_%": -3.04,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "NEAR",
+   "tarih": "2025-01-29 07:00",
+   "asker_hesap_%": 2.0,
+   "gun": 4.5,
+   "asker": 2,
+   "en_kotu_anlik_%": -4.01,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "ATOM",
+   "tarih": "2022-05-12 12:00",
+   "asker_hesap_%": 1.0,
+   "gun": 0.3,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.71,
+   "stoplu_R": 0.29
+  },
+  {
+   "coin": "ATOM",
+   "tarih": "2024-08-04 20:00",
+   "asker_hesap_%": 2.0,
+   "gun": 50.7,
+   "asker": 2,
+   "en_kotu_anlik_%": -3.31,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "ATOM",
+   "tarih": "2026-11-04 03:00",
+   "asker_hesap_%": -2.68,
+   "gun": 32.0,
+   "asker": 3,
+   "en_kotu_anlik_%": -5.52,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "FIL",
+   "tarih": "2021-05-17 20:00",
+   "asker_hesap_%": 2.0,
+   "gun": 1.5,
+   "asker": 2,
+   "en_kotu_anlik_%": -4.48,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "FIL",
+   "tarih": "2021-09-26 12:00",
+   "asker_hesap_%": 1.0,
+   "gun": 4.7,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.53,
+   "stoplu_R": 0.63
+  },
+  {
+   "coin": "FIL",
+   "tarih": "2022-01-11 03:00",
+   "asker_hesap_%": 1.0,
+   "gun": 5.2,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.14,
+   "stoplu_R": 1.08
+  },
+  {
+   "coin": "FIL",
+   "tarih": "2023-05-09 04:00",
+   "asker_hesap_%": 2.0,
+   "gun": 31.8,
+   "asker": 2,
+   "en_kotu_anlik_%": -4.11,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "FIL",
+   "tarih": "2023-08-05 12:00",
+   "asker_hesap_%": 2.0,
+   "gun": 79.0,
+   "asker": 2,
+   "en_kotu_anlik_%": -3.05,
+   "stoplu_R": -1.03
+  },
+  {
+   "coin": "FIL",
+   "tarih": "2024-08-04 04:00",
+   "asker_hesap_%": 1.0,
+   "gun": 19.0,
+   "asker": 1,
+   "en_kotu_anlik_%": -2.24,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "APT",
+   "tarih": "2023-08-18 08:00",
+   "asker_hesap_%": 1.0,
+   "gun": 65.5,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.9,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "APT",
+   "tarih": "2026-06-26 12:00",
+   "asker_hesap_%": 1.0,
+   "gun": 56.3,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.44,
+   "stoplu_R": 0.57
+  },
+  {
+   "coin": "ARB",
+   "tarih": "2025-01-29 07:00",
+   "asker_hesap_%": 1.0,
+   "gun": 2.0,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.34,
+   "stoplu_R": 1.16
+  },
+  {
+   "coin": "ARB",
+   "tarih": "2026-06-04 16:00",
+   "asker_hesap_%": 1.0,
+   "gun": 37.0,
+   "asker": 1,
+   "en_kotu_anlik_%": -2.2,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "OP",
+   "tarih": "2023-05-09 04:00",
+   "asker_hesap_%": 4.0,
+   "gun": 31.8,
+   "asker": 4,
+   "en_kotu_anlik_%": -7.85,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "OP",
+   "tarih": "2023-08-18 08:00",
+   "asker_hesap_%": 1.0,
+   "gun": 4.3,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.31,
+   "stoplu_R": 1.07
+  },
+  {
+   "coin": "OP",
+   "tarih": "2024-08-04 04:00",
+   "asker_hesap_%": 1.0,
+   "gun": 18.8,
+   "asker": 1,
+   "en_kotu_anlik_%": -2.49,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "SUI",
+   "tarih": "2023-08-18 08:00",
+   "asker_hesap_%": 1.0,
+   "gun": 1.2,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.3,
+   "stoplu_R": 1.08
+  },
+  {
+   "coin": "SUI",
+   "tarih": "2023-10-19 20:00",
+   "asker_hesap_%": 1.0,
+   "gun": 2.2,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.17,
+   "stoplu_R": 1.67
+  },
+  {
+   "coin": "TIA",
+   "tarih": "2025-11-21 19:00",
+   "asker_hesap_%": 2.0,
+   "gun": 52.7,
+   "asker": 2,
+   "en_kotu_anlik_%": -4.69,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "TIA",
+   "tarih": "2026-06-04 16:00",
+   "asker_hesap_%": 1.0,
+   "gun": 10.7,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.98,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "SEI",
+   "tarih": "2025-11-21 23:00",
+   "asker_hesap_%": 1.0,
+   "gun": 18.5,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.92,
+   "stoplu_R": 0.91
+  },
+  {
+   "coin": "SEI",
+   "tarih": "2026-04-01 00:00",
+   "asker_hesap_%": 1.0,
+   "gun": 0.0,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.01,
+   "stoplu_R": 1.43
+  },
+  {
+   "coin": "PEPE",
+   "tarih": "2026-06-04 16:00",
+   "asker_hesap_%": 2.0,
+   "gun": 29.0,
+   "asker": 2,
+   "en_kotu_anlik_%": -2.63,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "AAVE",
+   "tarih": "2021-11-19 07:00",
+   "asker_hesap_%": 2.0,
+   "gun": 33.7,
+   "asker": 2,
+   "en_kotu_anlik_%": -4.34,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "AAVE",
+   "tarih": "2022-11-12 23:00",
+   "asker_hesap_%": 1.0,
+   "gun": 19.8,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.66,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "AAVE",
+   "tarih": "2024-06-14 04:00",
+   "asker_hesap_%": 1.0,
+   "gun": 11.2,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.25,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "AAVE",
+   "tarih": "2026-06-04 16:00",
+   "asker_hesap_%": 1.0,
+   "gun": 20.0,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.99,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "UNI",
+   "tarih": "2022-04-27 08:00",
+   "asker_hesap_%": 4.0,
+   "gun": 25.7,
+   "asker": 4,
+   "en_kotu_anlik_%": -11.63,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "UNI",
+   "tarih": "2026-06-04 20:00",
+   "asker_hesap_%": 1.0,
+   "gun": 11.0,
+   "asker": 1,
+   "en_kotu_anlik_%": -1.28,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "ETC",
+   "tarih": "2022-01-09 03:00",
+   "asker_hesap_%": 1.0,
+   "gun": 4.8,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.8,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "ETC",
+   "tarih": "2022-04-27 08:00",
+   "asker_hesap_%": 4.0,
+   "gun": 25.8,
+   "asker": 4,
+   "en_kotu_anlik_%": -9.41,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "ETC",
+   "tarih": "2024-08-04 04:00",
+   "asker_hesap_%": 1.0,
+   "gun": 97.5,
+   "asker": 1,
+   "en_kotu_anlik_%": -2.03,
+   "stoplu_R": -1.01
+  },
+  {
+   "coin": "ETC",
+   "tarih": "2025-12-19 03:00",
+   "asker_hesap_%": 1.0,
+   "gun": 17.5,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.62,
+   "stoplu_R": 1.47
+  },
+  {
+   "coin": "XLM",
+   "tarih": "2023-10-12 20:00",
+   "asker_hesap_%": 1.0,
+   "gun": 10.3,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.08,
+   "stoplu_R": 3.3
+  },
+  {
+   "coin": "XLM",
+   "tarih": "2024-11-03 23:00",
+   "asker_hesap_%": 1.0,
+   "gun": 3.5,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.17,
+   "stoplu_R": 3.13
+  },
+  {
+   "coin": "XLM",
+   "tarih": "2026-11-10 23:00",
+   "asker_hesap_%": -0.37,
+   "gun": 25.2,
+   "asker": 2,
+   "en_kotu_anlik_%": -3.44,
+   "stoplu_R": -1.02
+  },
+  {
+   "coin": "HBAR",
+   "tarih": "2024-08-05 16:00",
+   "asker_hesap_%": 1.0,
+   "gun": 3.0,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.26,
+   "stoplu_R": 0.69
+  },
+  {
+   "coin": "HBAR",
+   "tarih": "2025-09-02 00:00",
+   "asker_hesap_%": 1.0,
+   "gun": 9.3,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.34,
+   "stoplu_R": 1.67
+  },
+  {
+   "coin": "HBAR",
+   "tarih": "2026-08-13 04:00",
+   "asker_hesap_%": 1.0,
+   "gun": 7.0,
+   "asker": 1,
+   "en_kotu_anlik_%": -0.33,
+   "stoplu_R": -1.04
+  }
+ ]
+}

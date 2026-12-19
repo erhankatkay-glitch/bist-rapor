@@ -1,0 +1,382 @@
+{
+ "zaman": "2026-12-19T00:16+00:00",
+ "aciklama": "SPOT MASA ÖN TESTİ (19.12.2026, kullanıcı onayı) — \"her piyasaya kripto masası gibi ortak risk katmanı kurmak işe yarar mı?\"\nTesti geçen SPOT stratejilerinin (klasik6 + EMA–JMA, günlük, uzun) bütün işlemleri TEK PORTFÖYDE birleştirilir:\n  sermaye 1, en çok MAKS pozisyon, her biri 1/MAKS (eşit ağırlık), aynı varlıkta tek pozisyon; günlük değer (giriş açılışı → çıkış açılışı).\nVaryantlar (yalnız YENİ girişe etki eder; geleceğe bakmaz — önceki günün kapanışıyla):\n  • rejim: piyasa öncüsü (BIST 100 / S&P 500 / BTC; emtiada varlığın kendisi) önceki kapanışı 50 günlük ortalamanın altındaysa yeni alım yok\n  • korelasyon: adayın son 60 günlük getirisi açık pozisyonlardan birinin getirisiyle ρ > 0,8 ise girilmez\n  • ikisi birden\nKarar (kriz laboratuvarıyla aynı): iki yarıda da en büyük düşüş ≥ %20 iyileşir VE toplam getiri ≥ %90 korunursa \"uygula\".\n\"uygula\" çıkan piyasada spot masa kurulur; çıkmazsa kurulmaz (karmaşıklık ekler). Çıktı: degerlendirme/spot_masa.json.",
+ "piyasa": {
+  "bist": {
+   "kurallar": [
+    "k6_ema",
+    "k6_macd",
+    "k6_donchian",
+    "k6_iz_stop",
+    "k6_trend_ens",
+    "k6_elder",
+    "ema_jma"
+   ],
+   "islem_havuzu": 42809,
+   "veri_hatasi_atilan": 0,
+   "varyant": {
+    "temel": {
+     "islem": 1325,
+     "hepsi": {
+      "gun": 2414,
+      "toplam": 96.5604,
+      "yillik": 0.6171,
+      "en_buyuk_dusus": -0.6399,
+      "en_kotu_gun": -0.1235,
+      "sharpe": 1.71
+     },
+     "ilk_yari": {
+      "gun": 1207,
+      "toplam": 3.9627,
+      "yillik": 0.4049,
+      "en_buyuk_dusus": -0.3749,
+      "en_kotu_gun": -0.1235,
+      "sharpe": 1.33
+     },
+     "ikinci_yari": {
+      "gun": 1207,
+      "toplam": 18.6588,
+      "yillik": 0.8561,
+      "en_buyuk_dusus": -0.6399,
+      "en_kotu_gun": -0.1028,
+      "sharpe": 2.04
+     }
+    },
+    "rejim": {
+     "islem": 805,
+     "hepsi": {
+      "gun": 2240,
+      "toplam": 212.5257,
+      "yillik": 0.7721,
+      "en_buyuk_dusus": -0.4167,
+      "en_kotu_gun": -0.1028,
+      "sharpe": 2.09
+     },
+     "ilk_yari": {
+      "gun": 1120,
+      "toplam": 10.8465,
+      "yillik": 0.6674,
+      "en_buyuk_dusus": -0.4167,
+      "en_kotu_gun": -0.1011,
+      "sharpe": 1.9
+     },
+     "ikinci_yari": {
+      "gun": 1120,
+      "toplam": 17.0243,
+      "yillik": 0.8916,
+      "en_buyuk_dusus": -0.2822,
+      "en_kotu_gun": -0.1028,
+      "sharpe": 2.3
+     }
+    },
+    "korelasyon": {
+     "islem": 1336,
+     "hepsi": {
+      "gun": 2414,
+      "toplam": 80.0872,
+      "yillik": 0.586,
+      "en_buyuk_dusus": -0.6403,
+      "en_kotu_gun": -0.115,
+      "sharpe": 1.67
+     },
+     "ilk_yari": {
+      "gun": 1207,
+      "toplam": 3.0744,
+      "yillik": 0.3473,
+      "en_buyuk_dusus": -0.3457,
+      "en_kotu_gun": -0.115,
+      "sharpe": 1.23
+     },
+     "ikinci_yari": {
+      "gun": 1207,
+      "toplam": 18.9018,
+      "yillik": 0.8608,
+      "en_buyuk_dusus": -0.6403,
+      "en_kotu_gun": -0.1036,
+      "sharpe": 2.04
+     }
+    },
+    "rejim_korelasyon": {
+     "islem": 796,
+     "hepsi": {
+      "gun": 2240,
+      "toplam": 518.6952,
+      "yillik": 0.9485,
+      "en_buyuk_dusus": -0.4204,
+      "en_kotu_gun": -0.1037,
+      "sharpe": 2.38
+     },
+     "ilk_yari": {
+      "gun": 1120,
+      "toplam": 11.306,
+      "yillik": 0.6806,
+      "en_buyuk_dusus": -0.4204,
+      "en_kotu_gun": -0.1037,
+      "sharpe": 1.93
+     },
+     "ikinci_yari": {
+      "gun": 1120,
+      "toplam": 41.231,
+      "yillik": 1.2821,
+      "en_buyuk_dusus": -0.3255,
+      "en_kotu_gun": -0.1028,
+      "sharpe": 2.84
+     }
+    }
+   },
+   "karar": {
+    "rejim": "uygulama",
+    "korelasyon": "uygulama",
+    "rejim_korelasyon": "uygulama"
+   }
+  },
+  "abd": {
+   "kurallar": [
+    "k6_bollinger"
+   ],
+   "islem_havuzu": 7427,
+   "veri_hatasi_atilan": 2,
+   "varyant": {
+    "temel": {
+     "islem": 1466,
+     "hepsi": {
+      "gun": 2372,
+      "toplam": 3.7613,
+      "yillik": 0.1784,
+      "en_buyuk_dusus": -0.3013,
+      "en_kotu_gun": -0.1213,
+      "sharpe": 0.85
+     },
+     "ilk_yari": {
+      "gun": 1186,
+      "toplam": 0.4115,
+      "yillik": 0.0748,
+      "en_buyuk_dusus": -0.3013,
+      "en_kotu_gun": -0.1213,
+      "sharpe": 0.44
+     },
+     "ikinci_yari": {
+      "gun": 1186,
+      "toplam": 2.3732,
+      "yillik": 0.2934,
+      "en_buyuk_dusus": -0.1588,
+      "en_kotu_gun": -0.0727,
+      "sharpe": 1.24
+     }
+    },
+    "rejim": {
+     "islem": 1235,
+     "hepsi": {
+      "gun": 2243,
+      "toplam": 2.4531,
+      "yillik": 0.1398,
+      "en_buyuk_dusus": -0.2859,
+      "en_kotu_gun": -0.0888,
+      "sharpe": 0.82
+     },
+     "ilk_yari": {
+      "gun": 1121,
+      "toplam": 0.4512,
+      "yillik": 0.0818,
+      "en_buyuk_dusus": -0.2859,
+      "en_kotu_gun": -0.0888,
+      "sharpe": 0.53
+     },
+     "ikinci_yari": {
+      "gun": 1122,
+      "toplam": 1.3795,
+      "yillik": 0.201,
+      "en_buyuk_dusus": -0.1435,
+      "en_kotu_gun": -0.0523,
+      "sharpe": 1.11
+     }
+    },
+    "korelasyon": {
+     "islem": 1456,
+     "hepsi": {
+      "gun": 2372,
+      "toplam": 3.5637,
+      "yillik": 0.1731,
+      "en_buyuk_dusus": -0.3013,
+      "en_kotu_gun": -0.1213,
+      "sharpe": 0.83
+     },
+     "ilk_yari": {
+      "gun": 1186,
+      "toplam": 0.4398,
+      "yillik": 0.0793,
+      "en_buyuk_dusus": -0.3013,
+      "en_kotu_gun": -0.1213,
+      "sharpe": 0.46
+     },
+     "ikinci_yari": {
+      "gun": 1186,
+      "toplam": 2.1697,
+      "yillik": 0.2765,
+      "en_buyuk_dusus": -0.1588,
+      "en_kotu_gun": -0.0667,
+      "sharpe": 1.2
+     }
+    },
+    "rejim_korelasyon": {
+     "islem": 1229,
+     "hepsi": {
+      "gun": 2212,
+      "toplam": 2.5744,
+      "yillik": 0.1441,
+      "en_buyuk_dusus": -0.2859,
+      "en_kotu_gun": -0.0888,
+      "sharpe": 0.85
+     },
+     "ilk_yari": {
+      "gun": 1106,
+      "toplam": 0.5121,
+      "yillik": 0.0925,
+      "en_buyuk_dusus": -0.2859,
+      "en_kotu_gun": -0.0888,
+      "sharpe": 0.59
+     },
+     "ikinci_yari": {
+      "gun": 1106,
+      "toplam": 1.3639,
+      "yillik": 0.1968,
+      "en_buyuk_dusus": -0.1461,
+      "en_kotu_gun": -0.0475,
+      "sharpe": 1.12
+     }
+    }
+   },
+   "karar": {
+    "rejim": "uygulama",
+    "korelasyon": "uygulama",
+    "rejim_korelasyon": "uygulama"
+   }
+  },
+  "kripto": {
+   "kurallar": [
+    "k6_trend_ens"
+   ],
+   "islem_havuzu": 1688,
+   "veri_hatasi_atilan": 6,
+   "varyant": {
+    "temel": {
+     "islem": 1051,
+     "hepsi": {
+      "gun": 2415,
+      "toplam": 30.5113,
+      "yillik": 0.5511,
+      "en_buyuk_dusus": -0.5632,
+      "en_kotu_gun": -0.4507,
+      "sharpe": 0.96
+     },
+     "ilk_yari": {
+      "gun": 1207,
+      "toplam": 12.1714,
+      "yillik": 0.7838,
+      "en_buyuk_dusus": -0.5277,
+      "en_kotu_gun": -0.4507,
+      "sharpe": 1.24
+     },
+     "ikinci_yari": {
+      "gun": 1208,
+      "toplam": 1.3924,
+      "yillik": 0.2922,
+      "en_buyuk_dusus": -0.5632,
+      "en_kotu_gun": -0.1355,
+      "sharpe": 0.62
+     }
+    },
+    "rejim": {
+     "islem": 853,
+     "hepsi": {
+      "gun": 1843,
+      "toplam": 29.1063,
+      "yillik": 0.5533,
+      "en_buyuk_dusus": -0.5745,
+      "en_kotu_gun": -0.2582,
+      "sharpe": 1.15
+     },
+     "ilk_yari": {
+      "gun": 921,
+      "toplam": 15.089,
+      "yillik": 0.8766,
+      "en_buyuk_dusus": -0.3911,
+      "en_kotu_gun": -0.2582,
+      "sharpe": 1.57
+     },
+     "ikinci_yari": {
+      "gun": 922,
+      "toplam": 0.8712,
+      "yillik": 0.208,
+      "en_buyuk_dusus": -0.5745,
+      "en_kotu_gun": -0.1563,
+      "sharpe": 0.61
+     }
+    },
+    "korelasyon": {
+     "islem": 979,
+     "hepsi": {
+      "gun": 2427,
+      "toplam": 22.6615,
+      "yillik": 0.4956,
+      "en_buyuk_dusus": -0.5758,
+      "en_kotu_gun": -0.446,
+      "sharpe": 0.91
+     },
+     "ilk_yari": {
+      "gun": 1213,
+      "toplam": 8.8189,
+      "yillik": 0.6732,
+      "en_buyuk_dusus": -0.5269,
+      "en_kotu_gun": -0.446,
+      "sharpe": 1.16
+     },
+     "ikinci_yari": {
+      "gun": 1214,
+      "toplam": 1.4098,
+      "yillik": 0.2933,
+      "en_buyuk_dusus": -0.5758,
+      "en_kotu_gun": -0.1527,
+      "sharpe": 0.62
+     }
+    },
+    "rejim_korelasyon": {
+     "islem": 772,
+     "hepsi": {
+      "gun": 1857,
+      "toplam": 21.2983,
+      "yillik": 0.4941,
+      "en_buyuk_dusus": -0.5969,
+      "en_kotu_gun": -0.2493,
+      "sharpe": 1.1
+     },
+     "ilk_yari": {
+      "gun": 928,
+      "toplam": 11.8697,
+      "yillik": 0.7892,
+      "en_buyuk_dusus": -0.3717,
+      "en_kotu_gun": -0.2493,
+      "sharpe": 1.53
+     },
+     "ikinci_yari": {
+      "gun": 929,
+      "toplam": 0.7326,
+      "yillik": 0.179,
+      "en_buyuk_dusus": -0.5969,
+      "en_kotu_gun": -0.1561,
+      "sharpe": 0.56
+     }
+    }
+   },
+   "karar": {
+    "rejim": "uygulama",
+    "korelasyon": "uygulama",
+    "rejim_korelasyon": "uygulama"
+   }
+  },
+  "emtia": {
+   "kurallar": [],
+   "not": "testi geçen spot kuralı / işlem yok"
+  }
+ }
+}

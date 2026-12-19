@@ -1,0 +1,264 @@
+{
+ "zaman": "2026-12-19T15:16+00:00",
+ "yontem": "meta-etiketleme (birincil sinyal: testi geçen ICT kuralları, kripto günlük)",
+ "kurallar": [
+  [
+   "BPR",
+   -1
+  ],
+  [
+   "BREAKER",
+   -1
+  ],
+  [
+   "DR_EQ",
+   -1
+  ],
+  [
+   "DR_FVG",
+   1
+  ],
+  [
+   "GUNYON",
+   -1
+  ],
+  [
+   "IFVG",
+   -1
+  ],
+  [
+   "IFVG_ERL",
+   -1
+  ],
+  [
+   "SMT",
+   -1
+  ],
+  [
+   "SWEEP_MSS_FVG",
+   -1
+  ],
+  [
+   "SWING4",
+   -1
+  ]
+ ],
+ "ozellik": [
+  "stop %",
+  "RSI",
+  "EMA50 uzaklığı",
+  "ATR %",
+  "haftanın günü",
+  "BTC SMA200 uzaklığı",
+  "BTC 20 mum getirisi",
+  "BTC oynaklık rejimi",
+  "piyasa genişliği",
+  "BTC'ye göre göreli güç",
+  "teknik kütüphane skoru",
+  "kural: BPR kısa",
+  "kural: BREAKER kısa",
+  "kural: DR_EQ kısa",
+  "kural: DR_FVG uzun",
+  "kural: GUNYON kısa",
+  "kural: IFVG kısa",
+  "kural: IFVG_ERL kısa",
+  "kural: SMT kısa",
+  "kural: SWEEP_MSS_FVG kısa",
+  "kural: SWING4 kısa"
+ ],
+ "havuz": {
+  "n": 162286,
+  "ort_R": 0.135,
+  "baslangic": "2018-10-12",
+  "bitis": "2026-12-19",
+  "kural": {
+   "BPR kısa": {
+    "n": 5615,
+    "ort_R": 0.224
+   },
+   "BREAKER kısa": {
+    "n": 5720,
+    "ort_R": 0.192
+   },
+   "DR_EQ kısa": {
+    "n": 2136,
+    "ort_R": 0.226
+   },
+   "DR_FVG uzun": {
+    "n": 917,
+    "ort_R": 0.139
+   },
+   "GUNYON kısa": {
+    "n": 77314,
+    "ort_R": 0.061
+   },
+   "IFVG kısa": {
+    "n": 16603,
+    "ort_R": 0.207
+   },
+   "IFVG_ERL kısa": {
+    "n": 11625,
+    "ort_R": 0.342
+   },
+   "SMT kısa": {
+    "n": 11576,
+    "ort_R": 0.17
+   },
+   "SWEEP_MSS_FVG kısa": {
+    "n": 993,
+    "ort_R": 0.237
+   },
+   "SWING4 kısa": {
+    "n": 29787,
+    "ort_R": 0.154
+   }
+  }
+ },
+ "olcut_havuz": {
+  "n": 162286,
+  "beklenti": 0.135,
+  "kazanma": 0.463,
+  "kar_faktoru": 1.301,
+  "toplam": 21916.22,
+  "en_buyuk_dusus": -3441.81,
+  "toparlanma": 6.37,
+  "kuyruk_cvar5": -1.051,
+  "en_kotu": -6.005,
+  "sharpe_yillik": 1.15,
+  "sortino_yillik": 2.55,
+  "calmar": 0.77,
+  "hafta": 428
+ },
+ "rejim_kimligi": {
+  "yükseliş": {
+   "n": 78392,
+   "ort_R": 0.147
+  },
+  "düşüş": {
+   "n": 59760,
+   "ort_R": 0.108
+  },
+  "yatay": {
+   "n": 23423,
+   "ort_R": 0.168
+  }
+ },
+ "ornek": 162286,
+ "artı_oran": 0.463,
+ "kazanan": "lojistik_l2",
+ "tabana_fark_t": 1.1,
+ "taban": {
+  "log_loss": 0.692,
+  "ikinci_yari": 0.6945
+ },
+ "lojistik": {
+  "log_loss": 1.1004,
+  "ikinci_yari": 1.1061
+ },
+ "lojistik_l2": {
+  "log_loss": 0.6943,
+  "ikinci_yari": 0.6901
+ },
+ "sinir_agi": {
+  "log_loss": 0.9544,
+  "ikinci_yari": 0.9702
+ },
+ "sizintisiz": true,
+ "ikinci_yari": {
+  "hepsi_R": 0.148,
+  "suzulen_R": 0.154,
+  "elenen_R": 0.125,
+  "fark_R": 0.006,
+  "onyukleme_alt_R": -0.03,
+  "dilim_fark_R": [
+   0.042,
+   -0.015,
+   -0.007
+  ],
+  "elenen_oran": 0.202,
+  "n": 81143,
+  "karistirilmis_fark_R": -0.0
+ },
+ "karar": "kaldı",
+ "neden": [
+  "model tabandan iyi değil (log-loss farkı t 1.10 < 2)",
+  "süzgeç farkı +0.006R < +0.05R",
+  "haftalık önyüklemede farkın %5 alt sınırı -0.030R ≤ 0",
+  "ikinci yarının 3 diliminden yalnız 1'inde fark artı"
+ ],
+ "canli": {
+  "olcek": {
+   "mu": [
+    0.134846,
+    0.516225,
+    0.024414,
+    0.116801,
+    0.476661,
+    -0.036474,
+    0.015862,
+    1.034195,
+    0.084117,
+    9.352613,
+    0.186027,
+    0.032751,
+    0.036048,
+    0.013618,
+    0.004344,
+    0.47241,
+    0.102875,
+    0.074221,
+    0.072958,
+    0.005022,
+    0.185753
+   ],
+   "sd": [
+    0.087496,
+    0.115923,
+    0.294894,
+    0.057148,
+    0.310241,
+    0.351228,
+    0.194584,
+    0.346311,
+    0.322453,
+    1622.443702,
+    0.536446,
+    0.177984,
+    0.186409,
+    0.115899,
+    0.065767,
+    0.499238,
+    0.303795,
+    0.262131,
+    0.260068,
+    0.070688,
+    0.388908
+   ]
+  },
+  "w": [
+   -0.09627,
+   0.20379,
+   0.00996,
+   -0.09711,
+   0.00846,
+   0.07097,
+   -0.02724,
+   0.03624,
+   -0.16728,
+   0.04239,
+   0.00342,
+   0.0296,
+   0.01242,
+   0.02085,
+   0.01875,
+   -0.04704,
+   -0.01622,
+   0.02222,
+   0.0055,
+   0.01556,
+   0.01629,
+   -0.01334
+  ],
+  "esik": 0.4289
+ }
+}

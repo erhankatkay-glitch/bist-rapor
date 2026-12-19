@@ -1,0 +1,426 @@
+{
+ "zaman": "2026-12-19T14:15+00:00",
+ "kurallar": [
+  [
+   "BPR",
+   -1
+  ],
+  [
+   "BREAKER",
+   -1
+  ],
+  [
+   "DR_EQ",
+   -1
+  ],
+  [
+   "DR_FVG",
+   1
+  ],
+  [
+   "GUNYON",
+   -1
+  ],
+  [
+   "IFVG",
+   -1
+  ],
+  [
+   "IFVG_ERL",
+   -1
+  ],
+  [
+   "SMT",
+   -1
+  ],
+  [
+   "SWEEP_MSS_FVG",
+   -1
+  ],
+  [
+   "SWING4",
+   -1
+  ]
+ ],
+ "portfoy_kurali": {
+  "maks": 5,
+  "ayni_yon": 2,
+  "risk_usd": 4.0
+ },
+ "evren": 416,
+ "temel": {
+  "gun": 2991,
+  "islem": 1432,
+  "toplam_usd": 1217.4,
+  "en_kotu_gun_usd": -25.5,
+  "en_kotu_gun": "2018-12-20",
+  "en_kotu_7gun_usd": -50.35,
+  "en_kotu_7gun_bitis": "2018-12-23",
+  "en_buyuk_dusus_usd": -96.55,
+  "var99_gunluk_usd": -9.25,
+  "cvar99_gunluk_usd": -13.64
+ },
+ "olcut": {
+  "n": 1432,
+  "beklenti": 0.213,
+  "kazanma": 0.499,
+  "kar_faktoru": 1.572,
+  "toplam": 304.35,
+  "en_buyuk_dusus": -22.89,
+  "toparlanma": 13.3,
+  "kuyruk_cvar5": -1.031,
+  "en_kotu": -1.244,
+  "sharpe_yillik": 1.45,
+  "sortino_yillik": 3.64,
+  "calmar": 1.62,
+  "hafta": 427
+ },
+ "stres": {
+  "stop_kaymasi_%1": {
+   "gun": 2991,
+   "islem": 1432,
+   "toplam_usd": 917.7,
+   "en_kotu_gun_usd": -84.21,
+   "en_kotu_gun": "2026-12-19",
+   "en_kotu_7gun_usd": -77.61,
+   "en_kotu_7gun_bitis": "2026-12-19",
+   "en_buyuk_dusus_usd": -119.42,
+   "var99_gunluk_usd": -10.34,
+   "cvar99_gunluk_usd": -17.67
+  },
+  "stop_kaymasi_%3": {
+   "gun": 2991,
+   "islem": 1432,
+   "toplam_usd": 318.2,
+   "en_kotu_gun_usd": -213.42,
+   "en_kotu_gun": "2026-12-19",
+   "en_kotu_7gun_usd": -206.82,
+   "en_kotu_7gun_bitis": "2026-12-19",
+   "en_buyuk_dusus_usd": -213.42,
+   "var99_gunluk_usd": -12.28,
+   "cvar99_gunluk_usd": -26.11
+  },
+  "borsa_kesintisi_1gun": {
+   "gun": 2991,
+   "islem": 1384,
+   "toplam_usd": 943.8,
+   "en_kotu_gun_usd": -31.38,
+   "en_kotu_gun": "2025-10-11",
+   "en_kotu_7gun_usd": -51.87,
+   "en_kotu_7gun_bitis": "2019-09-18",
+   "en_buyuk_dusus_usd": -137.16,
+   "var99_gunluk_usd": -10.08,
+   "cvar99_gunluk_usd": -14.66
+  }
+ },
+ "portfoy_riski": {
+  "varyant": {
+   "temel": {
+    "hepsi": {
+     "gun": 2991,
+     "islem": 1432,
+     "toplam_usd": 1217.4,
+     "en_kotu_gun_usd": -25.5,
+     "en_kotu_gun": "2018-12-20",
+     "en_kotu_7gun_usd": -50.35,
+     "en_kotu_7gun_bitis": "2018-12-23",
+     "en_buyuk_dusus_usd": -96.55,
+     "var99_gunluk_usd": -9.25,
+     "cvar99_gunluk_usd": -13.64
+    },
+    "ilk_yari": {
+     "gun": 1495,
+     "islem": 724,
+     "toplam_usd": 761.2,
+     "en_kotu_gun_usd": -25.5,
+     "en_kotu_gun": "2018-12-20",
+     "en_kotu_7gun_usd": -50.35,
+     "en_kotu_7gun_bitis": "2018-12-23",
+     "en_buyuk_dusus_usd": -96.55,
+     "var99_gunluk_usd": -10.41,
+     "cvar99_gunluk_usd": -15.11
+    },
+    "ikinci_yari": {
+     "gun": 1496,
+     "islem": 708,
+     "toplam_usd": 456.2,
+     "en_kotu_gun_usd": -20.05,
+     "en_kotu_gun": "2023-01-29",
+     "en_kotu_7gun_usd": -25.43,
+     "en_kotu_7gun_bitis": "2023-02-20",
+     "en_buyuk_dusus_usd": -63.47,
+     "var99_gunluk_usd": -7.47,
+     "cvar99_gunluk_usd": -11.51
+    }
+   },
+   "boga_short_yok": {
+    "hepsi": {
+     "gun": 2991,
+     "islem": 910,
+     "toplam_usd": 959.8,
+     "en_kotu_gun_usd": -25.5,
+     "en_kotu_gun": "2018-12-20",
+     "en_kotu_7gun_usd": -50.35,
+     "en_kotu_7gun_bitis": "2018-12-23",
+     "en_buyuk_dusus_usd": -71.25,
+     "var99_gunluk_usd": -7.64,
+     "cvar99_gunluk_usd": -11.29
+    },
+    "ilk_yari": {
+     "gun": 1495,
+     "islem": 435,
+     "toplam_usd": 689.5,
+     "en_kotu_gun_usd": -25.5,
+     "en_kotu_gun": "2018-12-20",
+     "en_kotu_7gun_usd": -50.35,
+     "en_kotu_7gun_bitis": "2018-12-23",
+     "en_buyuk_dusus_usd": -71.25,
+     "var99_gunluk_usd": -8.39,
+     "cvar99_gunluk_usd": -12.2
+    },
+    "ikinci_yari": {
+     "gun": 1496,
+     "islem": 475,
+     "toplam_usd": 270.3,
+     "en_kotu_gun_usd": -19.4,
+     "en_kotu_gun": "2026-12-19",
+     "en_kotu_7gun_usd": -19.5,
+     "en_kotu_7gun_bitis": "2024-07-17",
+     "en_buyuk_dusus_usd": -36.76,
+     "var99_gunluk_usd": -6.61,
+     "cvar99_gunluk_usd": -10.02
+    }
+   },
+   "boga_short_yarim": {
+    "hepsi": {
+     "gun": 2991,
+     "islem": 1432,
+     "toplam_usd": 1100.7,
+     "en_kotu_gun_usd": -25.5,
+     "en_kotu_gun": "2018-12-20",
+     "en_kotu_7gun_usd": -50.35,
+     "en_kotu_7gun_bitis": "2018-12-23",
+     "en_buyuk_dusus_usd": -76.07,
+     "var99_gunluk_usd": -7.08,
+     "cvar99_gunluk_usd": -10.67
+    },
+    "ilk_yari": {
+     "gun": 1495,
+     "islem": 724,
+     "toplam_usd": 712.8,
+     "en_kotu_gun_usd": -25.5,
+     "en_kotu_gun": "2018-12-20",
+     "en_kotu_7gun_usd": -50.35,
+     "en_kotu_7gun_bitis": "2018-12-23",
+     "en_buyuk_dusus_usd": -76.07,
+     "var99_gunluk_usd": -8.39,
+     "cvar99_gunluk_usd": -12.23
+    },
+    "ikinci_yari": {
+     "gun": 1496,
+     "islem": 708,
+     "toplam_usd": 387.9,
+     "en_kotu_gun_usd": -19.6,
+     "en_kotu_gun": "2026-12-19",
+     "en_kotu_7gun_usd": -20.47,
+     "en_kotu_7gun_bitis": "2024-07-18",
+     "en_buyuk_dusus_usd": -34.86,
+     "var99_gunluk_usd": -5.53,
+     "cvar99_gunluk_usd": -8.27
+    }
+   },
+   "hedef_oynaklik": {
+    "hepsi": {
+     "gun": 2991,
+     "islem": 1432,
+     "toplam_usd": 1211.3,
+     "en_kotu_gun_usd": -24.81,
+     "en_kotu_gun": "2022-10-30",
+     "en_kotu_7gun_usd": -45.57,
+     "en_kotu_7gun_bitis": "2019-09-18",
+     "en_buyuk_dusus_usd": -88.62,
+     "var99_gunluk_usd": -9.47,
+     "cvar99_gunluk_usd": -13.81
+    },
+    "ilk_yari": {
+     "gun": 1495,
+     "islem": 724,
+     "toplam_usd": 654.8,
+     "en_kotu_gun_usd": -24.81,
+     "en_kotu_gun": "2022-10-30",
+     "en_kotu_7gun_usd": -45.57,
+     "en_kotu_7gun_bitis": "2019-09-18",
+     "en_buyuk_dusus_usd": -88.62,
+     "var99_gunluk_usd": -10.1,
+     "cvar99_gunluk_usd": -14.73
+    },
+    "ikinci_yari": {
+     "gun": 1496,
+     "islem": 708,
+     "toplam_usd": 556.5,
+     "en_kotu_gun_usd": -21.38,
+     "en_kotu_gun": "2025-10-11",
+     "en_kotu_7gun_usd": -29.3,
+     "en_kotu_7gun_bitis": "2025-10-17",
+     "en_buyuk_dusus_usd": -72.8,
+     "var99_gunluk_usd": -9.3,
+     "cvar99_gunluk_usd": -12.8
+    }
+   }
+  },
+  "hedef_vol_yillik": 0.51,
+  "karar": {
+   "boga_short_yok": "uygulama",
+   "boga_short_yarim": "uygulama",
+   "hedef_oynaklik": "uygulama"
+  }
+ },
+ "kriz": [
+  {
+   "ad": "COVID çöküşü",
+   "bas": "2020-03-11",
+   "bit": "2020-03-16",
+   "sonuc_usd": 153.79,
+   "en_kotu_gun_usd": -0.95,
+   "pozisyon": 18,
+   "stop": 2,
+   "stop_kaymasi_%3_usd": 151.32
+  },
+  {
+   "ad": "Çin madencilik yasağı çöküşü",
+   "bas": "2021-05-18",
+   "bit": "2021-05-24",
+   "sonuc_usd": 70.47,
+   "en_kotu_gun_usd": -4.57,
+   "pozisyon": 13,
+   "stop": 3,
+   "stop_kaymasi_%3_usd": 62.83
+  },
+  {
+   "ad": "Hafta sonu ani çöküş",
+   "bas": "2021-12-03",
+   "bit": "2021-12-06",
+   "sonuc_usd": 8.12,
+   "en_kotu_gun_usd": 0.3,
+   "pozisyon": 4,
+   "stop": 1,
+   "stop_kaymasi_%3_usd": 7.65
+  },
+  {
+   "ad": "Luna / UST çöküşü",
+   "bas": "2022-05-08",
+   "bit": "2022-05-14",
+   "sonuc_usd": 99.93,
+   "en_kotu_gun_usd": -4.83,
+   "pozisyon": 12,
+   "stop": 0,
+   "stop_kaymasi_%3_usd": 99.93
+  },
+  {
+   "ad": "Celsius / 3AC",
+   "bas": "2022-06-12",
+   "bit": "2022-06-19",
+   "sonuc_usd": 12.85,
+   "en_kotu_gun_usd": -4.53,
+   "pozisyon": 6,
+   "stop": 0,
+   "stop_kaymasi_%3_usd": 12.85
+  },
+  {
+   "ad": "FTX çöküşü",
+   "bas": "2022-11-07",
+   "bit": "2022-11-12",
+   "sonuc_usd": 8.71,
+   "en_kotu_gun_usd": -9.13,
+   "pozisyon": 8,
+   "stop": 4,
+   "stop_kaymasi_%3_usd": 6.06
+  },
+  {
+   "ad": "USDC depeg / SVB",
+   "bas": "2023-03-09",
+   "bit": "2023-03-14",
+   "sonuc_usd": -1.35,
+   "en_kotu_gun_usd": -4.9,
+   "pozisyon": 4,
+   "stop": 0,
+   "stop_kaymasi_%3_usd": -1.35
+  },
+  {
+   "ad": "Yen carry çözülmesi",
+   "bas": "2024-08-02",
+   "bit": "2024-08-07",
+   "sonuc_usd": 13.29,
+   "en_kotu_gun_usd": -1.47,
+   "pozisyon": 6,
+   "stop": 0,
+   "stop_kaymasi_%3_usd": 13.29
+  },
+  {
+   "ad": "Gümrük vergisi tasfiye zinciri",
+   "bas": "2025-10-09",
+   "bit": "2025-10-13",
+   "sonuc_usd": 30.44,
+   "en_kotu_gun_usd": -14.21,
+   "pozisyon": 11,
+   "stop": 4,
+   "stop_kaymasi_%3_usd": 27.46
+  },
+  {
+   "ad": "Tesla BTC alımı (ani yükseliş)",
+   "bas": "2021-02-07",
+   "bit": "2021-02-10",
+   "sonuc_usd": -4.97,
+   "en_kotu_gun_usd": -2.68,
+   "pozisyon": 4,
+   "stop": 3,
+   "stop_kaymasi_%3_usd": -5.86
+  },
+  {
+   "ad": "ETF onayı öncesi yükseliş",
+   "bas": "2023-10-22",
+   "bit": "2023-10-26",
+   "sonuc_usd": 10.01,
+   "en_kotu_gun_usd": -0.7,
+   "pozisyon": 8,
+   "stop": 0,
+   "stop_kaymasi_%3_usd": 10.01
+  },
+  {
+   "ad": "ABD seçimi sonrası yükseliş",
+   "bas": "2024-11-05",
+   "bit": "2024-11-12",
+   "sonuc_usd": -2.19,
+   "en_kotu_gun_usd": -6.03,
+   "pozisyon": 9,
+   "stop": 3,
+   "stop_kaymasi_%3_usd": -6.38
+  },
+  {
+   "ad": "SVB sonrası dönüş yükselişi",
+   "bas": "2023-03-12",
+   "bit": "2023-03-15",
+   "sonuc_usd": -5.79,
+   "en_kotu_gun_usd": -4.9,
+   "pozisyon": 3,
+   "stop": 0,
+   "stop_kaymasi_%3_usd": -5.79
+  },
+  {
+   "ad": "Aralık 2026 yükselişi (canlıda 8 kısa stop)",
+   "bas": "2026-12-08",
+   "bit": "2026-12-11",
+   "sonuc_usd": -0.85,
+   "en_kotu_gun_usd": -1.42,
+   "pozisyon": 7,
+   "stop": 0,
+   "stop_kaymasi_%3_usd": -0.85
+  }
+ ],
+ "yorum": {
+  "baslangic_usd": 1000.0,
+  "en_kotu_gun_yuzde": -2.55,
+  "en_buyuk_dusus_yuzde": -9.65,
+  "stresli_en_buyuk_dusus_yuzde": -21.34
+ }
+}

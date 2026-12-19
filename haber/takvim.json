@@ -1,0 +1,110 @@
+{
+"liste": [
+{
+"zaman": "2026-12-15T10:00:00+03:00",
+"baslik": "Unemployment Rate",
+"ulke": "GBP",
+"beklenti": "4.6%",
+"onceki": "4.6%"
+},
+{
+"zaman": "2026-12-15T16:30:00+03:00",
+"baslik": "Core PPI m/m",
+"ulke": "USD",
+"beklenti": "0.2%",
+"onceki": "0.3%"
+},
+{
+"zaman": "2026-12-15T16:30:00+03:00",
+"baslik": "PPI m/m",
+"ulke": "USD",
+"beklenti": "-0.1%",
+"onceki": "0.3%"
+},
+{
+"zaman": "2026-12-16T10:00:00+03:00",
+"baslik": "CPI y/y",
+"ulke": "GBP",
+"beklenti": "3.7%",
+"onceki": "3.6%"
+},
+{
+"zaman": "2026-12-16T16:30:00+03:00",
+"baslik": "Core Retail Sales m/m",
+"ulke": "USD",
+"beklenti": "-0.1%",
+"onceki": "0.6%"
+},
+{
+"zaman": "2026-12-16T16:30:00+03:00",
+"baslik": "Retail Sales m/m",
+"ulke": "USD",
+"beklenti": "0.0%",
+"onceki": "0.2%"
+},
+{
+"zaman": "2026-12-17T15:00:00+03:00",
+"baslik": "Monetary Policy Summary",
+"ulke": "GBP",
+"beklenti": "",
+"onceki": ""
+},
+{
+"zaman": "2026-12-17T15:00:00+03:00",
+"baslik": "MPC Official Bank Rate Votes",
+"ulke": "GBP",
+"beklenti": "5-0-4",
+"onceki": "9-0-0"
+},
+{
+"zaman": "2026-12-17T15:00:00+03:00",
+"baslik": "Official Bank Rate",
+"ulke": "GBP",
+"beklenti": "4.25%",
+"onceki": "4.00%"
+},
+{
+"zaman": "2026-12-17T16:15:00+03:00",
+"baslik": "Main Refinancing Rate",
+"ulke": "EUR",
+"beklenti": "2.90%",
+"onceki": "2.65%"
+},
+{
+"zaman": "2026-12-17T16:15:00+03:00",
+"baslik": "Monetary Policy Statement",
+"ulke": "EUR",
+"beklenti": "",
+"onceki": ""
+},
+{
+"zaman": "2026-12-17T16:45:00+03:00",
+"baslik": "ECB Press Conference",
+"ulke": "EUR",
+"beklenti": "",
+"onceki": ""
+},
+{
+"zaman": "2026-12-18T05:53:00+03:00",
+"baslik": "BOJ Policy Rate",
+"ulke": "JPY",
+"beklenti": "<1.50%",
+"onceki": "<1.25%"
+},
+{
+"zaman": "2026-12-18T05:53:00+03:00",
+"baslik": "Monetary Policy Statement",
+"ulke": "JPY",
+"beklenti": "",
+"onceki": ""
+},
+{
+"zaman": "2026-12-18T09:30:00+03:00",
+"baslik": "BOJ Press Conference",
+"ulke": "JPY",
+"beklenti": "",
+"onceki": ""
+}
+],
+"gonderildi": "2026-12-19"
+}

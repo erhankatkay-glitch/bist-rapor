@@ -1,0 +1,755 @@
+{
+ "pbo": {
+  "var": true,
+  "olasilik": 0.586,
+  "bolme": 70,
+  "aday": 40,
+  "blok": 8,
+  "ortanca_logit": -0.294981
+ },
+ "zaman": "2026-12-19T12:31+00:00",
+ "pz": "bist",
+ "tf": "G",
+ "aday_sayisi": 334776,
+ "on_eleme": 17259,
+ "ozellik_sayisi": 149,
+ "gecen": [],
+ "ileri": [
+  {
+   "yon": 1,
+   "tetik": "E_kicker_boga",
+   "suzgec": [
+    "S_oynaklik_genislemis",
+    "S_rejim_yatay"
+   ],
+   "cikis": "R3",
+   "ad": "Boğa kicker · Oynaklık genişlemiş (üst %20), Piyasa rejimi: yatay / geçiş",
+   "cikis_ad": "stop 1,5 ATR · hedef 3R · en çok 30 mum",
+   "n": 206,
+   "ort_R": 1.092,
+   "t_kume": 3.44,
+   "t_sinama": 2.98,
+   "dsr": 0.807,
+   "egitim": 1.501,
+   "sinama": 0.332,
+   "sinama_n": 72,
+   "wf_arti": 5,
+   "fark_R": 0.976,
+   "kazanma": 0.612,
+   "fark_sinama_R": 0.646,
+   "onyukleme_alt_R": 0.27,
+   "sinama_olcut": {
+    "n": 72,
+    "beklenti": 0.332,
+    "kazanma": 0.389,
+    "kar_faktoru": 1.56,
+    "toplam": 23.92,
+    "en_buyuk_dusus": -10.15,
+    "toparlanma": 2.36,
+    "kuyruk_cvar5": -1.206,
+    "en_kotu": -1.506,
+    "sharpe_yillik": 0.95,
+    "sortino_yillik": 2.41,
+    "calmar": 1.17,
+    "hafta": 105
+   },
+   "rejim_kimligi": {
+    "yükseliş": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    },
+    "düşüş": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    },
+    "yatay": {
+     "n": 206,
+     "ort_R": 1.092,
+     "sinama_n": 72,
+     "sinama_R": 0.332
+    }
+   },
+   "sinama_dusus_R": -10.15,
+   "en_uzun_kayip_serisi": 10,
+   "diger_cikis_fark_R": 0.413,
+   "karar": "ileri test",
+   "neden": [
+    "sınamada fazla getirinin çoklu deneme (40 aday) düzeltilmiş Sharpe olasılığı 0.81 < 0,95"
+   ]
+  }
+ ],
+ "yakin": [
+  {
+   "yon": 1,
+   "tetik": "E_direnc_destege",
+   "suzgec": [],
+   "cikis": "R3",
+   "ad": "Direnç desteğe döndü",
+   "cikis_ad": "stop 1,5 ATR · hedef 3R · en çok 30 mum",
+   "n": 7137,
+   "ort_R": 0.392,
+   "t_kume": 7.49,
+   "t_sinama": 2.07,
+   "dsr": 0.449,
+   "egitim": 0.479,
+   "sinama": 0.188,
+   "sinama_n": 2143,
+   "wf_arti": 6,
+   "fark_R": 0.228,
+   "kazanma": 0.393,
+   "fark_sinama_R": 0.162,
+   "onyukleme_alt_R": 0.034,
+   "sinama_olcut": {
+    "n": 2143,
+    "beklenti": 0.188,
+    "kazanma": 0.344,
+    "kar_faktoru": 1.261,
+    "toplam": 403.55,
+    "en_buyuk_dusus": -124.09,
+    "toparlanma": 3.25,
+    "kuyruk_cvar5": -1.675,
+    "en_kotu": -2.987,
+    "sharpe_yillik": 1.37,
+    "sortino_yillik": 2.75,
+    "calmar": 1.09,
+    "hafta": 155
+   },
+   "rejim_kimligi": {
+    "yükseliş": {
+     "n": 5275,
+     "ort_R": 0.379,
+     "sinama_n": 1602,
+     "sinama_R": 0.149
+    },
+    "düşüş": {
+     "n": 967,
+     "ort_R": 0.299,
+     "sinama_n": 294,
+     "sinama_R": 0.255
+    },
+    "yatay": {
+     "n": 895,
+     "ort_R": 0.567,
+     "sinama_n": 247,
+     "sinama_R": 0.364
+    }
+   },
+   "sinama_dusus_R": -124.09,
+   "en_uzun_kayip_serisi": 37,
+   "diger_cikis_fark_R": 0.244,
+   "karar": "kaldı",
+   "neden": [
+    "sınamada fazla getirinin çoklu deneme (40 aday) düzeltilmiş Sharpe olasılığı 0.45 < 0,95"
+   ]
+  },
+  {
+   "yon": 1,
+   "tetik": "E_20_kirilim",
+   "suzgec": [
+    "S_rejim_yukselis"
+   ],
+   "cikis": "R3",
+   "ad": "20 mum zirvesi kırılımı · Piyasa rejimi: yükseliş (öncü > SMA200, SMA50 > SMA200)",
+   "cikis_ad": "stop 1,5 ATR · hedef 3R · en çok 30 mum",
+   "n": 8150,
+   "ort_R": 0.371,
+   "t_kume": 6.54,
+   "t_sinama": 1.76,
+   "dsr": 0.328,
+   "egitim": 0.446,
+   "sinama": 0.192,
+   "sinama_n": 2412,
+   "wf_arti": 6,
+   "fark_R": 0.236,
+   "kazanma": 0.377,
+   "fark_sinama_R": 0.146,
+   "onyukleme_alt_R": 0.014,
+   "sinama_olcut": {
+    "n": 2412,
+    "beklenti": 0.192,
+    "kazanma": 0.335,
+    "kar_faktoru": 1.263,
+    "toplam": 463.37,
+    "en_buyuk_dusus": -246.63,
+    "toparlanma": 1.88,
+    "kuyruk_cvar5": -1.656,
+    "en_kotu": -3.842,
+    "sharpe_yillik": 1.35,
+    "sortino_yillik": 3.1,
+    "calmar": 0.69,
+    "hafta": 142
+   },
+   "rejim_kimligi": {
+    "yükseliş": {
+     "n": 8150,
+     "ort_R": 0.371,
+     "sinama_n": 2412,
+     "sinama_R": 0.192
+    },
+    "düşüş": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    },
+    "yatay": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    }
+   },
+   "sinama_dusus_R": -246.63,
+   "en_uzun_kayip_serisi": 29,
+   "diger_cikis_fark_R": 0.221,
+   "karar": "kaldı",
+   "neden": [
+    "sınamada fazla getirinin haftaya göre kümelenmiş t'si 1.76 < 2",
+    "sınamada fazla getirinin çoklu deneme (40 aday) düzeltilmiş Sharpe olasılığı 0.33 < 0,95"
+   ]
+  },
+  {
+   "yon": 1,
+   "tetik": "E_arz_yok",
+   "suzgec": [
+    "S_faiz_yukselen"
+   ],
+   "cikis": "R3",
+   "ad": "VSA: arz yok (yükselişte dar, hacimsiz düşüş mumu) · ABD 10 yıllık faizi 20 günde yükselmiş",
+   "cikis_ad": "stop 1,5 ATR · hedef 3R · en çok 30 mum",
+   "n": 4949,
+   "ort_R": 0.417,
+   "t_kume": 6.1,
+   "t_sinama": 1.28,
+   "dsr": 0.174,
+   "egitim": 0.486,
+   "sinama": 0.228,
+   "sinama_n": 1312,
+   "wf_arti": 6,
+   "fark_R": 0.154,
+   "kazanma": 0.421,
+   "fark_sinama_R": 0.132,
+   "onyukleme_alt_R": -0.037,
+   "sinama_olcut": {
+    "n": 1312,
+    "beklenti": 0.228,
+    "kazanma": 0.357,
+    "kar_faktoru": 1.341,
+    "toplam": 299.02,
+    "en_buyuk_dusus": -135.75,
+    "toparlanma": 2.2,
+    "kuyruk_cvar5": -1.358,
+    "en_kotu": -2.191,
+    "sharpe_yillik": 1.25,
+    "sortino_yillik": 2.91,
+    "calmar": 0.76,
+    "hafta": 151
+   },
+   "rejim_kimligi": {
+    "yükseliş": {
+     "n": 3898,
+     "ort_R": 0.426,
+     "sinama_n": 917,
+     "sinama_R": 0.271
+    },
+    "düşüş": {
+     "n": 504,
+     "ort_R": 0.372,
+     "sinama_n": 193,
+     "sinama_R": 0.282
+    },
+    "yatay": {
+     "n": 547,
+     "ort_R": 0.397,
+     "sinama_n": 202,
+     "sinama_R": -0.019
+    }
+   },
+   "sinama_dusus_R": -135.75,
+   "en_uzun_kayip_serisi": 52,
+   "diger_cikis_fark_R": 0.166,
+   "karar": "kaldı",
+   "neden": [
+    "saldırı testi: haftalık önyüklemede fazla getirinin %5 alt sınırı -0.037 ≤ 0 (kırılgan)",
+    "sınamada fazla getirinin haftaya göre kümelenmiş t'si 1.28 < 2",
+    "sınamada fazla getirinin çoklu deneme (40 aday) düzeltilmiş Sharpe olasılığı 0.17 < 0,95"
+   ]
+  },
+  {
+   "yon": 1,
+   "tetik": "E_kirilim_geri_dondu",
+   "suzgec": [
+    "S_faiz_yukselen"
+   ],
+   "cikis": "R3",
+   "ad": "Kırılım geri döndü (sahte kırılım) · ABD 10 yıllık faizi 20 günde yükselmiş",
+   "cikis_ad": "stop 1,5 ATR · hedef 3R · en çok 30 mum",
+   "n": 5197,
+   "ort_R": 0.425,
+   "t_kume": 6.0,
+   "t_sinama": 1.94,
+   "dsr": 0.399,
+   "egitim": 0.481,
+   "sinama": 0.293,
+   "sinama_n": 1533,
+   "wf_arti": 5,
+   "fark_R": 0.137,
+   "kazanma": 0.408,
+   "fark_sinama_R": 0.197,
+   "onyukleme_alt_R": 0.037,
+   "sinama_olcut": {
+    "n": 1533,
+    "beklenti": 0.293,
+    "kazanma": 0.372,
+    "kar_faktoru": 1.434,
+    "toplam": 449.81,
+    "en_buyuk_dusus": -128.22,
+    "toparlanma": 3.51,
+    "kuyruk_cvar5": -1.572,
+    "en_kotu": -2.961,
+    "sharpe_yillik": 1.62,
+    "sortino_yillik": 3.97,
+    "calmar": 1.2,
+    "hafta": 152
+   },
+   "rejim_kimligi": {
+    "yükseliş": {
+     "n": 3962,
+     "ort_R": 0.431,
+     "sinama_n": 1138,
+     "sinama_R": 0.298
+    },
+    "düşüş": {
+     "n": 598,
+     "ort_R": 0.346,
+     "sinama_n": 218,
+     "sinama_R": 0.4
+    },
+    "yatay": {
+     "n": 637,
+     "ort_R": 0.468,
+     "sinama_n": 177,
+     "sinama_R": 0.132
+    }
+   },
+   "sinama_dusus_R": -128.22,
+   "en_uzun_kayip_serisi": 40,
+   "diger_cikis_fark_R": 0.197,
+   "karar": "kaldı",
+   "neden": [
+    "sınamada fazla getirinin haftaya göre kümelenmiş t'si 1.94 < 2",
+    "sınamada fazla getirinin çoklu deneme (40 aday) düzeltilmiş Sharpe olasılığı 0.40 < 0,95"
+   ]
+  },
+  {
+   "yon": 1,
+   "tetik": "E_keltner_kirilim",
+   "suzgec": [
+    "S_rejim_yukselis"
+   ],
+   "cikis": "IZ",
+   "ad": "Keltner kırılımı · Piyasa rejimi: yükseliş (öncü > SMA200, SMA50 > SMA200)",
+   "cikis_ad": "stop 2 ATR · 3 ATR izleyen stop · en çok 60 mum",
+   "n": 3587,
+   "ort_R": 0.594,
+   "t_kume": 5.95,
+   "t_sinama": 0.38,
+   "dsr": 0.032,
+   "egitim": 0.804,
+   "sinama": 0.129,
+   "sinama_n": 1113,
+   "wf_arti": 6,
+   "fark_R": 0.362,
+   "kazanma": 0.374,
+   "fark_sinama_R": 0.036,
+   "onyukleme_alt_R": -0.118,
+   "sinama_olcut": {
+    "n": 1113,
+    "beklenti": 0.129,
+    "kazanma": 0.315,
+    "kar_faktoru": 1.205,
+    "toplam": 143.31,
+    "en_buyuk_dusus": -111.06,
+    "toparlanma": 1.29,
+    "kuyruk_cvar5": -1.526,
+    "en_kotu": -3.335,
+    "sharpe_yillik": 0.79,
+    "sortino_yillik": 1.53,
+    "calmar": 0.47,
+    "hafta": 142
+   },
+   "rejim_kimligi": {
+    "yükseliş": {
+     "n": 3587,
+     "ort_R": 0.594,
+     "sinama_n": 1113,
+     "sinama_R": 0.129
+    },
+    "düşüş": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    },
+    "yatay": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    }
+   },
+   "sinama_dusus_R": -111.06,
+   "en_uzun_kayip_serisi": 34,
+   "diger_cikis_fark_R": 0.06,
+   "karar": "kaldı",
+   "neden": [
+    "sınamada rastgele girişten fark +0.04R < +0,05R",
+    "saldırı testi: haftalık önyüklemede fazla getirinin %5 alt sınırı -0.118 ≤ 0 (kırılgan)",
+    "sınamada fazla getirinin haftaya göre kümelenmiş t'si 0.38 < 2",
+    "sınamada fazla getirinin çoklu deneme (40 aday) düzeltilmiş Sharpe olasılığı 0.03 < 0,95"
+   ]
+  },
+  {
+   "yon": 1,
+   "tetik": "E_vah_kirilim",
+   "suzgec": [
+    "S_rejim_yukselis"
+   ],
+   "cikis": "IZ",
+   "ad": "Değer alanı tepesi (VAH) kırıldı · Piyasa rejimi: yükseliş (öncü > SMA200, SMA50 > SMA200)",
+   "cikis_ad": "stop 2 ATR · 3 ATR izleyen stop · en çok 60 mum",
+   "n": 3678,
+   "ort_R": 0.584,
+   "t_kume": 5.88,
+   "t_sinama": 0.4,
+   "dsr": 0.034,
+   "egitim": 0.78,
+   "sinama": 0.129,
+   "sinama_n": 1106,
+   "wf_arti": 6,
+   "fark_R": 0.246,
+   "kazanma": 0.392,
+   "fark_sinama_R": 0.037,
+   "onyukleme_alt_R": -0.108,
+   "sinama_olcut": {
+    "n": 1106,
+    "beklenti": 0.129,
+    "kazanma": 0.324,
+    "kar_faktoru": 1.216,
+    "toplam": 142.74,
+    "en_buyuk_dusus": -100.48,
+    "toparlanma": 1.42,
+    "kuyruk_cvar5": -1.394,
+    "en_kotu": -3.335,
+    "sharpe_yillik": 0.87,
+    "sortino_yillik": 1.77,
+    "calmar": 0.52,
+    "hafta": 142
+   },
+   "rejim_kimligi": {
+    "yükseliş": {
+     "n": 3678,
+     "ort_R": 0.584,
+     "sinama_n": 1106,
+     "sinama_R": 0.129
+    },
+    "düşüş": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    },
+    "yatay": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    }
+   },
+   "sinama_dusus_R": -100.48,
+   "en_uzun_kayip_serisi": 26,
+   "diger_cikis_fark_R": 0.088,
+   "karar": "kaldı",
+   "neden": [
+    "sınamada rastgele girişten fark +0.04R < +0,05R",
+    "saldırı testi: haftalık önyüklemede fazla getirinin %5 alt sınırı -0.108 ≤ 0 (kırılgan)",
+    "sınamada fazla getirinin haftaya göre kümelenmiş t'si 0.4 < 2",
+    "sınamada fazla getirinin çoklu deneme (40 aday) düzeltilmiş Sharpe olasılığı 0.03 < 0,95"
+   ]
+  },
+  {
+   "yon": 1,
+   "tetik": "E_kirilim_retest",
+   "suzgec": [
+    "S_nasdaq_boga"
+   ],
+   "cikis": "R3",
+   "ad": "Kırılım + geri test · Nasdaq 200 günlük ortalamasının üstünde",
+   "cikis_ad": "stop 1,5 ATR · hedef 3R · en çok 30 mum",
+   "n": 6088,
+   "ort_R": 0.338,
+   "t_kume": 5.87,
+   "t_sinama": 2.08,
+   "dsr": 0.454,
+   "egitim": 0.41,
+   "sinama": 0.199,
+   "sinama_n": 2071,
+   "wf_arti": 5,
+   "fark_R": 0.235,
+   "kazanma": 0.384,
+   "fark_sinama_R": 0.167,
+   "onyukleme_alt_R": 0.041,
+   "sinama_olcut": {
+    "n": 2071,
+    "beklenti": 0.199,
+    "kazanma": 0.346,
+    "kar_faktoru": 1.28,
+    "toplam": 411.82,
+    "en_buyuk_dusus": -114.92,
+    "toparlanma": 3.58,
+    "kuyruk_cvar5": -1.52,
+    "en_kotu": -2.821,
+    "sharpe_yillik": 1.42,
+    "sortino_yillik": 3.28,
+    "calmar": 1.24,
+    "hafta": 150
+   },
+   "rejim_kimligi": {
+    "yükseliş": {
+     "n": 4443,
+     "ort_R": 0.306,
+     "sinama_n": 1586,
+     "sinama_R": 0.178
+    },
+    "düşüş": {
+     "n": 836,
+     "ort_R": 0.416,
+     "sinama_n": 247,
+     "sinama_R": 0.419
+    },
+    "yatay": {
+     "n": 809,
+     "ort_R": 0.431,
+     "sinama_n": 238,
+     "sinama_R": 0.107
+    }
+   },
+   "sinama_dusus_R": -114.92,
+   "en_uzun_kayip_serisi": 30,
+   "diger_cikis_fark_R": 0.193,
+   "karar": "kaldı",
+   "neden": [
+    "sınamada fazla getirinin çoklu deneme (40 aday) düzeltilmiş Sharpe olasılığı 0.45 < 0,95"
+   ]
+  },
+  {
+   "yon": 1,
+   "tetik": "E_hacimli_kirilim",
+   "suzgec": [
+    "S_rejim_yukselis"
+   ],
+   "cikis": "R3",
+   "ad": "Hacimli kırılım · Piyasa rejimi: yükseliş (öncü > SMA200, SMA50 > SMA200)",
+   "cikis_ad": "stop 1,5 ATR · hedef 3R · en çok 30 mum",
+   "n": 5662,
+   "ort_R": 0.347,
+   "t_kume": 5.68,
+   "t_sinama": 0.68,
+   "dsr": 0.063,
+   "egitim": 0.433,
+   "sinama": 0.111,
+   "sinama_n": 1514,
+   "wf_arti": 6,
+   "fark_R": 0.161,
+   "kazanma": 0.372,
+   "fark_sinama_R": 0.064,
+   "onyukleme_alt_R": -0.08,
+   "sinama_olcut": {
+    "n": 1514,
+    "beklenti": 0.111,
+    "kazanma": 0.316,
+    "kar_faktoru": 1.147,
+    "toplam": 167.69,
+    "en_buyuk_dusus": -138.6,
+    "toparlanma": 1.21,
+    "kuyruk_cvar5": -1.726,
+    "en_kotu": -3.842,
+    "sharpe_yillik": 0.69,
+    "sortino_yillik": 1.57,
+    "calmar": 0.44,
+    "hafta": 142
+   },
+   "rejim_kimligi": {
+    "yükseliş": {
+     "n": 5662,
+     "ort_R": 0.347,
+     "sinama_n": 1514,
+     "sinama_R": 0.111
+    },
+    "düşüş": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    },
+    "yatay": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    }
+   },
+   "sinama_dusus_R": -138.6,
+   "en_uzun_kayip_serisi": 34,
+   "diger_cikis_fark_R": 0.002,
+   "karar": "kaldı",
+   "neden": [
+    "saldırı testi: haftalık önyüklemede fazla getirinin %5 alt sınırı -0.08 ≤ 0 (kırılgan)",
+    "sınamada fazla getirinin haftaya göre kümelenmiş t'si 0.68 < 2",
+    "sınamada fazla getirinin çoklu deneme (40 aday) düzeltilmiş Sharpe olasılığı 0.06 < 0,95"
+   ]
+  },
+  {
+   "yon": 1,
+   "tetik": "E_mat_hold",
+   "suzgec": [
+    "S_rejim_yukselis"
+   ],
+   "cikis": "R3",
+   "ad": "Mat hold (boğa) · Piyasa rejimi: yükseliş (öncü > SMA200, SMA50 > SMA200)",
+   "cikis_ad": "stop 1,5 ATR · hedef 3R · en çok 30 mum",
+   "n": 927,
+   "ort_R": 0.531,
+   "t_kume": 5.63,
+   "t_sinama": 1.31,
+   "dsr": 0.182,
+   "egitim": 0.676,
+   "sinama": 0.209,
+   "sinama_n": 288,
+   "wf_arti": 6,
+   "fark_R": 0.437,
+   "kazanma": 0.419,
+   "fark_sinama_R": 0.162,
+   "onyukleme_alt_R": -0.032,
+   "sinama_olcut": {
+    "n": 288,
+    "beklenti": 0.209,
+    "kazanma": 0.347,
+    "kar_faktoru": 1.29,
+    "toplam": 60.1,
+    "en_buyuk_dusus": -21.06,
+    "toparlanma": 2.85,
+    "kuyruk_cvar5": -1.624,
+    "en_kotu": -2.48,
+    "sharpe_yillik": 1.03,
+    "sortino_yillik": 1.9,
+    "calmar": 1.04,
+    "hafta": 142
+   },
+   "rejim_kimligi": {
+    "yükseliş": {
+     "n": 927,
+     "ort_R": 0.531,
+     "sinama_n": 288,
+     "sinama_R": 0.209
+    },
+    "düşüş": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    },
+    "yatay": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    }
+   },
+   "sinama_dusus_R": -21.06,
+   "en_uzun_kayip_serisi": 8,
+   "diger_cikis_fark_R": 0.012,
+   "karar": "kaldı",
+   "neden": [
+    "saldırı testi: haftalık önyüklemede fazla getirinin %5 alt sınırı -0.032 ≤ 0 (kırılgan)",
+    "sınamada fazla getirinin haftaya göre kümelenmiş t'si 1.31 < 2",
+    "sınamada fazla getirinin çoklu deneme (40 aday) düzeltilmiş Sharpe olasılığı 0.18 < 0,95"
+   ]
+  },
+  {
+   "yon": 1,
+   "tetik": "E_fvg_olustu",
+   "suzgec": [
+    "S_rejim_yukselis",
+    "S_dxy_yukselen"
+   ],
+   "cikis": "R3",
+   "ad": "FVG oluştu · Piyasa rejimi: yükseliş (öncü > SMA200, SMA50 > SMA200), Dolar endeksi (DXY) 50 günlük ortalamasının üstünde",
+   "cikis_ad": "stop 1,5 ATR · hedef 3R · en çok 30 mum",
+   "n": 2007,
+   "ort_R": 0.459,
+   "t_kume": 5.6,
+   "t_sinama": -0.14,
+   "dsr": 0.01,
+   "egitim": 0.544,
+   "sinama": 0.218,
+   "sinama_n": 525,
+   "wf_arti": 6,
+   "fark_R": 0.252,
+   "kazanma": 0.402,
+   "fark_sinama_R": -0.016,
+   "onyukleme_alt_R": -0.197,
+   "sinama_olcut": {
+    "n": 525,
+    "beklenti": 0.218,
+    "kazanma": 0.349,
+    "kar_faktoru": 1.311,
+    "toplam": 114.59,
+    "en_buyuk_dusus": -47.76,
+    "toparlanma": 2.4,
+    "kuyruk_cvar5": -1.618,
+    "en_kotu": -2.693,
+    "sharpe_yillik": 1.16,
+    "sortino_yillik": 2.72,
+    "calmar": 0.94,
+    "hafta": 133
+   },
+   "rejim_kimligi": {
+    "yükseliş": {
+     "n": 2007,
+     "ort_R": 0.459,
+     "sinama_n": 525,
+     "sinama_R": 0.218
+    },
+    "düşüş": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    },
+    "yatay": {
+     "n": 0,
+     "ort_R": null,
+     "sinama_n": 0,
+     "sinama_R": null
+    }
+   },
+   "sinama_dusus_R": -47.76,
+   "en_uzun_kayip_serisi": 15,
+   "diger_cikis_fark_R": -0.069,
+   "karar": "kaldı",
+   "neden": [
+    "sınamada rastgele girişten fark -0.02R < +0,05R",
+    "saldırı testi: haftalık önyüklemede fazla getirinin %5 alt sınırı -0.197 ≤ 0 (kırılgan)",
+    "sınamada fazla getirinin haftaya göre kümelenmiş t'si -0.14 < 2",
+    "sınamada fazla getirinin çoklu deneme (40 aday) düzeltilmiş Sharpe olasılığı 0.01 < 0,95"
+   ]
+  }
+ ],
+ "sinir": "2023-12-31 23:59",
+ "kurallar": "Tetik × ≤2 süzgeç × çıkış; yalnız uzun; bütün evren; maliyet %0.4; adaylar YALNIZ 2023-12-31 öncesi veriyle seçilir (fark ≥ 0,05R, farkın t'si ≥ 3), tetik × yön başına en iyi 40 aday sonrasındaki görülmemiş dönemde FAZLA getiriyle sınanır: artı, kümelenmiş t ≥ 2, DSR (40 deneme) ≥ 0,95, 2 kat maliyette artı; ileriye yürüyen 5/6; coin başına tek işlem."
+}

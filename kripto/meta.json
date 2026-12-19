@@ -1,0 +1,103 @@
+{
+ "piyasa": "kripto",
+ "baslik": "Kapanış Teknik Bülteni – Kripto (USDT)",
+ "uretim": "19.12.2026 03:46",
+ "kapanis": "2026-12-18",
+ "adet": 558,
+ "hata": 0,
+ "grafikler": [
+  {
+   "kod": "BTC/USDT",
+   "ad": "Bitcoin (BTC/USDT, Binance)",
+   "etiket": "GÜÇLÜ SAT",
+   "puan": 16.4,
+   "dosya": "grafik/BTC-USDT.png",
+   "yorum": "Bitcoin (BTC/USDT, Binance) teknik olarak kısa vadede (günlük) güçlü sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) güçlü sat görünümde. Öne çıkan: Ayı bayrağı – oluşumda; Gizli negatif uyumsuzluk (RSI). En yakın destek 40.832,87, en yakın direnç 51.100,24."
+  },
+  {
+   "kod": "ETH/USDT",
+   "ad": "Ethereum (ETH/USDT, Binance)",
+   "etiket": "SAT",
+   "puan": 40.6,
+   "dosya": "grafik/ETH-USDT.png",
+   "yorum": "Ethereum (ETH/USDT, Binance) teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; Yutan boğa. En yakın destek 1.304,55, en yakın direnç 1.736,90."
+  },
+  {
+   "kod": "SOL/USDT",
+   "ad": "Solana (SOL/USDT, Binance)",
+   "etiket": "SAT",
+   "puan": 30.8,
+   "dosya": "grafik/SOL-USDT.png",
+   "yorum": "Solana (SOL/USDT, Binance) teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) sat, uzun vadede (aylık) güçlü sat görünümde. Öne çıkan: MACD al kesişimi. En yakın destek 52,00, en yakın direnç 60,13."
+  },
+  {
+   "kod": "XLYTE/USDT@OKX",
+   "ad": "XLYTE (XLYTE/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 90.3,
+   "dosya": "grafik/XLYTE-USDT_OKX.png",
+   "yorum": "XLYTE (XLYTE/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Yükselen üçgen – YUKARI KIRILIM; İtki tutunması. En yakın destek 15,13, en yakın direnç 17,64."
+  },
+  {
+   "kod": "XON/USDT@OKX",
+   "ad": "XON (XON/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 86.0,
+   "dosya": "grafik/XON-USDT_OKX.png",
+   "yorum": "XON (XON/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Ters omuz-baş-omuz (TOBO) – oluşumda; Simetrik üçgen – YUKARI KIRILIM. En yakın destek 68,77, en yakın direnç 75,55."
+  },
+  {
+   "kod": "VVV/USDT@OKX",
+   "ad": "VVV (VVV/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 83.4,
+   "dosya": "grafik/VVV-USDT_OKX.png",
+   "yorum": "VVV (VVV/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Hull bandı geri çekilme alımı. En yakın destek 24,95, en yakın direnç 30,42."
+  },
+  {
+   "kod": "INIT/USDT",
+   "ad": "INIT (INIT/USDT, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 82.3,
+   "dosya": "grafik/INIT-USDT.png",
+   "yorum": "INIT (INIT/USDT, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); İtki tutunması. En yakın destek 0,2579, en yakın direnç 0,2859."
+  },
+  {
+   "kod": "XZHONGJI/USDT@OKX",
+   "ad": "XZHONGJI (XZHONGJI/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 89.1,
+   "dosya": "grafik/XZHONGJI-USDT_OKX.png",
+   "yorum": "XZHONGJI (XZHONGJI/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: İkili dip – oluşumda; Dışarıda çubuk (outside bar). En yakın destek 60,68, en yakın direnç 74,20."
+  },
+  {
+   "kod": "BEB/USDT",
+   "ad": "BEB (BEB/USDT, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 87.2,
+   "dosya": "grafik/BEB-USDT.png",
+   "yorum": "BEB (BEB/USDT, Binance) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: İtki tutunması; Hull bandı geri çekilme alımı. En yakın destek 197,80, en yakın direnç 235,48."
+  },
+  {
+   "kod": "XURNM/USDT@OKX",
+   "ad": "XURNM (XURNM/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 86.5,
+   "dosya": "grafik/XURNM-USDT_OKX.png",
+   "yorum": "XURNM (XURNM/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Balina alımı. En yakın destek 36,52, en yakın direnç 39,30."
+  }
+ ],
+ "raporlar": [
+  "rapor/BTC-USDT_Teknik.pdf",
+  "rapor/ETH-USDT_Teknik.pdf",
+  "rapor/SOL-USDT_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "Bitcoin (BTC/USDT, Binance)",
+  "etiket": "GÜÇLÜ SAT",
+  "puan": 16.4,
+  "fiyat": 45741.63,
+  "degisim": 0.020031054757927214,
+  "para": "$"
+ }
+}

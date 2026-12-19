@@ -1,0 +1,86 @@
+{
+ "piyasa": "kripto_tl",
+ "baslik": "Kapanış Teknik Bülteni – Kripto TL Pariteleri",
+ "uretim": "19.12.2026 03:50",
+ "kapanis": "2026-12-18",
+ "adet": 332,
+ "hata": 0,
+ "grafikler": [
+  {
+   "kod": "BTC/TRY",
+   "ad": "Bitcoin (BTC/TRY, Binance)",
+   "etiket": "GÜÇLÜ SAT",
+   "puan": 19.3,
+   "dosya": "grafik/BTC-TRY.png",
+   "yorum": "Bitcoin (BTC/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Ölüm kesişimi (SMA50 < SMA200); Ayı bayrağı – oluşumda. En yakın destek 2.100.259, en yakın direnç 2.636.175."
+  },
+  {
+   "kod": "ETH/TRY",
+   "ad": "Ethereum (ETH/TRY, Binance)",
+   "etiket": "SAT",
+   "puan": 36.1,
+   "dosya": "grafik/ETH-TRY.png",
+   "yorum": "Ethereum (ETH/TRY, Binance) teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; İkili dip – oluşumda. En yakın destek 69.977,00, en yakın direnç 81.139,50."
+  },
+  {
+   "kod": "INIT/TRY",
+   "ad": "INIT (INIT/TRY, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 84.9,
+   "dosya": "grafik/INIT-TRY.png",
+   "yorum": "INIT (INIT/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); İtki tutunması. En yakın destek 12,49, en yakın direnç 14,60."
+  },
+  {
+   "kod": "VVV/TRY@OKX",
+   "ad": "VVV (VVV/TRY, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 81.9,
+   "dosya": "grafik/VVV-TRY_OKX.png",
+   "yorum": "VVV (VVV/TRY, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Alçalan kama – YUKARI KIRILIM. En yakın destek 1.376,30, en yakın direnç 1.688,50."
+  },
+  {
+   "kod": "BEAMX/TRY",
+   "ad": "BEAMX (BEAMX/TRY, Binance)",
+   "etiket": "AL",
+   "puan": 74.1,
+   "dosya": "grafik/BEAMX-TRY.png",
+   "yorum": "BEAMX (BEAMX/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Düşen kanal – YUKARI KIRILIM. En yakın destek 0,1777, en yakın direnç 0,1924."
+  },
+  {
+   "kod": "LISTA/TRY",
+   "ad": "LISTA (LISTA/TRY, Binance)",
+   "etiket": "AL",
+   "puan": 72.4,
+   "dosya": "grafik/LISTA-TRY.png",
+   "yorum": "LISTA (LISTA/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) nötr görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Ters omuz-baş-omuz (TOBO) – TEYİT (boyun çizgisi kırıldı). En yakın destek 5,51, en yakın direnç 6,52."
+  },
+  {
+   "kod": "DODO/TRY",
+   "ad": "DODO (DODO/TRY, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 85.3,
+   "dosya": "grafik/DODO-TRY.png",
+   "yorum": "DODO (DODO/TRY, Binance) teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) güçlü al görünümde. Öne çıkan: Omuz-baş-omuz (OBO) – oluşumda; Ters omuz-baş-omuz (TOBO) – oluşumda. En yakın destek 1,97, en yakın direnç 2,22."
+  },
+  {
+   "kod": "MARSCOIN/TRY",
+   "ad": "MARSCOIN (MARSCOIN/TRY, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 77.2,
+   "dosya": "grafik/MARSCOIN-TRY.png",
+   "yorum": "MARSCOIN (MARSCOIN/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Gizli pozitif uyumsuzluk (MACD); Ichimoku Tenkan/Kijun al kesişimi. En yakın destek 1,64, en yakın direnç 2,29."
+  }
+ ],
+ "raporlar": [
+  "rapor/BTC-TRY_Teknik.pdf",
+  "rapor/ETH-TRY_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "Bitcoin (BTC/TRY, Binance)",
+  "etiket": "GÜÇLÜ SAT",
+  "puan": 19.3,
+  "fiyat": 2336688.0,
+  "degisim": 0.021024910304290323,
+  "para": "₺"
+ }
+}

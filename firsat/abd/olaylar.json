@@ -1,0 +1,288 @@
+[
+{
+"zaman": "2026-12-14T18:36:11.341342+00:00",
+"id": "abd-TGT.US-4S-AL-202611240930",
+"metin": "⛔ <b>TGT</b> AL (4 saatlik) stop oldu: 162,41 · sonuç −1,00R (−%7,4)",
+"kart": {
+"tur": "stop",
+"sol": "TGT · AL · 4 saatlik",
+"sag": "−1,00R (−%7,4)",
+"alt": "Stop oldu · çıkış 162,41 · sonuç −%7,4"
+}
+},
+{
+"zaman": "2026-12-14T18:36:11.344419+00:00",
+"id": "abd-GILD.US-G-AL-202611240000",
+"metin": "⛔ <b>GILD (Gilead Sciences, Inc.)</b> AL (günlük) stop oldu: 163,33 · sonuç −1,00R (−%8,4)",
+"kart": {
+"tur": "stop",
+"sol": "GILD (Gilead Sciences, Inc.) · AL · günlük",
+"sag": "−1,00R (−%8,4)",
+"alt": "Stop oldu · çıkış 163,33 · sonuç −%8,4"
+}
+},
+{
+"zaman": "2026-12-14T18:36:11.349445+00:00",
+"id": "abd-MAS.US-G-AL-202611250000",
+"metin": "⛔ <b>MAS (Masco Corporation Common Sto)</b> AL (günlük) stop oldu: 81,36 · sonuç −1,00R (−%6,4)",
+"kart": {
+"tur": "stop",
+"sol": "MAS (Masco Corporation Common Sto) · AL · günlük",
+"sag": "−1,00R (−%6,4)",
+"alt": "Stop oldu · çıkış 81,36 · sonuç −%6,4"
+}
+},
+{
+"zaman": "2026-12-14T18:36:11.350328+00:00",
+"id": "abd-DUK.US-G-AL-202611250000",
+"metin": "⛔ <b>DUK (Duke Energy Corporation (Hol)</b> AL (günlük) stop oldu: 127,27 · sonuç −1,00R (−%3,5)",
+"kart": {
+"tur": "stop",
+"sol": "DUK (Duke Energy Corporation (Hol) · AL · günlük",
+"sag": "−1,00R (−%3,5)",
+"alt": "Stop oldu · çıkış 127,27 · sonuç −%3,5"
+}
+},
+{
+"zaman": "2026-12-15T18:35:32.378136+00:00",
+"id": "abd-BIIB.US-4S-AL-202611240930",
+"metin": "⌛ <b>BIIB</b> AL (4 saatlik) süre doldu, 296,06 seviyesinden kapatıldı · sonuç +1,58R (+%9,2)",
+"kart": {
+"tur": "sure",
+"sol": "BIIB · AL · 4 saatlik",
+"sag": "+1,58R (+%9,2)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 296,06 · sonuç +%9,2"
+}
+},
+{
+"zaman": "2026-12-15T18:35:32.379094+00:00",
+"id": "abd-DGX.US-4S-AL-202611240930",
+"metin": "⌛ <b>DGX</b> AL (4 saatlik) süre doldu, 264,58 seviyesinden kapatıldı · sonuç −0,27R (−%1,1)",
+"kart": {
+"tur": "sure",
+"sol": "DGX · AL · 4 saatlik",
+"sag": "−0,27R (−%1,1)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 264,58 · sonuç −%1,1"
+}
+},
+{
+"zaman": "2026-12-15T18:35:32.379886+00:00",
+"id": "abd-PLMR.US-4S-AL-202611240930",
+"metin": "⌛ <b>PLMR</b> AL (4 saatlik) süre doldu, 165,93 seviyesinden kapatıldı · sonuç −0,11R (−%0,8)",
+"kart": {
+"tur": "sure",
+"sol": "PLMR · AL · 4 saatlik",
+"sag": "−0,11R (−%0,8)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 165,93 · sonuç −%0,8"
+}
+},
+{
+"zaman": "2026-12-15T18:35:32.381296+00:00",
+"id": "abd-BRX.US-4S-AL-202611241330",
+"metin": "⛔ <b>BRX (Brixmor Property Group Inc. )</b> AL (4 saatlik) stop oldu: 29,69 · sonuç −1,00R (−%3,8)",
+"kart": {
+"tur": "stop",
+"sol": "BRX (Brixmor Property Group Inc. ) · AL · 4 saatlik",
+"sag": "−1,00R (−%3,8)",
+"alt": "Stop oldu · çıkış 29,69 · sonuç −%3,8"
+}
+},
+{
+"zaman": "2026-12-15T18:35:32.389932+00:00",
+"id": "abd-WEC.US-G-AL-202611250000",
+"metin": "⛔ <b>WEC (WEC Energy Group, Inc. Commo)</b> AL (günlük) stop oldu: 114,78 · sonuç −1,00R (−%3,6)",
+"kart": {
+"tur": "stop",
+"sol": "WEC (WEC Energy Group, Inc. Commo) · AL · günlük",
+"sag": "−1,00R (−%3,6)",
+"alt": "Stop oldu · çıkış 114,78 · sonuç −%3,6"
+}
+},
+{
+"zaman": "2026-12-16T18:35:45.161255+00:00",
+"id": "abd-BRO.US-4S-AL-202611241330",
+"metin": "⛔ <b>BRO (Brown &amp; Brown, Inc. Common S)</b> AL (4 saatlik) stop oldu: 71,14 · sonuç −1,10R (−%6,4)",
+"kart": {
+"tur": "stop",
+"sol": "BRO (Brown & Brown, Inc. Common S) · AL · 4 saatlik",
+"sag": "−1,10R (−%6,4)",
+"alt": "Stop oldu · çıkış 71,14 · sonuç −%6,4"
+}
+},
+{
+"zaman": "2026-12-16T18:35:45.162010+00:00",
+"id": "abd-DRI.US-4S-AL-202611241330",
+"metin": "⛔ <b>DRI (Darden Restaurants, Inc. Com)</b> AL (4 saatlik) stop oldu: 227,12 · sonuç −1,00R (−%5,5)",
+"kart": {
+"tur": "stop",
+"sol": "DRI (Darden Restaurants, Inc. Com) · AL · 4 saatlik",
+"sag": "−1,00R (−%5,5)",
+"alt": "Stop oldu · çıkış 227,12 · sonuç −%5,5"
+}
+},
+{
+"zaman": "2026-12-16T18:35:45.162492+00:00",
+"id": "abd-TNL.US-4S-AL-202611241330",
+"metin": "⛔ <b>TNL (Travel   Leisure Co. Common )</b> AL (4 saatlik) stop oldu: 77,41 · sonuç −1,00R (−%5,5)",
+"kart": {
+"tur": "stop",
+"sol": "TNL (Travel   Leisure Co. Common ) · AL · 4 saatlik",
+"sag": "−1,00R (−%5,5)",
+"alt": "Stop oldu · çıkış 77,41 · sonuç −%5,5"
+}
+},
+{
+"zaman": "2026-12-16T18:35:45.164634+00:00",
+"id": "abd-ALKS.US-G-AL-202611240000",
+"metin": "✅ <b>ALKS (Alkermes plc)</b> AL (günlük) H1 görüldü: 55,67 (+%11,5) → pozisyonun yarısını kapat, stopu girişe (49,92) çek",
+"kart": {
+"tur": "hedef",
+"sol": "ALKS (Alkermes plc) · AL · günlük",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 55,67 (+%11,5) · pozisyonun yarısını kapat, stopu girişe (49,92) çek"
+}
+},
+{
+"zaman": "2026-12-16T18:35:45.164654+00:00",
+"id": "abd-ALKS.US-G-AL-202611240000",
+"metin": "✅ <b>ALKS (Alkermes plc)</b> AL (günlük) H2 görüldü: 64,04 (+%28,3) → %30'unu kapat",
+"kart": {
+"tur": "hedef",
+"sol": "ALKS (Alkermes plc) · AL · günlük",
+"sag": "H2 görüldü",
+"alt": "H2 seviyesi 64,04 (+%28,3) · pozisyonun %30'unu kapat"
+}
+},
+{
+"zaman": "2026-12-16T18:35:45.165207+00:00",
+"id": "abd-PTC.US-4S-AL-202611250930",
+"metin": "⌛ <b>PTC (PTC Inc.)</b> AL (4 saatlik) süre doldu, 196,83 seviyesinden kapatıldı · sonuç −0,05R (−%0,1)",
+"kart": {
+"tur": "sure",
+"sol": "PTC (PTC Inc.) · AL · 4 saatlik",
+"sag": "−0,05R (−%0,1)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 196,83 · sonuç −%0,1"
+}
+},
+{
+"zaman": "2026-12-16T18:35:45.165753+00:00",
+"id": "abd-MSI.US-4S-AL-202611250930",
+"metin": "⌛ <b>MSI (Motorola Solutions, Inc. Com)</b> AL (4 saatlik) süre doldu, 546,79 seviyesinden kapatıldı · sonuç +0,33R (+%1,5)",
+"kart": {
+"tur": "sure",
+"sol": "MSI (Motorola Solutions, Inc. Com) · AL · 4 saatlik",
+"sag": "+0,33R (+%1,5)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 546,79 · sonuç +%1,5"
+}
+},
+{
+"zaman": "2026-12-16T18:35:45.166261+00:00",
+"id": "abd-YUMC.US-4S-AL-202611250930",
+"metin": "⌛ <b>YUMC (Yum China Holdings, Inc. Com)</b> AL (4 saatlik) süre doldu, 52,00 seviyesinden kapatıldı · sonuç −0,17R (−%0,8)",
+"kart": {
+"tur": "sure",
+"sol": "YUMC (Yum China Holdings, Inc. Com) · AL · 4 saatlik",
+"sag": "−0,17R (−%0,8)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 52,00 · sonuç −%0,8"
+}
+},
+{
+"zaman": "2026-12-16T18:35:45.166766+00:00",
+"id": "abd-DIS.US-4S-AL-202611251330",
+"metin": "↩️ <b>DIS (Walt Disney Company (The) Co)</b> AL (4 saatlik) H1 sonrası girişte kapandı · sonuç +0,51R (+%2,7)",
+"kart": {
+"tur": "basabas",
+"sol": "DIS (Walt Disney Company (The) Co) · AL · 4 saatlik",
+"sag": "+0,51R (+%2,7)",
+"alt": "İlk hedef sonrası girişte kapandı · çıkış 125,61 · sonuç +%2,7"
+}
+},
+{
+"zaman": "2026-12-16T18:35:45.167249+00:00",
+"id": "abd-SMA.US-4S-AL-202611251330",
+"metin": "⛔ <b>SMA (SmartStop Self Storage REIT,)</b> AL (4 saatlik) stop oldu: 37,98 · sonuç −1,05R (−%5,7)",
+"kart": {
+"tur": "stop",
+"sol": "SMA (SmartStop Self Storage REIT,) · AL · 4 saatlik",
+"sag": "−1,05R (−%5,7)",
+"alt": "Stop oldu · çıkış 37,98 · sonuç −%5,7"
+}
+},
+{
+"zaman": "2026-12-17T18:35:35.647250+00:00",
+"id": "abd-MBGL.US-4S-AL-202611251330",
+"metin": "⌛ <b>MBGL (Mobility Global Inc. Common )</b> AL (4 saatlik) süre doldu, 24,36 seviyesinden kapatıldı · sonuç +1,87R (+%6,2)",
+"kart": {
+"tur": "sure",
+"sol": "MBGL (Mobility Global Inc. Common ) · AL · 4 saatlik",
+"sag": "+1,87R (+%6,2)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 24,36 · sonuç +%6,2"
+}
+},
+{
+"zaman": "2026-12-17T18:35:35.647810+00:00",
+"id": "abd-PSN.US-4S-AL-202611251330",
+"metin": "⌛ <b>PSN (Parsons Corporation Common S)</b> AL (4 saatlik) süre doldu, 55,78 seviyesinden kapatıldı · sonuç +0,85R (+%5,9)",
+"kart": {
+"tur": "sure",
+"sol": "PSN (Parsons Corporation Common S) · AL · 4 saatlik",
+"sag": "+0,85R (+%5,9)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 55,78 · sonuç +%5,9"
+}
+},
+{
+"zaman": "2026-12-18T18:36:04.529668+00:00",
+"id": "abd-ALKS.US-G-AL-202611240000",
+"metin": "✅ <b>ALKS (Alkermes plc)</b> AL (günlük) H3 görüldü: 69,69 (+%39,6)\n🏁 <b>ALKS (Alkermes plc)</b> AL (günlük) tüm hedefler tamamlandı · sonuç +1,96R (+%22,2)",
+"kart": {
+"tur": "hedef",
+"sol": "ALKS (Alkermes plc) · AL · günlük",
+"sag": "H3 görüldü",
+"alt": "H3 seviyesi 69,69 (+%39,6) · kalan pozisyonu kapat · kurulum tamamlandı, sonuç +1,96R (+%22,2)"
+}
+},
+{
+"zaman": "2026-12-18T18:36:04.530708+00:00",
+"id": "abd-AER.US-4S-AL-202611270930",
+"metin": "⌛ <b>AER (AerCap Holdings N.V. Ordinar)</b> AL (4 saatlik) süre doldu, 171,46 seviyesinden kapatıldı · sonuç +0,03R (+%0,1)",
+"kart": {
+"tur": "sure",
+"sol": "AER (AerCap Holdings N.V. Ordinar) · AL · 4 saatlik",
+"sag": "+0,03R (+%0,1)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 171,46 · sonuç +%0,1"
+}
+},
+{
+"zaman": "2026-12-18T18:36:04.531163+00:00",
+"id": "abd-JAN.US-4S-AL-202611270930",
+"metin": "✅ <b>JAN (Janus Living, Inc. Class A-1)</b> AL (4 saatlik) H1 görüldü: 36,41 (+%6,3) → pozisyonun yarısını kapat, stopu girişe (34,24) çek",
+"kart": {
+"tur": "hedef",
+"sol": "JAN (Janus Living, Inc. Class A-1) · AL · 4 saatlik",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 36,41 (+%6,3) · pozisyonun yarısını kapat, stopu girişe (34,24) çek · kurulum tamamlandı, sonuç +1,00R (+%6,2)"
+}
+},
+{
+"zaman": "2026-12-18T18:36:04.531177+00:00",
+"id": "abd-JAN.US-4S-AL-202611270930",
+"metin": "⌛ <b>JAN (Janus Living, Inc. Class A-1)</b> AL (4 saatlik) süre doldu, 36,28 seviyesinden kapatıldı · sonuç +1,00R (+%6,2)",
+"kart": {
+"tur": "sure",
+"sol": "JAN (Janus Living, Inc. Class A-1) · AL · 4 saatlik",
+"sag": "+1,00R (+%6,2)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 36,28 · sonuç +%6,2"
+}
+},
+{
+"zaman": "2026-12-18T18:36:04.531643+00:00",
+"id": "abd-CLX.US-4S-AL-202611270930",
+"metin": "⌛ <b>CLX (Clorox Company (The) Common )</b> AL (4 saatlik) süre doldu, 109,78 seviyesinden kapatıldı · sonuç −0,21R (−%1,3)",
+"kart": {
+"tur": "sure",
+"sol": "CLX (Clorox Company (The) Common ) · AL · 4 saatlik",
+"sag": "−0,21R (−%1,3)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 109,78 · sonuç −%1,3"
+}
+}
+]

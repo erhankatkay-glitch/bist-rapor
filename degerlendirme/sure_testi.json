@@ -1,0 +1,861 @@
+{
+ "zaman": "2026-12-19T05:08+00:00",
+ "aciklama": "SÜRE SINIRI TESTİ — klasik botlar + EMA–JMA (19.12.2026, kullanıcı: \"niye bu kadar uzun tutuyor\"; FiboAyna'nınki şifreli modülde).\nGiriş ve çıkış kuralları AYNI; yalnız \"en çok N gün tut, sinyal çıkmazsa N. günün ertesi açılışında kapat\" eklenerek karşılaştırılır.\nN ∈ {10, 20, 30, 60, sınırsız}. Ölçüt: işlem başı ort. getiri, haftaya kümeli t, ort. tutma günü ve GÜNLÜK getiri (sermaye verimi:\nerken çıkış sermayeyi yeni sinyale açar). Süre sınırı ancak iki yarıda da günlük verimi VE toplam getiriyi bozmadan artırıyorsa önerilir.\nTesti geçen (karar haritasında 'geçti') kurallar, temizlenmiş veri (BIST), o tarihteki evren (kripto). Çıktı: degerlendirme/sure_testi.json.",
+ "sonuc": [
+  {
+   "pz": "bist",
+   "strateji": "k6_ema",
+   "sure": {
+    "10 gün": {
+     "n": 4046,
+     "ort": 0.0114,
+     "t_hafta": 2.77,
+     "ort_gun": 8.5,
+     "gunluk_verim": 0.00134,
+     "gunluk_ilk": 0.00196,
+     "gunluk_ikinci": 0.00072,
+     "toplam": 46.27
+    },
+    "20 gün": {
+     "n": 4043,
+     "ort": 0.0342,
+     "t_hafta": 5.11,
+     "ort_gun": 14.7,
+     "gunluk_verim": 0.00232,
+     "gunluk_ilk": 0.00264,
+     "gunluk_ikinci": 0.00199,
+     "toplam": 138.28
+    },
+    "30 gün": {
+     "n": 4038,
+     "ort": 0.054,
+     "t_hafta": 6.42,
+     "ort_gun": 19.6,
+     "gunluk_verim": 0.00276,
+     "gunluk_ilk": 0.003,
+     "gunluk_ikinci": 0.0025,
+     "toplam": 218.06
+    },
+    "60 gün": {
+     "n": 4038,
+     "ort": 0.0932,
+     "t_hafta": 7.9,
+     "ort_gun": 28.7,
+     "gunluk_verim": 0.00325,
+     "gunluk_ilk": 0.00328,
+     "gunluk_ikinci": 0.00322,
+     "toplam": 376.34
+    },
+    "sınırsız": {
+     "n": 4037,
+     "ort": 0.1491,
+     "t_hafta": 7.81,
+     "ort_gun": 36.0,
+     "gunluk_verim": 0.00414,
+     "gunluk_ilk": 0.00398,
+     "gunluk_ikinci": 0.00431,
+     "toplam": 601.75
+    }
+   },
+   "oneri": "sınırsız (süre sınırı iyileştirmedi)"
+  },
+  {
+   "pz": "bist",
+   "strateji": "k6_macd",
+   "sure": {
+    "10 gün": {
+     "n": 10101,
+     "ort": 0.0061,
+     "t_hafta": 1.92,
+     "ort_gun": 4.0,
+     "gunluk_verim": 0.00154,
+     "gunluk_ilk": 0.00191,
+     "gunluk_ikinci": 0.00116,
+     "toplam": 61.43
+    },
+    "20 gün": {
+     "n": 10101,
+     "ort": 0.0067,
+     "t_hafta": 2.27,
+     "ort_gun": 4.0,
+     "gunluk_verim": 0.00166,
+     "gunluk_ilk": 0.002,
+     "gunluk_ikinci": 0.00133,
+     "toplam": 67.28
+    },
+    "30 gün": {
+     "n": 10101,
+     "ort": 0.0066,
+     "t_hafta": 2.27,
+     "ort_gun": 4.0,
+     "gunluk_verim": 0.00166,
+     "gunluk_ilk": 0.002,
+     "gunluk_ikinci": 0.00132,
+     "toplam": 67.15
+    },
+    "60 gün": {
+     "n": 10101,
+     "ort": 0.0066,
+     "t_hafta": 2.27,
+     "ort_gun": 4.0,
+     "gunluk_verim": 0.00166,
+     "gunluk_ilk": 0.002,
+     "gunluk_ikinci": 0.00132,
+     "toplam": 67.15
+    },
+    "sınırsız": {
+     "n": 10101,
+     "ort": 0.0066,
+     "t_hafta": 2.27,
+     "ort_gun": 4.0,
+     "gunluk_verim": 0.00166,
+     "gunluk_ilk": 0.002,
+     "gunluk_ikinci": 0.00132,
+     "toplam": 67.15
+    }
+   },
+   "oneri": "sınırsız (süre sınırı iyileştirmedi)"
+  },
+  {
+   "pz": "bist",
+   "strateji": "k6_donchian",
+   "sure": {
+    "10 gün": {
+     "n": 1901,
+     "ort": 0.0277,
+     "t_hafta": 3.67,
+     "ort_gun": 9.9,
+     "gunluk_verim": 0.0028,
+     "gunluk_ilk": 0.00326,
+     "gunluk_ikinci": 0.00235,
+     "toplam": 52.61
+    },
+    "20 gün": {
+     "n": 1900,
+     "ort": 0.0576,
+     "t_hafta": 5.16,
+     "ort_gun": 18.9,
+     "gunluk_verim": 0.00305,
+     "gunluk_ilk": 0.00314,
+     "gunluk_ikinci": 0.00295,
+     "toplam": 109.44
+    },
+    "30 gün": {
+     "n": 1896,
+     "ort": 0.0788,
+     "t_hafta": 6.1,
+     "ort_gun": 26.1,
+     "gunluk_verim": 0.00302,
+     "gunluk_ilk": 0.00285,
+     "gunluk_ikinci": 0.00319,
+     "toplam": 149.5
+    },
+    "60 gün": {
+     "n": 1896,
+     "ort": 0.1368,
+     "t_hafta": 8.02,
+     "ort_gun": 40.0,
+     "gunluk_verim": 0.00341,
+     "gunluk_ilk": 0.00283,
+     "gunluk_ikinci": 0.00401,
+     "toplam": 259.29
+    },
+    "sınırsız": {
+     "n": 1894,
+     "ort": 0.2558,
+     "t_hafta": 6.44,
+     "ort_gun": 54.2,
+     "gunluk_verim": 0.00472,
+     "gunluk_ilk": 0.00384,
+     "gunluk_ikinci": 0.00565,
+     "toplam": 484.55
+    }
+   },
+   "oneri": "sınırsız (süre sınırı iyileştirmedi)"
+  },
+  {
+   "pz": "bist",
+   "strateji": "k6_iz_stop",
+   "sure": {
+    "10 gün": {
+     "n": 2268,
+     "ort": 0.0119,
+     "t_hafta": 1.54,
+     "ort_gun": 8.5,
+     "gunluk_verim": 0.00139,
+     "gunluk_ilk": 0.00134,
+     "gunluk_ikinci": 0.00144,
+     "toplam": 26.99
+    },
+    "20 gün": {
+     "n": 2266,
+     "ort": 0.0252,
+     "t_hafta": 3.63,
+     "ort_gun": 13.9,
+     "gunluk_verim": 0.00182,
+     "gunluk_ilk": 0.00203,
+     "gunluk_ikinci": 0.00159,
+     "toplam": 57.06
+    },
+    "30 gün": {
+     "n": 2265,
+     "ort": 0.0402,
+     "t_hafta": 4.33,
+     "ort_gun": 17.2,
+     "gunluk_verim": 0.00234,
+     "gunluk_ilk": 0.00273,
+     "gunluk_ikinci": 0.00188,
+     "toplam": 91.09
+    },
+    "60 gün": {
+     "n": 2265,
+     "ort": 0.0561,
+     "t_hafta": 5.66,
+     "ort_gun": 21.7,
+     "gunluk_verim": 0.00259,
+     "gunluk_ilk": 0.00306,
+     "gunluk_ikinci": 0.00198,
+     "toplam": 127.09
+    },
+    "sınırsız": {
+     "n": 2265,
+     "ort": 0.0599,
+     "t_hafta": 6.02,
+     "ort_gun": 23.3,
+     "gunluk_verim": 0.00257,
+     "gunluk_ilk": 0.00305,
+     "gunluk_ikinci": 0.00193,
+     "toplam": 135.74
+    }
+   },
+   "oneri": "60 gün"
+  },
+  {
+   "pz": "bist",
+   "strateji": "k6_trend_ens",
+   "sure": {
+    "10 gün": {
+     "n": 6002,
+     "ort": 0.0133,
+     "t_hafta": 3.43,
+     "ort_gun": 5.8,
+     "gunluk_verim": 0.00229,
+     "gunluk_ilk": 0.00283,
+     "gunluk_ikinci": 0.00174,
+     "toplam": 79.58
+    },
+    "20 gün": {
+     "n": 6001,
+     "ort": 0.0259,
+     "t_hafta": 5.52,
+     "ort_gun": 8.4,
+     "gunluk_verim": 0.00307,
+     "gunluk_ilk": 0.00359,
+     "gunluk_ikinci": 0.00252,
+     "toplam": 155.32
+    },
+    "30 gün": {
+     "n": 6001,
+     "ort": 0.0356,
+     "t_hafta": 6.46,
+     "ort_gun": 10.3,
+     "gunluk_verim": 0.00345,
+     "gunluk_ilk": 0.00391,
+     "gunluk_ikinci": 0.00295,
+     "toplam": 213.83
+    },
+    "60 gün": {
+     "n": 6001,
+     "ort": 0.0538,
+     "t_hafta": 7.45,
+     "ort_gun": 13.9,
+     "gunluk_verim": 0.00387,
+     "gunluk_ilk": 0.00384,
+     "gunluk_ikinci": 0.00391,
+     "toplam": 323.07
+    },
+    "sınırsız": {
+     "n": 6000,
+     "ort": 0.0746,
+     "t_hafta": 5.67,
+     "ort_gun": 17.2,
+     "gunluk_verim": 0.00435,
+     "gunluk_ilk": 0.00428,
+     "gunluk_ikinci": 0.00443,
+     "toplam": 447.9
+    }
+   },
+   "oneri": "sınırsız (süre sınırı iyileştirmedi)"
+  },
+  {
+   "pz": "bist",
+   "strateji": "k6_elder",
+   "sure": {
+    "10 gün": {
+     "n": 14476,
+     "ort": 0.0081,
+     "t_hafta": 3.74,
+     "ort_gun": 4.9,
+     "gunluk_verim": 0.00164,
+     "gunluk_ilk": 0.00196,
+     "gunluk_ikinci": 0.00131,
+     "toplam": 117.25
+    },
+    "20 gün": {
+     "n": 14474,
+     "ort": 0.0136,
+     "t_hafta": 5.72,
+     "ort_gun": 6.4,
+     "gunluk_verim": 0.00213,
+     "gunluk_ilk": 0.00251,
+     "gunluk_ikinci": 0.00172,
+     "toplam": 197.53
+    },
+    "30 gün": {
+     "n": 14474,
+     "ort": 0.0174,
+     "t_hafta": 6.38,
+     "ort_gun": 7.0,
+     "gunluk_verim": 0.00249,
+     "gunluk_ilk": 0.00298,
+     "gunluk_ikinci": 0.00194,
+     "toplam": 251.45
+    },
+    "60 gün": {
+     "n": 14474,
+     "ort": 0.0208,
+     "t_hafta": 6.8,
+     "ort_gun": 7.4,
+     "gunluk_verim": 0.00283,
+     "gunluk_ilk": 0.00327,
+     "gunluk_ikinci": 0.00233,
+     "toplam": 300.75
+    },
+    "sınırsız": {
+     "n": 14474,
+     "ort": 0.0212,
+     "t_hafta": 6.74,
+     "ort_gun": 7.4,
+     "gunluk_verim": 0.00287,
+     "gunluk_ilk": 0.00337,
+     "gunluk_ikinci": 0.00232,
+     "toplam": 306.92
+    }
+   },
+   "oneri": "sınırsız (süre sınırı iyileştirmedi)"
+  },
+  {
+   "pz": "bist",
+   "strateji": "ema_jma",
+   "sure": {
+    "10 gün": {
+     "n": 4062,
+     "ort": 0.0149,
+     "t_hafta": 2.79,
+     "ort_gun": 8.8,
+     "gunluk_verim": 0.00169,
+     "gunluk_ilk": 0.00257,
+     "gunluk_ikinci": 0.0008,
+     "toplam": 60.4
+    },
+    "20 gün": {
+     "n": 4053,
+     "ort": 0.0407,
+     "t_hafta": 5.45,
+     "ort_gun": 15.6,
+     "gunluk_verim": 0.0026,
+     "gunluk_ilk": 0.00311,
+     "gunluk_ikinci": 0.00207,
+     "toplam": 164.77
+    },
+    "30 gün": {
+     "n": 4041,
+     "ort": 0.0629,
+     "t_hafta": 6.31,
+     "ort_gun": 21.0,
+     "gunluk_verim": 0.003,
+     "gunluk_ilk": 0.00336,
+     "gunluk_ikinci": 0.00261,
+     "toplam": 254.28
+    },
+    "60 gün": {
+     "n": 4041,
+     "ort": 0.0968,
+     "t_hafta": 7.2,
+     "ort_gun": 29.3,
+     "gunluk_verim": 0.0033,
+     "gunluk_ilk": 0.00344,
+     "gunluk_ikinci": 0.00315,
+     "toplam": 391.19
+    },
+    "sınırsız": {
+     "n": 4041,
+     "ort": 0.1167,
+     "t_hafta": 7.51,
+     "ort_gun": 31.7,
+     "gunluk_verim": 0.00368,
+     "gunluk_ilk": 0.00335,
+     "gunluk_ikinci": 0.00404,
+     "toplam": 471.66
+    }
+   },
+   "oneri": "sınırsız (süre sınırı iyileştirmedi)"
+  },
+  {
+   "pz": "abd",
+   "strateji": "k6_bollinger",
+   "sure": {
+    "10 gün": {
+     "n": 7497,
+     "ort": 0.0075,
+     "t_hafta": 4.8,
+     "ort_gun": 8.1,
+     "gunluk_verim": 0.00093,
+     "gunluk_ilk": 0.00038,
+     "gunluk_ikinci": 0.00146,
+     "toplam": 56.48
+    },
+    "20 gün": {
+     "n": 7487,
+     "ort": 0.0113,
+     "t_hafta": 6.12,
+     "ort_gun": 11.7,
+     "gunluk_verim": 0.00097,
+     "gunluk_ilk": 0.00052,
+     "gunluk_ikinci": 0.00141,
+     "toplam": 84.76
+    },
+    "30 gün": {
+     "n": 7477,
+     "ort": 0.0138,
+     "t_hafta": 7.52,
+     "ort_gun": 12.7,
+     "gunluk_verim": 0.00109,
+     "gunluk_ilk": 0.00072,
+     "gunluk_ikinci": 0.00144,
+     "toplam": 103.1
+    },
+    "60 gün": {
+     "n": 7472,
+     "ort": 0.0146,
+     "t_hafta": 8.26,
+     "ort_gun": 13.1,
+     "gunluk_verim": 0.00112,
+     "gunluk_ilk": 0.00074,
+     "gunluk_ikinci": 0.00149,
+     "toplam": 109.45
+    },
+    "sınırsız": {
+     "n": 7472,
+     "ort": 0.0146,
+     "t_hafta": 8.2,
+     "ort_gun": 13.1,
+     "gunluk_verim": 0.00112,
+     "gunluk_ilk": 0.00073,
+     "gunluk_ikinci": 0.00148,
+     "toplam": 109.27
+    }
+   },
+   "oneri": "60 gün"
+  },
+  {
+   "pz": "kripto",
+   "strateji": "k6_ema",
+   "sure": {
+    "10 gün": {
+     "n": 1513,
+     "ort": 0.0205,
+     "t_hafta": 0.35,
+     "ort_gun": 8.3,
+     "gunluk_verim": 0.00248,
+     "gunluk_ilk": 0.0044,
+     "gunluk_ikinci": 0.00051,
+     "toplam": 31.09
+    },
+    "20 gün": {
+     "n": 1509,
+     "ort": 0.0505,
+     "t_hafta": 1.6,
+     "ort_gun": 14.1,
+     "gunluk_verim": 0.00359,
+     "gunluk_ilk": 0.00537,
+     "gunluk_ikinci": 0.00168,
+     "toplam": 76.23
+    },
+    "30 gün": {
+     "n": 1509,
+     "ort": 0.073,
+     "t_hafta": 2.4,
+     "ort_gun": 18.1,
+     "gunluk_verim": 0.00403,
+     "gunluk_ilk": 0.00593,
+     "gunluk_ikinci": 0.00189,
+     "toplam": 110.11
+    },
+    "60 gün": {
+     "n": 1509,
+     "ort": 0.0845,
+     "t_hafta": 3.03,
+     "ort_gun": 24.7,
+     "gunluk_verim": 0.00343,
+     "gunluk_ilk": 0.0053,
+     "gunluk_ikinci": 0.00116,
+     "toplam": 127.52
+    },
+    "sınırsız": {
+     "n": 1509,
+     "ort": 0.1245,
+     "t_hafta": 3.27,
+     "ort_gun": 27.6,
+     "gunluk_verim": 0.0045,
+     "gunluk_ilk": 0.00714,
+     "gunluk_ikinci": 0.00109,
+     "toplam": 187.87
+    }
+   },
+   "oneri": "sınırsız (süre sınırı iyileştirmedi)"
+  },
+  {
+   "pz": "kripto",
+   "strateji": "k6_macd",
+   "sure": {
+    "10 gün": {
+     "n": 3709,
+     "ort": 0.007,
+     "t_hafta": -0.74,
+     "ort_gun": 4.0,
+     "gunluk_verim": 0.00176,
+     "gunluk_ilk": 0.00383,
+     "gunluk_ikinci": -0.0004,
+     "toplam": 25.88
+    },
+    "20 gün": {
+     "n": 3709,
+     "ort": 0.0078,
+     "t_hafta": -0.88,
+     "ort_gun": 4.0,
+     "gunluk_verim": 0.00194,
+     "gunluk_ilk": 0.00374,
+     "gunluk_ikinci": 5e-05,
+     "toplam": 28.89
+    },
+    "30 gün": {
+     "n": 3709,
+     "ort": 0.0078,
+     "t_hafta": -0.88,
+     "ort_gun": 4.0,
+     "gunluk_verim": 0.00194,
+     "gunluk_ilk": 0.00374,
+     "gunluk_ikinci": 5e-05,
+     "toplam": 28.89
+    },
+    "60 gün": {
+     "n": 3709,
+     "ort": 0.0078,
+     "t_hafta": -0.88,
+     "ort_gun": 4.0,
+     "gunluk_verim": 0.00194,
+     "gunluk_ilk": 0.00374,
+     "gunluk_ikinci": 5e-05,
+     "toplam": 28.89
+    },
+    "sınırsız": {
+     "n": 3709,
+     "ort": 0.0078,
+     "t_hafta": -0.88,
+     "ort_gun": 4.0,
+     "gunluk_verim": 0.00194,
+     "gunluk_ilk": 0.00374,
+     "gunluk_ikinci": 5e-05,
+     "toplam": 28.89
+    }
+   },
+   "oneri": "sınırsız (süre sınırı iyileştirmedi)"
+  },
+  {
+   "pz": "kripto",
+   "strateji": "k6_donchian",
+   "sure": {
+    "10 gün": {
+     "n": 582,
+     "ort": 0.0474,
+     "t_hafta": 0.65,
+     "ort_gun": 9.9,
+     "gunluk_verim": 0.0048,
+     "gunluk_ilk": 0.00854,
+     "gunluk_ikinci": 0.00108,
+     "toplam": 27.61
+    },
+    "20 gün": {
+     "n": 581,
+     "ort": 0.0954,
+     "t_hafta": 1.42,
+     "ort_gun": 19.0,
+     "gunluk_verim": 0.00502,
+     "gunluk_ilk": 0.00632,
+     "gunluk_ikinci": 0.00374,
+     "toplam": 55.42
+    },
+    "30 gün": {
+     "n": 580,
+     "ort": 0.1234,
+     "t_hafta": 1.94,
+     "ort_gun": 26.3,
+     "gunluk_verim": 0.00469,
+     "gunluk_ilk": 0.00637,
+     "gunluk_ikinci": 0.00298,
+     "toplam": 71.55
+    },
+    "60 gün": {
+     "n": 579,
+     "ort": 0.1479,
+     "t_hafta": 2.36,
+     "ort_gun": 38.3,
+     "gunluk_verim": 0.00386,
+     "gunluk_ilk": 0.00562,
+     "gunluk_ikinci": 0.00192,
+     "toplam": 85.62
+    },
+    "sınırsız": {
+     "n": 578,
+     "ort": 0.2903,
+     "t_hafta": 2.67,
+     "ort_gun": 49.3,
+     "gunluk_verim": 0.00589,
+     "gunluk_ilk": 0.01,
+     "gunluk_ikinci": 0.00056,
+     "toplam": 167.81
+    }
+   },
+   "oneri": "sınırsız (süre sınırı iyileştirmedi)"
+  },
+  {
+   "pz": "kripto",
+   "strateji": "k6_trend_ens",
+   "sure": {
+    "10 gün": {
+     "n": 1781,
+     "ort": 0.0266,
+     "t_hafta": 1.12,
+     "ort_gun": 5.5,
+     "gunluk_verim": 0.00485,
+     "gunluk_ilk": 0.00607,
+     "gunluk_ikinci": 0.00363,
+     "toplam": 47.4
+    },
+    "20 gün": {
+     "n": 1781,
+     "ort": 0.0426,
+     "t_hafta": 2.25,
+     "ort_gun": 7.5,
+     "gunluk_verim": 0.0057,
+     "gunluk_ilk": 0.00592,
+     "gunluk_ikinci": 0.00549,
+     "toplam": 75.91
+    },
+    "30 gün": {
+     "n": 1781,
+     "ort": 0.0539,
+     "t_hafta": 2.82,
+     "ort_gun": 8.6,
+     "gunluk_verim": 0.00625,
+     "gunluk_ilk": 0.00727,
+     "gunluk_ikinci": 0.0052,
+     "toplam": 96.0
+    },
+    "60 gün": {
+     "n": 1781,
+     "ort": 0.0644,
+     "t_hafta": 2.7,
+     "ort_gun": 10.4,
+     "gunluk_verim": 0.00622,
+     "gunluk_ilk": 0.00832,
+     "gunluk_ikinci": 0.00404,
+     "toplam": 114.74
+    },
+    "sınırsız": {
+     "n": 1781,
+     "ort": 0.0701,
+     "t_hafta": 2.57,
+     "ort_gun": 11.3,
+     "gunluk_verim": 0.00622,
+     "gunluk_ilk": 0.00888,
+     "gunluk_ikinci": 0.00328,
+     "toplam": 124.93
+    }
+   },
+   "oneri": "sınırsız (süre sınırı iyileştirmedi)"
+  },
+  {
+   "pz": "kripto",
+   "strateji": "k6_elder",
+   "sure": {
+    "10 gün": {
+     "n": 5618,
+     "ort": 0.0086,
+     "t_hafta": 1.34,
+     "ort_gun": 4.5,
+     "gunluk_verim": 0.00191,
+     "gunluk_ilk": 0.00269,
+     "gunluk_ikinci": 0.00109,
+     "toplam": 48.21
+    },
+    "20 gün": {
+     "n": 5616,
+     "ort": 0.0167,
+     "t_hafta": 2.5,
+     "ort_gun": 5.7,
+     "gunluk_verim": 0.00293,
+     "gunluk_ilk": 0.00479,
+     "gunluk_ikinci": 0.00084,
+     "toplam": 93.58
+    },
+    "30 gün": {
+     "n": 5616,
+     "ort": 0.023,
+     "t_hafta": 2.76,
+     "ort_gun": 6.1,
+     "gunluk_verim": 0.0038,
+     "gunluk_ilk": 0.00579,
+     "gunluk_ikinci": 0.00147,
+     "toplam": 129.22
+    },
+    "60 gün": {
+     "n": 5616,
+     "ort": 0.021,
+     "t_hafta": 2.69,
+     "ort_gun": 6.2,
+     "gunluk_verim": 0.00337,
+     "gunluk_ilk": 0.0054,
+     "gunluk_ikinci": 0.00094,
+     "toplam": 117.99
+    },
+    "sınırsız": {
+     "n": 5616,
+     "ort": 0.021,
+     "t_hafta": 2.69,
+     "ort_gun": 6.2,
+     "gunluk_verim": 0.00337,
+     "gunluk_ilk": 0.00539,
+     "gunluk_ikinci": 0.00094,
+     "toplam": 117.87
+    }
+   },
+   "oneri": "30 gün"
+  },
+  {
+   "pz": "kripto",
+   "strateji": "ema_jma",
+   "sure": {
+    "10 gün": {
+     "n": 1340,
+     "ort": 0.0235,
+     "t_hafta": 0.92,
+     "ort_gun": 8.9,
+     "gunluk_verim": 0.00263,
+     "gunluk_ilk": 0.00536,
+     "gunluk_ikinci": -6e-05,
+     "toplam": 31.5
+    },
+    "20 gün": {
+     "n": 1337,
+     "ort": 0.0576,
+     "t_hafta": 2.01,
+     "ort_gun": 16.0,
+     "gunluk_verim": 0.00359,
+     "gunluk_ilk": 0.00652,
+     "gunluk_ikinci": 0.00066,
+     "toplam": 77.0
+    },
+    "30 gün": {
+     "n": 1337,
+     "ort": 0.0859,
+     "t_hafta": 2.75,
+     "ort_gun": 21.4,
+     "gunluk_verim": 0.00402,
+     "gunluk_ilk": 0.00644,
+     "gunluk_ikinci": 0.0015,
+     "toplam": 114.88
+    },
+    "60 gün": {
+     "n": 1337,
+     "ort": 0.1212,
+     "t_hafta": 3.26,
+     "ort_gun": 29.1,
+     "gunluk_verim": 0.00417,
+     "gunluk_ilk": 0.00678,
+     "gunluk_ikinci": 0.00134,
+     "toplam": 162.09
+    },
+    "sınırsız": {
+     "n": 1337,
+     "ort": 0.1336,
+     "t_hafta": 3.41,
+     "ort_gun": 30.8,
+     "gunluk_verim": 0.00434,
+     "gunluk_ilk": 0.00699,
+     "gunluk_ikinci": 0.00143,
+     "toplam": 178.63
+    }
+   },
+   "oneri": "sınırsız (süre sınırı iyileştirmedi)"
+  },
+  {
+   "pz": "emtia",
+   "strateji": "k6_bollinger",
+   "sure": {
+    "10 gün": {
+     "n": 569,
+     "ort": 0.0074,
+     "t_hafta": 2.57,
+     "ort_gun": 8.2,
+     "gunluk_verim": 0.00091,
+     "gunluk_ilk": 0.0011,
+     "gunluk_ikinci": 0.00074,
+     "toplam": 4.23
+    },
+    "20 gün": {
+     "n": 569,
+     "ort": 0.0074,
+     "t_hafta": 2.07,
+     "ort_gun": 12.0,
+     "gunluk_verim": 0.00062,
+     "gunluk_ilk": 0.0008,
+     "gunluk_ikinci": 0.00045,
+     "toplam": 4.24
+    },
+    "30 gün": {
+     "n": 568,
+     "ort": 0.01,
+     "t_hafta": 2.72,
+     "ort_gun": 13.2,
+     "gunluk_verim": 0.00076,
+     "gunluk_ilk": 0.00085,
+     "gunluk_ikinci": 0.00068,
+     "toplam": 5.7
+    },
+    "60 gün": {
+     "n": 568,
+     "ort": 0.0106,
+     "t_hafta": 3.0,
+     "ort_gun": 13.7,
+     "gunluk_verim": 0.00078,
+     "gunluk_ilk": 0.00083,
+     "gunluk_ikinci": 0.00073,
+     "toplam": 6.02
+    },
+    "sınırsız": {
+     "n": 568,
+     "ort": 0.0106,
+     "t_hafta": 3.0,
+     "ort_gun": 13.7,
+     "gunluk_verim": 0.00078,
+     "gunluk_ilk": 0.00083,
+     "gunluk_ikinci": 0.00073,
+     "toplam": 6.02
+    }
+   },
+   "oneri": "sınırsız (süre sınırı iyileştirmedi)"
+  }
+ ]
+}
