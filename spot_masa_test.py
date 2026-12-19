@@ -96,7 +96,7 @@ def calistir(cikti):
     alan = os.environ.get("SPOT_KARAR", "karar_sik"); pzl = [p_ for p_ in os.environ.get("SPOT_PZ", "bist,abd,kripto,emtia").split(",") if p_]
     for pz in pzl:
         try:
-            v = FF.veri(pz, "G", kripto_n=150) if pz == "kripto" else FF.veri(pz, "G"); V, onder = v if isinstance(v, tuple) else (v, None); V = __import__("veri_temizle").temizle(V, pz)
+            V, onder = __import__("veri_temizle").veri(pz, "G")
         except Exception as ex: log("veri", pz, ex); continue
         karar = {("k6", s["strateji"]): ((s.get(alan) or s.get("karar")) if alan == "karar_sik" else s.get(alan)) for s in K6 if s.get("pz") == pz and s.get("tf") == "G" and s.get("yon", "uzun") == "uzun"}
         for s in EJ:

@@ -59,7 +59,7 @@ def calistir(cikti):
         if any(s.get("pz") == pz and s.get("tf") == "G" and s.get("karar") == "geçti" for s in EJ): kur.append("ema_jma")
         if not kur: continue
         try:
-            v = FF.veri(pz, "G", kripto_n=150) if pz == "kripto" else FF.veri(pz, "G"); V = VT.temizle(v[0] if isinstance(v, tuple) else v, pz)
+            V = VT.veri(pz, "G")[0]
         except Exception as ex: log("veri", pz, ex); continue
         V = {k: d.dropna(subset=["Open", "Close"]) for k, d in V.items() if d is not None and k not in ("XU100", "^GSPC")}
         EV = ST.tarihteki_evren(V, pencere=30) if pz == "kripto" else None
