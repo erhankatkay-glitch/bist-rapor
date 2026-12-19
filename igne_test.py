@@ -224,7 +224,59 @@ def dokunma(cikti, adet=120, gun=730):
     json.dump(out, open(os.path.join(cikti, "degerlendirme", "igne_dokunma.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
 
-if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "dokunma":
+def rejim_kontrol(cikti, adet=120, gun=730):
+    """19.12.2026 (kullanıcı: "bu kadar kural değişmişken iğne tekrar kontrol edilmeli"): aynı işlemler (V1–V3, aynı braket), şu süzgeç ve
+    maliyetlerle yeniden ölçülür: (a) hepsi, (b) yalnız BTC rejimi yönünde (BTC önceki tamamlanmış gün kapanışı ≷ SMA50 — masadaki kural),
+    (c) yalnız coinin kendi günlük rejimi yönünde, (d) her biri limit/maker maliyetiyle (%0,05 gidiş-dönüş, şu an %0,15).
+    Ölçüt: işlem başı net R, rastgeleye göre fazla R (aynı süzgeç), haftaya kümeli t. Sinyal zamanı: test kapanmış mumla sinyal → sonraki açılış;
+    canlı uyarı açık mumla (daha ERKEN) üretilir — gecikme yok."""
+    import kv_masa as KM, kv_masa_test as KT, oto_sanal as OS
+    rng = np.random.default_rng(13); EV = KM.evren(OS._al)[:adet]
+    def gun_rejim(d):
+        g = d["Close"].resample("1D").last().dropna(); sm = g.rolling(50).mean()
+        r = pd.Series(np.where(g > sm, 1, -1), index=g.index).where(sm.notna()).shift(1)   # ÖNCEKİ günün kapanışı
+        return r
+    btc = saatlik("BTC", gun); RB = gun_rejim(btc) if btc is not None else None
+    L = []
+    for b in EV:
+        try: d = saatlik(b, gun)
+        except Exception: continue
+        if d is None or len(d) < PENCERE + 200: continue
+        o, h, l, c = (d[x].to_numpy(float) for x in ("Open", "High", "Low", "Close")); A = atr_seri(h, l, c); RC = gun_rejim(d)
+        S_ = sinyaller(h, l, c)
+        for v in ("V1", "V2", "V3"):
+            mesgul = -1
+            for sg in S_:
+                if sg[0] <= mesgul: continue
+                x = islem(v, sg, o, h, l, c, A)
+                if not x: continue
+                gi, cj, ty, R, st_k, hd_k, risk = x; mesgul = cj; tg = d.index[gi].normalize()
+                rb = RB.asof(tg) if RB is not None else np.nan; rc = RC.asof(tg)
+                rs = rastgele(rng, o, h, l, c, A, ty, st_k, hd_k)
+                L.append({"v": v, "t": str(d.index[gi])[:10], "yon": ty, "R": R, "Rb": R + MAL / risk, "risk": risk, "rs": rs,
+                          "btc_uyum": bool(rb == rb and rb == ty), "coin_uyum": bool(rc == rc and rc == ty)})
+        log(b, len(L))
+    D = pd.DataFrame(L).dropna(subset=["rs"]); out = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "sonuc": {}}
+    for v in ("V1", "V2", "V3"):
+        for ad, m in (("hepsi", None), ("btc_rejimi_yonunde", "btc_uyum"), ("coin_rejimi_yonunde", "coin_uyum")):
+            X = D[D["v"] == v]
+            if m: X = X[X[m]]
+            if len(X) < 30: continue
+            for mal_ad, mal in (("simdi_%0,15", MAL), ("maker_%0,05", 0.0005)):
+                Rn = X["Rb"] - mal / X["risk"]; rsn = X["rs"] + (MAL - mal) / X["risk"]   # rastgele de aynı maliyetle
+                fz = (Rn - rsn).to_numpy()
+                out["sonuc"][f"{v} · {ad} · {mal_ad}"] = {"n": int(len(X)), "ort_R": round(float(Rn.mean()), 3), "fazla_R": round(float(fz.mean()), 3),
+                                                         "kazanma": round(float((Rn > 0).mean()), 3), "t_kume": round(float(KT._t_kume(fz, list(X["t"])) or 0), 2)}
+    iyi = [k for k, x in out["sonuc"].items() if x["ort_R"] > 0 and x["fazla_R"] >= 0.05 and x["t_kume"] >= 3]
+    out["karar"] = ("yeniden test edilmeye değer: " + ", ".join(iyi)) if iyi else "kaldı (hiçbir süzgeç / maliyet birleşimi t ≥ 3 ile artıya geçmedi)"
+    log("İĞNE REJİM:", {k: (x["n"], x["ort_R"], x["fazla_R"], x["t_kume"]) for k, x in out["sonuc"].items()}, out["karar"])
+    os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
+    json.dump(out, open(os.path.join(cikti, "degerlendirme", "igne_rejim.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "rejim":
+    rejim_kontrol(sys.argv[2] if len(sys.argv) > 2 else "cikti")
+elif __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "dokunma":
     dokunma(sys.argv[2] if len(sys.argv) > 2 else "cikti")
 elif __name__ == "__main__":
     calistir(sys.argv[1] if len(sys.argv) > 1 else "cikti", int(sys.argv[2]) if len(sys.argv) > 2 else 120, int(sys.argv[3]) if len(sys.argv) > 3 else 730)
