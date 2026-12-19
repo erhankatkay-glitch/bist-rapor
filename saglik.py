@@ -65,6 +65,12 @@ TAZELIK = [   # (dosya, ad, en çok saat)
     ("teknik/kayit_kripto_G.json", "Teknik fabrika kripto günlük canlı", 26), ("teknik/kayit_kripto_4S.json", "Teknik fabrika kripto 4 saatlik canlı", 5),
     ("degerlendirme/kv_masa.json", "Masa geçmiş testi", 24 * 8), ("degerlendirme/meta_etiket.json", "Meta-etiketleme testi", 24 * 8),
     ("degerlendirme/teknik_fabrika_G.json", "Teknik fabrika araştırması", 24 * 8), ("degerlendirme/ict.json", "ICT kural testleri", 24 * 15),
+    # 19.12.2026: FiboAyna BIST defteri 11.12'den beri sessizce güncellenmiyordu (iş "başarılı" bitiyordu) → hisse piyasaları da izlenir (hafta sonu payı 4 gün)
+    ("fibo/kayit_kripto.json", "FiboAyna kripto performans defteri", 26), ("fibo/kayit_bist.json", "FiboAyna BIST performans defteri", 24 * 4),
+    ("fibo/kayit_abd.json", "FiboAyna ABD performans defteri", 24 * 4), ("fibo/kayit_emtia.json", "FiboAyna emtia performans defteri", 24 * 4),
+    ("ict/kayit_bist_G.json", "ICT BIST canlı tarama", 24 * 4), ("ict/kayit_abd_G.json", "ICT ABD canlı tarama", 24 * 4),
+    ("klasik/kayit_bist.json", "Klasik stratejiler BIST", 24 * 4), ("klasik/kayit_abd.json", "Klasik stratejiler ABD", 24 * 4),
+    ("arsiv/fibo_bist.json", "Performans raporu arşivi", 6),
 ]
 
 

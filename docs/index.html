@@ -625,7 +625,7 @@ async function karneListe() {   // dört piyasanın karne listeleri (karne/<pz>/
   return KARNE;
 }
 const CANLI_F = {}, LZ = {};
-const SAYFA_SURUM = "v195";
+const SAYFA_SURUM = "v196";
 { const bagla = () => { const b = document.getElementById("tani-btn"); if (b) { document.getElementById("tani-surum").textContent = SAYFA_SURUM; b.onclick = baglantiTesti; } };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bagla); else bagla(); }
 // canlı fiyat yalnız karneden yeniyse: daha yeni bir gün ya da aynı gün ama karneden sonra alınmış (kapanıştan sonra karnedeki resmi kapanış esas)
@@ -1938,6 +1938,7 @@ function egriSvg(n) {   // vadeli kontrat eğrisi (küçük çizgi)
 }
 function secHtml(x, zaman) {   // SEC bilanço okuyucu (10-Q / 10-K; fikir: trader-skill / trader-analyst, MIT)
   if (!x || !x.ceyrekler) return "";
+  if (!zaman || Date.now() - new Date(zaman).getTime() > 7 * 864e5) return "";   // 19.12: SEC adımı kaldırıldı (kullanıcı kararı) → eski veri gösterilmez
   const B = v => v == null ? "–" : Math.abs(v) >= 1e9 ? "$" + tr(v / 1e9, 2) + " mlr" : Math.abs(v) >= 1e6 ? "$" + tr(v / 1e6, 1) + " mn" : "$" + tr(v, 2);
   const Y = v => v == null ? "" : ` <span class="${rk(v)}" style="font-size:10.5px">${yz(v, 0)}</span>`;
   const Q = x.ceyrekler.slice(-4).reverse();
