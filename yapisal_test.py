@@ -72,7 +72,13 @@ def karar(net, net2, rast_esik):
 
 def calistir(cikti, adet=120):
     import firsat_fabrika as FF, strateji_test as ST, kv_masa_test as KT
-    V, onder = FF.veri("kripto", "G", kripto_n=adet)
+    if os.environ.get("YAPISAL_EVREN", "tum") == "tum":
+        # 19.12.2026 HAYATTA KALMA YANLILIĞI: FF.veri kripto evreni BUGÜN ≥ 2 milyon $ hacimli ~65 coin (bugün ölmüş / zayıflamış coinler
+        # geçmişten siliniyordu). Artık bütün Binance spot USDT çiftleri; o tarihteki evren (tarihteki_evren, hacme göre ilk 70) aşağıda.
+        import siralayici_test as SR
+        _, _, V = SR.veri("kripto")
+    else:
+        V, onder = FF.veri("kripto", "G", kripto_n=adet)
     V = {k: v for k, v in V.items() if v is not None and len(v) > 200}
     EV = ST.tarihteki_evren(V, pencere=30)
     C = pd.DataFrame({k: v["Close"].astype(float) for k, v in V.items()})
