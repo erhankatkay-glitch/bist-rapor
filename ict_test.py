@@ -277,7 +277,8 @@ def calistir(cikti):
     SADECE = {x.strip() for x in os.environ.get("ICT_SADECE", "").split(",") if x.strip()}
     if SADECE and not TERS:   # yalnız istenen piyasa:zaman dilimleri; diğer sonuçlar yayındaki dosyadan korunur
         import requests
-        try: O = requests.get("https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/degerlendirme/ict.json", timeout=30).json()
+        _yerel = os.environ.get("ICT_ONCEKI", "")   # 19.12: raw önbelleği eski dosyayı veriyordu → paralel koşular birbirini eziyordu; git klonundan oku
+        try: O = json.load(open(_yerel, encoding="utf-8")) if _yerel and os.path.exists(_yerel) else requests.get("https://raw.githubusercontent.com/erhankatkay-glitch/bist-rapor/bulten/degerlendirme/ict.json", timeout=30).json()
         except Exception: O = {}
         for x in O.get("sonuc", []):
             if f'{x["pz"]}:{x["tf"]}' in SADECE: continue
