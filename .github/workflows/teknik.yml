@@ -47,6 +47,7 @@ jobs:
             for p in bist abd emtia; do python -u teknik_fabrika.py cikti G $p || true; done
             python -u meta_etiket.py cikti || true
             python -u kriz_lab.py cikti || true   # kriz laboratuvarı (haftalık)
+            DURUM_KLON=onceki python -u yapisal_golge.py cikti || true   # yapısal faktörler canlı gölge (haftalık)
           elif [ "${{ github.event.schedule }}" = "52 15 * * 1-5" ]; then
             DURUM_KLON=onceki python -u teknik_canli.py cikti G bist
           elif [ "${{ github.event.schedule }}" = "48 21 * * 1-5" ]; then

@@ -2156,3 +2156,21 @@ def test_bist_bolunme_duzeltme():
     d3, n3 = VT.bolunme_duzelt(d.assign(Close=np.linspace(100, 120, 10), Open=np.linspace(100, 120, 10)))
     assert n3 == 0   # normal seri dokunulmaz
     V = VT.temizle({"A": d, "XU100": d}, "abd"); assert V["A"] is d   # BIST dışı dokunulmaz
+
+
+def test_yapisal_golge_haftalik_defter(tmp_path, monkeypatch):
+    import sys, types, json, numpy as np, pandas as pd, yapisal_golge as YG
+    n, k = 120, 30; ix = pd.date_range(end=pd.Timestamp.now(tz="UTC").normalize() - pd.Timedelta(days=1), periods=n, freq="D", tz="UTC")
+    rng = np.random.default_rng(3)
+    V = {f"C{i}": pd.DataFrame({"Close": 100 * np.exp(np.cumsum(rng.normal(0, 0.03, n))), "Volume": 1e6}, index=ix) for i in range(k)}
+    monkeypatch.setitem(sys.modules, "firsat_fabrika", types.SimpleNamespace(veri=lambda pz, tf, kripto_n=0: (V, "BTC")))
+    monkeypatch.setitem(sys.modules, "strateji_test", types.SimpleNamespace(tarihteki_evren=lambda V, pencere=30: {k_: np.ones(len(d), bool) for k_, d in V.items()}))
+    t_ms = ix.as_unit("ns").asi8 // 10**6
+    monkeypatch.setitem(sys.modules, "kv_masa_test", types.SimpleNamespace(fonlama_gecmis=lambda b, s: (t_ms, np.full(n, 0.0001))))
+    monkeypatch.setenv("DURUM_KLON", str(tmp_path / "yok"))
+    YG.calistir(str(tmp_path / "c1"))
+    D = json.load(open(tmp_path / "c1" / "yapisal" / "golge.json"))
+    assert set(D["acik"]) == {"momentum_3h", "fonlama_tasima"} and D["hafta"] == []
+    assert len(D["acik"]["momentum_3h"]["uzun"]) == 10 and not set(D["acik"]["momentum_3h"]["uzun"]) & set(D["acik"]["momentum_3h"]["kisa"])
+    monkeypatch.setenv("DURUM_KLON", str(tmp_path / "c1")); YG.calistir(str(tmp_path / "c2"))
+    D2 = json.load(open(tmp_path / "c2" / "yapisal" / "golge.json")); assert len(D2["hafta"]) == 2   # geçen haftanın listeleri kapandı

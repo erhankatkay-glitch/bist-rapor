@@ -108,6 +108,20 @@ def calistir(cikti, adet=120):
         I, I2 = istat(net), istat(net2); k, n_ = karar(I, I2, esik)
         sonuc[ad] = {"karar": k, "neden": n_, "net": I, "maliyet_2x": I2, "rastgele_ort": round(float(np.mean(rs)), 5), "rastgele_esik95": round(esik, 5)}
         log(ad, k, I, n_)
+    # BİRLEŞİK (önceden belirlenmiş tek ek deneme): iki faktörün haftalık getirilerinin eşit ağırlıklı ortalaması (ortak haftalar)
+    if all(isinstance(sonuc.get(a_), dict) and sonuc[a_].get("net") for a_ in ("momentum_3h", "fonlama_tasima")):
+        R_ = {}
+        for ad, (skor, ters, bas) in tanim.items():
+            Cx, Sx, Mx, Fx = C, skor, M, FON
+            if bas: Cx, Sx, Mx = C[C.index >= bas], skor[skor.index >= bas], M[M.index >= bas]; Fx = FON[FON.index >= bas] if FON is not None else None
+            Mx = (Mx.reindex(columns=Sx.columns).fillna(False).astype(bool) & Sx.notna())
+            R_[ad] = (portfoy(Sx, Cx, Fx, Mx, ters), portfoy(Sx, Cx, Fx, Mx, ters, mal=2 * MAL))
+        ort = pd.concat([R_[a_][0] for a_ in R_], axis=1).dropna(); ort2 = pd.concat([R_[a_][1] for a_ in R_], axis=1).dropna()
+        b1, b2 = ort.mean(1), ort2.mean(1); I, I2 = istat(b1), istat(b2)
+        esik_b = float(np.mean([sonuc[a_]["rastgele_ort"] for a_ in R_]) + 1.645 * 0.5 * math.sqrt(sum((sonuc[a_]["rastgele_esik95"] - sonuc[a_]["rastgele_ort"]) ** 2 for a_ in R_)))
+        k, n_ = karar(I, I2, esik_b)
+        sonuc["birlesik"] = {"karar": k, "neden": n_, "net": I, "maliyet_2x": I2, "korelasyon": round(float(ort.iloc[:, 0].corr(ort.iloc[:, 1])), 3)}
+        log("birlesik", k, I, n_, "ρ", sonuc["birlesik"]["korelasyon"])
     out = {"zaman": dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes"), "aciklama": __doc__, "evren": len(C.columns),
            "fonlamali": len(F), "sonuc": sonuc}
     os.makedirs(os.path.join(cikti, "degerlendirme"), exist_ok=True)
