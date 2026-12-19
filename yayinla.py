@@ -35,7 +35,7 @@ def _api_yayinla(cikti, B, url, dal, mesaj):
     her dosya yazımı kendi içinde atomik; dalın geri kalanı korunur. Şifreleme aynı (sifre.sifrele_klasor)."""
     import base64, re, requests
     m = re.search(r"x-access-token:([^@]+)@github\.com/(.+?)(?:\.git)?$", url)
-    if not m or len(B) > 10 or any(os.path.isdir(os.path.join(cikti, b)) for b in B): return False
+    if not m or len(B) > 80 or any(os.path.isdir(os.path.join(cikti, b)) for b in B): return False
     tok, repo = m.group(1), m.group(2); H = {"Authorization": f"Bearer {tok}", "Accept": "application/vnd.github+json"}
     tmp = tempfile.mkdtemp()
     try:
