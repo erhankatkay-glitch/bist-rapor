@@ -1027,6 +1027,9 @@ def cro(S, kod, yon, stop_yuzde, L, simdi, takvim, kalkan, veri_tamam, VERI=None
     # Kriz laboratuvarı (8 yıl, testi geçen ICT short kuralları, portföy): BTC boğa rejimindeyken short almamak toplam kârı 457 → 577 $,
     # en büyük düşüşü −132 → −52 $ yaptı; iki yarıda da (düşüş ≥ %20 iyi, kâr ≥ %90). Hedef oynaklık işe yaramadı (uygulanmadı).
     if yon < 0 and REJIM.get("boga"): v.append("BTC yükseliş rejiminde (önceki gün kapanışı 50 günlük ortalamanın üstünde): short yok")
+    # 19.12.2026 uzun tarafı (masa_uzun_rejim testi, kripto uzun kuralları portföyü 2019–2026): BTC düşüş rejimindeyken uzun almamak yıllık getiriyi
+    # %39 → %77, Sharpe 0,70 → 1,23, en büyük düşüşü −%77 → −%59, en kötü günü −%36 → −%15 yaptı; iki yarıda da (ikinci yarı −%4 → +%314).
+    if yon > 0 and REJIM.get("boga") is False: v.append("BTC düşüş rejiminde (önceki gün kapanışı 50 günlük ortalamanın altında): uzun yok")
     try:
         import serbest_veri as SVM
         ff = SVM.ff_veto(FF_LISTE, simdi)
@@ -1690,7 +1693,7 @@ def calistir(cikti):
     btc1, btc4 = mumlar("BTC", "1h"), mumlar("BTC", "4h")
     try: REJIM["boga"] = btc_boga(mumlar("BTC", "1d", 80))
     except Exception as ex: REJIM["boga"] = None; log("BTC rejimi:", str(ex)[:60])
-    log("BTC rejimi:", {True: "boğa (short yok)", False: "boğa değil", None: "bilinmiyor"}[REJIM["boga"]])
+    log("BTC rejimi:", {True: "yükseliş (short yok)", False: "düşüş (uzun yok)", None: "bilinmiyor (süzgeç kapalı)"}[REJIM["boga"]])
     if btc1 is None or btc4 is None: log("BTC verisi yok: yeni işlem yok (CRO)"); return
     # 1) açık pozisyonlar: saatlik bağlam + yönetim
     mum_b = {}

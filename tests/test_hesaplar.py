@@ -2111,7 +2111,12 @@ def test_masa_boga_rejiminde_short_yok():
     KM.REJIM["boga"] = True
     try:
         assert any("short yok" in x for x in KM.cro(S, "E/USDT", -1, 0.03, 3, simdi, [], {}, True))
-        assert not any("short yok" in x for x in KM.cro(S, "E/USDT", 1, 0.03, 3, simdi, [], {}, True))
+        assert not any("short yok" in x or "uzun yok" in x for x in KM.cro(S, "E/USDT", 1, 0.03, 3, simdi, [], {}, True))
+        KM.REJIM["boga"] = False   # düşüş rejimi: uzun yok, short serbest
+        assert any("uzun yok" in x for x in KM.cro(S, "E/USDT", 1, 0.03, 3, simdi, [], {}, True))
+        assert not any("short yok" in x or "uzun yok" in x for x in KM.cro(S, "E/USDT", -1, 0.03, 3, simdi, [], {}, True))
+        KM.REJIM["boga"] = None    # bilinmiyorsa süzgeç kapalı
+        assert not any("rejiminde" in x for x in KM.cro(S, "E/USDT", 1, 0.03, 3, simdi, [], {}, True) + KM.cro(S, "E/USDT", -1, 0.03, 3, simdi, [], {}, True))
     finally: KM.REJIM["boga"] = None
 
 
