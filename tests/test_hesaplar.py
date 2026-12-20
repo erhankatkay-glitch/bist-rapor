@@ -2315,3 +2315,13 @@ def test_turtle_gelecege_bakmaz():
     r1, g, *_ = TT.simule(TT.hazirla(V, pd.DataFrame(F), M))
     cut = 600; r2, *_ = TT.simule(TT.hazirla({k: v.iloc[:cut] for k, v in V.items()}, pd.DataFrame({k: v.iloc[:cut] for k, v in F.items()}), M.iloc[:cut]))
     assert g > 0 and np.allclose(r1.iloc[:len(r2)].values, r2.values)
+
+
+def test_emtia_spot_birlestir():
+    import pandas as pd, emtia_spot as ES
+    iy = pd.date_range("2025-01-01", "2026-12-18", freq="B", tz="America/New_York")
+    y = pd.DataFrame({"Open": 40.0, "High": 41.0, "Low": 39.0, "Close": 40.0, "Volume": 1.0}, index=iy)
+    io = pd.date_range("2026-06-01", "2026-12-20", freq="D")
+    o = pd.DataFrame({"Open": 42.0, "High": 43.0, "Low": 38.2, "Close": 42.0, "Volume": 5.0}, index=io)
+    d = ES.birlestir(y, o)
+    assert str(d.index[-1].date()) == "2026-12-20" and d["Low"].min() == 38.2 and abs(d["Close"].iloc[0] - 42.0) < 1e-9   # öncesi oranla hizalı
