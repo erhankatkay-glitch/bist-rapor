@@ -39,9 +39,15 @@ LISTE = {
 def _yahoo(s):
     import yfinance as yf
     import bist_rapor as br
-    h = br._naive(yf.Ticker(s).history(period="5y", interval="1d", auto_adjust=True))
+    h = br._naive(yf.Ticker(s).history(period="5y", interval="1d", auto_adjust=False))   # 20.12.2026: temettü düzeltmesiz (TradingView gibi)
     if h is None or h.empty: raise ValueError(f"{s}: veri yok")
     h.index = pd.to_datetime(h.index).normalize()
+    import emtia_spot as ES
+    if s in ES.OKX:   # ons altın/gümüş: spot'u izleyen OKX swap günlüğü (TradingView XAUUSD/XAGUSD ile aynı uç fiyatlar; Yahoo vadeli 25.11 gümüş dibi 40,05 / spot 38,2)
+        try:
+            o_ = ES.okx_gunluk(ES.OKX[s])
+            if o_ is not None and len(o_) > 30: h = ES.birlestir(h, o_)
+        except Exception as x: print("OKX spot", s, str(x)[:60], file=sys.stderr)
     return h[["Open", "High", "Low", "Close"]].dropna(subset=["Close"])
 
 
@@ -56,7 +62,20 @@ def veri(kaynak):
     import bist_teknik as TK
     h, _ = TK.gunluk_veri(k)
     h.index = pd.to_datetime(h.index).normalize()
-    return h[["Open", "High", "Low", "Close"]]
+    h = h[["Open", "High", "Low", "Close"]]
+    SPOT = {"ALTIN": ("GC=F", False), "GUMUS": ("SI=F", False), "GRAMALTIN": ("GC=F", True), "GRAMGUMUS": ("SI=F", True)}
+    if k in SPOT:   # 20.12.2026: ons/gram altın-gümüş spot'u izleyen OKX swap günlüğüyle (TradingView XAUUSD/XAGUSD ile aynı uç fiyatlar)
+        try:
+            import emtia_spot as ES
+            ys, gram = SPOT[k]; o_ = ES.okx_gunluk(ES.OKX[ys])
+            if o_ is not None and len(o_) > 30:
+                o_ = o_[["Open", "High", "Low", "Close"]]
+                if gram:
+                    f = _kur().reindex(o_.index, method="ffill")
+                    o_ = o_.mul(f, axis=0) / 31.1034768; o_ = o_.dropna()
+                h = ES.birlestir(h, o_)[["Open", "High", "Low", "Close"]]
+        except Exception as x: print("OKX spot", k, str(x)[:60], file=sys.stderr)
+    return h
 
 
 def _yuvarla(x):
