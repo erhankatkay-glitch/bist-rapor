@@ -50,7 +50,20 @@ def gecenler():
     for s in D.get("sonuc", []):
         c = (s.get("ogrenen") or {}).get("canli") or {}
         if c.get("acik") and (s.get("ogrenen") or {}).get("sizintisiz"): OGREN[(s["model"], s["pz"], s["tf"], s["yon"])] = c   # yalnız sızıntısız eğitim
-    return {(s["model"], s["pz"], s["tf"], s["yon"]) for s in D.get("sonuc", []) if s.get("karar") in ("geçti", "ileri test")}
+    G = {(s["model"], s["pz"], s["tf"], s["yon"]) for s in D.get("sonuc", []) if s.get("karar") in ("geçti", "ileri test")}
+    # 20.12.2026 kullanıcı onayı: ek modellerden canlıda GÖLGE izlenecekler (parasız; "ileri test" sayılır, masa ICT kararlarında bunları görmez).
+    # ABD DIP5: iki dönem artı, 2 kat maliyet artı, rastgeleyi geçti, 6/6 pencere artı; yalnız t 2,12 < 2,5.
+    try:
+        import ek_test as _EK   # modelleri IK.MODELLER'e kaydeder (ict_kural değişmez)
+        for m_, pz_, tf_, y_ in EK_IZLE:
+            E_ = _onceki(f"degerlendirme/ek_modeller_{pz_}.json") or {}
+            if any(x.get("model") == m_ and x.get("tf") == tf_ and x.get("yon") == y_ and x.get("karar") != "az işlem" for x in E_.get("sonuc", [])):
+                G.add((m_, pz_, tf_, y_)); ILERI.add((m_, pz_, tf_, y_))
+    except Exception as x_: print("ek modeller", str(x_)[:80])
+    return G
+
+
+EK_IZLE = [("DIP5", "abd", "G", "uzun")]
 
 
 # ------------------------------------------------------------------ veri (yalnız kapanmış mumlar; saat: NY, BIST İstanbul, kripto günlük/4S UTC)
@@ -228,7 +241,7 @@ def guncelle(cikti, pz, tf, GEC):
             x = degerle(x, d)
             if x["durum"] == "kapandı": kapali.append(x); acik.pop(x["id"]); kap += 1
         # 3) son kapanmış mumlarda yeni kurulum (ilk çalışmada yalnız işaretlenir: geçmişe dönük işlem yazılmaz)
-        for model in TF_MODEL[tf]:
+        for model in list(TF_MODEL[tf]) + sorted({m_ for m_, p_, t_, _ in EK_IZLE if p_ == pz and t_ == tf}):   # + gölge ek modeller
             for yon in (1, -1):
                 dd = d if yon > 0 else IK.ayna(d)
                 if yon < 0: dd.attrs.update(d.attrs); dd.attrs["ayna"] = True

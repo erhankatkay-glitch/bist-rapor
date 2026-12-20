@@ -2325,3 +2325,11 @@ def test_emtia_spot_birlestir():
     o = pd.DataFrame({"Open": 42.0, "High": 43.0, "Low": 38.2, "Close": 42.0, "Volume": 5.0}, index=io)
     d = ES.birlestir(y, o)
     assert str(d.index[-1].date()) == "2026-12-20" and d["Low"].min() == 38.2 and abs(d["Close"].iloc[0] - 42.0) < 1e-9   # öncesi oranla hizalı
+
+
+def test_ict_canli_ek_model_golge(monkeypatch):
+    import ict_canli as IC
+    monkeypatch.setattr(IC, "_onceki", lambda y: {"sonuc": [{"model": "DIP5", "pz": "abd", "tf": "G", "yon": "uzun", "karar": "kaldı"}]} if "ek_modeller_abd" in y else {"sonuc": []})
+    G = IC.gecenler()
+    assert ("DIP5", "abd", "G", "uzun") in G and ("DIP5", "abd", "G", "uzun") in IC.ILERI
+    import ict_kural as IK; assert "DIP5" in IK.MODELLER
