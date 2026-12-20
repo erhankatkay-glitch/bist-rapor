@@ -696,6 +696,7 @@ def u_fiboayna(fv, px, yon):
 # Çıkış KAYNAK modunda: stratejinin geçmiş testte ölçülen çıkışı aynen izlenir (stop / kısmi kâr / stop taşıma / çıkış sinyali) — avantaj
 # o çıkışla ölçüldü; masanın 72 saat / izleyen stop kuralları bu pozisyonlara uygulanmaz (testte olmayan çıkış avantajı bozardı).
 TAZE_SAAT = {"G": 30, "4S": 6, "1S": 2}   # sinyal en fazla bu kadar saat eski olabilir (zaman dilimine göre: saatlik kurulum 30 saat sonra bayattır)
+STOP_MAKS = 0.30         # 20.12.2026: stop girişten %30'dan uzaksa strateji sinyali alınmaz (gölgede EDEN short stopu %295: mutlak sınır her seferinde stoptan önce kesti)
 KOVALAMA = 0.35          # fiyat sinyal girişinden bu kadar R lehe kaçtıysa girilmez (geç giriş = daha kötü R)
 
 
@@ -1783,6 +1784,10 @@ def calistir(cikti):
                     rk_ = abs(sg["giris"] - sg["stop"])
                     if (px0 - sg["stop"]) * yon <= 0: NED[sg["id"]] = "stop geçilmiş (sinyal geç görüldü)"; continue
                     if (px0 - sg["giris"]) * yon > KOVALAMA * rk_: NED[sg["id"]] = f"fiyat kaçmış (girişten {KOVALAMA:g}R'den uzak)"; continue
+                    # 20.12.2026 (masa teşhisi): fiyat girişten STOPA DOĞRU da uzaklaştıysa kalan stop mesafesi testtekinden dar → aynı dolar riskiyle daha büyük
+                    # pozisyon, gürültüyle stop (11.12 short'ları: günlük sinyal, 18 saat sonra giriş). Test edilen işleme yakın kalmak için iki yönde de bant.
+                    if (sg["giris"] - px0) * yon > KOVALAMA * rk_: NED[sg["id"]] = f"fiyat stopa yaklaşmış (girişten {KOVALAMA:g}R'den fazla aleyhte)"; continue
+                    if rk_ / px0 > STOP_MAKS: NED[sg["id"]] = f"stop çok geniş (%{rk_ / px0 * 100:.0f} > %{STOP_MAKS * 100:.0f}; boyut asgari tutarın altına düşer, mutlak sınır stoptan önce keser)"; continue
                     sgl = sg; break
                 for sg in STR.get((b, yon)) or []:
                     if sgl and sg["id"] != sgl["id"] and sg["id"] not in NED and sg["id"] not in KA_: NED[sg["id"]] = "aynı coinde başka strateji sinyali seçildi"

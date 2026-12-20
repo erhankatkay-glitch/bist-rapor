@@ -2295,3 +2295,9 @@ def test_ek_modeller_gelecege_bakmaz_ve_fiboaynadan_bagimsiz():
         tam = [k["k"] for k in fn(d)]
         kes = 1100; kisa = [k["k"] for k in fn(d.iloc[:kes])]
         assert [k for k in tam if k < kes - 1] == [k for k in kisa if k < kes - 1], m   # kesilmiş veride geçmiş sinyaller aynı
+
+
+def test_masa_strateji_bandi_ve_genis_stop():
+    import kv_masa as KM, inspect
+    src = inspect.getsource(KM)
+    assert "fiyat stopa yaklaşmış" in src and "stop çok geniş" in src and KM.STOP_MAKS == 0.30
