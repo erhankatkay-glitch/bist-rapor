@@ -2301,3 +2301,17 @@ def test_masa_strateji_bandi_ve_genis_stop():
     import kv_masa as KM, inspect
     src = inspect.getsource(KM)
     assert "fiyat stopa yaklaşmış" in src and "stop çok geniş" in src and KM.STOP_MAKS == 0.30
+
+
+def test_turtle_gelecege_bakmaz():
+    import numpy as np, pandas as pd, turtle_test as TT
+    rng = np.random.default_rng(5); V = {}; F = {}
+    for i in range(12):
+        n = 900; ix = pd.date_range(end="2026-12-18", periods=n, freq="D")
+        c = 100 * np.exp(np.cumsum(rng.normal(0.0005, .035, n))); o = np.r_[c[0], c[:-1]]
+        V[f"C{i}"] = pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.01, "Low": np.minimum(o, c) * 0.99, "Close": c, "Volume": 1e6}, index=ix)
+        F[f"C{i}"] = pd.Series(0.0001, index=ix)
+    M = pd.DataFrame({k: True for k in V}, index=ix)
+    r1, g, *_ = TT.simule(TT.hazirla(V, pd.DataFrame(F), M))
+    cut = 600; r2, *_ = TT.simule(TT.hazirla({k: v.iloc[:cut] for k, v in V.items()}, pd.DataFrame({k: v.iloc[:cut] for k, v in F.items()}), M.iloc[:cut]))
+    assert g > 0 and np.allclose(r1.iloc[:len(r2)].values, r2.values)
