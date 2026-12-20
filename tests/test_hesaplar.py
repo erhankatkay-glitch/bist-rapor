@@ -2282,3 +2282,16 @@ def test_yayinla_api_yedek_yolu(monkeypatch, tmp_path):
     assert Y._api_yayinla(str(tmp_path), ["vadeli_mum/isaret.json"], url, "bulten", "m")
     assert yazilan == [("https://api.github.com/repos/o/r/contents/vadeli_mum/isaret.json", "x", "bulten")]
     assert not Y._api_yayinla(str(tmp_path), ["vadeli_mum"], url, "bulten", "m")   # klasör birimi → yedek yol yok
+
+
+def test_ek_modeller_gelecege_bakmaz_ve_fiboaynadan_bagimsiz():
+    import numpy as np, pandas as pd, ek_test as EK, inspect
+    src = inspect.getsource(EK)
+    assert "fibo_" not in src.replace("fib_geri", "") and "ozel" not in src   # FiboAyna koduna hiçbir bağ yok
+    rng = np.random.default_rng(4); n = 1500; ix = pd.date_range(end="2026-12-18", periods=n, freq="D")
+    c = 100 * np.exp(np.cumsum(rng.normal(0, .03, n))); o = np.r_[c[0], c[:-1]]
+    d = pd.DataFrame({"Open": o, "High": np.maximum(o, c) * 1.01, "Low": np.minimum(o, c) * 0.99, "Close": c}, index=ix)
+    for m, fn in EK.EK.items():
+        tam = [k["k"] for k in fn(d)]
+        kes = 1100; kisa = [k["k"] for k in fn(d.iloc[:kes])]
+        assert [k for k in tam if k < kes - 1] == [k for k in kisa if k < kes - 1], m   # kesilmiş veride geçmiş sinyaller aynı

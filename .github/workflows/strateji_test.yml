@@ -53,6 +53,7 @@ jobs:
             kriz) python -u kriz_lab.py cikti ;;
             yapisal) python -u yapisal_test.py cikti 120 ;;
             siralayici) python -u siralayici_test.py cikti ;;
+            ek_bist|ek_abd|ek_kripto|ek_emtia) python -u ek_test.py cikti "$(echo ${{ inputs.ad }} | cut -d_ -f2)" ;;
             siralayici_kripto) python -u siralayici_test.py cikti kripto ;;
             sure) python -u sure_test.py cikti ;;
             fibo_ufuk)
