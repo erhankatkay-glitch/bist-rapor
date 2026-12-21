@@ -131,6 +131,9 @@ def kararlar(oku, simdi, onceki=None, fren=None):
         e = oku(f"ekip10/{pz}.json") or {}; sy = e.get("sayim") or {}; n = sum(sy.values()) or 0
         E[pz] = {"olumsuz_fark": ((sy.get("OLUMSUZ", 0) - sy.get("OLUMLU", 0)) / n) if n else None, "makro": (e.get("makro_fred") or {}).get("skor")}
     DK = (oku("denetim_kurulu/ayar.json") or {}).get("hesaplar") or {}
+    # 21.12.2026: testi KALAN stratejinin sanal hesabı yeni işlem açmaz (canlı kayıt dosyası gölge olarak sürer). EMA–JMA kripto uzun bütün evrende
+    # kaldıktan sonra sanal hesap ENA/PEPE açmıştı. Spot hesaplar yalnız uzun.
+    EJ = {(x.get("pz"), x.get("tf")): x.get("karar") for x in (oku("degerlendirme/ema_jma.json") or {}).get("sonuc", []) if x.get("yon") == "uzun"}
     out = {}
     for kay in KAYNAKLAR:
         for hesap in ("bist", "abd", "emtia", "kripto_spot", "kripto_vadeli"):
@@ -168,6 +171,9 @@ def kararlar(oku, simdi, onceki=None, fren=None):
             # olcum["ekip_olumsuz_fark"]'ta kalır. Testi geçen stratejileri yalnız kendi canlı sonuçları ve risk sınırları durdurur.
             else:
                 d, ne = "aktif", None
+            tk = EJ.get((pz, kay[4:])) if kay in ("ejmaG", "ejma4S") and hesap != "kripto_vadeli" else None
+            if tk and tk not in ("geçti", "ileri test") and SIRA[d] > SIRA["askıda"]:
+                d, ne = "askıda", f"test {tk} (bütün evren): yeni işlem yok, açıklar kendi kuralıyla kapanır"
             dk = DK.get(ad) if kay not in ("fibo", "fibomodel") else None    # Denetim kurulu ayarı: yalnız daha temkinli yöne, FiboAyna hariç
             if dk and dk.get("bitis", "") > simdi.isoformat() and SIRA.get(dk.get("durum"), 9) < SIRA.get(d, 9):
                 d, ne = dk["durum"], dk.get("neden")

@@ -2333,3 +2333,13 @@ def test_ict_canli_ek_model_golge(monkeypatch):
     G = IC.gecenler()
     assert ("DIP5", "abd", "G", "uzun") in G and ("DIP5", "abd", "G", "uzun") in IC.ILERI
     import ict_kural as IK; assert "DIP5" in IK.MODELLER
+
+
+def test_yonetici_test_kalan_ejma_askida():
+    import datetime as dt, strateji_yoneticisi as SY
+    D = {"oto/ejmaG_kripto_spot.json": {"baslangic": 1000, "para": "USDT", "kapali": [], "acik": [], "ozet": {"ozkaynak": 1000}},
+         "oto/ejmaG_bist.json": {"baslangic": 1000, "para": "TL", "kapali": [], "acik": [], "ozet": {"ozkaynak": 1000}},
+         "degerlendirme/ema_jma.json": {"sonuc": [{"pz": "kripto", "tf": "G", "yon": "uzun", "karar": "kaldı"}, {"pz": "bist", "tf": "G", "yon": "uzun", "karar": "geçti"}]}}
+    out = SY.kararlar(lambda y: D.get(y), dt.datetime(2026, 12, 21, tzinfo=dt.timezone.utc))
+    assert out["ejmaG_kripto_spot"]["durum"] == "askıda" and "test kaldı" in out["ejmaG_kripto_spot"]["neden"]
+    assert out["ejmaG_bist"]["durum"] == "aktif"
