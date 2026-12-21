@@ -44,7 +44,7 @@ AYNI_YON_MAKS = 3    # vadelide aynı yönde en çok 3 işlem (hepsi aynı piyas
 FREN_1, FREN_2 = -0.15, -0.25   # tepeden düşüş %15'i geçerse yalnız 75+ puan; %25'i geçerse yeni işlem yok (toparlanana dek)
 
 
-RISK_MAKS = 0.02     # kullanıcı kararı (06.12.2026, ARB −69 $): bir işlem stopta hesabın en çok %2'sini kaybettirebilir
+RISK_MAKS = 0.01     # kullanıcı kararı (21.12.2026, EDEN −20 $ → "10 dolar en fazla"; önce 06.12: %2): bir işlem stopta hesabın en çok %1ini (1.000 $ hesapta 10 $) kaybettirebilir
 
 
 def riskli_tutar(tutar_maks, ozk, risk_yuzde, L=1):

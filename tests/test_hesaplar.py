@@ -649,7 +649,7 @@ def test_zarar_tavani():
     import oto_sanal as O
     # XAUT 20x'te −23,8 $ yerine: aynı stop (%0,93) → 5x, stopta ≈10 $
     t, L, _ = O.vadeli_boyut(0.0093, 0.0005, 200, 1000); assert L == 5 and abs(t * L * (0.0093 + 0.003) - 10) < 0.05
-    t, L, _ = O.vadeli_boyut(0.0093, 0.0005, 200, 300); assert abs(t * L * (0.0093 + 0.003) - 6) < 0.05      # küçük hesapta %2 kuralı daha sıkı
+    t, L, _ = O.vadeli_boyut(0.0093, 0.0005, 200, 300); assert abs(t * L * (0.0093 + 0.003) - 3) < 0.05      # küçük hesapta %1 kuralı daha sıkı
     assert O.vadeli_boyut(0.7, 0.0005, 200)[0] is None                                                       # tasfiye stoptan önce: girilmez
     Hv = {"vadeli": True, "kom": 0.0005, "piyasa": "kripto"}; p = {"giris": 100, "yon": -1, "tutar": 50, "kaldirac": 5}
     assert O.tavan_asildi(p, 106.2, Hv) and not O.tavan_asildi(p, 105.5, Hv)        # 15 $ zararda stop beklenmeden kapanır
@@ -1096,10 +1096,10 @@ def test_binance_aynalama(monkeypatch):
 
 
 def test_riskli_tutar():
-    """Stop gelirse kayıp hesabın en çok %2'si: ARB örneği (stop %17, 2x, 1000 $) → marjin ≈ 58,8 $ (eskiden 200 $)."""
+    """Stop gelirse kayıp hesabın en çok %1'i (21.12: 1.000 $ hesapta 10 $): ARB örneği (stop %17, 2x) → marjin ≈ 29,4 $."""
     import oto_sanal as OS
     t, n = OS.riskli_tutar(200.0, 1000.0, 0.17, 2)
-    assert abs(t - 58.82) < 0.01 and n is None and abs(t * 2 * 0.17 - 20) < 0.01
+    assert abs(t - 29.41) < 0.01 and n is None and abs(t * 2 * 0.17 - 10) < 0.01
     assert OS.riskli_tutar(200.0, 1000.0, 0.02, 1) == (200.0, None)        # dar stop: tam tutar
     assert OS.riskli_tutar(200.0, 1000.0, 0.9, 5)[0] is None                # anlamsız küçük
 
