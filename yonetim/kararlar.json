@@ -1,0 +1,566 @@
+{
+ "zaman": "2026-12-26T15:42+00:00",
+ "hesaplar": {
+  "firsat_bist": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.974,
+    "tepeden_dusus": -0.026,
+    "islem": 9,
+    "ort_R": -0.234,
+    "t": -0.58,
+    "ekip_olumsuz_fark": 0.49
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "firsat_abd": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": -0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": -0.15
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "firsat_emtia": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-18T00:04+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.005,
+    "tepeden_dusus": -0.001,
+    "islem": 1,
+    "ort_R": 0.921,
+    "t": null,
+    "ekip_olumsuz_fark": 0.25
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "firsat_kripto_spot": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "firsat_kripto_vadeli": {
+   "durum": "askıda",
+   "neden": "Kullanıcı kararı (12.12.2026): vadeli tarafını Kripto Vadeli Ekibi yönetir; testi geçen sinyaller masaya gider",
+   "tarih": "2026-12-12T16:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.455,
+    "tepeden_dusus": -0.006,
+    "islem": 3,
+    "ort_R": 1.729,
+    "t": 13.85,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "yeni işlem açılmıyor",
+   "engelli_kurulum": []
+  },
+  "fibo_bist": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.963,
+    "tepeden_dusus": -0.037,
+    "islem": 6,
+    "ort_R": -0.681,
+    "t": -1.9,
+    "ekip_olumsuz_fark": 0.49
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "fibo_abd": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.052,
+    "tepeden_dusus": 0.0,
+    "islem": 4,
+    "ort_R": 0.227,
+    "t": 0.31,
+    "ekip_olumsuz_fark": -0.15
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "fibo_emtia": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-18T00:04+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.25
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "fibo_kripto_spot": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.971,
+    "tepeden_dusus": -0.029,
+    "islem": 1,
+    "ort_R": -1.0,
+    "t": null,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "fibo_kripto_vadeli": {
+   "durum": "askıda",
+   "neden": "Kullanıcı kararı (12.12.2026): vadeli tarafını Kripto Vadeli Ekibi yönetir; testi geçen sinyaller masaya gider",
+   "tarih": "2026-12-12T16:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.935,
+    "tepeden_dusus": -0.039,
+    "islem": 6,
+    "ort_R": 1.962,
+    "t": 3.12,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "yeni işlem açılmıyor",
+   "engelli_kurulum": []
+  },
+  "ejmaG_bist": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.988,
+    "tepeden_dusus": -0.012,
+    "islem": 5,
+    "ort_R": -0.165,
+    "t": -3.17,
+    "ekip_olumsuz_fark": 0.49
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "ejmaG_kripto_spot": {
+   "durum": "askıda",
+   "neden": "test kaldı (bütün evren): yeni işlem yok, açıklar kendi kuralıyla kapanır",
+   "tarih": "2026-12-21T07:15+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.963,
+    "tepeden_dusus": -0.081,
+    "islem": 4,
+    "ort_R": -0.719,
+    "t": -2.56,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "yeni işlem açılmıyor",
+   "engelli_kurulum": []
+  },
+  "ejma4S_bist": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.996,
+    "tepeden_dusus": -0.004,
+    "islem": 3,
+    "ort_R": -0.165,
+    "t": -3.9,
+    "ekip_olumsuz_fark": 0.49
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "ejma4S_kripto_spot": {
+   "durum": "askıda",
+   "neden": "test kaldı (bütün evren): yeni işlem yok, açıklar kendi kuralıyla kapanır",
+   "tarih": "2026-12-21T07:15+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.984,
+    "tepeden_dusus": -0.02,
+    "islem": 4,
+    "ort_R": -0.186,
+    "t": -0.65,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "yeni işlem açılmıyor",
+   "engelli_kurulum": []
+  },
+  "bolge_bist": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.49
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "bolge_abd": {
+   "durum": "askıda",
+   "neden": "canlı sonuç testle çelişiyor: son 45 günde kazanma %8, 6 farklı günün %83'i eksi (toplam 13 işlem, ort. -0.85R)",
+   "tarih": "2026-12-18T10:22+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.918,
+    "tepeden_dusus": -0.082,
+    "islem": 13,
+    "ort_R": -0.851,
+    "t": -8.41,
+    "ekip_olumsuz_fark": -0.15
+   },
+   "aciklama": "yeni işlem açılmıyor",
+   "engelli_kurulum": []
+  },
+  "bolge_emtia": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-18T00:04+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.989,
+    "tepeden_dusus": -0.014,
+    "islem": 1,
+    "ort_R": -1.0,
+    "t": null,
+    "ekip_olumsuz_fark": 0.25
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "bolge_kripto_spot": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.045,
+    "tepeden_dusus": -0.005,
+    "islem": 7,
+    "ort_R": 0.28,
+    "t": 1.79,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "bolge_kripto_vadeli": {
+   "durum": "askıda",
+   "neden": "Kullanıcı kararı (12.12.2026): vadeli tarafını Kripto Vadeli Ekibi yönetir; testi geçen sinyaller masaya gider",
+   "tarih": "2026-12-12T16:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.001,
+    "tepeden_dusus": -0.002,
+    "islem": 2,
+    "ort_R": 0.06,
+    "t": 1.2,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "yeni işlem açılmıyor",
+   "engelli_kurulum": []
+  },
+  "mtf1s_kripto_vadeli": {
+   "durum": "kapalı",
+   "neden": "Kullanıcı kararı (05.12.2026): testte zayıftı (−0,07R), canlıda 1.000 → 397 USDT",
+   "tarih": "2026-12-05T19:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.736,
+    "tepeden_dusus": -0.264,
+    "islem": 5,
+    "ort_R": -0.68,
+    "t": -3.47,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "hesap kapatıldı",
+   "engelli_kurulum": []
+  },
+  "mtf4s_kripto_vadeli": {
+   "durum": "askıda",
+   "neden": "Kullanıcı kararı (12.12.2026): vadeli tarafını Kripto Vadeli Ekibi yönetir; testi geçen sinyaller masaya gider",
+   "tarih": "2026-12-12T16:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.06,
+    "tepeden_dusus": 0.0,
+    "islem": 11,
+    "ort_R": -0.002,
+    "t": -0.01,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "yeni işlem açılmıyor",
+   "engelli_kurulum": []
+  },
+  "majorG_kripto_vadeli": {
+   "durum": "askıda",
+   "neden": "Kullanıcı kararı (12.12.2026): vadeli tarafını Kripto Vadeli Ekibi yönetir; testi geçen sinyaller masaya gider",
+   "tarih": "2026-12-12T16:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "yeni işlem açılmıyor",
+   "engelli_kurulum": []
+  },
+  "ict_bist": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.982,
+    "tepeden_dusus": -0.018,
+    "islem": 2,
+    "ort_R": -0.477,
+    "t": -2.98,
+    "ekip_olumsuz_fark": 0.49
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "ict_abd": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-06T00:16+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.022,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": -0.15
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "ict_emtia": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-18T00:04+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.25
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "ict_kripto_spot": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "ict_kripto_vadeli": {
+   "durum": "askıda",
+   "neden": "Kullanıcı kararı (12.12.2026): vadeli tarafını Kripto Vadeli Ekibi yönetir; testi geçen sinyaller masaya gider",
+   "tarih": "2026-12-12T16:11+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.925,
+    "tepeden_dusus": -0.075,
+    "islem": 8,
+    "ort_R": -0.131,
+    "t": -0.51,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "yeni işlem açılmıyor",
+   "engelli_kurulum": []
+  },
+  "kvmasa_kripto_vadeli": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-11T11:32+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.949,
+    "tepeden_dusus": -0.051,
+    "islem": 3,
+    "ort_R": -0.66,
+    "t": -1.91,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "klasik_bist": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.018,
+    "tepeden_dusus": 0.0,
+    "islem": 6,
+    "ort_R": -0.222,
+    "t": -1.98,
+    "ekip_olumsuz_fark": 0.49
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "klasik_abd": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-11T15:48+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.054,
+    "tepeden_dusus": 0.0,
+    "islem": 3,
+    "ort_R": 0.86,
+    "t": 12.07,
+    "ekip_olumsuz_fark": -0.15
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "klasik_emtia": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-18T00:04+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.031,
+    "tepeden_dusus": 0.0,
+    "islem": 2,
+    "ort_R": 0.49,
+    "t": 3.97,
+    "ekip_olumsuz_fark": 0.25
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "klasik_kripto_spot": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 0.98,
+    "tepeden_dusus": -0.02,
+    "islem": 2,
+    "ort_R": -0.496,
+    "t": -0.99,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "teknik_bist": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.49
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "teknik_abd": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-12T16:17+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": -0.15
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "teknik_emtia": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-18T00:04+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.25
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  },
+  "teknik_kripto_spot": {
+   "durum": "aktif",
+   "neden": null,
+   "tarih": "2026-12-19T04:45+00:00",
+   "olcum": {
+    "ozkaynak_orani": 1.0,
+    "tepeden_dusus": 0.0,
+    "islem": 0,
+    "ort_R": null,
+    "t": null,
+    "ekip_olumsuz_fark": 0.64
+   },
+   "aciklama": "çalışıyor",
+   "engelli_kurulum": []
+  }
+ },
+ "fren": {
+  "TL": {
+   "dusus": -0.0058,
+   "tepe": 700000.0,
+   "deger": 695944.71,
+   "hesap": 7
+  },
+  "USD": {
+   "dusus": 0.0,
+   "tepe": 10019.04,
+   "deger": 10019.04,
+   "hesap": 10
+  },
+  "USDT": {
+   "dusus": -0.0251,
+   "tepe": 14459.9,
+   "deger": 14097.07,
+   "hesap": 14
+  }
+ },
+ "kurallar": "(önceden yazılmış kurallar; sonuçlara bakıp sonradan değiştirilmez):\n  KAPALI   özkaynak başlangıcın %60'ının altında  ya da  ≥20 kapanan işlemde ort. R < 0 ve t ≤ −2,5\n           → açık pozisyonlar canlı fiyattan kapanır, yeni işlem açılmaz (yalnız elle geri açılır)\n  ASKIDA   tepeden düşüş ≥ %25  ya da  ≥15 işlemde ort. R < 0 ve t ≤ −2\n           → açık pozisyonlar kendi kurallarıyla sürer, yeni işlem açılmaz; 30 gün sonra kurallar yeniden bakılır\n  ENGEL    gerçeklik denetçisi bir Fırsat kurulumu için \"sapıyor\" derse o kurulumun yeni sinyalleri hesaplara alınmaz (hesap çalışır)\n  FREN     bir para birimindeki strateji hesaplarının TOPLAMI son 30 günün tepesinden %15 düşerse hepsi 3 gün askıda (FiboAyna hariç;\n           yeniden çekilmesi için düşüş 5 puan daha derinleşmeli ya da 30 gün geçmeli)\n  TEMKİNLİ uzman ekibinde piyasa görüşü belirgin olumsuz (OLUMSUZ − OLUMLU ≥ %50) ve hesap yalnız alış yapıyor (spot)\n           → yalnız 75+ puanlı sinyaller\n  AKTİF    diğerleri\nElle kararlar (kullanıcı): ELLE sözlüğü — kurallardan önce gelir.\nDENETİM KURULU (denetim_kurulu.py) haftalık / yıllık teşhisle denetim_kurulu/ayar.json'a süreli \"temkinli\" / \"askıda\" yazabilir;\nyönetici bunu yalnız kendi kararından DAHA KISITLI ise uygular. FiboAyna hesaplarına kurul ayarı uygulanmaz."
+}

@@ -1,0 +1,687 @@
+{
+ "zaman": "2026-12-26T15:07+00:00",
+ "moduller": [
+  {
+   "grup": "Strateji (kripto vadeli kaynağı)",
+   "ad": "ICT · 3-4 günlük swing modeli (Bölüm 5) · G · kisa",
+   "test_karar": "ileri test",
+   "test": {
+    "n": 9659,
+    "ort_R": 0.182,
+    "birim": "R"
+   },
+   "canli": {
+    "n": 56,
+    "ort_R": -0.351,
+    "kazanma": 0.321,
+    "toplam_R": -19.66,
+    "olay": 15,
+    "se_kume": 0.2042
+   },
+   "acik": 52,
+   "durum": "sapma",
+   "z": -2.61
+  },
+  {
+   "grup": "Strateji (kripto vadeli kaynağı)",
+   "ad": "ICT · Likidite süpürme + MSS + FVG (İNAL) · G · kisa",
+   "test_karar": "ileri test",
+   "test": {
+    "n": 281,
+    "ort_R": 0.299,
+    "birim": "R"
+   },
+   "canli": {
+    "n": 0
+   },
+   "acik": 1,
+   "durum": "canlı veri yok",
+   "z": null
+  },
+  {
+   "grup": "Strateji (kripto vadeli kaynağı)",
+   "ad": "ICT · Inversion FVG yeniden testi (İNAL) · G · kisa",
+   "test_karar": "geçti",
+   "test": {
+    "n": 5640,
+    "ort_R": 0.24,
+    "birim": "R"
+   },
+   "canli": {
+    "n": 14,
+    "ort_R": -0.737,
+    "kazanma": 0.143,
+    "toplam_R": -10.32,
+    "olay": 9,
+    "se_kume": 0.1694
+   },
+   "acik": 14,
+   "durum": "erken",
+   "z": -5.77
+  },
+  {
+   "grup": "Strateji (kripto vadeli kaynağı)",
+   "ad": "ICT · Süpürme → MSS → Breaker Block yeniden testi (İNAL) · G · kisa",
+   "test_karar": "ileri test",
+   "test": {
+    "n": 1901,
+    "ort_R": 0.159,
+    "birim": "R"
+   },
+   "canli": {
+    "n": 1,
+    "ort_R": -1.0,
+    "kazanma": 0.0,
+    "toplam_R": -1.0,
+    "olay": 1
+   },
+   "acik": 2,
+   "durum": "erken",
+   "z": null
+  },
+  {
+   "grup": "Strateji (kripto vadeli kaynağı)",
+   "ad": "ICT · Balanced Price Range (çakışan FVG'ler) · G · kisa",
+   "test_karar": "ileri test",
+   "test": {
+    "n": 1862,
+    "ort_R": 0.291,
+    "birim": "R"
+   },
+   "canli": {
+    "n": 4,
+    "ort_R": -1.0,
+    "kazanma": 0.0,
+    "toplam_R": -4.0,
+    "olay": 3,
+    "se_kume": null
+   },
+   "acik": 6,
+   "durum": "erken",
+   "z": null
+  },
+  {
+   "grup": "Strateji (kripto vadeli kaynağı)",
+   "ad": "ICT · SMT diverjansı (ilişkili gösterge dibi kırmadı) · G · kisa",
+   "test_karar": "ileri test",
+   "test": {
+    "n": 4006,
+    "ort_R": 0.205,
+    "birim": "R"
+   },
+   "canli": {
+    "n": 6,
+    "ort_R": -0.543,
+    "kazanma": 0.333,
+    "toplam_R": -3.26,
+    "olay": 4,
+    "se_kume": 0.3047
+   },
+   "acik": 18,
+   "durum": "erken",
+   "z": -2.45
+  },
+  {
+   "grup": "Strateji (kripto vadeli kaynağı)",
+   "ad": "ICT · Günlük yön: mum çifti (önceki dip süpürüldü / önceki tepe aşıldı) · G · kisa",
+   "test_karar": "ileri test",
+   "test": {
+    "n": 24496,
+    "ort_R": 0.099,
+    "birim": "R"
+   },
+   "canli": {
+    "n": 122,
+    "ort_R": -0.409,
+    "kazanma": 0.246,
+    "toplam_R": -49.94,
+    "olay": 12,
+    "se_kume": 0.1397
+   },
+   "acik": 52,
+   "durum": "sapma",
+   "z": -3.64
+  },
+  {
+   "grup": "Strateji (kripto vadeli kaynağı)",
+   "ad": "ICT · Dealing Range: SSL + BSL alındı, %50 dengeye geri çekilme (İNAL) · G · kisa",
+   "test_karar": "ileri test",
+   "test": {
+    "n": 610,
+    "ort_R": 0.214,
+    "birim": "R"
+   },
+   "canli": {
+    "n": 0
+   },
+   "acik": 1,
+   "durum": "canlı veri yok",
+   "z": null
+  },
+  {
+   "grup": "Strateji (kripto vadeli kaynağı)",
+   "ad": "ICT · Dealing Range: discount bölgesindeki FVG (İNAL) · G · uzun",
+   "test_karar": "ileri test",
+   "test": {
+    "n": 189,
+    "ort_R": 0.239,
+    "birim": "R"
+   },
+   "canli": {
+    "n": 1,
+    "ort_R": -0.528,
+    "kazanma": 0.0,
+    "toplam_R": -0.53,
+    "olay": 1
+   },
+   "acik": 1,
+   "durum": "erken",
+   "z": null
+  },
+  {
+   "grup": "Strateji (kripto vadeli kaynağı)",
+   "ad": "ICT · Inversion FVG, hedef karşı likidite (ERL) · G · kisa",
+   "test_karar": "ileri test",
+   "test": {
+    "n": 4136,
+    "ort_R": 0.189,
+    "birim": "R"
+   },
+   "canli": {
+    "n": 12,
+    "ort_R": -0.613,
+    "kazanma": 0.167,
+    "toplam_R": -7.36,
+    "olay": 7,
+    "se_kume": 0.2937
+   },
+   "acik": 10,
+   "durum": "erken",
+   "z": -2.73
+  },
+  {
+   "grup": "Strateji (kripto vadeli kaynağı)",
+   "ad": "EMA–JMA · G · kisa",
+   "test_karar": "ileri test",
+   "test": {
+    "n": 2292,
+    "ort": 0.0279,
+    "birim": "getiri"
+   },
+   "canli": {
+    "n": 0
+   },
+   "durum": "canlı veri yok",
+   "z": null
+  },
+  {
+   "grup": "Strateji (kripto vadeli kaynağı)",
+   "ad": "Büyük coinler · EMAJMA · G · uzun",
+   "test_karar": "geçti",
+   "test": {
+    "n": 176,
+    "ort": 0.179,
+    "birim": "getiri"
+   },
+   "canli": {
+    "n": 0
+   },
+   "durum": "canlı veri yok",
+   "z": null
+  },
+  {
+   "grup": "Strateji (teknik fabrika)",
+   "ad": "kripto G · KISA · Önceki ay dibi süpürüldü · SMA 200 üstü, Piyasa rejimi: düşüş (öncü < SMA200, SMA50 < SMA200) (KISA: ayı karşılığı)",
+   "test_karar": "ileri test",
+   "test": {
+    "n": 140,
+    "ort_R": 1.173,
+    "birim": "R",
+    "dsr": 0.781
+   },
+   "canli": {
+    "n": 0
+   },
+   "durum": "canlı veri yok",
+   "z": null
+  },
+  {
+   "grup": "Strateji (teknik fabrika)",
+   "ad": "bist G · UZUN · Boğa kicker · Oynaklık genişlemiş (üst %20), Piyasa rejimi: yatay / geçiş",
+   "test_karar": "ileri test",
+   "test": {
+    "n": 71,
+    "ort_R": 0.295,
+    "birim": "R",
+    "dsr": 0.674
+   },
+   "canli": {
+    "n": 0
+   },
+   "durum": "canlı veri yok",
+   "z": null
+  },
+  {
+   "grup": "Strateji (kripto vadeli kaynağı)",
+   "ad": "FiboAyna stratejileri (toplu)",
+   "test_karar": "geçti",
+   "test": {
+    "birim": "R"
+   },
+   "canli": {
+    "n": 112,
+    "ort_R": 0.737,
+    "kazanma": 0.607,
+    "toplam_R": 82.55,
+    "olay": 20,
+    "se_kume": 0.4886
+   },
+   "durum": "uyumlu",
+   "z": null
+  }
+ ],
+ "masa": {
+  "ozet": {
+   "ozkaynak": 948.47,
+   "getiri": -0.0515,
+   "kapanan": 10,
+   "ort_R": -0.796,
+   "en_buyuk_dusus": -0.0534,
+   "kazanma": 0.1
+  },
+  "strateji_yolu": {
+   "n": 3,
+   "ort_R": -0.66,
+   "kazanma": 0.333,
+   "toplam_R": -1.98,
+   "olay": 3,
+   "se_kume": 0.345
+  },
+  "acik": 1,
+  "golge": {
+   "n": 135,
+   "ort_R": -0.226,
+   "kazanma": 0.281,
+   "toplam_R": -30.53,
+   "olay": 15,
+   "se_kume": 0.1197
+  },
+  "karsi_olgu": {
+   "neden": {
+    "veto: haftalık zarar sınırı": {
+     "n": 3,
+     "ort_R": -1.0,
+     "toplam_R": -3.0
+    },
+    "öğrenen katman eledi": {
+     "n": 2,
+     "ort_R": -1.0,
+     "toplam_R": -2.0
+    },
+    "fiyat kaçmış (girişten 0.35R'den uzak)": {
+     "n": 1,
+     "ort_R": 0.191,
+     "toplam_R": 0.19
+    },
+    "masa değerlendirmedi (evren dışı / veri eksik)": {
+     "n": 1,
+     "ort_R": -1.0,
+     "toplam_R": -1.0
+    },
+    "aynı coinde başka strateji sinyali seçildi": {
+     "n": 1,
+     "ort_R": -1.0,
+     "toplam_R": -1.0
+    },
+    "alındı": {
+     "n": 1,
+     "ort_R": -1.0,
+     "toplam_R": -1.0
+    },
+    "veto: aynı yönde en çok": {
+     "n": 1,
+     "ort_R": -1.0,
+     "toplam_R": -1.0
+    }
+   },
+   "bekleyen": 30,
+   "toplam": 40,
+   "uygulama_farki": {
+    "n": 1,
+    "masa_R": -1.0,
+    "kaynak_R": -1.0,
+    "fark_R": 0.0
+   },
+   "alinan_vs_alinmayan": {
+    "alinan_R": -1.0,
+    "alinmayan_R": -0.868
+   }
+  },
+  "akibet": {
+   "ileri test → gölgede (testi geçmedi / ileri test)": 128,
+   "ileri test → evren dışı / değerlendirilmedi": 19,
+   "ileri test → stop çok geniş (%# > %#; boyut asgari tutarın altına düşer, mutlak sınır stoptan önce kese": 19,
+   "ileri test → stop geçilmiş (sinyal geç görüldü)": 10,
+   "geçti → evren dışı / değerlendirilmedi": 9,
+   "ileri test → fiyat kaçmış (girişten #R'den uzak)": 8,
+   "ileri test → fiyat stopa yaklaşmış (girişten #R'den fazla aleyhte)": 6,
+   "ileri test → alındı / gölgede": 5,
+   "geçti → alındı (masa pozisyonu)": 4,
+   "geçti → veto: aynı yönde en çok # (altcoinler BTC ile birlikte hareket eder: tek BTC hamlesi hepsi": 4,
+   "ileri test → aynı coinde başka strateji sinyali seçildi": 4,
+   "geçti → stop çok geniş (%# > %#; boyut asgari tutarın altına düşer, mutlak sınır stoptan önce kese": 3
+  },
+  "sirali_test": {
+   "ICT IFVG G": {
+    "karar": null,
+    "lam": 0.98,
+    "n": 5,
+    "sinyal": 6,
+    "ort_R": -0.762
+   },
+   "ICT BPR G": {
+    "karar": null,
+    "lam": 0.0,
+    "n": 2,
+    "sinyal": 2,
+    "ort_R": -1.0
+   }
+  },
+  "binance_kapilari": {
+   "hazir": false,
+   "eksik": [
+    "En az 30 gün demo, strateji yolu (7 gün)",
+    "En az 30 kapanmış işlem (3)",
+    "Ortalama R artıda (-0.66R)",
+    "Ortalama stop kayması %0.3'ten az (%0.00, 1 stop; en az 5 stop gerekir)"
+   ]
+  },
+  "sok": {
+   "senaryo": {
+    "BTC -20%": 9.4,
+    "BTC -10%": 4.7,
+    "BTC -5%": 2.35,
+    "BTC +5%": -2.35,
+    "BTC +10%": -4.7,
+    "BTC +20%": -9.4
+   },
+   "en_kotu_usd": -9.4,
+   "en_kotu_yuzde": -0.99,
+   "pozisyon": 1,
+   "beta": 1.3
+  },
+  "yas_saat": 1.5
+ },
+ "ogrenen": [
+  {
+   "ad": "Masa puanı öğrenen katmanı (100 puan adayları)",
+   "karar": "kaldı",
+   "t": -0.42,
+   "not": "aday havuzu ekside; puanlar sonucu taşımıyor"
+  },
+  {
+   "ad": "Meta-etiketleme (testi geçen ICT sinyallerini süzer)",
+   "karar": "kaldı",
+   "t": 1.03,
+   "fark_R": 0.005,
+   "havuz_n": 162307
+  },
+  {
+   "ad": "ICT kural başına süzgeçler (kripto)",
+   "karar": "1/103 geçti",
+   "canlida_acik": 1
+  }
+ ],
+ "tazelik": [
+  {
+   "ad": "Kripto anlık fiyatlar",
+   "dosya": "canli/kripto.json",
+   "yas_saat": 1.5,
+   "maks_saat": 1,
+   "durum": "bayat"
+  },
+  {
+   "ad": "Binance vadeli işaret fiyatı (Oracle)",
+   "dosya": "vadeli_mum/isaret.json",
+   "yas_saat": 132.1,
+   "maks_saat": 1,
+   "durum": "bayat"
+  },
+  {
+   "ad": "Binance vadeli sözleşme listesi (Oracle)",
+   "dosya": "vadeli_mum/liste.json",
+   "yas_saat": 132.0,
+   "maks_saat": 3,
+   "durum": "bayat"
+  },
+  {
+   "ad": "Kripto Vadeli Ekibi defteri",
+   "dosya": "oto/kvmasa_kripto_vadeli.json",
+   "yas_saat": 1.5,
+   "maks_saat": 1.5,
+   "durum": "taze"
+  },
+  {
+   "ad": "ICT kripto günlük canlı tarama",
+   "dosya": "ict/kayit_kripto_G.json",
+   "yas_saat": 9.8,
+   "maks_saat": 26,
+   "durum": "taze"
+  },
+  {
+   "ad": "ICT kripto 4 saatlik canlı tarama",
+   "dosya": "ict/kayit_kripto_4S.json",
+   "yas_saat": 0.1,
+   "maks_saat": 5,
+   "durum": "taze"
+  },
+  {
+   "ad": "EMA–JMA kripto günlük canlı",
+   "dosya": "ejma/kayit_kripto_G.json",
+   "yas_saat": 3.1,
+   "maks_saat": 26,
+   "durum": "taze"
+  },
+  {
+   "ad": "Klasik stratejiler canlı",
+   "dosya": "klasik/kayit_kripto.json",
+   "yas_saat": 8.8,
+   "maks_saat": 26,
+   "durum": "taze"
+  },
+  {
+   "ad": "Teknik fabrika kripto günlük canlı",
+   "dosya": "teknik/kayit_kripto_G.json",
+   "yas_saat": 9.4,
+   "maks_saat": 26,
+   "durum": "taze"
+  },
+  {
+   "ad": "Teknik fabrika kripto 4 saatlik canlı",
+   "dosya": "teknik/kayit_kripto_4S.json",
+   "yas_saat": 4.2,
+   "maks_saat": 5,
+   "durum": "taze"
+  },
+  {
+   "ad": "Masa geçmiş testi",
+   "dosya": "degerlendirme/kv_masa.json",
+   "yas_saat": 154.9,
+   "maks_saat": 192,
+   "durum": "taze"
+  },
+  {
+   "ad": "Meta-etiketleme testi",
+   "dosya": "degerlendirme/meta_etiket.json",
+   "yas_saat": 154.6,
+   "maks_saat": 192,
+   "durum": "taze"
+  },
+  {
+   "ad": "Teknik fabrika araştırması",
+   "dosya": "degerlendirme/teknik_fabrika_G.json",
+   "yas_saat": 155.9,
+   "maks_saat": 192,
+   "durum": "taze"
+  },
+  {
+   "ad": "ICT kural testleri",
+   "dosya": "degerlendirme/ict.json",
+   "yas_saat": 168.1,
+   "maks_saat": 360,
+   "durum": "taze"
+  },
+  {
+   "ad": "FiboAyna kripto performans defteri",
+   "dosya": "fibo/kayit_kripto.json",
+   "yas_saat": 9.1,
+   "maks_saat": 26,
+   "durum": "taze"
+  },
+  {
+   "ad": "FiboAyna BIST performans defteri",
+   "dosya": "fibo/kayit_bist.json",
+   "yas_saat": 18.2,
+   "maks_saat": 96,
+   "durum": "taze"
+  },
+  {
+   "ad": "FiboAyna ABD performans defteri",
+   "dosya": "fibo/kayit_abd.json",
+   "yas_saat": 12.2,
+   "maks_saat": 96,
+   "durum": "taze"
+  },
+  {
+   "ad": "FiboAyna emtia performans defteri",
+   "dosya": "fibo/kayit_emtia.json",
+   "yas_saat": 12.8,
+   "maks_saat": 96,
+   "durum": "taze"
+  },
+  {
+   "ad": "ICT BIST canlı tarama",
+   "dosya": "ict/kayit_bist_G.json",
+   "yas_saat": 190.9,
+   "maks_saat": 96,
+   "durum": "bayat"
+  },
+  {
+   "ad": "ICT ABD canlı tarama",
+   "dosya": "ict/kayit_abd_G.json",
+   "yas_saat": 12.7,
+   "maks_saat": 96,
+   "durum": "taze"
+  },
+  {
+   "ad": "Klasik stratejiler BIST",
+   "dosya": "klasik/kayit_bist.json",
+   "yas_saat": 18.3,
+   "maks_saat": 96,
+   "durum": "taze"
+  },
+  {
+   "ad": "Klasik stratejiler ABD",
+   "dosya": "klasik/kayit_abd.json",
+   "yas_saat": 13.4,
+   "maks_saat": 96,
+   "durum": "taze"
+  },
+  {
+   "ad": "Performans raporu arşivi",
+   "dosya": "arsiv/fibo_bist.json",
+   "yas_saat": 1.4,
+   "maks_saat": 6,
+   "durum": "taze"
+  }
+ ],
+ "kriz_lab": {
+  "temel": {
+   "gun": 2992,
+   "islem": 1423,
+   "toplam_usd": 1225.3,
+   "en_kotu_gun_usd": -25.5,
+   "en_kotu_gun": "2018-12-20",
+   "en_kotu_7gun_usd": -50.35,
+   "en_kotu_7gun_bitis": "2018-12-23",
+   "en_buyuk_dusus_usd": -96.55,
+   "var99_gunluk_usd": -9.25,
+   "cvar99_gunluk_usd": -13.44
+  },
+  "yorum": {
+   "baslangic_usd": 1000.0,
+   "en_kotu_gun_yuzde": -2.55,
+   "en_buyuk_dusus_yuzde": -9.65,
+   "stresli_en_buyuk_dusus_yuzde": -19.16
+  },
+  "zaman": "2026-12-20T04:44+00:00",
+  "kriz_en_kotu": [
+   {
+    "ad": "SVB sonrası dönüş yükselişi",
+    "bas": "2023-03-12",
+    "bit": "2023-03-15",
+    "sonuc_usd": -5.79,
+    "en_kotu_gun_usd": -4.9,
+    "pozisyon": 3,
+    "stop": 0,
+    "stop_kaymasi_%3_usd": -5.79
+   },
+   {
+    "ad": "Tesla BTC alımı (ani yükseliş)",
+    "bas": "2021-02-07",
+    "bit": "2021-02-10",
+    "sonuc_usd": -4.97,
+    "en_kotu_gun_usd": -2.68,
+    "pozisyon": 4,
+    "stop": 3,
+    "stop_kaymasi_%3_usd": -5.86
+   },
+   {
+    "ad": "ABD seçimi sonrası yükseliş",
+    "bas": "2024-11-05",
+    "bit": "2024-11-12",
+    "sonuc_usd": -2.19,
+    "en_kotu_gun_usd": -6.03,
+    "pozisyon": 9,
+    "stop": 3,
+    "stop_kaymasi_%3_usd": -6.38
+   }
+  ]
+ },
+ "yapisal": {
+  "canli": {},
+  "zaman": "2026-12-19T00:09+00:00",
+  "test": {
+   "momentum_3h": {
+    "karar": "kaldı",
+    "t": 1.91,
+    "ort_hafta": 0.00333,
+    "sharpe": 0.68
+   },
+   "fonlama_tasima": {
+    "karar": "kaldı",
+    "t": 1.5,
+    "ort_hafta": 0.00222,
+    "sharpe": 0.69
+   },
+   "birlesik": {
+    "karar": "kaldı",
+    "t": 1.13,
+    "ort_hafta": 0.00116,
+    "sharpe": 0.52
+   }
+  }
+ },
+ "sayim": {
+  "sapma": 2,
+  "canlı veri yok": 6,
+  "erken": 6,
+  "uyumlu": 1
+ },
+ "bayat": [
+  "Kripto anlık fiyatlar",
+  "Binance vadeli işaret fiyatı (Oracle)",
+  "Binance vadeli sözleşme listesi (Oracle)",
+  "ICT BIST canlı tarama"
+ ]
+}

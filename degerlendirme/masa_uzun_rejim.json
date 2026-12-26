@@ -1,0 +1,128 @@
+{
+ "zaman": "2026-12-19T14:02+00:00",
+ "aciklama": "SPOT MASA ÖN TESTİ (19.12.2026, kullanıcı onayı) — \"her piyasaya kripto masası gibi ortak risk katmanı kurmak işe yarar mı?\"\nTesti geçen SPOT stratejilerinin (klasik6 + EMA–JMA, günlük, uzun) bütün işlemleri TEK PORTFÖYDE birleştirilir:\n  sermaye 1, en çok MAKS pozisyon, her biri 1/MAKS (eşit ağırlık), aynı varlıkta tek pozisyon; günlük değer (giriş açılışı → çıkış açılışı).\nVaryantlar (yalnız YENİ girişe etki eder; geleceğe bakmaz — önceki günün kapanışıyla):\n  • rejim: piyasa öncüsü (BIST 100 / S&P 500 / BTC; emtiada varlığın kendisi) önceki kapanışı 50 günlük ortalamanın altındaysa yeni alım yok\n  • korelasyon: adayın son 60 günlük getirisi açık pozisyonlardan birinin getirisiyle ρ > 0,8 ise girilmez\n  • ikisi birden\nKarar (kriz laboratuvarıyla aynı): iki yarıda da en büyük düşüş ≥ %20 iyileşir VE toplam getiri ≥ %90 korunursa \"uygula\".\n\"uygula\" çıkan piyasada spot masa kurulur; çıkmazsa kurulmaz (karmaşıklık ekler). Çıktı: degerlendirme/spot_masa.json.",
+ "piyasa": {
+  "kripto": {
+   "kurallar": [
+    "ema_jma"
+   ],
+   "islem_havuzu": 1968,
+   "veri_hatasi_atilan": 62,
+   "varyant": {
+    "temel": {
+     "islem": 735,
+     "hepsi": {
+      "gun": 2746,
+      "toplam": 1.2478,
+      "yillik": 0.1093,
+      "en_buyuk_dusus": -0.9489,
+      "en_kotu_gun": -0.2889,
+      "sharpe": 0.42
+     },
+     "ilk_yari": {
+      "gun": 1373,
+      "toplam": 8.9818,
+      "yillik": 0.781,
+      "en_buyuk_dusus": -0.8128,
+      "en_kotu_gun": -0.2889,
+      "sharpe": 0.98
+     },
+     "ikinci_yari": {
+      "gun": 1373,
+      "toplam": -0.7748,
+      "yillik": -0.3232,
+      "en_buyuk_dusus": -0.8891,
+      "en_kotu_gun": -0.2055,
+      "sharpe": -0.35
+     }
+    },
+    "rejim": {
+     "islem": 508,
+     "hepsi": {
+      "gun": 2113,
+      "toplam": 36.0074,
+      "yillik": 0.5961,
+      "en_buyuk_dusus": -0.6617,
+      "en_kotu_gun": -0.2417,
+      "sharpe": 1.03
+     },
+     "ilk_yari": {
+      "gun": 1056,
+      "toplam": 32.3854,
+      "yillik": 1.3522,
+      "en_buyuk_dusus": -0.5914,
+      "en_kotu_gun": -0.2417,
+      "sharpe": 1.59
+     },
+     "ikinci_yari": {
+      "gun": 1057,
+      "toplam": 0.1085,
+      "yillik": 0.0289,
+      "en_buyuk_dusus": -0.6617,
+      "en_kotu_gun": -0.1594,
+      "sharpe": 0.29
+     }
+    },
+    "korelasyon": {
+     "islem": 709,
+     "hepsi": {
+      "gun": 2751,
+      "toplam": 1.6401,
+      "yillik": 0.1324,
+      "en_buyuk_dusus": -0.9485,
+      "en_kotu_gun": -0.2872,
+      "sharpe": 0.44
+     },
+     "ilk_yari": {
+      "gun": 1375,
+      "toplam": 9.7812,
+      "yillik": 0.815,
+      "en_buyuk_dusus": -0.8104,
+      "en_kotu_gun": -0.2872,
+      "sharpe": 1.01
+     },
+     "ikinci_yari": {
+      "gun": 1376,
+      "toplam": -0.7551,
+      "yillik": -0.3083,
+      "en_buyuk_dusus": -0.8847,
+      "en_kotu_gun": -0.146,
+      "sharpe": -0.35
+     }
+    },
+    "rejim_korelasyon": {
+     "islem": 487,
+     "hepsi": {
+      "gun": 2132,
+      "toplam": 12.8105,
+      "yillik": 0.4048,
+      "en_buyuk_dusus": -0.6217,
+      "en_kotu_gun": -0.2404,
+      "sharpe": 0.84
+     },
+     "ilk_yari": {
+      "gun": 1066,
+      "toplam": 10.9517,
+      "yillik": 0.8469,
+      "en_buyuk_dusus": -0.6217,
+      "en_kotu_gun": -0.2404,
+      "sharpe": 1.25
+     },
+     "ikinci_yari": {
+      "gun": 1066,
+      "toplam": 0.1555,
+      "yillik": 0.0401,
+      "en_buyuk_dusus": -0.5995,
+      "en_kotu_gun": -0.1534,
+      "sharpe": 0.31
+     }
+    }
+   },
+   "karar": {
+    "rejim": "uygula",
+    "korelasyon": "uygulama",
+    "rejim_korelasyon": "uygula"
+   }
+  }
+ }
+}

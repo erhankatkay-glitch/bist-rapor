@@ -1,0 +1,132 @@
+{
+ "zaman": "2026-12-19T06:07+00:00",
+ "sonuc": {
+  "V1 · hepsi · simdi_%0,15": {
+   "n": 77777,
+   "ort_R": -0.17,
+   "fazla_R": -0.008,
+   "kazanma": 0.568,
+   "t_kume": -1.07
+  },
+  "V1 · hepsi · maker_%0,05": {
+   "n": 77777,
+   "ort_R": -0.073,
+   "fazla_R": -0.008,
+   "kazanma": 0.608,
+   "t_kume": -1.07
+  },
+  "V1 · btc_rejimi_yonunde · simdi_%0,15": {
+   "n": 36696,
+   "ort_R": -0.155,
+   "fazla_R": 0.003,
+   "kazanma": 0.577,
+   "t_kume": 0.31
+  },
+  "V1 · btc_rejimi_yonunde · maker_%0,05": {
+   "n": 36696,
+   "ort_R": -0.058,
+   "fazla_R": 0.003,
+   "kazanma": 0.618,
+   "t_kume": 0.31
+  },
+  "V1 · coin_rejimi_yonunde · simdi_%0,15": {
+   "n": 35474,
+   "ort_R": -0.16,
+   "fazla_R": -0.01,
+   "kazanma": 0.574,
+   "t_kume": -0.96
+  },
+  "V1 · coin_rejimi_yonunde · maker_%0,05": {
+   "n": 35474,
+   "ort_R": -0.062,
+   "fazla_R": -0.01,
+   "kazanma": 0.613,
+   "t_kume": -0.96
+  },
+  "V2 · hepsi · simdi_%0,15": {
+   "n": 31716,
+   "ort_R": -0.238,
+   "fazla_R": -0.037,
+   "kazanma": 0.332,
+   "t_kume": -2.89
+  },
+  "V2 · hepsi · maker_%0,05": {
+   "n": 31716,
+   "ort_R": -0.112,
+   "fazla_R": -0.037,
+   "kazanma": 0.334,
+   "t_kume": -2.89
+  },
+  "V2 · btc_rejimi_yonunde · simdi_%0,15": {
+   "n": 15160,
+   "ort_R": -0.192,
+   "fazla_R": 0.007,
+   "kazanma": 0.347,
+   "t_kume": 0.28
+  },
+  "V2 · btc_rejimi_yonunde · maker_%0,05": {
+   "n": 15160,
+   "ort_R": -0.065,
+   "fazla_R": 0.007,
+   "kazanma": 0.349,
+   "t_kume": 0.28
+  },
+  "V2 · coin_rejimi_yonunde · simdi_%0,15": {
+   "n": 15215,
+   "ort_R": -0.215,
+   "fazla_R": -0.034,
+   "kazanma": 0.339,
+   "t_kume": -1.55
+  },
+  "V2 · coin_rejimi_yonunde · maker_%0,05": {
+   "n": 15215,
+   "ort_R": -0.087,
+   "fazla_R": -0.034,
+   "kazanma": 0.342,
+   "t_kume": -1.55
+  },
+  "V3 · hepsi · simdi_%0,15": {
+   "n": 50349,
+   "ort_R": -0.18,
+   "fazla_R": -0.012,
+   "kazanma": 0.559,
+   "t_kume": -1.57
+  },
+  "V3 · hepsi · maker_%0,05": {
+   "n": 50349,
+   "ort_R": -0.084,
+   "fazla_R": -0.012,
+   "kazanma": 0.58,
+   "t_kume": -1.57
+  },
+  "V3 · btc_rejimi_yonunde · simdi_%0,15": {
+   "n": 23946,
+   "ort_R": -0.165,
+   "fazla_R": 0.002,
+   "kazanma": 0.567,
+   "t_kume": 0.14
+  },
+  "V3 · btc_rejimi_yonunde · maker_%0,05": {
+   "n": 23946,
+   "ort_R": -0.068,
+   "fazla_R": 0.002,
+   "kazanma": 0.589,
+   "t_kume": 0.14
+  },
+  "V3 · coin_rejimi_yonunde · simdi_%0,15": {
+   "n": 24129,
+   "ort_R": -0.172,
+   "fazla_R": -0.013,
+   "kazanma": 0.564,
+   "t_kume": -1.13
+  },
+  "V3 · coin_rejimi_yonunde · maker_%0,05": {
+   "n": 24129,
+   "ort_R": -0.075,
+   "fazla_R": -0.013,
+   "kazanma": 0.585,
+   "t_kume": -1.13
+  }
+ },
+ "karar": "kaldı (hiçbir süzgeç / maliyet birleşimi t ≥ 3 ile artıya geçmedi)"
+}

@@ -1,0 +1,167 @@
+{
+ "zaman": "2026-12-19T06:03+00:00",
+ "aciklama": "19.12.2026 (kullanıcı: \"iğne sinyali en erken nasıl verilir; fiyat ve pozisyon avantajı\"): uyarının TETİK şartları gevşetilerek\n    daha erken sinyal biçimleri aynı V1 işlemiyle (seviyeye doğru, sonraki açılış, stop 1 ATR, hedef = seviye, ≤ 24 saat) karşılaştırılır.\n    Uyarı seviyeleri canlı modülün kendisinden (igne.uyari); yalnız tetik eşikleri değişir. Her biri: hepsi / BTC rejimi yönünde ×\n    maliyet %0,15 / maker %0,05. Ölçüt: net R > 0, rastgeleye göre fazla ≥ 0,05R, haftaya kümeli t ≥ 3. Çıktı: degerlendirme/igne_erken.json.",
+ "sonuc": {
+  "simdiki (3 saat %0,4, 1,5 ATR) · hepsi · %0,15": {
+   "n": 77777,
+   "ort_R": -0.17,
+   "fazla_R": -0.006,
+   "kazanma": 0.568,
+   "t_kume": -0.9,
+   "ort_uzaklik_atr": 0.64
+  },
+  "simdiki (3 saat %0,4, 1,5 ATR) · hepsi · maker %0,05": {
+   "n": 77777,
+   "ort_R": -0.073,
+   "fazla_R": -0.006,
+   "kazanma": 0.608,
+   "t_kume": -0.9,
+   "ort_uzaklik_atr": 0.64
+  },
+  "simdiki (3 saat %0,4, 1,5 ATR) · btc_yonunde · %0,15": {
+   "n": 36696,
+   "ort_R": -0.155,
+   "fazla_R": 0.007,
+   "kazanma": 0.577,
+   "t_kume": 0.67,
+   "ort_uzaklik_atr": 0.65
+  },
+  "simdiki (3 saat %0,4, 1,5 ATR) · btc_yonunde · maker %0,05": {
+   "n": 36696,
+   "ort_R": -0.058,
+   "fazla_R": 0.007,
+   "kazanma": 0.618,
+   "t_kume": 0.67,
+   "ort_uzaklik_atr": 0.65
+  },
+  "1 saat ivme (%0,3) · hepsi · %0,15": {
+   "n": 83854,
+   "ort_R": -0.168,
+   "fazla_R": -0.007,
+   "kazanma": 0.569,
+   "t_kume": -0.97,
+   "ort_uzaklik_atr": 0.66
+  },
+  "1 saat ivme (%0,3) · hepsi · maker %0,05": {
+   "n": 83854,
+   "ort_R": -0.073,
+   "fazla_R": -0.007,
+   "kazanma": 0.605,
+   "t_kume": -0.97,
+   "ort_uzaklik_atr": 0.66
+  },
+  "1 saat ivme (%0,3) · btc_yonunde · %0,15": {
+   "n": 39617,
+   "ort_R": -0.156,
+   "fazla_R": 0.004,
+   "kazanma": 0.575,
+   "t_kume": 0.4,
+   "ort_uzaklik_atr": 0.66
+  },
+  "1 saat ivme (%0,3) · btc_yonunde · maker %0,05": {
+   "n": 39617,
+   "ort_R": -0.06,
+   "fazla_R": 0.004,
+   "kazanma": 0.612,
+   "t_kume": 0.4,
+   "ort_uzaklik_atr": 0.66
+  },
+  "ivme şartı yok (yalnız yakınlık) · hepsi · %0,15": {
+   "n": 114340,
+   "ort_R": -0.175,
+   "fazla_R": -0.005,
+   "kazanma": 0.551,
+   "t_kume": -0.84,
+   "ort_uzaklik_atr": 0.69
+  },
+  "ivme şartı yok (yalnız yakınlık) · hepsi · maker %0,05": {
+   "n": 114340,
+   "ort_R": -0.069,
+   "fazla_R": -0.005,
+   "kazanma": 0.597,
+   "t_kume": -0.84,
+   "ort_uzaklik_atr": 0.69
+  },
+  "ivme şartı yok (yalnız yakınlık) · btc_yonunde · %0,15": {
+   "n": 53901,
+   "ort_R": -0.158,
+   "fazla_R": 0.008,
+   "kazanma": 0.56,
+   "t_kume": 0.79,
+   "ort_uzaklik_atr": 0.69
+  },
+  "ivme şartı yok (yalnız yakınlık) · btc_yonunde · maker %0,05": {
+   "n": 53901,
+   "ort_R": -0.052,
+   "fazla_R": 0.008,
+   "kazanma": 0.606,
+   "t_kume": 0.79,
+   "ort_uzaklik_atr": 0.69
+  },
+  "erken yaklaşım (2,5 ATR, 3 saat %0,4) · hepsi · %0,15": {
+   "n": 79997,
+   "ort_R": -0.17,
+   "fazla_R": -0.007,
+   "kazanma": 0.558,
+   "t_kume": -1.01,
+   "ort_uzaklik_atr": 0.71
+  },
+  "erken yaklaşım (2,5 ATR, 3 saat %0,4) · hepsi · maker %0,05": {
+   "n": 79997,
+   "ort_R": -0.072,
+   "fazla_R": -0.007,
+   "kazanma": 0.596,
+   "t_kume": -1.01,
+   "ort_uzaklik_atr": 0.71
+  },
+  "erken yaklaşım (2,5 ATR, 3 saat %0,4) · btc_yonunde · %0,15": {
+   "n": 37744,
+   "ort_R": -0.155,
+   "fazla_R": 0.007,
+   "kazanma": 0.567,
+   "t_kume": 0.64,
+   "ort_uzaklik_atr": 0.71
+  },
+  "erken yaklaşım (2,5 ATR, 3 saat %0,4) · btc_yonunde · maker %0,05": {
+   "n": 37744,
+   "ort_R": -0.056,
+   "fazla_R": 0.007,
+   "kazanma": 0.605,
+   "t_kume": 0.64,
+   "ort_uzaklik_atr": 0.71
+  },
+  "erken + ivme yok (2,5 ATR) · hepsi · %0,15": {
+   "n": 117061,
+   "ort_R": -0.175,
+   "fazla_R": -0.008,
+   "kazanma": 0.537,
+   "t_kume": -1.18,
+   "ort_uzaklik_atr": 0.77
+  },
+  "erken + ivme yok (2,5 ATR) · hepsi · maker %0,05": {
+   "n": 117061,
+   "ort_R": -0.068,
+   "fazla_R": -0.008,
+   "kazanma": 0.58,
+   "t_kume": -1.18,
+   "ort_uzaklik_atr": 0.77
+  },
+  "erken + ivme yok (2,5 ATR) · btc_yonunde · %0,15": {
+   "n": 55088,
+   "ort_R": -0.156,
+   "fazla_R": 0.008,
+   "kazanma": 0.547,
+   "t_kume": 0.7,
+   "ort_uzaklik_atr": 0.77
+  },
+  "erken + ivme yok (2,5 ATR) · btc_yonunde · maker %0,05": {
+   "n": 55088,
+   "ort_R": -0.049,
+   "fazla_R": 0.008,
+   "kazanma": 0.59,
+   "t_kume": 0.7,
+   "ort_uzaklik_atr": 0.77
+  }
+ },
+ "karar": "kaldı (daha erken sinyal de t ≥ 3 ile artıya geçmedi)"
+}

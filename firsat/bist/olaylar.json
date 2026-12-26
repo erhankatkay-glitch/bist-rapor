@@ -1,0 +1,79 @@
+[
+{
+"zaman": "2026-12-22T11:17:43.853463+00:00",
+"id": "bist-PNSUT-4S-AL-202612071400",
+"metin": "↩️ <b>PNSUT</b> AL (4 saatlik) H1 sonrası girişte kapandı · sonuç +0,54R (+%1,1)",
+"kart": {
+"tur": "basabas",
+"sol": "PNSUT · AL · 4 saatlik",
+"sag": "+0,54R (+%1,1)",
+"alt": "İlk hedef sonrası girişte kapandı · çıkış 8,00 · sonuç +%1,1"
+}
+},
+{
+"zaman": "2026-12-22T11:17:43.854353+00:00",
+"id": "bist-CELHA-4S-AL-202612091000",
+"metin": "⛔ <b>CELHA</b> AL (4 saatlik) stop oldu: 30,52 · sonuç −1,00R (−%4,4)",
+"kart": {
+"tur": "stop",
+"sol": "CELHA · AL · 4 saatlik",
+"sag": "−1,00R (−%4,4)",
+"alt": "Stop oldu · çıkış 30,52 · sonuç −%4,4"
+}
+},
+{
+"zaman": "2026-12-22T11:17:43.855137+00:00",
+"id": "bist-CELHA-G-AL-202612090000",
+"metin": "⛔ <b>CELHA</b> AL (günlük) stop oldu: 30,39 · sonuç −1,00R (−%5,0)",
+"kart": {
+"tur": "stop",
+"sol": "CELHA · AL · günlük",
+"sag": "−1,00R (−%5,0)",
+"alt": "Stop oldu · çıkış 30,39 · sonuç −%5,0"
+}
+},
+{
+"zaman": "2026-12-22T15:27:15.705133+00:00",
+"id": "bist-KRGYO-4S-AL-202612181400",
+"metin": "⛔ <b>KRGYO</b> AL (4 saatlik) stop oldu: 3,33 · sonuç −1,00R (−%5,8)",
+"kart": {
+"tur": "stop",
+"sol": "KRGYO · AL · 4 saatlik",
+"sag": "−1,00R (−%5,8)",
+"alt": "Stop oldu · çıkış 3,33 · sonuç −%5,8"
+}
+},
+{
+"zaman": "2026-12-24T11:18:03.660788+00:00",
+"id": "bist-RTALB-G-AL-202612220000",
+"metin": "✅ <b>RTALB</b> AL (günlük) H1 görüldü: 3,16 (+%10,2) → pozisyonun yarısını kapat, stopu girişe (2,87) çek",
+"kart": {
+"tur": "hedef",
+"sol": "RTALB · AL · günlük",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 3,16 (+%10,2) · pozisyonun yarısını kapat, stopu girişe (2,87) çek"
+}
+},
+{
+"zaman": "2026-12-25T17:07:22.407455+00:00",
+"id": "bist-ENERY-4S-AL-202612231000",
+"metin": "✅ <b>ENERY</b> AL (4 saatlik) H1 görüldü: 16,73 (+%1,8) → pozisyonun yarısını kapat, stopu girişe (16,43) çek",
+"kart": {
+"tur": "hedef",
+"sol": "ENERY · AL · 4 saatlik",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 16,73 (+%1,8) · pozisyonun yarısını kapat, stopu girişe (16,43) çek · kurulum tamamlandı, sonuç +0,54R (+%0,9)"
+}
+},
+{
+"zaman": "2026-12-25T17:07:22.407490+00:00",
+"id": "bist-ENERY-4S-AL-202612231000",
+"metin": "↩️ <b>ENERY</b> AL (4 saatlik) H1 sonrası girişte kapandı · sonuç +0,54R (+%0,9)",
+"kart": {
+"tur": "basabas",
+"sol": "ENERY · AL · 4 saatlik",
+"sag": "+0,54R (+%0,9)",
+"alt": "İlk hedef sonrası girişte kapandı · çıkış 16,43 · sonuç +%0,9"
+}
+}
+]

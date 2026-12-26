@@ -1,0 +1,81 @@
+{
+ "zaman": "2026-12-20T06:38+00:00",
+ "aciklama": "TURTLE PORTFÖY TESTİ (20.12.2026) — 1983 Turtle kuralları, parametreler DEĞİŞTİRİLMEDEN, kripto vadeli (USDT-M) üzerinde.\nFikir: AlphaPilotHQ/apilot examples/turtle.ipynb (yalnız okundu; kodu/paketi kullanılmadı, kurallar burada baştan yazıldı).\n\nKurallar (her gün kapanışta; geleceğe bakmaz — kanallar ve N bir önceki güne kadar):\n  • N = 20 günlük ATR (Wilder). Birim = özkaynağın %1'i / N (N kadar fiyat hareketi = özkaynağın %1'i).\n  • Sistem 1: kapanış önceki 20 günün tepesini aşarsa uzun / dibini kırarsa kısa; çıkış 10 günlük karşı kanal. Son S1 kırılımı (alınmasa da)\n    kârla bittiyse yeni S1 sinyali atlanır (klasik filtre). Sistem 2: 55 günlük kırılım (her zaman), çıkış 20 günlük karşı kanal.\n  • Piramit: son girişten lehe her 0,5 N'de bir birim daha (coin başına en çok 4). Stop: son girişin 2 N gerisi (bütün birimler).\n    Gün içinde stopa değerse stoptan (boşlukla açıldıysa açılıştan) çıkılır.\n  • Sınırlar: aynı yönde toplam en çok 6 birim; brüt kaldıraç ≤ 4.\n  • Evren: her gün o tarihteki 30 günlük dolar hacmine göre ilk 50 coin (bütün Binance USDT çiftlerinden; yalnız vadeli sözleşmesi o tarihte\n    olanlar = fonlama kaydı başlamış). Evrenden çıkan coinin açık pozisyonu kurallarıyla kapanana dek yönetilir, yeni giriş yapılmaz.\n  • Maliyet: işlem başına notional'ın %0,1'i (komisyon + kayma); 2 kat maliyet ayrıca. Fonlama: uzun öder / kısa alır (gerçek oranlar).\nKarar: günlük getirinin t ≥ 3, iki yarı artı, 2 kat maliyette artı, rastgele girişli aynı motorun (aynı giriş sıklığı, rastgele yön,\naynı stop/çıkış/boyut) 40 koşusunun %95'ini geçer → geçti; t ≥ 2 ve iki yarı artı → ileri test; yoksa kaldı.\nBilgi: yalnız BTC; yıllara göre; fonlama payı. Çıktı: degerlendirme/turtle.json.",
+ "karar": "ileri test",
+ "neden": [
+  "t 2.02 < 3 (sistem çapı engel)"
+ ],
+ "ilk50": {
+  "n": 2315,
+  "ort_gun": 0.001795,
+  "t": 2.02,
+  "sharpe_yil": 0.8,
+  "toplam": 7.823,
+  "yillik": 0.41,
+  "en_buyuk_dusus": -0.732,
+  "ilk_yari": 0.000946,
+  "ikinci_yari": 0.002644,
+  "yillar": {
+   "2020": 1.284,
+   "2021": 0.038,
+   "2022": -0.303,
+   "2023": 2.312,
+   "2024": 0.574,
+   "2025": 0.096,
+   "2026": -0.065
+  },
+  "bas": "2020-08-19",
+  "bit": "2026-12-20",
+  "fonlama_payi": -0.971,
+  "giris": 481
+ },
+ "maliyet_2x": {
+  "n": 2315,
+  "ort_gun": 0.001695,
+  "t": 1.9,
+  "sharpe_yil": 0.75,
+  "toplam": 5.909,
+  "yillik": 0.356,
+  "en_buyuk_dusus": -0.758,
+  "ilk_yari": 0.00085,
+  "ikinci_yari": 0.00254,
+  "yillar": {
+   "2020": 1.258,
+   "2021": 0.01,
+   "2022": -0.325,
+   "2023": 2.158,
+   "2024": 0.514,
+   "2025": 0.049,
+   "2026": -0.105
+  },
+  "bas": "2020-08-19",
+  "bit": "2026-12-20"
+ },
+ "yalniz_btc": {
+  "n": 2315,
+  "ort_gun": 0.001244,
+  "t": 2.66,
+  "sharpe_yil": 1.06,
+  "toplam": 8.993,
+  "yillik": 0.438,
+  "en_buyuk_dusus": -0.356,
+  "ilk_yari": 0.001695,
+  "ikinci_yari": 0.000793,
+  "yillar": {
+   "2020": 2.005,
+   "2021": 0.549,
+   "2022": -0.06,
+   "2023": 0.506,
+   "2024": 0.234,
+   "2025": -0.137,
+   "2026": 0.425
+  },
+  "bas": "2020-08-19",
+  "bit": "2026-12-20",
+  "fonlama_payi": -2.49
+ },
+ "rastgele_ort": 0.000874,
+ "rastgele_esik95": 0.001718,
+ "evren_coin": 334,
+ "giris_olasiligi": 0.00485
+}

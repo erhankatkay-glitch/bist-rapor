@@ -1,0 +1,104 @@
+{
+ "piyasa": "bist",
+ "baslik": "Kapanış Teknik Bülteni – BIST",
+ "uretim": "25.12.2026 22:42",
+ "kapanis": "2026-12-25",
+ "adet": 628,
+ "hata": 1,
+ "grafikler": [
+  {
+   "kod": "XU100",
+   "ad": "BIST 100",
+   "etiket": "NÖTR",
+   "puan": 42.2,
+   "dosya": "grafik/XU100.png",
+   "yorum": "BIST 100 teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: Omuz-baş-omuz (OBO) – oluşumda; Sabah yıldızı. En yakın destek 10.918,27, en yakın direnç 11.169,69."
+  },
+  {
+   "kod": "THYAO",
+   "ad": "Türk Hava Yolları",
+   "etiket": "AL",
+   "puan": 73.5,
+   "dosya": "grafik/THYAO.png",
+   "yorum": "Türk Hava Yolları teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Altın kesişim (SMA50 > SMA200). En yakın destek 333,75, en yakın direnç 344,43."
+  },
+  {
+   "kod": "ASELS",
+   "ad": "Aselsan",
+   "etiket": "AL",
+   "puan": 62.0,
+   "dosya": "grafik/ASELS.png",
+   "yorum": "Aselsan teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) nötr, uzun vadede (aylık) al görünümde. Öne çıkan: Yükselen üçgen – YUKARI KIRILIM; Yapı kırılımı yukarı (BOS). En yakın destek 358,02, en yakın direnç 370,01."
+  },
+  {
+   "kod": "KCHOL",
+   "ad": "Koç Holding",
+   "etiket": "SAT",
+   "puan": 31.6,
+   "dosya": "grafik/KCHOL.png",
+   "yorum": "Koç Holding teknik olarak kısa vadede (günlük) güçlü sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: Düşen kanal – içinde; Yapı kırılımı aşağı (BOS). En yakın destek 172,93, en yakın direnç 182,86."
+  },
+  {
+   "kod": "AKBNK",
+   "ad": "Akbank",
+   "etiket": "SAT",
+   "puan": 36.0,
+   "dosya": "grafik/AKBNK.png",
+   "yorum": "Akbank teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Kayan yıldız. En yakın destek 58,59, en yakın direnç 60,95."
+  },
+  {
+   "kod": "ORZAX",
+   "ad": "Orzaks İlaç",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 84.3,
+   "dosya": "grafik/ORZAX.png",
+   "yorum": "Orzaks İlaç teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Simetrik üçgen – YUKARI KIRILIM. En yakın destek 68,12, en yakın direnç 74,47."
+  },
+  {
+   "kod": "ENERY",
+   "ad": "Enerya Enerji",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 82.7,
+   "dosya": "grafik/ENERY.png",
+   "yorum": "Enerya Enerji teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen kama – YUKARI KIRILIM; Üç beyaz asker. En yakın destek 16,37."
+  },
+  {
+   "kod": "NETGL",
+   "ad": "Net Global",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 82.4,
+   "dosya": "grafik/NETGL.png",
+   "yorum": "Net Global teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Yükselen kama – YUKARI KIRILIM; Yapı kırılımı yukarı (BOS). En yakın destek 18,73, en yakın direnç 28,06."
+  },
+  {
+   "kod": "DMRGD",
+   "ad": "DMR Unlu Mamüller",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 81.8,
+   "dosya": "grafik/DMRGD.png",
+   "yorum": "DMR Unlu Mamüller teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Ters omuz-baş-omuz (TOBO) – TEYİT (boyun çizgisi kırıldı); Yatay bant – YUKARI KIRILIM. En yakın destek 8,95, en yakın direnç 9,91."
+  },
+  {
+   "kod": "OZYSR",
+   "ad": "Özyaşar Tel",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 82.8,
+   "dosya": "grafik/OZYSR.png",
+   "yorum": "Özyaşar Tel teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yutan ayı; Yükselen kama – içinde. En yakın destek 15,27, en yakın direnç 17,50."
+  }
+ ],
+ "raporlar": [
+  "rapor/THYAO_Teknik.pdf",
+  "rapor/ASELS_Teknik.pdf",
+  "rapor/KCHOL_Teknik.pdf",
+  "rapor/AKBNK_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "BIST 100",
+  "etiket": "NÖTR",
+  "puan": 42.2,
+  "fiyat": 11073.509765625,
+  "degisim": -0.0018829881980511054,
+  "para": ""
+ }
+}

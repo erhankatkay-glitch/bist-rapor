@@ -1,0 +1,378 @@
+{
+ "zaman": "2026-12-05T14:46+00:00",
+ "pz": "abd",
+ "varlik": 198,
+ "ay": 120,
+ "plasebo": {
+  "n": 200,
+  "esik95": 0.2
+ },
+ "uyari": "Evren bugünkü likit varlıklardan seçildi (hayatta kalma yanlılığı): geçmiş getiriler bir miktar iyimser olabilir.",
+ "stratejiler": [
+  {
+   "ad": "MOM6",
+   "tur": "kesit",
+   "ay": 107,
+   "bas": "2018-02-28",
+   "yillik": 0.349,
+   "kiyas_yillik": 0.2349,
+   "fazla_aylik": 0.0089,
+   "t": 2.16,
+   "bilgi_orani": 0.72,
+   "bilgi_orani_2x": 0.67,
+   "plasebo_esik": 0.2,
+   "ucte": [
+    0.0074,
+    0.0024,
+    0.0172
+   ],
+   "en_buyuk_dusus": -0.235,
+   "devir": 0.53,
+   "kazanan_ay": 0.61,
+   "dsr": 0.676,
+   "karar": "geçti",
+   "neden": []
+  },
+  {
+   "ad": "MAGIC",
+   "tur": "temel",
+   "karar": "ileri test",
+   "ay": 7,
+   "bas": "2026-06-30",
+   "toplam": 0.3634,
+   "kiyas_toplam": 0.0122,
+   "fazla_aylik": 0.0452,
+   "neden": [
+    "bilanço geçmişi 7 ay: 24 aydan kısa, istatistiksel sınama yapılamaz; oto hesapla canlı izleniyor"
+   ]
+  },
+  {
+   "ad": "GRAHAM",
+   "tur": "temel",
+   "karar": "ileri test",
+   "ay": 4,
+   "bas": "2026-09-30",
+   "toplam": -0.0321,
+   "kiyas_toplam": -0.0408,
+   "fazla_aylik": 0.009,
+   "neden": [
+    "bilanço geçmişi 4 ay: 24 aydan kısa, istatistiksel sınama yapılamaz; oto hesapla canlı izleniyor"
+   ]
+  },
+  {
+   "ad": "MINERVINI",
+   "tur": "kesit",
+   "ay": 107,
+   "bas": "2018-02-28",
+   "yillik": 0.3809,
+   "kiyas_yillik": 0.2349,
+   "fazla_aylik": 0.0135,
+   "t": 1.74,
+   "bilgi_orani": 0.58,
+   "bilgi_orani_2x": 0.54,
+   "plasebo_esik": 0.2,
+   "ucte": [
+    0.0064,
+    -0.003,
+    0.0377
+   ],
+   "en_buyuk_dusus": -0.383,
+   "devir": 1.01,
+   "kazanan_ay": 0.59,
+   "dsr": 0.528,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t 1.7 < 2)",
+    "üç dönemden en az birinde kıyasın gerisinde"
+   ]
+  },
+  {
+   "ad": "MOM3",
+   "tur": "kesit",
+   "ay": 107,
+   "bas": "2018-02-28",
+   "yillik": 0.3138,
+   "kiyas_yillik": 0.2349,
+   "fazla_aylik": 0.0063,
+   "t": 1.61,
+   "bilgi_orani": 0.54,
+   "bilgi_orani_2x": 0.47,
+   "plasebo_esik": 0.2,
+   "ucte": [
+    0.006,
+    -0.003,
+    0.0162
+   ],
+   "en_buyuk_dusus": -0.247,
+   "devir": 0.79,
+   "kazanan_ay": 0.55,
+   "dsr": 0.476,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t 1.6 < 2)",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.48)"
+   ]
+  },
+  {
+   "ad": "MOM12_1",
+   "tur": "kesit",
+   "ay": 107,
+   "bas": "2018-02-28",
+   "yillik": 0.3187,
+   "kiyas_yillik": 0.2349,
+   "fazla_aylik": 0.0074,
+   "t": 1.49,
+   "bilgi_orani": 0.5,
+   "bilgi_orani_2x": 0.47,
+   "plasebo_esik": 0.2,
+   "ucte": [
+    0.0053,
+    -0.0023,
+    0.0196
+   ],
+   "en_buyuk_dusus": -0.284,
+   "devir": 0.39,
+   "kazanan_ay": 0.6,
+   "dsr": 0.426,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t 1.5 < 2)",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.43)"
+   ]
+  },
+  {
+   "ad": "ZIRVE52",
+   "tur": "kesit",
+   "ay": 107,
+   "bas": "2018-02-28",
+   "yillik": 0.2769,
+   "kiyas_yillik": 0.2349,
+   "fazla_aylik": 0.003,
+   "t": 0.96,
+   "bilgi_orani": 0.32,
+   "bilgi_orani_2x": 0.23,
+   "plasebo_esik": 0.2,
+   "ucte": [
+    0.0016,
+    -0.0015,
+    0.0091
+   ],
+   "en_buyuk_dusus": -0.149,
+   "devir": 0.81,
+   "kazanan_ay": 0.57,
+   "dsr": 0.246,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t 1.0 < 2)",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.25)"
+   ]
+  },
+  {
+   "ad": "MOMTREND",
+   "tur": "kesit",
+   "ay": 86,
+   "bas": "2018-02-28",
+   "yillik": 0.1997,
+   "kiyas_yillik": 0.1657,
+   "fazla_aylik": 0.0043,
+   "t": 0.83,
+   "bilgi_orani": 0.31,
+   "bilgi_orani_2x": -0.31,
+   "plasebo_esik": 0.2,
+   "ucte": [
+    0.0056,
+    0.0009,
+    0.0065
+   ],
+   "en_buyuk_dusus": -0.284,
+   "devir": 0.45,
+   "kazanan_ay": 0.58,
+   "dsr": 0.256,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t 0.8 < 2)",
+    "maliyet iki katında kıyası geçemiyor",
+    "düzeltilmiş Sharpe düşük (0.26)"
+   ]
+  },
+  {
+   "ad": "MOMVOL",
+   "tur": "kesit",
+   "ay": 107,
+   "bas": "2018-02-28",
+   "yillik": 0.2673,
+   "kiyas_yillik": 0.2349,
+   "fazla_aylik": 0.0031,
+   "t": 0.76,
+   "bilgi_orani": 0.25,
+   "bilgi_orani_2x": 0.21,
+   "plasebo_esik": 0.2,
+   "ucte": [
+    0.0013,
+    -0.0036,
+    0.0119
+   ],
+   "en_buyuk_dusus": -0.229,
+   "devir": 0.49,
+   "kazanan_ay": 0.53,
+   "dsr": 0.176,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t 0.8 < 2)",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.18)"
+   ]
+  },
+  {
+   "ad": "REV1",
+   "tur": "kesit",
+   "ay": 107,
+   "bas": "2018-02-28",
+   "yillik": 0.2063,
+   "kiyas_yillik": 0.2349,
+   "fazla_aylik": -0.0007,
+   "t": -0.22,
+   "bilgi_orani": -0.07,
+   "bilgi_orani_2x": -0.23,
+   "plasebo_esik": 0.2,
+   "ucte": [
+    0.0025,
+    0.005,
+    -0.0099
+   ],
+   "en_buyuk_dusus": -0.359,
+   "devir": 1.38,
+   "kazanan_ay": 0.47,
+   "dsr": 0.031,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t -0.2 < 2)",
+    "rastgele portföylerin %95'ini geçemedi (bilgi oranı -0.07 ≤ 0.20)",
+    "maliyet iki katında kıyası geçemiyor",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.03)"
+   ]
+  },
+  {
+   "ad": "TSMOM",
+   "tur": "kesit",
+   "ay": 107,
+   "bas": "2018-02-28",
+   "yillik": 0.2291,
+   "kiyas_yillik": 0.2349,
+   "fazla_aylik": -0.0005,
+   "t": -0.37,
+   "bilgi_orani": -0.13,
+   "bilgi_orani_2x": -0.19,
+   "plasebo_esik": 0.2,
+   "ucte": [
+    -0.0009,
+    -0.0019,
+    0.0013
+   ],
+   "en_buyuk_dusus": -0.199,
+   "devir": 0.25,
+   "kazanan_ay": 0.51,
+   "dsr": 0.017,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t -0.4 < 2)",
+    "rastgele portföylerin %95'ini geçemedi (bilgi oranı -0.13 ≤ 0.20)",
+    "maliyet iki katında kıyası geçemiyor",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.02)"
+   ]
+  },
+  {
+   "ad": "IKILI",
+   "tur": "zaman",
+   "ay": 119,
+   "bas": "2017-02-28",
+   "yillik": 0.0693,
+   "kiyas_yillik": 0.1245,
+   "fazla_aylik": -0.0045,
+   "t": -1.96,
+   "bilgi_orani": -0.62,
+   "bilgi_orani_2x": -0.63,
+   "plasebo_esik": 0.0,
+   "ucte": [
+    -0.0126,
+    -0.0009,
+    0.0
+   ],
+   "en_buyuk_dusus": -0.204,
+   "devir": 0.06,
+   "kazanan_ay": 0.05,
+   "dsr": 0.0,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t -2.0 < 2)",
+    "maliyet iki katında kıyası geçemiyor",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.00)"
+   ]
+  },
+  {
+   "ad": "FABER",
+   "tur": "zaman",
+   "ay": 119,
+   "bas": "2017-02-28",
+   "yillik": 0.0547,
+   "kiyas_yillik": 0.1245,
+   "fazla_aylik": -0.0058,
+   "t": -2.09,
+   "bilgi_orani": -0.67,
+   "bilgi_orani_2x": -0.68,
+   "plasebo_esik": 0.0,
+   "ucte": [
+    -0.0083,
+    -0.0027,
+    -0.0064
+   ],
+   "en_buyuk_dusus": -0.238,
+   "devir": 0.18,
+   "kazanan_ay": 0.06,
+   "dsr": 0.0,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t -2.1 < 2)",
+    "maliyet iki katında kıyası geçemiyor",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.00)"
+   ]
+  },
+  {
+   "ad": "DUSUKVOL",
+   "tur": "kesit",
+   "ay": 107,
+   "bas": "2018-02-28",
+   "yillik": 0.1212,
+   "kiyas_yillik": 0.2349,
+   "fazla_aylik": -0.0089,
+   "t": -2.26,
+   "bilgi_orani": -0.76,
+   "bilgi_orani_2x": -0.78,
+   "plasebo_esik": 0.2,
+   "ucte": [
+    -0.0068,
+    -0.0056,
+    -0.0146
+   ],
+   "en_buyuk_dusus": -0.15,
+   "devir": 0.23,
+   "kazanan_ay": 0.39,
+   "dsr": 0.0,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t -2.3 < 2)",
+    "rastgele portföylerin %95'ini geçemedi (bilgi oranı -0.76 ≤ 0.20)",
+    "maliyet iki katında kıyası geçemiyor",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.00)"
+   ]
+  }
+ ]
+}

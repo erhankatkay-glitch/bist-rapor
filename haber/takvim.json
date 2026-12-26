@@ -1,0 +1,26 @@
+{
+"liste": [
+{
+"zaman": "2026-12-23T16:30:00+03:00",
+"baslik": "Core PCE Price Index m/m",
+"ulke": "USD",
+"beklenti": "0.2%",
+"onceki": "0.3%"
+},
+{
+"zaman": "2026-12-23T16:30:00+03:00",
+"baslik": "Final GDP q/q",
+"ulke": "USD",
+"beklenti": "4.3%",
+"onceki": "4.3%"
+},
+{
+"zaman": "2026-12-24T06:44:00+03:00",
+"baslik": "BOJ Gov Ueda Speaks",
+"ulke": "JPY",
+"beklenti": "",
+"onceki": ""
+}
+],
+"gonderildi": "2026-12-26"
+}

@@ -1,0 +1,95 @@
+{
+ "piyasa": "kripto",
+ "baslik": "Kapanış Teknik Bülteni – Kripto (USDT)",
+ "uretim": "26.12.2026 03:39",
+ "kapanis": "2026-12-25",
+ "adet": 557,
+ "hata": 0,
+ "grafikler": [
+  {
+   "kod": "BTC/USDT",
+   "ad": "Bitcoin (BTC/USDT, Binance)",
+   "etiket": "SAT",
+   "puan": 32.5,
+   "dosya": "grafik/BTC-USDT.png",
+   "yorum": "Bitcoin (BTC/USDT, Binance) teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) güçlü sat görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; İkili dip – oluşumda. En yakın destek 42.507,00, en yakın direnç 51.100,24."
+  },
+  {
+   "kod": "ETH/USDT",
+   "ad": "Ethereum (ETH/USDT, Binance)",
+   "etiket": "SAT",
+   "puan": 34.4,
+   "dosya": "grafik/ETH-USDT.png",
+   "yorum": "Ethereum (ETH/USDT, Binance) teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Yapı kırılımı yukarı (BOS); Ayı emir bloğu testi. En yakın destek 1.524,36, en yakın direnç 1.625,73."
+  },
+  {
+   "kod": "SOL/USDT",
+   "ad": "Solana (SOL/USDT, Binance)",
+   "etiket": "SAT",
+   "puan": 42.0,
+   "dosya": "grafik/SOL-USDT.png",
+   "yorum": "Solana (SOL/USDT, Binance) teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; İkili dip – oluşumda. En yakın destek 60,13, en yakın direnç 63,86."
+  },
+  {
+   "kod": "XSTRC/USDT@OKX",
+   "ad": "XSTRC (XSTRC/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 86.2,
+   "dosya": "grafik/XSTRC-USDT_OKX.png",
+   "yorum": "XSTRC (XSTRC/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Fibonacci bant trend girişi; Yapı kırılımı yukarı (BOS). En yakın destek 95,37, en yakın direnç 100,06."
+  },
+  {
+   "kod": "VVV/USDT@OKX",
+   "ad": "VVV (VVV/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 85.7,
+   "dosya": "grafik/VVV-USDT_OKX.png",
+   "yorum": "VVV (VVV/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Yükselen kama – YUKARI KIRILIM; Fibonacci bant trend girişi. En yakın destek 30,76, en yakın direnç 34,65."
+  },
+  {
+   "kod": "XV/USDT@OKX",
+   "ad": "XV (XV/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 80.9,
+   "dosya": "grafik/XV-USDT_OKX.png",
+   "yorum": "XV (XV/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); İtki tutunması. En yakın destek 440,40."
+  },
+  {
+   "kod": "IGVB/USDT",
+   "ad": "IGVB (IGVB/USDT, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 80.8,
+   "dosya": "grafik/IGVB-USDT.png",
+   "yorum": "IGVB (IGVB/USDT, Binance) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Simetrik üçgen – YUKARI KIRILIM. En yakın destek 103,91, en yakın direnç 107,37."
+  },
+  {
+   "kod": "INIT/USDT",
+   "ad": "INIT (INIT/USDT, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 87.3,
+   "dosya": "grafik/INIT-USDT.png",
+   "yorum": "INIT (INIT/USDT, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al görünümde. Öne çıkan: Yüzde stop aşağı kesişim; SuperTrend al sinyaline döndü. En yakın destek 0,2480, en yakın direnç 0,3869."
+  },
+  {
+   "kod": "XMP/USDT@OKX",
+   "ad": "XMP (XMP/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 87.0,
+   "dosya": "grafik/XMP-USDT_OKX.png",
+   "yorum": "XMP (XMP/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Ters omuz-baş-omuz (TOBO) – oluşumda; Fibonacci bant trend girişi. En yakın destek 42,09, en yakın direnç 45,12."
+  }
+ ],
+ "raporlar": [
+  "rapor/BTC-USDT_Teknik.pdf",
+  "rapor/ETH-USDT_Teknik.pdf",
+  "rapor/SOL-USDT_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "Bitcoin (BTC/USDT, Binance)",
+  "etiket": "SAT",
+  "puan": 32.5,
+  "fiyat": 49907.12,
+  "degisim": 0.0141056396955761,
+  "para": "$"
+ }
+}

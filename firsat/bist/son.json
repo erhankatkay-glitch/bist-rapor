@@ -1,0 +1,375 @@
+{
+"4S": {
+"zaman": "2026-12-25T17:07:55.738695+00:00",
+"mum": null,
+"taranan": 526,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+},
+"G": {
+"zaman": "2026-12-25T19:43:06.139800+00:00",
+"mum": "2026-12-25T00:00:00",
+"taranan": 536,
+"firsatlar": [
+{
+"kod": "ORZAX",
+"ad": "Orzaks İlaç",
+"para": "₺",
+"piyasa": "bist",
+"tf": "G",
+"yon": 1,
+"kurulum": "KIRILIM",
+"kurulum_ad": "İkili dip – teyit + Simetrik üçgen – yukarı kırılım + Hacimli kırılım",
+"aciklama": "Fiyat son 20 mumun zirvesini ortalamanın üzerindeki hacimle aştı ve mumun üst bölgesinde kapattı.",
+"plan": {
+"giris": 72.75,
+"bolge": [
+69.4000015258789,
+72.75
+],
+"stop": 66.50152936309644,
+"risk": 6.248470636903562,
+"atr": 3.864629550376622,
+"hedef": [
+{
+"fiyat": 79.25630210876466,
+"etiket": "Fib %38,2",
+"r": 1.0412631325077113
+},
+{
+"fiyat": 87.47500228881836,
+"etiket": "Fib %50",
+"r": 2.356577016118516
+},
+{
+"fiyat": 92.06353399320453,
+"etiket": "direnç (1 temas)",
+"r": 3.090921781585802
+}
+],
+"engel": {
+"fiyat": 78.11353704496234,
+"etiket": "direnç (2 temas)",
+"r": 0.8583759701590357
+},
+"uzak": false,
+"seviye": 69.4000015258789
+},
+"puan": 70.6,
+"puan_kural": 70.6,
+"puan_kaynak": "kural",
+"tah_R": null,
+"zm": {
+"hedef": 0.424,
+"stop": 0.556,
+"yok": 0.021,
+"ort_R": -0.117,
+"medyan_getiri": -0.0552,
+"n": 10000,
+"ufuk": 20,
+"birim": "gün",
+"hedef_ad": "H1"
+},
+"fabrika": true,
+"gecmis": {
+"n": 0
+},
+"piyasa_gecmis": {
+"n": 12871,
+"p1": 0.6136275347680833,
+"p2": 0.34216455597855644,
+"ort_R": 0.2738584539204246,
+"kazanc": 0.6158029679123611
+},
+"p1_harman": 0.6136275347680833,
+"beklenen_R": 0.2738584539204246,
+"teyit": [
+[
+"Günlük puanı 84",
+true
+],
+[
+"Hacim 4,7x",
+true
+],
+[
+"RSI 63",
+true
+],
+[
+"ADX 17",
+false
+],
+[
+"EMA50/SMA200 trend uyumlu",
+true
+],
+[
+"BIST 100 yönü ters",
+false
+],
+[
+"Yapı: yükselen dip",
+true
+],
+[
+"Mum teyidi",
+false
+],
+[
+"H1'e yer var",
+false
+],
+[
+"Toplu sinyal değil",
+true
+],
+[
+"WaveTrend 34 yukarı",
+true
+],
+[
+"Stok. RSI 86 K>D",
+false
+]
+],
+"risk": [
+"78,11 seviyesinde direnç (2 temas) H1'den önce engel (0,9R)"
+],
+"balina": [
+[
+"Balina alımı",
+1,
+"24.12.2026: hacim 20 dönem medyanının 4,1 katı; büyük alıcı girişi."
+],
+[
+"Balina alımı",
+1,
+"25.12.2026: hacim 20 dönem medyanının 4,7 katı; büyük alıcı girişi."
+],
+[
+"Sessiz birikim",
+1,
+"Son 20 mumda fiyat yatay (%11,2) ama OBV alıcılardan yana (+0,25)."
+]
+],
+"ust_puan": null,
+"rsi": 63.33002306467923,
+"adx": 16.899016940934324,
+"hacim_k": 4.7019871824704,
+"mum": "2026-12-25T00:00:00",
+"ekstra": {}
+}
+],
+"adaylar": [
+{
+"kod": "ORZAX",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Simetrik üçgen – yukarı kırılım + Hacimli kırılım",
+"puan": 70.6
+},
+{
+"kod": "GENIL",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Alçalan üçgen – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım + Hacimli kırılım + Sıkışma kırılımı",
+"puan": 69.4
+},
+{
+"kod": "ISSEN",
+"yon": 1,
+"kurulum": "Hacimli kırılım",
+"puan": 62.6
+},
+{
+"kod": "MEDTR",
+"yon": 1,
+"kurulum": "Alçalan kama – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım + Hacimli kırılım",
+"puan": 56.4
+},
+{
+"kod": "INTET",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Alçalan kama – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım + Sıkışma kırılımı",
+"puan": 54.5
+},
+{
+"kod": "SKTAS",
+"yon": 1,
+"kurulum": "Sıkışma kırılımı",
+"puan": 53.3
+},
+{
+"kod": "USHOL",
+"yon": 1,
+"kurulum": "Hacimli kırılım + SuperTrend al dönüşü",
+"puan": 49.5
+},
+{
+"kod": "GLRMK",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Sıkışma kırılımı",
+"puan": 35.6
+},
+{
+"kod": "CELHA",
+"yon": 1,
+"kurulum": "Trend içi geri çekilme",
+"puan": 28.7
+},
+{
+"kod": "ULUUN",
+"yon": 1,
+"kurulum": "Alçalan kama – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım + Sıkışma kırılımı",
+"puan": 20.2
+}
+],
+"grafik": {
+"ORZAX": "grafik/G_ORZAX.png"
+}
+},
+"H": {
+"zaman": "2026-12-25T19:43:17.768770+00:00",
+"mum": "2026-12-25T00:00:00",
+"taranan": 516,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "AHGAZ",
+"yon": 1,
+"kurulum": "İkili dip – teyit + Düşen trend çizgisi kırıldı – kırılım",
+"puan": 70.0
+},
+{
+"kod": "TUPRS",
+"yon": 1,
+"kurulum": "Düşen kanal – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım",
+"puan": 62.0
+},
+{
+"kod": "BIMAS",
+"yon": 1,
+"kurulum": "Düşen kanal – yukarı kırılım",
+"puan": 61.8
+},
+{
+"kod": "ANGEN",
+"yon": 1,
+"kurulum": "Hacimli kırılım",
+"puan": 61.5
+},
+{
+"kod": "ASELS",
+"yon": 1,
+"kurulum": "Trend içi geri çekilme",
+"puan": 53.1
+},
+{
+"kod": "INTEM",
+"yon": 1,
+"kurulum": "Likidite avı dönüşü",
+"puan": 44.3
+},
+{
+"kod": "ISGYO",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım",
+"puan": 41.3
+},
+{
+"kod": "MSGYO",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım",
+"puan": 40.5
+},
+{
+"kod": "TRMET",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım",
+"puan": 39.7
+},
+{
+"kod": "MOPAS",
+"yon": 1,
+"kurulum": "Alçalan kama – yukarı kırılım",
+"puan": 37.1
+},
+{
+"kod": "VERUS",
+"yon": 1,
+"kurulum": "Simetrik üçgen – yukarı kırılım",
+"puan": 32.1
+},
+{
+"kod": "ARSAN",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım",
+"puan": 31.4
+},
+{
+"kod": "TSKB",
+"yon": 1,
+"kurulum": "Likidite avı dönüşü",
+"puan": 25.2
+},
+{
+"kod": "TNZTP",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım",
+"puan": 24.4
+},
+{
+"kod": "ISGSY",
+"yon": 1,
+"kurulum": "Likidite avı dönüşü",
+"puan": 24.1
+},
+{
+"kod": "TATGD",
+"yon": 1,
+"kurulum": "Alçalan kama – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım",
+"puan": 23.8
+},
+{
+"kod": "AYDEM",
+"yon": 1,
+"kurulum": "Likidite avı dönüşü",
+"puan": 15.3
+}
+],
+"grafik": {}
+},
+"A": {
+"zaman": "2026-11-30T15:52:40.208051+00:00",
+"mum": "2026-11-30T00:00:00",
+"taranan": 278,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "GARAN",
+"yon": 1,
+"kurulum": "Alçalan üçgen – yukarı kırılım + Trend içi geri çekilme",
+"puan": 64.0
+},
+{
+"kod": "TAVHL",
+"yon": 1,
+"kurulum": "Düşen trend çizgisi kırıldı – kırılım",
+"puan": 62.7
+},
+{
+"kod": "THYAO",
+"yon": 1,
+"kurulum": "Trend içi geri çekilme",
+"puan": 49.1
+},
+{
+"kod": "PGSUS",
+"yon": 1,
+"kurulum": "Alçalan kama – yukarı kırılım + Düşen trend çizgisi kırıldı – kırılım",
+"puan": 26.2
+}
+],
+"grafik": {}
+}
+}

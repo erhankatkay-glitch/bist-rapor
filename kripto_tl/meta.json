@@ -1,0 +1,86 @@
+{
+ "piyasa": "kripto_tl",
+ "baslik": "Kapanış Teknik Bülteni – Kripto TL Pariteleri",
+ "uretim": "26.12.2026 03:43",
+ "kapanis": "2026-12-25",
+ "adet": 330,
+ "hata": 0,
+ "grafikler": [
+  {
+   "kod": "BTC/TRY",
+   "ad": "Bitcoin (BTC/TRY, Binance)",
+   "etiket": "SAT",
+   "puan": 37.3,
+   "dosya": "grafik/BTC-TRY.png",
+   "yorum": "Bitcoin (BTC/TRY, Binance) teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; İkili dip – oluşumda. En yakın destek 2.180.395, en yakın direnç 2.609.479."
+  },
+  {
+   "kod": "ETH/TRY",
+   "ad": "Ethereum (ETH/TRY, Binance)",
+   "etiket": "SAT",
+   "puan": 36.4,
+   "dosya": "grafik/ETH-TRY.png",
+   "yorum": "Ethereum (ETH/TRY, Binance) teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) sat, uzun vadede (aylık) güçlü sat görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; Yapı kırılımı yukarı (BOS). En yakın destek 78.012,00, en yakın direnç 85.811,17."
+  },
+  {
+   "kod": "VVV/TRY@OKX",
+   "ad": "VVV (VVV/TRY, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 84.5,
+   "dosya": "grafik/VVV-TRY_OKX.png",
+   "yorum": "VVV (VVV/TRY, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: İtki tutunması; Yükselen trend çizgisi kırıldı – KIRILIM. En yakın destek 1.465,00, en yakın direnç 1.768,20."
+  },
+  {
+   "kod": "SOMI/TRY",
+   "ad": "SOMI (SOMI/TRY, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 78.1,
+   "dosya": "grafik/SOMI-TRY.png",
+   "yorum": "SOMI (SOMI/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); İtki tutunması. En yakın destek 7,86, en yakın direnç 9,31."
+  },
+  {
+   "kod": "CATI/TRY",
+   "ad": "CATI (CATI/TRY, Binance)",
+   "etiket": "AL",
+   "puan": 74.2,
+   "dosya": "grafik/CATI-TRY.png",
+   "yorum": "CATI (CATI/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); İtki tutunması. En yakın destek 2,51, en yakın direnç 2,79."
+  },
+  {
+   "kod": "AERO/TRY",
+   "ad": "AERO (AERO/TRY, Binance)",
+   "etiket": "AL",
+   "puan": 73.1,
+   "dosya": "grafik/AERO-TRY.png",
+   "yorum": "AERO (AERO/TRY, Binance) teknik olarak kısa vadede (günlük) al görünümde. Öne çıkan: Simetrik üçgen – YUKARI KIRILIM; Yüzde stop aşağı kesişim. En yakın destek 19,88, en yakın direnç 22,76."
+  },
+  {
+   "kod": "INIT/TRY",
+   "ad": "INIT (INIT/TRY, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 84.6,
+   "dosya": "grafik/INIT-TRY.png",
+   "yorum": "INIT (INIT/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al görünümde. Öne çıkan: Yüzde stop aşağı kesişim; Gizli pozitif uyumsuzluk (RSI). En yakın destek 12,49, en yakın direnç 19,57."
+  },
+  {
+   "kod": "SENT/TRY",
+   "ad": "SENT (SENT/TRY, Binance)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 78.0,
+   "dosya": "grafik/SENT-TRY.png",
+   "yorum": "SENT (SENT/TRY, Binance) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al görünümde. Öne çıkan: Yutan boğa; İkili tepe – oluşumda. En yakın destek 1,32, en yakın direnç 1,50."
+  }
+ ],
+ "raporlar": [
+  "rapor/BTC-TRY_Teknik.pdf",
+  "rapor/ETH-TRY_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "Bitcoin (BTC/TRY, Binance)",
+  "etiket": "SAT",
+  "puan": 37.3,
+  "fiyat": 2567522.0,
+  "degisim": 0.015687540399689004,
+  "para": "₺"
+ }
+}

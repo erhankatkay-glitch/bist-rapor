@@ -1,0 +1,425 @@
+{
+ "zaman": "2026-12-26T12:02:29+00:00",
+ "kaynak": "Deribit herkese açık API",
+ "paralar": {
+  "BTC": {
+   "para": "BTC",
+   "endeks": 49226.92,
+   "zaman": "2026-12-26T12:02:29+00:00",
+   "dvol": null,
+   "gerceklesen_30g": 0.8982048842123115,
+   "oynaklik_primi": null,
+   "vade_yapisi": [
+    {
+     "vade_ad": "27 Ara 2026",
+     "gun": 0.83,
+     "atm_iv": 0.4384
+    },
+    {
+     "vade_ad": "28 Ara 2026",
+     "gun": 1.83,
+     "atm_iv": 0.48929999999999996
+    },
+    {
+     "vade_ad": "29 Ara 2026",
+     "gun": 2.83,
+     "atm_iv": 0.5380499999999999
+    },
+    {
+     "vade_ad": "30 Ara 2026",
+     "gun": 3.83,
+     "atm_iv": 0.56035
+    },
+    {
+     "vade_ad": "1 Oca 2027",
+     "gun": 5.83,
+     "atm_iv": 0.58285
+    },
+    {
+     "vade_ad": "8 Oca 2027",
+     "gun": 12.83,
+     "atm_iv": 0.5750500000000001
+    },
+    {
+     "vade_ad": "15 Oca 2027",
+     "gun": 19.83,
+     "atm_iv": 0.576875
+    },
+    {
+     "vade_ad": "29 Oca 2027",
+     "gun": 33.83,
+     "atm_iv": 0.5812
+    },
+    {
+     "vade_ad": "26 Şub 2027",
+     "gun": 61.83,
+     "atm_iv": 0.5778
+    },
+    {
+     "vade_ad": "26 Mar 2027",
+     "gun": 89.83,
+     "atm_iv": 0.5785
+    },
+    {
+     "vade_ad": "25 Haz 2027",
+     "gun": 180.83,
+     "atm_iv": 0.5764
+    },
+    {
+     "vade_ad": "24 Eyl 2027",
+     "gun": 271.83,
+     "atm_iv": 0.57625
+    },
+    {
+     "vade_ad": "31 Ara 2027",
+     "gun": 369.83,
+     "atm_iv": 0.60255
+    }
+   ],
+   "ters_yapi": false,
+   "skew_25d": 8.67000000000001,
+   "skew_vade": "29 Oca 2027",
+   "pc_oi": 0.7854302520018308,
+   "pc_hacim": 1.17956945412464,
+   "oi_toplam": 315197.0,
+   "oi_usd": 15516177503.24,
+   "buyuk_vadeler": [
+    {
+     "vade": "2027-01-01T08:00:00+00:00",
+     "vade_ad": "1 Oca 2027",
+     "gun": 5.83,
+     "vadeli": 49254.24,
+     "atm_iv": 0.58285,
+     "oi": 17335.1,
+     "pc_oi": 1.3162261831591886,
+     "max_pain": 47000.0,
+     "call_duvari": 52000.0,
+     "call_duvari_oi": 1309.5,
+     "put_duvari": 46000.0,
+     "put_duvari_oi": 1970.9,
+     "beklenen_hareket": 0.07367232641648398,
+     "aralik": [
+      45625.56555332415,
+      52882.914446675844
+     ]
+    },
+    {
+     "vade": "2027-01-29T08:00:00+00:00",
+     "vade_ad": "29 Oca 2027",
+     "gun": 33.83,
+     "vadeli": 49361.76,
+     "atm_iv": 0.5812,
+     "oi": 84336.70000000001,
+     "pc_oi": 0.8271742686358919,
+     "max_pain": 52000.0,
+     "call_duvari": 60000.0,
+     "call_duvari_oi": 4912.1,
+     "put_duvari": 42000.0,
+     "put_duvari_oi": 4283.9,
+     "beklenen_hareket": 0.17694588541361797,
+     "aralik": [
+      40627.39967122549,
+      58096.12032877451
+     ]
+    },
+    {
+     "vade": "2027-02-26T08:00:00+00:00",
+     "vade_ad": "26 Şub 2027",
+     "gun": 61.83,
+     "vadeli": 49473.63,
+     "atm_iv": 0.5778,
+     "oi": 29675.2,
+     "pc_oi": 0.997294332231772,
+     "max_pain": 49000.0,
+     "call_duvari": 60000.0,
+     "call_duvari_oi": 1344.1,
+     "put_duvari": 40000.0,
+     "put_duvari_oi": 1711.2,
+     "beklenen_hareket": 0.2378134218830208,
+     "aralik": [
+      37708.13675672552,
+      61239.12324327447
+     ]
+    },
+    {
+     "vade": "2027-03-26T08:00:00+00:00",
+     "vade_ad": "26 Mar 2027",
+     "gun": 89.83,
+     "vadeli": 49632.53,
+     "atm_iv": 0.5785,
+     "oi": 90581.9,
+     "pc_oi": 0.5605783908014292,
+     "max_pain": 55000.0,
+     "call_duvari": 60000.0,
+     "call_duvari_oi": 4244.1,
+     "put_duvari": 40000.0,
+     "put_duvari_oi": 4193.3,
+     "beklenen_hareket": 0.2869931350559507,
+     "aralik": [
+      35388.334614541476,
+      63876.72538545852
+     ]
+    }
+   ],
+   "yakin_vade": {
+    "vade": "2026-12-27T08:00:00+00:00",
+    "vade_ad": "27 Ara 2026",
+    "gun": 0.83,
+    "vadeli": 49237.15,
+    "atm_iv": 0.4384,
+    "oi": 1986.3000000000002,
+    "pc_oi": 0.5977316602316602,
+    "max_pain": 48500.0,
+    "call_duvari": 52000.0,
+    "call_duvari_oi": 122.3,
+    "put_duvari": 49000.0,
+    "put_duvari_oi": 184.3,
+    "beklenen_hareket": 0.020925816813202634,
+    "aralik": [
+     48206.822418695825,
+     50267.477581304185
+    ]
+   },
+   "ay_vade": {
+    "vade": "2027-01-29T08:00:00+00:00",
+    "vade_ad": "29 Oca 2027",
+    "gun": 33.83,
+    "vadeli": 49361.76,
+    "atm_iv": 0.5812,
+    "oi": 84336.70000000001,
+    "pc_oi": 0.8271742686358919,
+    "max_pain": 52000.0,
+    "call_duvari": 60000.0,
+    "call_duvari_oi": 4912.1,
+    "put_duvari": 42000.0,
+    "put_duvari_oi": 4283.9,
+    "beklenen_hareket": 0.17694588541361797,
+    "aralik": [
+     40627.39967122549,
+     58096.12032877451
+    ]
+   },
+   "greeks_atm_30g": {
+    "delta": 0.5517339905149455,
+    "gamma": 4.529045849626003e-05,
+    "vega": 59.44883118936251,
+    "theta": -51.06417745488283,
+    "strike": 49000.0
+   },
+   "yorum": [
+    "25Δ çarpıklık +8,7 puan (29 Oca 2027): put'lar pahalı — düşüşe karşı korunma talebi güçlü.",
+    "Put/call (açık pozisyon) 0,79."
+   ]
+  },
+  "ETH": {
+   "para": "ETH",
+   "endeks": 1572.4,
+   "zaman": "2026-12-26T12:02:30+00:00",
+   "dvol": null,
+   "gerceklesen_30g": 0.77115694307836,
+   "oynaklik_primi": null,
+   "vade_yapisi": [
+    {
+     "vade_ad": "27 Ara 2026",
+     "gun": 0.83,
+     "atm_iv": 0.4811
+    },
+    {
+     "vade_ad": "28 Ara 2026",
+     "gun": 1.83,
+     "atm_iv": 0.51105
+    },
+    {
+     "vade_ad": "29 Ara 2026",
+     "gun": 2.83,
+     "atm_iv": 0.54755
+    },
+    {
+     "vade_ad": "30 Ara 2026",
+     "gun": 3.83,
+     "atm_iv": 0.5660499999999999
+    },
+    {
+     "vade_ad": "1 Oca 2027",
+     "gun": 5.83,
+     "atm_iv": 0.58165
+    },
+    {
+     "vade_ad": "8 Oca 2027",
+     "gun": 12.83,
+     "atm_iv": 0.6063
+    },
+    {
+     "vade_ad": "15 Oca 2027",
+     "gun": 19.83,
+     "atm_iv": 0.61645
+    },
+    {
+     "vade_ad": "29 Oca 2027",
+     "gun": 33.83,
+     "atm_iv": 0.6282500000000001
+    },
+    {
+     "vade_ad": "26 Şub 2027",
+     "gun": 61.83,
+     "atm_iv": 0.63495
+    },
+    {
+     "vade_ad": "26 Mar 2027",
+     "gun": 89.83,
+     "atm_iv": 0.64275
+    },
+    {
+     "vade_ad": "25 Haz 2027",
+     "gun": 180.83,
+     "atm_iv": 0.6488499999999999
+    },
+    {
+     "vade_ad": "24 Eyl 2027",
+     "gun": 271.83,
+     "atm_iv": 0.6424
+    },
+    {
+     "vade_ad": "31 Ara 2027",
+     "gun": 369.83,
+     "atm_iv": 0.6376
+    }
+   ],
+   "ters_yapi": false,
+   "skew_25d": 4.989999999999995,
+   "skew_vade": "29 Oca 2027",
+   "pc_oi": 0.7697774365105207,
+   "pc_hacim": 1.3325407975791634,
+   "oi_toplam": 1092496.0,
+   "oi_usd": 1717840710.4,
+   "buyuk_vadeler": [
+    {
+     "vade": "2027-01-01T08:00:00+00:00",
+     "vade_ad": "1 Oca 2027",
+     "gun": 5.83,
+     "vadeli": 1572.85,
+     "atm_iv": 0.58165,
+     "oi": 75725.0,
+     "pc_oi": 1.6046503628796478,
+     "max_pain": 1500.0,
+     "call_duvari": 2000.0,
+     "call_duvari_oi": 8963.0,
+     "put_duvari": 1200.0,
+     "put_duvari_oi": 11531.0,
+     "beklenen_hareket": 0.07352056240800724,
+     "aralik": [
+      1457.2131834165657,
+      1688.4868165834341
+     ]
+    },
+    {
+     "vade": "2027-01-29T08:00:00+00:00",
+     "vade_ad": "29 Oca 2027",
+     "gun": 33.83,
+     "vadeli": 1575.31,
+     "atm_iv": 0.6282500000000001,
+     "oi": 338591.0,
+     "pc_oi": 1.1832607924686462,
+     "max_pain": 1700.0,
+     "call_duvari": 1750.0,
+     "call_duvari_oi": 13260.0,
+     "put_duvari": 1400.0,
+     "put_duvari_oi": 28280.0,
+     "beklenen_hareket": 0.19127018352051203,
+     "aralik": [
+      1274.000167198302,
+      1876.6198328016976
+     ]
+    },
+    {
+     "vade": "2027-03-26T08:00:00+00:00",
+     "vade_ad": "26 Mar 2027",
+     "gun": 89.83,
+     "vadeli": 1582.83,
+     "atm_iv": 0.64275,
+     "oi": 286276.0,
+     "pc_oi": 0.44517418762084093,
+     "max_pain": 1900.0,
+     "call_duvari": 2400.0,
+     "call_duvari_oi": 15688.0,
+     "put_duvari": 1000.0,
+     "put_duvari_oi": 8902.0,
+     "beklenen_hareket": 0.31886745704933983,
+     "aralik": [
+      1078.1170229585935,
+      2087.542977041406
+     ]
+    },
+    {
+     "vade": "2027-06-25T08:00:00+00:00",
+     "vade_ad": "25 Haz 2027",
+     "gun": 180.83,
+     "vadeli": 1597.44,
+     "atm_iv": 0.6488499999999999,
+     "oi": 165077.0,
+     "pc_oi": 0.5290853850571519,
+     "max_pain": 1900.0,
+     "call_duvari": 2500.0,
+     "call_duvari_oi": 7359.0,
+     "put_duvari": 1000.0,
+     "put_duvari_oi": 6618.0,
+     "beklenen_hareket": 0.4567042237806178,
+     "aralik": [
+      867.8824047638899,
+      2326.99759523611
+     ]
+    }
+   ],
+   "yakin_vade": {
+    "vade": "2026-12-27T08:00:00+00:00",
+    "vade_ad": "27 Ara 2026",
+    "gun": 0.83,
+    "vadeli": 1572.53,
+    "atm_iv": 0.4811,
+    "oi": 10888.0,
+    "pc_oi": 0.7323786793953858,
+    "max_pain": 1560.0,
+    "call_duvari": 1800.0,
+    "call_duvari_oi": 896.0,
+    "put_duvari": 1300.0,
+    "put_duvari_oi": 1328.0,
+    "beklenen_hareket": 0.02296380011652491,
+    "aralik": [
+     1536.418735402761,
+     1608.641264597239
+    ]
+   },
+   "ay_vade": {
+    "vade": "2027-01-29T08:00:00+00:00",
+    "vade_ad": "29 Oca 2027",
+    "gun": 33.83,
+    "vadeli": 1575.31,
+    "atm_iv": 0.6282500000000001,
+    "oi": 338591.0,
+    "pc_oi": 1.1832607924686462,
+    "max_pain": 1700.0,
+    "call_duvari": 1750.0,
+    "call_duvari_oi": 13260.0,
+    "put_duvari": 1400.0,
+    "put_duvari_oi": 28280.0,
+    "beklenen_hareket": 0.19127018352051203,
+    "aralik": [
+     1274.000167198302,
+     1876.6198328016976
+    ]
+   },
+   "greeks_atm_30g": {
+    "delta": 0.5057159983803191,
+    "gamma": 0.0013238908498712598,
+    "vega": 1.9131379742811334,
+    "theta": -1.7763411423466415,
+    "strike": 1600.0
+   },
+   "yorum": [
+    "25Δ çarpıklık +5,0 puan (29 Oca 2027): put'lar pahalı — düşüşe karşı korunma talebi güçlü.",
+    "Put/call (açık pozisyon) 0,77."
+   ]
+  }
+ },
+ "cuma_karti": "2026-12-25"
+}

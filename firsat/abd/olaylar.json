@@ -1,0 +1,57 @@
+[
+{
+"zaman": "2026-12-21T18:35:29.756891+00:00",
+"id": "abd-AHR.US-G-AL-202611240000",
+"metin": "✅ <b>AHR (American Healthcare REIT, In)</b> AL (günlük) H1 görüldü: 64,17 (+%7,4) → pozisyonun yarısını kapat, stopu girişe (59,75) çek",
+"kart": {
+"tur": "hedef",
+"sol": "AHR (American Healthcare REIT, In) · AL · günlük",
+"sag": "H1 görüldü",
+"alt": "H1 seviyesi 64,17 (+%7,4) · pozisyonun yarısını kapat, stopu girişe (59,75) çek"
+}
+},
+{
+"zaman": "2026-12-23T18:36:01.597538+00:00",
+"id": "abd-DLTR.US-G-AL-202611240000",
+"metin": "⌛ <b>DLTR (Dollar Tree, Inc.)</b> AL (günlük) süre doldu, 147,54 seviyesinden kapatıldı · sonuç −0,39R (−%4,6)",
+"kart": {
+"tur": "sure",
+"sol": "DLTR (Dollar Tree, Inc.) · AL · günlük",
+"sag": "−0,39R (−%4,6)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 147,54 · sonuç −%4,6"
+}
+},
+{
+"zaman": "2026-12-23T18:36:01.598631+00:00",
+"id": "abd-AHR.US-G-AL-202611240000",
+"metin": "⌛ <b>AHR (American Healthcare REIT, In)</b> AL (günlük) süre doldu, 65,10 seviyesinden kapatıldı · sonuç +1,59R (+%8,2)",
+"kart": {
+"tur": "sure",
+"sol": "AHR (American Healthcare REIT, In) · AL · günlük",
+"sag": "+1,59R (+%8,2)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 65,10 · sonuç +%8,2"
+}
+},
+{
+"zaman": "2026-12-23T18:36:01.599583+00:00",
+"id": "abd-NATL.US-G-AL-202611240000",
+"metin": "⌛ <b>NATL (NCR Atleos Corporation Commo)</b> AL (günlük) süre doldu, 49,83 seviyesinden kapatıldı · sonuç +0,53R (+%2,3)",
+"kart": {
+"tur": "sure",
+"sol": "NATL (NCR Atleos Corporation Commo) · AL · günlük",
+"sag": "+0,53R (+%2,3)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 49,83 · sonuç +%2,3"
+}
+},
+{
+"zaman": "2026-12-24T18:35:47.974538+00:00",
+"id": "abd-WTRG.US-G-AL-202611250000",
+"metin": "⌛ <b>WTRG (Essential Utilities, Inc. Co)</b> AL (günlük) süre doldu, 46,72 seviyesinden kapatıldı · sonuç +0,19R (+%1,0)",
+"kart": {
+"tur": "sure",
+"sol": "WTRG (Essential Utilities, Inc. Co) · AL · günlük",
+"sag": "+0,19R (+%1,0)",
+"alt": "Süre doldu, piyasadan kapatıldı · çıkış 46,72 · sonuç +%1,0"
+}
+}
+]

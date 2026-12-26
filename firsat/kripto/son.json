@@ -1,0 +1,33 @@
+{
+"4S": {
+"zaman": "2026-12-26T12:02:29.169930+00:00",
+"mum": "2026-12-26T08:00:00",
+"taranan": 65,
+"firsatlar": [],
+"adaylar": [
+{
+"kod": "DOT/USDT",
+"yon": 1,
+"kurulum": "Likidite avı dönüşü",
+"puan": 14.1
+}
+],
+"grafik": {}
+},
+"G": {
+"zaman": "2026-12-26T00:02:57.724525+00:00",
+"mum": null,
+"taranan": 61,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+},
+"H": {
+"zaman": "2026-12-21T00:21:04.249463+00:00",
+"mum": null,
+"taranan": 70,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+}
+}
