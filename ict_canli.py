@@ -234,6 +234,7 @@ def guncelle(cikti, pz, tf, GEC):
                 if Ef <= S: bek.pop(b["id"]); continue   # boşlukla stopun da altında açıldı: testte (braket → None) işlem yok; canlıda bütün piyasanın taramasını düşürüyordu
                 g = Ef if b["yon"] > 0 else 1 / Ef; rp = abs(g - b["stop"]) / g
                 x = {**b, "giris": g, "risk_yuzde": round(rp, 5), "dolum_mum": str(ix[dolum]), "limit": True, "acilis": _utc(ix[dolum], tz),
+                     "oto": bool(b.get("oto")) and (b["model"], pz, tf, "uzun" if b["yon"] > 0 else "kisa") in GEC,   # emir beklerken kural testten düştüyse oto hesap girmez
                      "durum": "açık", "hedefler": [b["hedef_erl"]] if b.get("hedef_erl") else [g * (1 + b["yon"] * 2 * rp), g * (1 + b["yon"] * 4 * rp)], "stop_guncel": b["stop"]}
                 bek.pop(b["id"]); x = degerle(x, d); yeni += 1
                 if x["durum"] == "kapandı": kapali.append(x); kap += 1

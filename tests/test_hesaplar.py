@@ -2357,3 +2357,7 @@ def test_ict_canli_bosluklu_dolum_taramayi_dusurmez(monkeypatch, tmp_path):
     monkeypatch.setattr(IC, "_ref", lambda *a: None)
     IC.guncelle(str(tmp_path), "bist", "G", set())
     o = json.load(open(tmp_path / "ict" / "kayit_bist_G.json")); assert o["acik"] == [] and o["bekleyen"] == [] and o["kapali"] == []
+    b2 = {**b, "id": "y", "oto": True}; d.iloc[-1] = [100, 101, 97, 99]; K["bekleyen"] = [b2]   # normal dolum, kural artık geçenlerde değil
+    IC.guncelle(str(tmp_path), "bist", "G", set()); o = json.load(open(tmp_path / "ict" / "kayit_bist_G.json")); assert o["acik"][0]["oto"] is False
+    K.update(bekleyen=[dict(b2)], acik=[]); IC.guncelle(str(tmp_path), "bist", "G", {("OTE79", "bist", "G", "uzun")})
+    o = json.load(open(tmp_path / "ict" / "kayit_bist_G.json")); assert o["acik"][0]["oto"] is True
