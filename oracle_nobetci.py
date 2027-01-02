@@ -10,6 +10,7 @@ her NOBET_DK dakikada bir:
 Kullanım: python oracle_nobetci.py"""
 import datetime as dt
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -62,7 +63,8 @@ def calis(*a, sure=900):
 def aynala(tam):
     """Binance aynalaması + işaret fiyatları (+ saatte bir liste / mumlar) → tek yayın."""
     gh = os.environ["GH_URL"]
-    subprocess.run(["rm", "-rf", "onceki", "cikti"])
+    subprocess.run(["rm", "-rf", "onceki", "cikti", "gecici"]); os.makedirs("gecici")
+    os.environ["TMPDIR"] = os.path.abspath("gecici")   # yayinla.py süre aşımında öldürülünce ~300 MB'lık klonu /tmp'de kalıyordu → 21.12'de disk doldu, sunucu durdu
     r = subprocess.run(f'git clone -q --depth 1 --filter=blob:none --sparse --branch bulten "{gh}" onceki && '
                        'git -C onceki sparse-checkout set oto gercek yonetim degerlendirme vadeli_mum', shell=True)
     if r.returncode != 0: subprocess.run(f'git clone -q --depth 1 --branch bulten "{gh}" onceki', shell=True)
@@ -75,6 +77,8 @@ def aynala(tam):
 
 def main():
     if not TOK: log("GH_TOKEN yok"); return
+    subprocess.run("find /tmp -maxdepth 1 -user $(id -un) -name 'tmp*' -mmin +60 -exec rm -rf {} +", shell=True)   # eski koşulardan kalan klonlar
+    log("boş disk (GB):", round(shutil.disk_usage(".").free / 1e9, 1))
     bas = time.time(); son_saat = None
     while time.time() - bas < SURE:
         t = time.time()

@@ -2343,3 +2343,17 @@ def test_yonetici_test_kalan_ejma_askida():
     out = SY.kararlar(lambda y: D.get(y), dt.datetime(2026, 12, 21, tzinfo=dt.timezone.utc))
     assert out["ejmaG_kripto_spot"]["durum"] == "askıda" and "test kaldı" in out["ejmaG_kripto_spot"]["neden"]
     assert out["ejmaG_bist"]["durum"] == "aktif"
+
+
+def test_ict_canli_bosluklu_dolum_taramayi_dusurmez(monkeypatch, tmp_path):
+    """Limit emir stopun altında açılan mumda dolarsa işlem yok (testteki gibi); 21.12–02.01'de ICT BIST bütünüyle çöküyordu."""
+    import json, numpy as np, pandas as pd, ict_canli as IC
+    ix = pd.date_range(end="2027-01-01", periods=80, freq="D"); c = np.full(80, 100.0)
+    d = pd.DataFrame({"Open": c, "High": c + 1, "Low": c - 1, "Close": c}, index=ix)
+    d.iloc[-1] = [80, 82, 78, 81]
+    b = {"id": "x", "kod": "AAA", "model": "OTE79", "yon": 1, "giris": 98.0, "stop": 90.0, "sinyal_mum": str(ix[-2]), "gec_n": 5, "tut": 10}
+    K = {"acik": [], "kapali": [], "bekleyen": [b], "son_bar": {"AAA": str(ix[-2])}}
+    monkeypatch.setattr(IC, "_onceki", lambda y: K if "kayit" in y else None); monkeypatch.setattr(IC, "veri", lambda pz, tf: ({"AAA": d}, "Europe/Istanbul"))
+    monkeypatch.setattr(IC, "_ref", lambda *a: None)
+    IC.guncelle(str(tmp_path), "bist", "G", set())
+    o = json.load(open(tmp_path / "ict" / "kayit_bist_G.json")); assert o["acik"] == [] and o["bekleyen"] == [] and o["kapali"] == []

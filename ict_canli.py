@@ -230,7 +230,9 @@ def guncelle(cikti, pz, tf, GEC):
             if dolum is None and iptal is None and yetti: iptal = "süresinde dolmadı"
             if iptal: bek.pop(b["id"]); continue
             if dolum is not None:
-                Ef = min(o[dolum], E); g = Ef if b["yon"] > 0 else 1 / Ef; rp = abs(g - b["stop"]) / g
+                Ef = min(o[dolum], E)
+                if Ef <= S: bek.pop(b["id"]); continue   # boşlukla stopun da altında açıldı: testte (braket → None) işlem yok; canlıda bütün piyasanın taramasını düşürüyordu
+                g = Ef if b["yon"] > 0 else 1 / Ef; rp = abs(g - b["stop"]) / g
                 x = {**b, "giris": g, "risk_yuzde": round(rp, 5), "dolum_mum": str(ix[dolum]), "limit": True, "acilis": _utc(ix[dolum], tz),
                      "durum": "açık", "hedefler": [b["hedef_erl"]] if b.get("hedef_erl") else [g * (1 + b["yon"] * 2 * rp), g * (1 + b["yon"] * 4 * rp)], "stop_guncel": b["stop"]}
                 bek.pop(b["id"]); x = degerle(x, d); yeni += 1

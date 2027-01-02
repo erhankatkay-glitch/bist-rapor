@@ -51,7 +51,7 @@ def calistir(cikti, adet=120):
         t0 = pd.Timestamp(a["t"])
         f = FON[(FON.index > t0) & (FON.index <= son)].sum() if len(FON.columns) else pd.Series(dtype=float)
         def bacak(kodlar, yon):
-            r = [(px.get(k) / p0 - 1) * yon + (-(f.get(k, 0.0) or 0.0) if yon > 0 else (f.get(k, 0.0) or 0.0)) for k, p0 in kodlar.items() if px.get(k) == px.get(k) and p0]
+            r = [(px.get(k) / p0 - 1) * yon + (-(f.get(k, 0.0) or 0.0) if yon > 0 else (f.get(k, 0.0) or 0.0)) for k, p0 in kodlar.items() if pd.notna(px.get(k)) and p0]
             return float(np.mean(r)) if r else 0.0
         net = (bacak(a["uzun"], 1) + bacak(a["kisa"], -1)) / 2 - a.get("devir", 1.0) * Y.MAL / 2
         D["hafta"].append({"ad": ad, "bas": a["t"], "bit": str(son.date()), "getiri": round(net, 5)})
