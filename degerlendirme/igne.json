@@ -1,0 +1,142 @@
+{
+ "zaman": "2026-12-18T11:02+00:00",
+ "evren": 120,
+ "gun": 730,
+ "sinir": "2026-04-01 07:00:00",
+ "kurallar": "İĞNE (likidite süpürme) STRATEJİSİNİN GEÇMİŞ TESTİ — bütün Binance vadeli coinleri, saatlik, işlem en çok 24 saat.\n\nSinyal canlıdaki igne.tetik() fonksiyonunun KENDİSİ: her saat kapanışında yalnız o ana kadarki son 300 saatlik mum (geleceğe bakmaz).\n  (fiyata %2 içinde en az 2 süpürülmemiş likidite seviyesi, en yakını 1,5 ATR içinde, son 3 saatte o yöne ≥ %0,4 hareket)\nÜç işlem biçimi (hepsi sinyalden SONRAKİ mumdan; boşluklu açılışta stop / hedef açılıştan dolar; aynı mumda stop + hedef → stop sayılır):\n  V1 iğneye doğru   : sinyal yönünde piyasadan gir, hedef en yakın seviye, stop 1 ATR ters yönde\n  V2 süpürme dönüşü : 6 saat içinde bir mum seviyeyi fitille delip seviyenin öbür yanında kapanırsa ERTESİ mum ters yönde gir;\n                      stop fitilin ucu ± 0,1 ATR, hedef 2R\n  V3 limit karşılama: seviyeye 6 saat geçerli limit emir (ters yönde); stop seviyenin 1 ATR ötesi, hedef sinyal anındaki fiyat\nHepsi 24 saatte kapanır. Maliyet: gidiş-dönüş %0,15 (vadeli taker %0,05 × 2 + kayma), R'den düşülür. Coin başına aynı anda tek işlem.\nKarşılaştırma: her işlem için aynı coinde rastgele 5 saatte AYNI geometri (stop / hedef ATR katı, yön, süre) → FAZLA getiri.\nSeçim yalnız ilk %60 dönemde (biçim), sınama son %40: fazla ≥ 0,05R, güne göre kümelenmiş t ≥ 2, DSR (3 deneme) ≥ 0,95,\n2 kat maliyette artı, sınamanın 3 diliminin en az 2'si artı. Geçerse Kripto Vadeli Ekibi'ne strateji olarak bağlanabilir; geçmezse işlem açmaz.",
+ "bicim": {
+  "V1": {
+   "egitim": {
+    "n": 46214,
+    "ort_R": -0.166,
+    "rastgele_R": -0.17,
+    "fazla_R": 0.004,
+    "kazanma": 0.573,
+    "t_kume": 0.47,
+    "uzun": 21976,
+    "kisa": 24238,
+    "maliyet2x_R": -0.305
+   },
+   "sinama": {
+    "n": 31426,
+    "ort_R": -0.182,
+    "rastgele_R": -0.161,
+    "fazla_R": -0.021,
+    "kazanma": 0.557,
+    "t_kume": -1.92,
+    "uzun": 14714,
+    "kisa": 16712,
+    "maliyet2x_R": -0.336
+   },
+   "olcut_sinama": {
+    "n": 31426,
+    "beklenti": -0.182,
+    "kazanma": 0.557,
+    "kar_faktoru": 0.607,
+    "toplam": -5706.72,
+    "en_buyuk_dusus": -5726.95,
+    "toparlanma": -1.0,
+    "kuyruk_cvar5": -1.306,
+    "en_kotu": -2.151,
+    "sharpe_yillik": -16.57,
+    "sortino_yillik": -6.63,
+    "calmar": -1.36,
+    "hafta": 38
+   }
+  },
+  "V2": {
+   "egitim": {
+    "n": 19247,
+    "ort_R": -0.237,
+    "rastgele_R": -0.207,
+    "fazla_R": -0.03,
+    "kazanma": 0.33,
+    "t_kume": -2.07,
+    "uzun": 10037,
+    "kisa": 9210,
+    "maliyet2x_R": -0.42
+   },
+   "sinama": {
+    "n": 12404,
+    "ort_R": -0.237,
+    "rastgele_R": -0.188,
+    "fazla_R": -0.049,
+    "kazanma": 0.337,
+    "t_kume": -2.38,
+    "uzun": 6574,
+    "kisa": 5830,
+    "maliyet2x_R": -0.432
+   },
+   "olcut_sinama": {
+    "n": 12404,
+    "beklenti": -0.237,
+    "kazanma": 0.337,
+    "kar_faktoru": 0.695,
+    "toplam": -2938.29,
+    "en_buyuk_dusus": -2982.27,
+    "toparlanma": -0.99,
+    "kuyruk_cvar5": -1.682,
+    "en_kotu": -5.183,
+    "sharpe_yillik": -13.83,
+    "sortino_yillik": -6.41,
+    "calmar": -1.35,
+    "hafta": 38
+   }
+  },
+  "V3": {
+   "egitim": {
+    "n": 30237,
+    "ort_R": -0.181,
+    "rastgele_R": -0.173,
+    "fazla_R": -0.007,
+    "kazanma": 0.559,
+    "t_kume": -0.71,
+    "uzun": 16022,
+    "kisa": 14215,
+    "maliyet2x_R": -0.318
+   },
+   "sinama": {
+    "n": 19970,
+    "ort_R": -0.179,
+    "rastgele_R": -0.167,
+    "fazla_R": -0.011,
+    "kazanma": 0.558,
+    "t_kume": -0.86,
+    "uzun": 10713,
+    "kisa": 9257,
+    "maliyet2x_R": -0.332
+   },
+   "olcut_sinama": {
+    "n": 19970,
+    "beklenti": -0.179,
+    "kazanma": 0.558,
+    "kar_faktoru": 0.632,
+    "toplam": -3566.5,
+    "en_buyuk_dusus": -3580.98,
+    "toparlanma": -1.0,
+    "kuyruk_cvar5": -1.319,
+    "en_kotu": -3.338,
+    "sharpe_yillik": -15.61,
+    "sortino_yillik": -6.56,
+    "calmar": -1.36,
+    "hafta": 38
+   }
+  }
+ },
+ "secilen": "V1",
+ "dsr": 0.003,
+ "dilim_fazla_R": [
+  -0.031,
+  -0.054,
+  0.021
+ ],
+ "neden": [
+  "sınamada ort. -0.182R ≤ 0",
+  "rastgeleye göre fazla -0.021R < 0,05",
+  "kümelenmiş t -1.92 < 2",
+  "DSR 0.00 < 0,95",
+  "2 kat maliyette eksi",
+  "sınamanın 3 diliminden 1'i artı"
+ ],
+ "karar": "kaldı"
+}

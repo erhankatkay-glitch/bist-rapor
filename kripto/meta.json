@@ -1,0 +1,95 @@
+{
+ "piyasa": "kripto",
+ "baslik": "Kapanış Teknik Bülteni – Kripto (USDT)",
+ "uretim": "02.01.2027 03:42",
+ "kapanis": "2027-01-01",
+ "adet": 557,
+ "hata": 0,
+ "grafikler": [
+  {
+   "kod": "BTC/USDT",
+   "ad": "Bitcoin (BTC/USDT, Binance)",
+   "etiket": "SAT",
+   "puan": 25.1,
+   "dosya": "grafik/BTC-USDT.png",
+   "yorum": "Bitcoin (BTC/USDT, Binance) teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) güçlü sat görünümde. Öne çıkan: Yüzde stop aşağı kesişim; Yutan boğa. En yakın destek 42.507,00, en yakın direnç 51.494,50."
+  },
+  {
+   "kod": "ETH/USDT",
+   "ad": "Ethereum (ETH/USDT, Binance)",
+   "etiket": "SAT",
+   "puan": 29.3,
+   "dosya": "grafik/ETH-USDT.png",
+   "yorum": "Ethereum (ETH/USDT, Binance) teknik olarak kısa vadede (günlük) sat, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Yüzde stop aşağı kesişim; Yutan ayı. En yakın destek 1.524,36, en yakın direnç 1.659,90."
+  },
+  {
+   "kod": "SOL/USDT",
+   "ad": "Solana (SOL/USDT, Binance)",
+   "etiket": "SAT",
+   "puan": 29.0,
+   "dosya": "grafik/SOL-USDT.png",
+   "yorum": "Solana (SOL/USDT, Binance) teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) güçlü sat görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; İkili dip – oluşumda. En yakın destek 52,48, en yakın direnç 60,13."
+  },
+  {
+   "kod": "XNET/USDT@OKX",
+   "ad": "XNET (XNET/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 85.9,
+   "dosya": "grafik/XNET-USDT_OKX.png",
+   "yorum": "XNET (XNET/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Yükselen kama – YUKARI KIRILIM; Yapı kırılımı yukarı (BOS). En yakın destek 399,92, en yakın direnç 430,90."
+  },
+  {
+   "kod": "XBB/USDT@OKX",
+   "ad": "XBB (XBB/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 78.7,
+   "dosya": "grafik/XBB-USDT_OKX.png",
+   "yorum": "XBB (XBB/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); İtki tutunması. En yakın destek 13,62, en yakın direnç 14,83."
+  },
+  {
+   "kod": "USDG/USDT@OKX",
+   "ad": "USDG (USDG/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 78.6,
+   "dosya": "grafik/USDG-USDT_OKX.png",
+   "yorum": "USDG (USDG/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al görünümde. Öne çıkan: Ters omuz-baş-omuz (TOBO) – TEYİT (boyun çizgisi kırıldı); Alçalan üçgen – YUKARI KIRILIM. En yakın destek 1,00, en yakın direnç 1,00."
+  },
+  {
+   "kod": "SKDDB/USDT",
+   "ad": "SKDDB (SKDDB/USDT, Binance)",
+   "etiket": "AL",
+   "puan": 74.8,
+   "dosya": "grafik/SKDDB-USDT.png",
+   "yorum": "SKDDB (SKDDB/USDT, Binance) teknik olarak kısa vadede (günlük) al görünümde. Öne çıkan: Alçalan kama – YUKARI KIRILIM; İkili dip – oluşumda. En yakın destek 8,28, en yakın direnç 9,14."
+  },
+  {
+   "kod": "XPOPMART/USDT@OKX",
+   "ad": "XPOPMART (XPOPMART/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 88.3,
+   "dosya": "grafik/XPOPMART-USDT_OKX.png",
+   "yorum": "XPOPMART (XPOPMART/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Hull bandı geri çekilme alımı; Yükselen kama – içinde. En yakın destek 18,02, en yakın direnç 18,65."
+  },
+  {
+   "kod": "XBWET/USDT@OKX",
+   "ad": "XBWET (XBWET/USDT, OKX)",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 78.7,
+   "dosya": "grafik/XBWET-USDT_OKX.png",
+   "yorum": "XBWET (XBWET/USDT, OKX) teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: Fibonacci bant trend girişi; Karakter değişimi yukarı (CHoCH). En yakın destek 826,56, en yakın direnç 860,50."
+  }
+ ],
+ "raporlar": [
+  "rapor/BTC-USDT_Teknik.pdf",
+  "rapor/ETH-USDT_Teknik.pdf",
+  "rapor/SOL-USDT_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "Bitcoin (BTC/USDT, Binance)",
+  "etiket": "SAT",
+  "puan": 25.1,
+  "fiyat": 47381.01,
+  "degisim": -0.04053909294604707,
+  "para": "$"
+ }
+}

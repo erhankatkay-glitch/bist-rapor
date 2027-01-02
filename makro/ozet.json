@@ -1,0 +1,35 @@
+{
+ "zaman": "2027-01-02T03:33+00:00",
+ "kaynak": "FRED",
+ "tarih": "2027-01-01",
+ "bilesen": {
+  "kredi": -0.75,
+  "vix": 0.16,
+  "kosul": 3.0,
+  "dolar": -1.39,
+  "reel": -0.1,
+  "egri": 0.23
+ },
+ "piyasa": {
+  "abd": {
+   "skor": 0.81,
+   "ay_once": -0.34,
+   "yorum": "makro koşullar destekleyici — öne çıkan: finansal koşullar (NFCI) lehte, kredi spread'i aleyhte"
+  },
+  "bist": {
+   "skor": -0.12,
+   "ay_once": -1.55,
+   "yorum": "makro koşullar nötr — öne çıkan: finansal koşullar (NFCI) lehte, dolar endeksi aleyhte"
+  },
+  "kripto": {
+   "skor": 0.19,
+   "ay_once": -1.34,
+   "yorum": "makro koşullar nötr — öne çıkan: finansal koşullar (NFCI) lehte, dolar endeksi aleyhte"
+  },
+  "emtia": {
+   "skor": -0.35,
+   "ay_once": -2.0,
+   "yorum": "makro koşullar nötr — öne çıkan: finansal koşullar (NFCI) lehte, dolar endeksi aleyhte"
+  }
+ }
+}

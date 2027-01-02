@@ -1,0 +1,255 @@
+{
+ "zaman": "2027-01-01T02:57+00:00",
+ "pz": "emtia",
+ "varlik": 14,
+ "ay": 119,
+ "plasebo": {
+  "n": 200,
+  "esik95": 0.39
+ },
+ "uyari": "Evren bugünkü likit varlıklardan seçildi (hayatta kalma yanlılığı): geçmiş getiriler bir miktar iyimser olabilir.",
+ "stratejiler": [
+  {
+   "ad": "DUSUKVOL",
+   "tur": "kesit",
+   "ay": 106,
+   "bas": "2018-03-31",
+   "yillik": 0.1239,
+   "kiyas_yillik": 0.0893,
+   "fazla_aylik": 0.0026,
+   "t": 0.72,
+   "bilgi_orani": 0.24,
+   "bilgi_orani_2x": 0.22,
+   "plasebo_esik": 0.39,
+   "ucte": [
+    0.0023,
+    0.0044,
+    0.0012
+   ],
+   "en_buyuk_dusus": -0.152,
+   "devir": 0.24,
+   "kazanan_ay": 0.5,
+   "dsr": 0.198,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t 0.7 < 2)",
+    "rastgele portföylerin %95'ini geçemedi (bilgi oranı 0.24 ≤ 0.39)",
+    "düzeltilmiş Sharpe düşük (0.20)"
+   ]
+  },
+  {
+   "ad": "ZIRVE52",
+   "tur": "kesit",
+   "ay": 106,
+   "bas": "2018-03-31",
+   "yillik": 0.0848,
+   "kiyas_yillik": 0.0893,
+   "fazla_aylik": 0.0012,
+   "t": 0.22,
+   "bilgi_orani": 0.07,
+   "bilgi_orani_2x": 0.02,
+   "plasebo_esik": 0.39,
+   "ucte": [
+    -0.0008,
+    -0.0037,
+    0.0082
+   ],
+   "en_buyuk_dusus": -0.417,
+   "devir": 0.73,
+   "kazanan_ay": 0.48,
+   "dsr": 0.091,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t 0.2 < 2)",
+    "rastgele portföylerin %95'ini geçemedi (bilgi oranı 0.07 ≤ 0.39)",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.09)"
+   ]
+  },
+  {
+   "ad": "MOM6",
+   "tur": "kesit",
+   "ay": 106,
+   "bas": "2018-03-31",
+   "yillik": 0.0521,
+   "kiyas_yillik": 0.0893,
+   "fazla_aylik": -0.0009,
+   "t": -0.14,
+   "bilgi_orani": -0.05,
+   "bilgi_orani_2x": -0.08,
+   "plasebo_esik": 0.39,
+   "ucte": [
+    -0.0051,
+    -0.0056,
+    0.0082
+   ],
+   "en_buyuk_dusus": -0.429,
+   "devir": 0.6,
+   "kazanan_ay": 0.53,
+   "dsr": 0.045,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t -0.1 < 2)",
+    "rastgele portföylerin %95'ini geçemedi (bilgi oranı -0.05 ≤ 0.39)",
+    "maliyet iki katında kıyası geçemiyor",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.04)"
+   ]
+  },
+  {
+   "ad": "REV1",
+   "tur": "kesit",
+   "ay": 106,
+   "bas": "2018-03-31",
+   "yillik": 0.0393,
+   "kiyas_yillik": 0.0893,
+   "fazla_aylik": -0.0016,
+   "t": -0.26,
+   "bilgi_orani": -0.09,
+   "bilgi_orani_2x": -0.18,
+   "plasebo_esik": 0.39,
+   "ucte": [
+    -0.0119,
+    0.0044,
+    0.0031
+   ],
+   "en_buyuk_dusus": -0.502,
+   "devir": 1.39,
+   "kazanan_ay": 0.46,
+   "dsr": 0.034,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t -0.3 < 2)",
+    "rastgele portföylerin %95'ini geçemedi (bilgi oranı -0.09 ≤ 0.39)",
+    "maliyet iki katında kıyası geçemiyor",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.03)"
+   ]
+  },
+  {
+   "ad": "MOM3",
+   "tur": "kesit",
+   "ay": 106,
+   "bas": "2018-03-31",
+   "yillik": -0.0138,
+   "kiyas_yillik": 0.0893,
+   "fazla_aylik": -0.0064,
+   "t": -1.07,
+   "bilgi_orani": -0.36,
+   "bilgi_orani_2x": -0.41,
+   "plasebo_esik": 0.39,
+   "ucte": [
+    -0.0035,
+    -0.007,
+    -0.0089
+   ],
+   "en_buyuk_dusus": -0.571,
+   "devir": 0.8,
+   "kazanan_ay": 0.46,
+   "dsr": 0.005,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t -1.1 < 2)",
+    "rastgele portföylerin %95'ini geçemedi (bilgi oranı -0.36 ≤ 0.39)",
+    "maliyet iki katında kıyası geçemiyor",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.01)"
+   ]
+  },
+  {
+   "ad": "TSMOM",
+   "tur": "kesit",
+   "ay": 106,
+   "bas": "2018-03-31",
+   "yillik": 0.0411,
+   "kiyas_yillik": 0.0893,
+   "fazla_aylik": -0.0035,
+   "t": -1.1,
+   "bilgi_orani": -0.37,
+   "bilgi_orani_2x": -0.41,
+   "plasebo_esik": 0.39,
+   "ucte": [
+    -0.0078,
+    -0.0023,
+    -0.0003
+   ],
+   "en_buyuk_dusus": -0.35,
+   "devir": 0.35,
+   "kazanan_ay": 0.46,
+   "dsr": 0.003,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t -1.1 < 2)",
+    "rastgele portföylerin %95'ini geçemedi (bilgi oranı -0.37 ≤ 0.39)",
+    "maliyet iki katında kıyası geçemiyor",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.00)"
+   ]
+  },
+  {
+   "ad": "MOM12_1",
+   "tur": "kesit",
+   "ay": 106,
+   "bas": "2018-03-31",
+   "yillik": -0.0294,
+   "kiyas_yillik": 0.0893,
+   "fazla_aylik": -0.0076,
+   "t": -1.19,
+   "bilgi_orani": -0.4,
+   "bilgi_orani_2x": -0.43,
+   "plasebo_esik": 0.39,
+   "ucte": [
+    -0.0121,
+    -0.0068,
+    -0.0037
+   ],
+   "en_buyuk_dusus": -0.531,
+   "devir": 0.58,
+   "kazanan_ay": 0.42,
+   "dsr": 0.003,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t -1.2 < 2)",
+    "rastgele portföylerin %95'ini geçemedi (bilgi oranı -0.40 ≤ 0.39)",
+    "maliyet iki katında kıyası geçemiyor",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.00)"
+   ]
+  },
+  {
+   "ad": "MOMVOL",
+   "tur": "kesit",
+   "ay": 106,
+   "bas": "2018-03-31",
+   "yillik": -0.0244,
+   "kiyas_yillik": 0.0893,
+   "fazla_aylik": -0.0076,
+   "t": -1.32,
+   "bilgi_orani": -0.44,
+   "bilgi_orani_2x": -0.49,
+   "plasebo_esik": 0.39,
+   "ucte": [
+    -0.0104,
+    -0.0084,
+    -0.0039
+   ],
+   "en_buyuk_dusus": -0.537,
+   "devir": 0.71,
+   "kazanan_ay": 0.47,
+   "dsr": 0.002,
+   "karar": "kaldı",
+   "neden": [
+    "kıyasa göre fazla getiri anlamlı değil (t -1.3 < 2)",
+    "rastgele portföylerin %95'ini geçemedi (bilgi oranı -0.44 ≤ 0.39)",
+    "maliyet iki katında kıyası geçemiyor",
+    "üç dönemden en az birinde kıyasın gerisinde",
+    "düzeltilmiş Sharpe düşük (0.00)"
+   ]
+  },
+  {
+   "ad": "MINERVINI",
+   "karar": "az veri",
+   "ay": 13
+  }
+ ]
+}

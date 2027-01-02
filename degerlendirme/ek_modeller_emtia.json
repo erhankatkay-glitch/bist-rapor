@@ -1,0 +1,261 @@
+{
+ "zaman": "2026-12-20T04:12+00:00",
+ "aciklama": "Ek modeller — FiboAyna'dan TAMAMEN BAĞIMSIZ (FiboAyna kodu/kuralları içe aktarılmaz, kullanılmaz, değiştirilmez).\n\n20.12.2026, kullanıcının incelettiği iki dış fikir, ICT fabrikasının aynı katı sınamasıyla (ict_test.degerlendir: rastgele giriş kıyası,\nhaftaya kümelenmiş t, ≤2023 / 2024+ iki dönem, 2 kat maliyet, ileriye yürüyen 6 pencere, DSR) ve bütün evren + o tarihteki evren maskesiyle:\n\n1) FIB_GERI — \"Smart Money Fibonacci AI [PickMyTrade]\" (MPL-2.0) Pine göstergesinin giriş mantığının günlük/4 saatlik uyarlaması:\n   onaylı pivot tepesi (5 mum sağ/sol) kapanışla kırılınca A = o pivottan beri en düşük dip, B = kırılım mumunun tepesi (ilk ziyarete kadar yeni\n   tepelerle uzar); A–B ≥ 2 ATR. Bölge %61,8–78,6. Mum bölgeye değip (dip ≤ %61,8, tepe ≥ %78,6) aynı mumda %61,8'in üstünde kapanırsa\n   (geri alma) + A–B ≥ 4 ATR + yükselen mum + kapanış B'nin altında → sonraki 3 mumda %61,8'in altına inip üstünde kapanan ilk mum (yeniden test)\n   GİRİŞ (ertesi açılış). Stop A, hedef 2R, en çok 12 mum. Kapanış %78,6'nın altına inerse ya da 150 mum geçerse harita biter; ziyaretler arası\n   %50'ye dönüş gerekir. Göstergenin \"AI\" oylaması ve New York seans/5–15 dk kuralları ALINMADI (veri yok / öğrenen katmanlar bizde kaldı).\n   FIB_GERI_ILK: yalnız haritanın İLK ziyareti.\n2) DIP5 / DIP7 — \"otomatik put satma botu\" yazısının fiyat tarafı (opsiyon yok): günlük kapanış bir önceki kapanışa göre ≥ %5 (%7) düşmüş ve\n   RSI(14) < 40 → ertesi açılışta al; stop 1,5 ATR, hedef 1R (küçük hızlı kâr), en çok 20 mum. Yalnız uzun.\nÇıktı: degerlendirme/ek_modeller_<piyasa>.json (masa bu dosyayı OKUMAZ; önce sonuç görülür).",
+ "sonuc": [
+  {
+   "model": "FIB_GERI",
+   "ad": "Fibonacci onaylı geri alım: BOS → %61,8–78,6 ziyaret + geri alma → 3 mumda yeniden test (PickMyTrade uyarlaması)",
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 14,
+   "islem": 10,
+   "maliyet": 0.002,
+   "karar": "az işlem",
+   "neden": [
+    "yalnız 10 işlem"
+   ]
+  },
+  {
+   "model": "FIB_GERI",
+   "ad": "Fibonacci onaylı geri alım: BOS → %61,8–78,6 ziyaret + geri alma → 3 mumda yeniden test (PickMyTrade uyarlaması)",
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 14,
+   "islem": 22,
+   "maliyet": 0.002,
+   "karar": "az işlem",
+   "neden": [
+    "yalnız 22 işlem"
+   ]
+  },
+  {
+   "model": "FIB_GERI_ILK",
+   "ad": "Fibonacci onaylı geri alım, yalnız ilk ziyaret",
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 14,
+   "islem": 9,
+   "maliyet": 0.002,
+   "karar": "az işlem",
+   "neden": [
+    "yalnız 9 işlem"
+   ]
+  },
+  {
+   "model": "FIB_GERI_ILK",
+   "ad": "Fibonacci onaylı geri alım, yalnız ilk ziyaret",
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 14,
+   "islem": 17,
+   "maliyet": 0.002,
+   "karar": "az işlem",
+   "neden": [
+    "yalnız 17 işlem"
+   ]
+  },
+  {
+   "model": "DIP5",
+   "ad": "Sert düşüşte alım: günlük ≥ %5 düşüş + RSI < 40, 1R hızlı kâr",
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 14,
+   "islem": 78,
+   "maliyet": 0.002,
+   "ort_R": 0.093,
+   "t": 0.57,
+   "kazanma": 0.487,
+   "kar_faktoru": 1.17,
+   "rastgele_ort": 0.039,
+   "rastgele_esik95": 0.254,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 54,
+    "ort_R": 0.217
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 24,
+    "ort_R": -0.187
+   },
+   "ort_R_2x": 0.053,
+   "ortanca_stop": 0.054,
+   "ort_sure_mum": 5.3,
+   "baslangic": "2017-03-09",
+   "bitis": "2026-12-14",
+   "varlik_R": {
+    "BRENT": [
+     15,
+     0.181
+    ],
+    "WTI": [
+     14,
+     -0.074
+    ],
+    "DOGALGAZ": [
+     14,
+     -0.301
+    ],
+    "GUMUS": [
+     7,
+     -0.061
+    ],
+    "PALADYUM": [
+     5,
+     -0.304
+    ],
+    "PLATIN": [
+     4,
+     1.739
+    ],
+    "BAKIR": [
+     4,
+     0.131
+    ],
+    "MISIR": [
+     4,
+     -0.25
+    ],
+    "KAHVE": [
+     3,
+     0.807
+    ],
+    "SEKER": [
+     3,
+     1.42
+    ],
+    "PAMUK": [
+     3,
+     -0.478
+    ],
+    "BUGDAY": [
+     1,
+     -1.042
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (+0.093R ≤ +0.254R)",
+    "t 0.57 < 2,5",
+    "2024+ eksi (-0.187R)"
+   ],
+   "wf_artı": 3,
+   "wf_pencere": [
+    0.148,
+    0.859,
+    0.268,
+    -0.375,
+    -0.309,
+    -0.032
+   ],
+   "dsr": 0.005,
+   "roan_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 3'i artı (en az 5)",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.00 < 0,95"
+   ]
+  },
+  {
+   "model": "DIP7",
+   "ad": "Sert düşüşte alım: günlük ≥ %7 düşüş + RSI < 40, 1R hızlı kâr",
+   "pz": "emtia",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 14,
+   "islem": 33,
+   "maliyet": 0.002,
+   "ort_R": 0.278,
+   "t": 1.16,
+   "kazanma": 0.515,
+   "kar_faktoru": 1.57,
+   "rastgele_ort": 0.07,
+   "rastgele_esik95": 0.407,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 25,
+    "ort_R": 0.458
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 8,
+    "ort_R": -0.286
+   },
+   "ort_R_2x": 0.243,
+   "ortanca_stop": 0.0836,
+   "ort_sure_mum": 6.5,
+   "baslangic": "2017-07-11",
+   "bitis": "2026-11-05",
+   "varlik_R": {
+    "DOGALGAZ": [
+     9,
+     -0.008
+    ],
+    "WTI": [
+     7,
+     -0.29
+    ],
+    "BRENT": [
+     4,
+     0.273
+    ],
+    "GUMUS": [
+     2,
+     0.221
+    ],
+    "PLATIN": [
+     2,
+     3.226
+    ],
+    "PALADYUM": [
+     2,
+     -0.089
+    ],
+    "MISIR": [
+     2,
+     0.56
+    ],
+    "PAMUK": [
+     2,
+     0.038
+    ],
+    "BAKIR": [
+     1,
+     -1.072
+    ],
+    "SOYA": [
+     1,
+     1.073
+    ],
+    "KAHVE": [
+     1,
+     2.268
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (+0.278R ≤ +0.407R)",
+    "t 1.16 < 2,5",
+    "2024+ eksi (-0.286R)",
+    "dönemlerden birinde 10'dan az işlem"
+   ],
+   "wf_artı": 4,
+   "wf_pencere": [
+    0.552,
+    0.392,
+    0.677,
+    -0.076,
+    -0.219,
+    0.184
+   ],
+   "dsr": 0.02,
+   "roan_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 4'i artı (en az 5)",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.02 < 0,95"
+   ]
+  }
+ ]
+}

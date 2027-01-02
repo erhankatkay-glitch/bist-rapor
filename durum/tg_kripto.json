@@ -1,0 +1,83 @@
+[
+{
+"id": 1795,
+"anahtar": "firsat:kripto:G",
+"gonderim": "2027-01-02T00:09:52.012612+00:00",
+"sil": "2027-01-03T22:39:52.012612+00:00",
+"bag": [
+"kripto-LINEA/USDT-G-SAT-202701010000",
+"kripto-XAUT/USDT-G-SAT-202612290000"
+]
+},
+{
+"id": 1796,
+"anahtar": "firsat:kripto:G",
+"gonderim": "2027-01-02T00:09:53.634051+00:00",
+"sil": "2027-01-03T22:39:53.634051+00:00",
+"bag": [
+"kripto-LINEA/USDT-G-SAT-202701010000",
+"kripto-XAUT/USDT-G-SAT-202612290000"
+]
+},
+{
+"id": 1802,
+"anahtar": "bulten:kripto",
+"gonderim": "2027-01-02T00:43:00.077757+00:00",
+"sil": "2027-01-03T06:43:00.077757+00:00",
+"bag": []
+},
+{
+"id": 1803,
+"anahtar": "bulten:kripto",
+"gonderim": "2027-01-02T00:43:01.327098+00:00",
+"sil": "2027-01-03T06:43:01.327098+00:00",
+"bag": []
+},
+{
+"id": 1804,
+"anahtar": "bulten:kripto_tl",
+"gonderim": "2027-01-02T00:46:53.100151+00:00",
+"sil": "2027-01-03T06:46:53.100151+00:00",
+"bag": []
+},
+{
+"id": 1805,
+"anahtar": "bulten:kripto_tl",
+"gonderim": "2027-01-02T00:46:54.396720+00:00",
+"sil": "2027-01-03T06:46:54.396720+00:00",
+"bag": []
+},
+{
+"id": 1818,
+"anahtar": "firsat:kripto:4S",
+"gonderim": "2027-01-02T16:02:35.432638+00:00",
+"sil": "2027-01-04T14:32:35.432638+00:00",
+"bag": [
+"kripto-XRP/USDT-4S-SAT-202701021200",
+"kripto-LINK/USDT-4S-SAT-202701021200",
+"kripto-USDG/USDT@OKX-4S-AL-202612290000"
+]
+},
+{
+"id": 1819,
+"anahtar": "firsat:kripto:4S",
+"gonderim": "2027-01-02T16:02:36.920487+00:00",
+"sil": "2027-01-04T14:32:36.920487+00:00",
+"bag": [
+"kripto-XRP/USDT-4S-SAT-202701021200",
+"kripto-LINK/USDT-4S-SAT-202701021200",
+"kripto-USDG/USDT@OKX-4S-AL-202612290000"
+]
+},
+{
+"id": 1820,
+"anahtar": "firsat:kripto:4S",
+"gonderim": "2027-01-02T16:02:38.490674+00:00",
+"sil": "2027-01-04T14:32:38.490674+00:00",
+"bag": [
+"kripto-XRP/USDT-4S-SAT-202701021200",
+"kripto-LINK/USDT-4S-SAT-202701021200",
+"kripto-USDG/USDT@OKX-4S-AL-202612290000"
+]
+}
+]

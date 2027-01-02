@@ -1,0 +1,104 @@
+{
+ "piyasa": "abd",
+ "baslik": "Kapanış Teknik Bülteni – ABD Borsaları",
+ "uretim": "25.12.2026 00:41",
+ "kapanis": "2026-12-24",
+ "adet": 1870,
+ "hata": 1,
+ "grafikler": [
+  {
+   "kod": "SP500",
+   "ad": "S&P 500",
+   "etiket": "AL",
+   "puan": 68.2,
+   "dosya": "grafik/SP500.png",
+   "yorum": "S&P 500 teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) al, uzun vadede (aylık) al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Alçalan üçgen – YUKARI KIRILIM. En yakın destek 7.304,26, en yakın direnç 7.517,48."
+  },
+  {
+   "kod": "NVDA.US",
+   "ad": "NVIDIA Corporation",
+   "etiket": "SAT",
+   "puan": 39.9,
+   "dosya": "grafik/NVDA.US.png",
+   "yorum": "NVIDIA Corporation teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) sat, uzun vadede (aylık) sat görünümde. Öne çıkan: Düşen kanal – içinde; AB=CD (boğa). En yakın destek 130,50, en yakın direnç 149,72."
+  },
+  {
+   "kod": "AAPL.US",
+   "ad": "Apple Inc.",
+   "etiket": "AL",
+   "puan": 71.6,
+   "dosya": "grafik/AAPL.US.png",
+   "yorum": "Apple Inc. teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) al görünümde. Öne çıkan: İkili tepe – oluşumda; Derin yengeç (Deep Crab) (boğa). En yakın destek 340,17, en yakın direnç 351,31."
+  },
+  {
+   "kod": "MSFT.US",
+   "ad": "Microsoft Corporation",
+   "etiket": "SAT",
+   "puan": 41.6,
+   "dosya": "grafik/MSFT.US.png",
+   "yorum": "Microsoft Corporation teknik olarak kısa vadede (günlük) nötr, orta vadede (haftalık) sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: Düşen kanal – YUKARI KIRILIM; Pozitif uyumsuzluk (RSI). En yakın destek 446,13, en yakın direnç 484,71."
+  },
+  {
+   "kod": "TSLA.US",
+   "ad": "Tesla, Inc.",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 75.3,
+   "dosya": "grafik/TSLA.US.png",
+   "yorum": "Tesla, Inc. teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) al görünümde. Öne çıkan: EMA20 EMA50'yi yukarı kesti; Asılı adam. En yakın destek 384,63, en yakın direnç 414,72."
+  },
+  {
+   "kod": "ANRO.US",
+   "ad": "Alto Neuroscience, Inc. Common Stock",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 90.5,
+   "dosya": "grafik/ANRO.US.png",
+   "yorum": "Alto Neuroscience, Inc. Common Stock teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Yükselen üçgen – YUKARI KIRILIM. En yakın destek 31,96, en yakın direnç 35,79."
+  },
+  {
+   "kod": "RBC.US",
+   "ad": "RBC Bearings Incorporated Common Stock",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 89.1,
+   "dosya": "grafik/RBC.US.png",
+   "yorum": "RBC Bearings Incorporated Common Stock teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen kanal – içinde; Yapı kırılımı yukarı (BOS). En yakın destek 535,14, en yakın direnç 545,36."
+  },
+  {
+   "kod": "FOX.US",
+   "ad": "Fox Corporation",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 89.0,
+   "dosya": "grafik/FOX.US.png",
+   "yorum": "Fox Corporation teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen kanal – YUKARI KIRILIM; Yapı kırılımı yukarı (BOS). En yakın destek 64,61, en yakın direnç 67,45."
+  },
+  {
+   "kod": "CVLT.US",
+   "ad": "Commvault Systems, Inc.",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 88.1,
+   "dosya": "grafik/CVLT.US.png",
+   "yorum": "Commvault Systems, Inc. teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Ters omuz-baş-omuz (TOBO) – oluşumda; Yükselen kanal – içinde. En yakın destek 179,13, en yakın direnç 192,01."
+  },
+  {
+   "kod": "UFPT.US",
+   "ad": "UFP Technologies, Inc.",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 88.6,
+   "dosya": "grafik/UFPT.US.png",
+   "yorum": "UFP Technologies, Inc. teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen üçgen – içinde; MACD al kesişimi. En yakın destek 312,13, en yakın direnç 331,81."
+  }
+ ],
+ "raporlar": [
+  "rapor/NVDA.US_Teknik.pdf",
+  "rapor/AAPL.US_Teknik.pdf",
+  "rapor/MSFT.US_Teknik.pdf",
+  "rapor/TSLA.US_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "S&P 500",
+  "etiket": "AL",
+  "puan": 68.2,
+  "fiyat": 7430.93017578125,
+  "degisim": 0.0071140017119928345,
+  "para": ""
+ }
+}

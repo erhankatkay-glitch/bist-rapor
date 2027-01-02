@@ -1,0 +1,112 @@
+{
+ "piyasa": "bist",
+ "baslik": "Kapanış Teknik Bülteni – BIST",
+ "uretim": "31.12.2026 23:53",
+ "kapanis": "2026-12-31",
+ "adet": 628,
+ "hata": 1,
+ "grafikler": [
+  {
+   "kod": "XU100",
+   "ad": "BIST 100",
+   "etiket": "NÖTR",
+   "puan": 54.1,
+   "dosya": "grafik/XU100.png",
+   "yorum": "BIST 100 teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) nötr, uzun vadede (aylık) nötr görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Omuz-baş-omuz (OBO) – oluşumda. En yakın destek 11.538,67, en yakın direnç 11.938,95."
+  },
+  {
+   "kod": "THYAO",
+   "ad": "Türk Hava Yolları",
+   "etiket": "AL",
+   "puan": 73.3,
+   "dosya": "grafik/THYAO.png",
+   "yorum": "Türk Hava Yolları teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) al görünümde. Öne çıkan: Altın kesişim (SMA50 > SMA200); Yükselen kama – içinde. En yakın destek 333,75, en yakın direnç 354,00."
+  },
+  {
+   "kod": "ASELS",
+   "ad": "Aselsan",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 76.0,
+   "dosya": "grafik/ASELS.png",
+   "yorum": "Aselsan teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen üçgen – YUKARI KIRILIM; Yapı kırılımı yukarı (BOS). En yakın destek 390,24, en yakın direnç 428,44."
+  },
+  {
+   "kod": "KCHOL",
+   "ad": "Koç Holding",
+   "etiket": "NÖTR",
+   "puan": 51.3,
+   "dosya": "grafik/KCHOL.png",
+   "yorum": "Koç Holding teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) sat, uzun vadede (aylık) al görünümde. Öne çıkan: Alçalan kama – içinde; Pozitif uyumsuzluk (RSI). En yakın destek 182,42, en yakın direnç 189,77."
+  },
+  {
+   "kod": "AKBNK",
+   "ad": "Akbank",
+   "etiket": "NÖTR",
+   "puan": 42.8,
+   "dosya": "grafik/AKBNK.png",
+   "yorum": "Akbank teknik olarak kısa vadede (günlük) al, orta vadede (haftalık) güçlü sat, uzun vadede (aylık) nötr görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Yapı kırılımı yukarı (BOS). En yakın destek 58,59, en yakın direnç 62,36."
+  },
+  {
+   "kod": "KRONT",
+   "ad": "Kron Teknoloji",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 83.0,
+   "dosya": "grafik/KRONT.png",
+   "yorum": "Kron Teknoloji teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen üçgen – YUKARI KIRILIM; Yapı kırılımı yukarı (BOS). En yakın destek 22,74, en yakın direnç 24,64."
+  },
+  {
+   "kod": "ENERY",
+   "ad": "Enerya Enerji",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 81.2,
+   "dosya": "grafik/ENERY.png",
+   "yorum": "Enerya Enerji teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Yükselen kama – YUKARI KIRILIM; 1 yıllık zirve aşıldı (52 hafta) – KIRILIM. En yakın destek 16,37."
+  },
+  {
+   "kod": "DZGYO",
+   "ad": "Deniz GYO",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 81.1,
+   "dosya": "grafik/DZGYO.png",
+   "yorum": "Deniz GYO teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) al görünümde. Öne çıkan: İkili dip – TEYİT (boyun çizgisi kırıldı); Ters omuz-baş-omuz (TOBO) – TEYİT (boyun çizgisi kırıldı). En yakın destek 9,34, en yakın direnç 9,78."
+  },
+  {
+   "kod": "AHGAZ",
+   "ad": "Ahlatçı Doğalgaz",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 81.1,
+   "dosya": "grafik/AHGAZ.png",
+   "yorum": "Ahlatçı Doğalgaz teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Ters omuz-baş-omuz (TOBO) – TEYİT (boyun çizgisi kırıldı); Yükselen kanal – YUKARI KIRILIM. En yakın destek 49,18."
+  },
+  {
+   "kod": "VEYAS",
+   "ad": "Vangölü Enerj",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 86.5,
+   "dosya": "grafik/VEYAS.png",
+   "yorum": "Vangölü Enerj teknik olarak kısa vadede (günlük) güçlü al görünümde. Öne çıkan: İkili dip – oluşumda; Gizli pozitif uyumsuzluk (RSI). En yakın destek 81,88, en yakın direnç 96,05."
+  },
+  {
+   "kod": "OZYSR",
+   "ad": "Özyaşar Tel",
+   "etiket": "GÜÇLÜ AL",
+   "puan": 84.3,
+   "dosya": "grafik/OZYSR.png",
+   "yorum": "Özyaşar Tel teknik olarak kısa vadede (günlük) güçlü al, orta vadede (haftalık) güçlü al, uzun vadede (aylık) güçlü al görünümde. Öne çıkan: Çekiç; Yükselen kama – içinde. En yakın destek 15,87, en yakın direnç 17,50."
+  }
+ ],
+ "raporlar": [
+  "rapor/THYAO_Teknik.pdf",
+  "rapor/ASELS_Teknik.pdf",
+  "rapor/KCHOL_Teknik.pdf",
+  "rapor/AKBNK_Teknik.pdf"
+ ],
+ "endeks": {
+  "ad": "BIST 100",
+  "etiket": "NÖTR",
+  "puan": 54.1,
+  "fiyat": 11762.3896484375,
+  "degisim": 0.021315566644331874,
+  "para": ""
+ }
+}

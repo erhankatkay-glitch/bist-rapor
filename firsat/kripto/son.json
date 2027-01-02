@@ -1,0 +1,503 @@
+{
+"4S": {
+"zaman": "2027-01-02T16:02:32.248656+00:00",
+"mum": "2027-01-02T12:00:00",
+"taranan": 76,
+"firsatlar": [
+{
+"kod": "XRP/USDT",
+"ad": "XRP",
+"para": "$",
+"piyasa": "kripto",
+"tf": "4S",
+"yon": -1,
+"kurulum": "FORM",
+"kurulum_ad": "Alçalan kama – aşağı kırılım",
+"aciklama": "Daralan düşüş; genellikle yukarı kırılır.",
+"plan": {
+"giris": 0.7142,
+"bolge": [
+0.7129310836022443,
+0.7180067491932667
+],
+"stop": 0.7522674919326671,
+"risk": 0.03806749193266712,
+"atr": 0.012689163977555694,
+"hedef": [
+{
+"fiyat": 0.6695752,
+"etiket": "Fib uzantı %127,2",
+"r": 1.1722547962689847
+},
+{
+"fiyat": 0.6251488000000001,
+"etiket": "Fib uzantı %161,8",
+"r": 2.3392977965953614
+},
+{
+"fiyat": 0.580963778235665,
+"etiket": "3,5R hedefi",
+"r": 3.5
+}
+],
+"engel": {
+"fiyat": 0.7041355830644223,
+"etiket": "destek (3 temas)",
+"r": 0.2643835047861675
+},
+"uzak": false,
+"seviye": null
+},
+"puan": 74.2,
+"puan_kural": 74.2,
+"puan_kaynak": "kural",
+"tah_R": null,
+"zm": {
+"hedef": 0.524,
+"stop": 0.294,
+"yok": 0.182,
+"ort_R": 0.353,
+"medyan_getiri": 0.0361,
+"n": 10000,
+"ufuk": 30,
+"birim": "mum (4 saat)",
+"hedef_ad": "H1"
+},
+"fabrika": false,
+"gecmis": {
+"n": 15,
+"p1": 0.8,
+"p2": 0.4,
+"ort_R": 0.8280041643228848,
+"kazanc": 0.8
+},
+"piyasa_gecmis": {
+"n": 0
+},
+"p1_harman": 0.65,
+"beklenen_R": 0.6640020821614424,
+"teyit": [
+[
+"Günlük GÜÇLÜ SAT (16)",
+true
+],
+[
+"4 saatlik puanı 21",
+true
+],
+[
+"Hacim 1,4x",
+false
+],
+[
+"RSI 31",
+true
+],
+[
+"ADX 29",
+true
+],
+[
+"EMA50/SMA200 trend uyumlu",
+true
+],
+[
+"BTC yönü uyumlu",
+true
+],
+[
+"Yapı: alçalan tepe",
+true
+],
+[
+"Mum teyidi",
+true
+],
+[
+"H1'e yer var",
+false
+],
+[
+"Toplu sinyal değil",
+true
+],
+[
+"WaveTrend -61 aşağı",
+true
+],
+[
+"Stok. RSI 10 K>D",
+false
+]
+],
+"risk": [
+"0,7041 seviyesinde destek (3 temas) H1'den önce engel (0,3R)"
+],
+"balina": [],
+"ust_puan": 15.96153846153846,
+"rsi": 31.171358358430226,
+"adx": 28.859942505874308,
+"hacim_k": 1.412316181815927,
+"mum": "2027-01-02T12:00:00",
+"ekstra": {
+"balina_canli": "canlı akış: son 1000 işlemde (~5 dk) 3 büyük işlem (≥10 bin $); büyük alış 64 bin $ / satış 0 bin $ → net anlamlı büyük işlem yok"
+}
+},
+{
+"kod": "LINK/USDT",
+"ad": "LINK",
+"para": "$",
+"piyasa": "kripto",
+"tf": "4S",
+"yon": -1,
+"kurulum": "FORM",
+"kurulum_ad": "Alçalan üçgen – aşağı kırılım",
+"aciklama": "Yatay destek + alçalan tepeler; genellikle aşağı kırılır.",
+"plan": {
+"giris": 6.989,
+"bolge": [
+6.971958577491296,
+7.04012426752611
+],
+"stop": 7.5002426752611,
+"risk": 0.5112426752610997,
+"atr": 0.17041422508703333,
+"hedef": [
+{
+"fiyat": 6.22213598710835,
+"etiket": "1,5R hedefi",
+"r": 1.5
+},
+{
+"fiyat": 5.710893311847251,
+"etiket": "2,5R hedefi",
+"r": 2.5
+},
+{
+"fiyat": 5.199650636586151,
+"etiket": "3,5R hedefi",
+"r": 3.5
+}
+],
+"engel": {
+"fiyat": 6.7540414225087035,
+"etiket": "önceki dip (15.12.2026)",
+"r": 0.4595832641930748
+},
+"uzak": false,
+"seviye": null
+},
+"puan": 65.2,
+"puan_kural": 65.2,
+"puan_kaynak": "kural",
+"tah_R": null,
+"zm": {
+"hedef": 0.286,
+"stop": 0.24,
+"yok": 0.474,
+"ort_R": 0.351,
+"medyan_getiri": 0.0346,
+"n": 10000,
+"ufuk": 30,
+"birim": "mum (4 saat)",
+"hedef_ad": "H1"
+},
+"fabrika": false,
+"gecmis": {
+"n": 19,
+"p1": 0.47368421052631576,
+"p2": 0.2631578947368421,
+"ort_R": 0.5270757697893785,
+"kazanc": 0.7368421052631579
+},
+"piyasa_gecmis": {
+"n": 0
+},
+"p1_harman": 0.4852941176470588,
+"beklenen_R": 0.515130577235241,
+"teyit": [
+[
+"Günlük GÜÇLÜ SAT (10)",
+true
+],
+[
+"4 saatlik puanı 17",
+true
+],
+[
+"Hacim 1,6x",
+true
+],
+[
+"RSI 32",
+true
+],
+[
+"ADX 17",
+false
+],
+[
+"EMA50/SMA200 trend uyumlu",
+true
+],
+[
+"BTC yönü uyumlu",
+true
+],
+[
+"Yapı: alçalan tepe",
+true
+],
+[
+"Mum teyidi",
+true
+],
+[
+"H1'e yer var",
+false
+],
+[
+"Toplu sinyal değil",
+true
+],
+[
+"WaveTrend -51 aşağı",
+true
+],
+[
+"Stok. RSI 4 K>D",
+false
+]
+],
+"risk": [
+"6,75 seviyesinde önceki dip (15.12.2026) H1'den önce engel (0,5R)"
+],
+"balina": [],
+"ust_puan": 10.096153846153847,
+"rsi": 31.970838042351417,
+"adx": 17.187232147533173,
+"hacim_k": 1.5941389323862127,
+"mum": "2027-01-02T12:00:00",
+"ekstra": {
+"balina_canli": "canlı akış: son 1000 işlemde (~10 dk) 0 büyük işlem (≥10 bin $); büyük alış 0 bin $ / satış 0 bin $ → net anlamlı büyük işlem yok"
+}
+}
+],
+"adaylar": [
+{
+"kod": "XRP/USDT",
+"yon": -1,
+"kurulum": "Alçalan kama – aşağı kırılım",
+"puan": 74.2
+},
+{
+"kod": "LINK/USDT",
+"yon": -1,
+"kurulum": "Alçalan üçgen – aşağı kırılım",
+"puan": 65.2
+},
+{
+"kod": "OKB/USDT@OKX",
+"yon": -1,
+"kurulum": "Hacimli aşağı kırılım + Sıfır gecikmeli trend aşağı dönüşü",
+"puan": 41.8
+},
+{
+"kod": "UNI/USDT",
+"yon": -1,
+"kurulum": "Hacimli aşağı kırılım",
+"puan": 40.9
+}
+],
+"grafik": {
+"XRP/USDT": "grafik/4S_XRP-USDT.png",
+"LINK/USDT": "grafik/4S_LINK-USDT.png"
+}
+},
+"G": {
+"zaman": "2027-01-02T00:09:49.761664+00:00",
+"mum": "2027-01-01T00:00:00",
+"taranan": 67,
+"firsatlar": [
+{
+"kod": "LINEA/USDT",
+"ad": "LINEA",
+"para": "$",
+"piyasa": "kripto",
+"tf": "G",
+"yon": -1,
+"kurulum": "FORM",
+"kurulum_ad": "Yükselen üçgen – aşağı kırılım",
+"aciklama": "Yatay direnç + yükselen dipler; genellikle yukarı kırılır.",
+"plan": {
+"giris": 0.001735,
+"bolge": [
+0.0017214516183067497,
+0.0017756451450797511
+],
+"stop": 0.0018704838169325037,
+"risk": 0.00013548381693250368,
+"atr": 0.00013548381693250362,
+"hedef": [
+{
+"fiyat": 0.0015923333333333334,
+"etiket": "pivot S2",
+"r": 1.0530162929919618
+},
+{
+"fiyat": 0.0010984651011089388,
+"etiket": "formasyonun ölçtüğü hedef",
+"r": 4.69823565133373
+},
+{
+"fiyat": 0.0009629812841764351,
+"etiket": "5,7R hedefi",
+"r": 5.69823565133373
+}
+],
+"engel": null,
+"uzak": false,
+"seviye": null
+},
+"puan": 69.6,
+"puan_kural": 69.6,
+"puan_kaynak": "kural",
+"tah_R": null,
+"zm": {
+"hedef": 0.574,
+"stop": 0.424,
+"yok": 0.002,
+"ort_R": 0.181,
+"medyan_getiri": 0.0976,
+"n": 10000,
+"ufuk": 20,
+"birim": "gün",
+"hedef_ad": "H1"
+},
+"fabrika": false,
+"gecmis": {
+"n": 16,
+"p1": 0.3125,
+"p2": 0.0,
+"ort_R": 0.09153710348586493,
+"kazanc": 0.5625
+},
+"piyasa_gecmis": {
+"n": 0
+},
+"p1_harman": 0.4032258064516129,
+"beklenen_R": 0.2891804405088335,
+"teyit": [
+[
+"Haftalık SAT (32)",
+true
+],
+[
+"Günlük puanı 42",
+true
+],
+[
+"Hacim 2,9x",
+true
+],
+[
+"RSI 52",
+false
+],
+[
+"ADX 16",
+false
+],
+[
+"EMA50/SMA200 trend uyumlu",
+true
+],
+[
+"BTC yönü uyumlu",
+true
+],
+[
+"Yapı: alçalan tepe",
+true
+],
+[
+"Mum teyidi",
+true
+],
+[
+"H1'e yer var",
+true
+],
+[
+"Toplu sinyal değil",
+false
+],
+[
+"WaveTrend 13 yukarı",
+false
+],
+[
+"Stok. RSI 90 K>D",
+false
+]
+],
+"risk": [],
+"balina": [
+[
+"Satış emilimi (dağıtım)",
+-1,
+"01.01.2027: 2,9 kat hacimle gelen alışlar karşılandı, uzun üst fitil."
+]
+],
+"ust_puan": 31.961538461538456,
+"rsi": 52.04085338380965,
+"adx": 16.39952981544453,
+"hacim_k": 2.8961905255817366,
+"mum": "2027-01-01T00:00:00",
+"ekstra": {
+"balina_canli": "canlı akış: son 1000 işlemde (~53 dk) 0 büyük işlem (≥10 bin $); büyük alış 0 bin $ / satış 0 bin $ → net anlamlı büyük işlem yok",
+"turev": "açık pozisyon 7g +%9,9 · vadeli agresif alış %50 · son tasfiyeler: long 0 bin $ / short 0 bin $"
+}
+}
+],
+"adaylar": [
+{
+"kod": "LINEA/USDT",
+"yon": -1,
+"kurulum": "Yükselen üçgen – aşağı kırılım",
+"puan": 69.6
+},
+{
+"kod": "POL/USDT",
+"yon": -1,
+"kurulum": "Sıkışma aşağı kırılımı",
+"puan": 60.7
+},
+{
+"kod": "AAVE/USDT",
+"yon": -1,
+"kurulum": "Harmonik tepe dönüşü (AB=CD) + Yüzde stop aşağı kesişim",
+"puan": 60.2
+}
+],
+"grafik": {
+"LINEA/USDT": "grafik/G_LINEA-USDT.png"
+}
+},
+"H": {
+"zaman": "2026-12-28T00:24:36.230371+00:00",
+"mum": null,
+"taranan": 57,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+},
+"A": {
+"zaman": "2027-01-01T00:15:29.905527+00:00",
+"mum": null,
+"taranan": 53,
+"firsatlar": [],
+"adaylar": [],
+"grafik": {}
+}
+}

@@ -1,0 +1,897 @@
+{
+ "zaman": "2026-12-20T04:17+00:00",
+ "aciklama": "Ek modeller — FiboAyna'dan TAMAMEN BAĞIMSIZ (FiboAyna kodu/kuralları içe aktarılmaz, kullanılmaz, değiştirilmez).\n\n20.12.2026, kullanıcının incelettiği iki dış fikir, ICT fabrikasının aynı katı sınamasıyla (ict_test.degerlendir: rastgele giriş kıyası,\nhaftaya kümelenmiş t, ≤2023 / 2024+ iki dönem, 2 kat maliyet, ileriye yürüyen 6 pencere, DSR) ve bütün evren + o tarihteki evren maskesiyle:\n\n1) FIB_GERI — \"Smart Money Fibonacci AI [PickMyTrade]\" (MPL-2.0) Pine göstergesinin giriş mantığının günlük/4 saatlik uyarlaması:\n   onaylı pivot tepesi (5 mum sağ/sol) kapanışla kırılınca A = o pivottan beri en düşük dip, B = kırılım mumunun tepesi (ilk ziyarete kadar yeni\n   tepelerle uzar); A–B ≥ 2 ATR. Bölge %61,8–78,6. Mum bölgeye değip (dip ≤ %61,8, tepe ≥ %78,6) aynı mumda %61,8'in üstünde kapanırsa\n   (geri alma) + A–B ≥ 4 ATR + yükselen mum + kapanış B'nin altında → sonraki 3 mumda %61,8'in altına inip üstünde kapanan ilk mum (yeniden test)\n   GİRİŞ (ertesi açılış). Stop A, hedef 2R, en çok 12 mum. Kapanış %78,6'nın altına inerse ya da 150 mum geçerse harita biter; ziyaretler arası\n   %50'ye dönüş gerekir. Göstergenin \"AI\" oylaması ve New York seans/5–15 dk kuralları ALINMADI (veri yok / öğrenen katmanlar bizde kaldı).\n   FIB_GERI_ILK: yalnız haritanın İLK ziyareti.\n2) DIP5 / DIP7 — \"otomatik put satma botu\" yazısının fiyat tarafı (opsiyon yok): günlük kapanış bir önceki kapanışa göre ≥ %5 (%7) düşmüş ve\n   RSI(14) < 40 → ertesi açılışta al; stop 1,5 ATR, hedef 1R (küçük hızlı kâr), en çok 20 mum. Yalnız uzun.\nÇıktı: degerlendirme/ek_modeller_<piyasa>.json (masa bu dosyayı OKUMAZ; önce sonuç görülür).",
+ "sonuc": [
+  {
+   "model": "FIB_GERI",
+   "ad": "Fibonacci onaylı geri alım: BOS → %61,8–78,6 ziyaret + geri alma → 3 mumda yeniden test (PickMyTrade uyarlaması)",
+   "pz": "abd",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 978,
+   "islem": 434,
+   "maliyet": 0.002,
+   "ort_R": -0.051,
+   "t": -0.82,
+   "kazanma": 0.449,
+   "kar_faktoru": 0.88,
+   "rastgele_ort": 0.061,
+   "rastgele_esik95": 0.14,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 287,
+    "ort_R": -0.068
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 147,
+    "ort_R": -0.019
+   },
+   "ort_R_2x": -0.083,
+   "ortanca_stop": 0.0711,
+   "ort_sure_mum": 9.2,
+   "baslangic": "2017-02-03",
+   "bitis": "2026-12-18",
+   "varlik_R": {
+    "VRTX": [
+     6,
+     0.209
+    ],
+    "META": [
+     5,
+     -0.104
+    ],
+    "TSM": [
+     5,
+     0.27
+    ],
+    "MRVL": [
+     5,
+     0.034
+    ],
+    "ADI": [
+     5,
+     -0.605
+    ],
+    "NOW": [
+     5,
+     0.506
+    ],
+    "PM": [
+     5,
+     -0.141
+    ],
+    "BA": [
+     5,
+     -0.315
+    ],
+    "BKNG": [
+     5,
+     -0.374
+    ],
+    "CVS": [
+     5,
+     0.239
+    ],
+    "NKE": [
+     5,
+     -0.438
+    ],
+    "INTC": [
+     4,
+     -0.6
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.051R ≤ +0.140R)",
+    "t -0.82 < 2,5",
+    "≤2023 eksi (-0.068R)",
+    "2024+ eksi (-0.019R)",
+    "2 kat maliyette eksi (-0.083R)"
+   ],
+   "wf_artı": 2,
+   "wf_pencere": [
+    -0.023,
+    0.093,
+    -0.241,
+    -0.114,
+    0.19,
+    -0.215
+   ],
+   "dsr": 0.0,
+   "roan_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 2'i artı (en az 5)",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.00 < 0,95"
+   ],
+   "ogrenen": {
+    "ornek": 434,
+    "artı_oran": 0.449,
+    "kazanan": "lojistik_l2",
+    "tabana_fark_t": 0.42,
+    "karar": "kaldı",
+    "sizintisiz": true,
+    "ozellik": [
+     "stop %",
+     "RSI",
+     "EMA50 uzaklığı",
+     "ATR %",
+     "haftanın günü"
+    ],
+    "canli": {
+     "esik": 0.4444,
+     "olcek": {
+      "mu": [
+       0.059077,
+       0.476802,
+       0.007666,
+       0.022788,
+       0.290698
+      ],
+      "sd": [
+       0.029253,
+       0.05809,
+       0.025063,
+       0.00915,
+       0.237322
+      ]
+     },
+     "w": [
+      -0.1921,
+      0.27491,
+      -0.10693,
+      0.12433,
+      -0.24682,
+      -0.03325
+     ],
+     "acik": false,
+     "ikinci_yari_tum": -0.052,
+     "ikinci_yari_suzulen": -0.072,
+     "ikinci_yari_elenen": -0.033,
+     "elenen_oran": 0.521
+    }
+   }
+  },
+  {
+   "model": "FIB_GERI",
+   "ad": "Fibonacci onaylı geri alım: BOS → %61,8–78,6 ziyaret + geri alma → 3 mumda yeniden test (PickMyTrade uyarlaması)",
+   "pz": "abd",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 978,
+   "islem": 462,
+   "maliyet": 0.002,
+   "ort_R": -0.1,
+   "t": -1.87,
+   "kazanma": 0.4,
+   "kar_faktoru": 0.78,
+   "rastgele_ort": -0.062,
+   "rastgele_esik95": 0.012,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 320,
+    "ort_R": -0.11
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 142,
+    "ort_R": -0.076
+   },
+   "ort_R_2x": -0.13,
+   "ortanca_stop": 0.0737,
+   "ort_sure_mum": 9.7,
+   "baslangic": "2017-02-22",
+   "bitis": "2026-12-11",
+   "varlik_R": {
+    "TSM": [
+     6,
+     0.486
+    ],
+    "PEP": [
+     6,
+     -0.059
+    ],
+    "NVDA": [
+     5,
+     -0.608
+    ],
+    "TSLA": [
+     5,
+     -0.439
+    ],
+    "AMD": [
+     5,
+     -0.44
+    ],
+    "TMO": [
+     5,
+     0.258
+    ],
+    "BKNG": [
+     5,
+     -0.038
+    ],
+    "SHW": [
+     5,
+     -0.64
+    ],
+    "PYPL": [
+     5,
+     -0.199
+    ],
+    "COST": [
+     4,
+     -0.464
+    ],
+    "NFLX": [
+     4,
+     -0.112
+    ],
+    "XOM": [
+     4,
+     0.289
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.100R ≤ +0.012R)",
+    "t -1.87 < 2,5",
+    "≤2023 eksi (-0.110R)",
+    "2024+ eksi (-0.076R)",
+    "2 kat maliyette eksi (-0.130R)"
+   ],
+   "wf_artı": 2,
+   "wf_pencere": [
+    -0.08,
+    -0.232,
+    0.009,
+    -0.22,
+    0.121,
+    -0.196
+   ],
+   "dsr": 0.0,
+   "roan_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 2'i artı (en az 5)",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.00 < 0,95"
+   ],
+   "ogrenen": {
+    "ornek": 462,
+    "artı_oran": 0.4,
+    "kazanan": "lojistik_l2",
+    "tabana_fark_t": -0.12,
+    "karar": "kaldı",
+    "sizintisiz": true,
+    "ozellik": [
+     "stop %",
+     "RSI",
+     "EMA50 uzaklığı",
+     "ATR %",
+     "haftanın günü"
+    ],
+    "canli": {
+     "esik": 0.3625,
+     "olcek": {
+      "mu": [
+       0.062159,
+       0.479259,
+       -0.000789,
+       0.024729,
+       0.365942
+      ],
+      "sd": [
+       0.028926,
+       0.044634,
+       0.021444,
+       0.008836,
+       0.225542
+      ]
+     },
+     "w": [
+      -0.36877,
+      0.29228,
+      0.11523,
+      -0.09354,
+      -0.26219,
+      0.06996
+     ],
+     "acik": false,
+     "ikinci_yari_tum": -0.098,
+     "ikinci_yari_suzulen": -0.01,
+     "ikinci_yari_elenen": -0.197,
+     "elenen_oran": 0.472
+    }
+   }
+  },
+  {
+   "model": "FIB_GERI_ILK",
+   "ad": "Fibonacci onaylı geri alım, yalnız ilk ziyaret",
+   "pz": "abd",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 978,
+   "islem": 317,
+   "maliyet": 0.002,
+   "ort_R": -0.102,
+   "t": -1.42,
+   "kazanma": 0.426,
+   "kar_faktoru": 0.78,
+   "rastgele_ort": 0.072,
+   "rastgele_esik95": 0.164,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 215,
+    "ort_R": -0.104
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 102,
+    "ort_R": -0.097
+   },
+   "ort_R_2x": -0.133,
+   "ortanca_stop": 0.0727,
+   "ort_sure_mum": 9.1,
+   "baslangic": "2017-02-03",
+   "bitis": "2026-12-18",
+   "varlik_R": {
+    "ADI": [
+     5,
+     -0.605
+    ],
+    "BKNG": [
+     5,
+     -0.374
+    ],
+    "CVS": [
+     5,
+     0.239
+    ],
+    "INTC": [
+     4,
+     -0.6
+    ],
+    "TSM": [
+     4,
+     0.595
+    ],
+    "MRVL": [
+     4,
+     0.111
+    ],
+    "MA": [
+     4,
+     0.22
+    ],
+    "PM": [
+     4,
+     0.121
+    ],
+    "BA": [
+     4,
+     -0.428
+    ],
+    "PFE": [
+     4,
+     -0.101
+    ],
+    "NKE": [
+     4,
+     -0.286
+    ],
+    "SPGI": [
+     4,
+     -0.66
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.102R ≤ +0.164R)",
+    "t -1.42 < 2,5",
+    "≤2023 eksi (-0.104R)",
+    "2024+ eksi (-0.097R)",
+    "2 kat maliyette eksi (-0.133R)"
+   ],
+   "wf_artı": 2,
+   "wf_pencere": [
+    0.073,
+    -0.018,
+    -0.213,
+    -0.337,
+    0.158,
+    -0.277
+   ],
+   "dsr": 0.0,
+   "roan_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 2'i artı (en az 5)",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.00 < 0,95"
+   ],
+   "ogrenen": {
+    "ornek": 317,
+    "artı_oran": 0.426,
+    "kazanan": "lojistik_l2",
+    "tabana_fark_t": -0.92,
+    "karar": "kaldı",
+    "sizintisiz": true,
+    "ozellik": [
+     "stop %",
+     "RSI",
+     "EMA50 uzaklığı",
+     "ATR %",
+     "haftanın günü"
+    ],
+    "canli": {
+     "esik": 0.4517,
+     "olcek": {
+      "mu": [
+       0.062123,
+       0.477181,
+       0.008741,
+       0.023439,
+       0.269841
+      ],
+      "sd": [
+       0.029307,
+       0.05795,
+       0.02562,
+       0.009765,
+       0.223071
+      ]
+     },
+     "w": [
+      -0.2921,
+      0.30272,
+      -0.01122,
+      0.04061,
+      -0.25956,
+      -0.04902
+     ],
+     "acik": false,
+     "ikinci_yari_tum": -0.157,
+     "ikinci_yari_suzulen": -0.169,
+     "ikinci_yari_elenen": -0.154,
+     "elenen_oran": 0.805
+    }
+   }
+  },
+  {
+   "model": "FIB_GERI_ILK",
+   "ad": "Fibonacci onaylı geri alım, yalnız ilk ziyaret",
+   "pz": "abd",
+   "tf": "G",
+   "yon": "kisa",
+   "varlik": 978,
+   "islem": 331,
+   "maliyet": 0.002,
+   "ort_R": -0.138,
+   "t": -2.29,
+   "kazanma": 0.402,
+   "kar_faktoru": 0.7,
+   "rastgele_ort": -0.065,
+   "rastgele_esik95": 0.022,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 235,
+    "ort_R": -0.178
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 96,
+    "ort_R": -0.04
+   },
+   "ort_R_2x": -0.169,
+   "ortanca_stop": 0.0723,
+   "ort_sure_mum": 9.6,
+   "baslangic": "2017-02-22",
+   "bitis": "2026-12-09",
+   "varlik_R": {
+    "NVDA": [
+     4,
+     -0.65
+    ],
+    "TSLA": [
+     4,
+     -0.356
+    ],
+    "TSM": [
+     4,
+     0.768
+    ],
+    "XOM": [
+     4,
+     0.289
+    ],
+    "PEP": [
+     4,
+     -0.303
+    ],
+    "TMO": [
+     4,
+     0.58
+    ],
+    "VZ": [
+     4,
+     -0.674
+    ],
+    "SHW": [
+     4,
+     -0.541
+    ],
+    "PYPL": [
+     4,
+     -0.659
+    ],
+    "AMD": [
+     3,
+     -0.458
+    ],
+    "JPM": [
+     3,
+     -1.048
+    ],
+    "NFLX": [
+     3,
+     0.19
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "rastgele girişin %95'ini geçemedi (-0.138R ≤ +0.022R)",
+    "t -2.29 < 2,5",
+    "≤2023 eksi (-0.178R)",
+    "2024+ eksi (-0.040R)",
+    "2 kat maliyette eksi (-0.169R)"
+   ],
+   "wf_artı": 1,
+   "wf_pencere": [
+    -0.18,
+    -0.205,
+    -0.166,
+    -0.308,
+    0.054,
+    -0.02
+   ],
+   "dsr": 0.0,
+   "roan_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 1'i artı (en az 5)",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.00 < 0,95"
+   ],
+   "ogrenen": {
+    "ornek": 331,
+    "artı_oran": 0.402,
+    "kazanan": "lojistik_l2",
+    "tabana_fark_t": -1.06,
+    "karar": "kaldı",
+    "sizintisiz": true,
+    "ozellik": [
+     "stop %",
+     "RSI",
+     "EMA50 uzaklığı",
+     "ATR %",
+     "haftanın günü"
+    ],
+    "canli": {
+     "esik": 0.3495,
+     "olcek": {
+      "mu": [
+       0.063631,
+       0.478771,
+       -0.000951,
+       0.025686,
+       0.358586
+      ],
+      "sd": [
+       0.031582,
+       0.046024,
+       0.023065,
+       0.009832,
+       0.213679
+      ]
+     },
+     "w": [
+      -0.42023,
+      0.3675,
+      0.10794,
+      -0.05497,
+      -0.30137,
+      0.05365
+     ],
+     "acik": false,
+     "ikinci_yari_tum": -0.081,
+     "ikinci_yari_suzulen": -0.082,
+     "ikinci_yari_elenen": -0.08,
+     "elenen_oran": 0.38
+    }
+   }
+  },
+  {
+   "model": "DIP5",
+   "ad": "Sert düşüşte alım: günlük ≥ %5 düşüş + RSI < 40, 1R hızlı kâr",
+   "pz": "abd",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 978,
+   "islem": 2555,
+   "maliyet": 0.002,
+   "ort_R": 0.163,
+   "t": 2.12,
+   "kazanma": 0.488,
+   "kar_faktoru": 1.3,
+   "rastgele_ort": 0.07,
+   "rastgele_esik95": 0.11,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 1609,
+    "ort_R": 0.156
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 946,
+    "ort_R": 0.176
+   },
+   "ort_R_2x": 0.129,
+   "ortanca_stop": 0.0701,
+   "ort_sure_mum": 5.6,
+   "baslangic": "2017-02-01",
+   "bitis": "2026-12-16",
+   "varlik_R": {
+    "COIN": [
+     29,
+     -0.024
+    ],
+    "CVNA": [
+     25,
+     -0.05
+    ],
+    "SHOP": [
+     24,
+     0.515
+    ],
+    "XYZ": [
+     24,
+     0.58
+    ],
+    "AMD": [
+     23,
+     0.964
+    ],
+    "SNOW": [
+     21,
+     -0.041
+    ],
+    "DASH": [
+     21,
+     -0.085
+    ],
+    "CCL": [
+     21,
+     -0.393
+    ],
+    "TWLO": [
+     21,
+     0.317
+    ],
+    "MARA": [
+     21,
+     0.008
+    ],
+    "MDB": [
+     20,
+     0.03
+    ],
+    "TEAM": [
+     20,
+     0.121
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "t 2.12 < 2,5"
+   ],
+   "wf_artı": 6,
+   "wf_pencere": [
+    0.045,
+    0.351,
+    0.033,
+    0.177,
+    0.21,
+    0.161
+   ],
+   "dsr": 0.221,
+   "roan_neden": [
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.22 < 0,95"
+   ],
+   "ogrenen": {
+    "ornek": 2555,
+    "artı_oran": 0.488,
+    "kazanan": "lojistik_l2",
+    "tabana_fark_t": 0.95,
+    "karar": "kaldı",
+    "sizintisiz": true,
+    "ozellik": [
+     "stop %",
+     "RSI",
+     "EMA50 uzaklığı",
+     "ATR %",
+     "haftanın günü"
+    ],
+    "canli": {
+     "esik": 0.4499,
+     "olcek": {
+      "mu": [
+       0.065642,
+       0.301055,
+       -0.150163,
+       0.052975,
+       0.397586
+      ],
+      "sd": [
+       0.048602,
+       0.067124,
+       0.11652,
+       0.036651,
+       0.227613
+      ]
+     },
+     "w": [
+      -0.11834,
+      0.5887,
+      -0.003,
+      -0.17851,
+      -0.51003,
+      -0.13721
+     ],
+     "acik": false,
+     "ikinci_yari_tum": 0.185,
+     "ikinci_yari_suzulen": 0.199,
+     "ikinci_yari_elenen": 0.165,
+     "elenen_oran": 0.429
+    }
+   }
+  },
+  {
+   "model": "DIP7",
+   "ad": "Sert düşüşte alım: günlük ≥ %7 düşüş + RSI < 40, 1R hızlı kâr",
+   "pz": "abd",
+   "tf": "G",
+   "yon": "uzun",
+   "varlik": 978,
+   "islem": 1351,
+   "maliyet": 0.002,
+   "ort_R": 0.156,
+   "t": 1.59,
+   "kazanma": 0.49,
+   "kar_faktoru": 1.29,
+   "rastgele_ort": 0.08,
+   "rastgele_esik95": 0.133,
+   "donem1": {
+    "ad": "≤2023",
+    "n": 781,
+    "ort_R": 0.157
+   },
+   "donem2": {
+    "ad": "2024+",
+    "n": 570,
+    "ort_R": 0.154
+   },
+   "ort_R_2x": 0.128,
+   "ortanca_stop": 0.0859,
+   "ort_sure_mum": 5.8,
+   "baslangic": "2017-02-09",
+   "bitis": "2026-12-15",
+   "varlik_R": {
+    "CVNA": [
+     19,
+     0.014
+    ],
+    "SNOW": [
+     15,
+     -0.187
+    ],
+    "COIN": [
+     15,
+     -0.002
+    ],
+    "XYZ": [
+     15,
+     0.51
+    ],
+    "MARA": [
+     15,
+     -0.107
+    ],
+    "MSTR": [
+     14,
+     -0.003
+    ],
+    "SMCI": [
+     14,
+     0.508
+    ],
+    "DASH": [
+     14,
+     -0.115
+    ],
+    "CCL": [
+     13,
+     -0.157
+    ],
+    "TEAM": [
+     13,
+     0.071
+    ],
+    "AFRM": [
+     13,
+     0.183
+    ],
+    "TTD": [
+     12,
+     0.02
+    ]
+   },
+   "karar": "kaldı",
+   "neden": [
+    "t 1.59 < 2,5"
+   ],
+   "wf_artı": 4,
+   "wf_pencere": [
+    -0.053,
+    0.341,
+    0.177,
+    -0.002,
+    0.216,
+    0.257
+   ],
+   "dsr": 0.145,
+   "roan_neden": [
+    "ileriye yürüyen 6 pencerenin yalnız 4'i artı (en az 5)",
+    "çoklu denemeye göre düzeltilmiş Sharpe olasılığı 0.14 < 0,95"
+   ],
+   "ogrenen": {
+    "ornek": 1351,
+    "artı_oran": 0.49,
+    "kazanan": "lojistik_l2",
+    "tabana_fark_t": 0.29,
+    "karar": "kaldı",
+    "sizintisiz": true,
+    "ozellik": [
+     "stop %",
+     "RSI",
+     "EMA50 uzaklığı",
+     "ATR %",
+     "haftanın günü"
+    ],
+    "canli": {
+     "esik": 0.4121,
+     "olcek": {
+      "mu": [
+       0.088088,
+       0.281347,
+       -0.204559,
+       0.06936,
+       0.404321
+      ],
+      "sd": [
+       0.066695,
+       0.067928,
+       0.136956,
+       0.04846,
+       0.222227
+      ]
+     },
+     "w": [
+      -0.09853,
+      0.66722,
+      0.05218,
+      -0.22055,
+      -0.43613,
+      -0.14414
+     ],
+     "acik": false,
+     "ikinci_yari_tum": 0.157,
+     "ikinci_yari_suzulen": 0.247,
+     "ikinci_yari_elenen": -0.03,
+     "elenen_oran": 0.322
+    }
+   }
+  }
+ ]
+}

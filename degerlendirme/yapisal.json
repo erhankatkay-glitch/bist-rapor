@@ -1,0 +1,105 @@
+{
+ "zaman": "2026-12-19T10:40+00:00",
+ "aciklama": "YAPISAL AVANTAJ TESTİ (madde 4, 19.12.2026) — fiyat örüntüsü değil, sebebi bilinen kripto faktörleri (SSRN literatürü):\n  • KESİTSEL MOMENTUM (Liu, Tsyvinski & Wu 2022 \"Common Risk Factors in Cryptocurrency\"): son 3 haftada en çok yükselen üçte birlik\n    uzun, en çok düşen üçte birlik kısa; haftalık yeniden dengeleme; piyasadan bağımsız (uzun − kısa).\n  • FONLAMA TAŞIMA (carry; ör. Schmeling, Schrimpf & Todorov \"Crypto Carry\"): son 7 günün ortalama fonlaması en yüksek üçte birlik\n    kısa (kalabalık uzunlardan fonlama alır), en düşük üçte birlik uzun; haftalık; fonlama ödemeleri getiriye dahil.\nKurallar (geleceğe bakmaz): sinyal t gününün kapanışıyla (fonlama ≤ t), pozisyon t kapanışından t+7 kapanışına. O tarihteki evren\n(30 günlük hacimle; sonradan doğan kazanan yok). Maliyet: pozisyon değişimi başına %0,1 (komisyon + kayma), 2 kat maliyet ayrıca.\nKarar (sistem çapı engel): haftalık getirinin t ≥ 3, iki yarıda da artı, 2 kat maliyette artı, rastgele üçte birlik seçiminin %95'ini geçer → geçti;\nt ≥ 2 ve iki yarı artı → ileri test; yoksa kaldı. Çıktı: degerlendirme/yapisal.json.",
+ "evren": 393,
+ "fonlamali": 353,
+ "sonuc": {
+  "momentum_3h": {
+   "karar": "kaldı",
+   "neden": [
+    "t 1.91 < 3 (sistem çapı engel)"
+   ],
+   "net": {
+    "n": 409,
+    "ort_hafta": 0.00333,
+    "t": 1.91,
+    "sharpe_yil": 0.68,
+    "ilk_yari": 0.00645,
+    "ikinci_yari": 0.00022,
+    "en_kotu_hafta": -0.1341,
+    "en_buyuk_dusus": -0.317,
+    "bas": "2019-02-17",
+    "bit": "2026-12-13"
+   },
+   "maliyet_2x": {
+    "n": 409,
+    "ort_hafta": 0.00253,
+    "t": 1.45,
+    "sharpe_yil": 0.52,
+    "ilk_yari": 0.00568,
+    "ikinci_yari": -0.00061,
+    "en_kotu_hafta": -0.1347,
+    "en_buyuk_dusus": -0.35,
+    "bas": "2019-02-17",
+    "bit": "2026-12-13"
+   },
+   "rastgele_ort": -0.00153,
+   "rastgele_esik95": 0.00024
+  },
+  "fonlama_tasima": {
+   "karar": "kaldı",
+   "neden": [
+    "t 1.50 < 3 (sistem çapı engel)",
+    "iki yarının biri eksi"
+   ],
+   "net": {
+    "n": 246,
+    "ort_hafta": 0.00222,
+    "t": 1.5,
+    "sharpe_yil": 0.69,
+    "ilk_yari": -0.00036,
+    "ikinci_yari": 0.00481,
+    "en_kotu_hafta": -0.0913,
+    "en_buyuk_dusus": -0.338,
+    "bas": "2022-04-09",
+    "bit": "2026-12-19"
+   },
+   "maliyet_2x": {
+    "n": 246,
+    "ort_hafta": 0.00142,
+    "t": 0.95,
+    "sharpe_yil": 0.44,
+    "ilk_yari": -0.00115,
+    "ikinci_yari": 0.00399,
+    "en_kotu_hafta": -0.0921,
+    "en_buyuk_dusus": -0.354,
+    "bas": "2022-04-09",
+    "bit": "2026-12-19"
+   },
+   "rastgele_ort": -0.00145,
+   "rastgele_esik95": 0.00042
+  },
+  "birlesik": {
+   "karar": "kaldı",
+   "neden": [
+    "t 1.13 < 3 (sistem çapı engel)",
+    "iki yarının biri eksi"
+   ],
+   "net": {
+    "n": 245,
+    "ort_hafta": 0.00116,
+    "t": 1.13,
+    "sharpe_yil": 0.52,
+    "ilk_yari": -0.00018,
+    "ikinci_yari": 0.00249,
+    "en_kotu_hafta": -0.043,
+    "en_buyuk_dusus": -0.175,
+    "bas": "2022-04-04",
+    "bit": "2026-12-07"
+   },
+   "maliyet_2x": {
+    "n": 245,
+    "ort_hafta": 0.00034,
+    "t": 0.33,
+    "sharpe_yil": 0.15,
+    "ilk_yari": -0.00099,
+    "ikinci_yari": 0.00166,
+    "en_kotu_hafta": -0.0438,
+    "en_buyuk_dusus": -0.221,
+    "bas": "2022-04-04",
+    "bit": "2026-12-07"
+   },
+   "korelasyon": -0.075
+  }
+ }
+}

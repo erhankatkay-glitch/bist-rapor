@@ -1,0 +1,65 @@
+{
+ "zaman": "2026-12-11T17:04+00:00",
+ "aciklama": "Hazır zaman serisi tahmin modellerinin (Kronos, TimesFM 2.5) kripto masası için sınaması. Geçmezse KULLANILMAZ.\n\nModeller eğitilmez (hazır ağırlıklar, sıfır atış). Her coin için geçmişte belirli günlerde (yalnız o güne kadarki 400 günlük mumla)\n1 ve 5 günlük kapanış tahmini alınır; tahminin yönü = işlem yönü.\nKapılar (hepsi şart; ikisi de \"ek bilgi\" olarak masaya ancak böyle girer):\n  - yön isabeti %50'nin anlamlı üstünde (z ≥ 2)\n  - yönlü getiri ortalaması artı, güne göre kümelenmiş t ≥ 2\n  - iki yarıda da artı\n  - basit momentum tabanından (son 5 günün yönü) iyi\nÇıktı: bulten/degerlendirme/tahmin_modeli.json. Kullanım: python tahmin_modeli_test.py <cikti> [kronos timesfm]",
+ "coin": [
+  "BTC",
+  "ETH",
+  "SOL",
+  "XRP",
+  "BNB",
+  "DOGE",
+  "ADA",
+  "AVAX",
+  "LINK",
+  "LTC"
+ ],
+ "baglam_gun": 400,
+ "adim_gun": 6,
+ "sonuc": {
+  "timesfm": {
+   "model": "timesfm",
+   "tahmin": 2950,
+   "1g": {
+    "n": 2950,
+    "isabet": 0.4929,
+    "z": -0.77,
+    "ort_getiri": -0.00052,
+    "t": -0.55,
+    "yari": [
+     -0.00117,
+     0.00012
+    ],
+    "momentum_ort": 0.00115,
+    "uzun_oran": 0.407,
+    "karar": "kaldı",
+    "neden": [
+     "yön isabeti %49.3 (z -0.8 < 2)",
+     "t -0.55 < 2",
+     "yarılardan biri eksi (-0.0012 / +0.0001)",
+     "momentum tabanını geçemedi (-0.0005 ≤ +0.0011)"
+    ]
+   },
+   "5g": {
+    "n": 2950,
+    "isabet": 0.4953,
+    "z": -0.52,
+    "ort_getiri": -0.00323,
+    "t": -1.35,
+    "yari": [
+     0.00126,
+     -0.00772
+    ],
+    "momentum_ort": 0.00012,
+    "uzun_oran": 0.434,
+    "karar": "kaldı",
+    "neden": [
+     "yön isabeti %49.5 (z -0.5 < 2)",
+     "t -1.35 < 2",
+     "yarılardan biri eksi (+0.0013 / -0.0077)",
+     "momentum tabanını geçemedi (-0.0032 ≤ +0.0001)"
+    ]
+   },
+   "karar": "kaldı"
+  }
+ }
+}

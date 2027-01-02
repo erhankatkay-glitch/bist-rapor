@@ -1,0 +1,57 @@
+[
+{
+"zaman": "2026-12-28T20:40:00.335229+00:00",
+"id": "bist-RTALB-G-AL-202612220000",
+"metin": "✅ <b>RTALB</b> AL (günlük) H2 görüldü: 3,84 (+%33,8) → %30'unu kapat\n🏁 <b>RTALB</b> AL (günlük) tüm hedefler tamamlandı · sonuç +3,28R (+%23,2)",
+"kart": {
+"tur": "hedef",
+"sol": "RTALB · AL · günlük",
+"sag": "H2 görüldü",
+"alt": "H2 seviyesi 3,84 (+%33,8) · pozisyonun %30'unu kapat · kurulum tamamlandı, sonuç +3,28R (+%23,2)"
+}
+},
+{
+"zaman": "2026-12-28T20:40:00.335275+00:00",
+"id": "bist-RTALB-G-AL-202612220000",
+"metin": "✅ <b>RTALB</b> AL (günlük) H3 görüldü: 4,01 (+%39,8)\n🏁 <b>RTALB</b> AL (günlük) tüm hedefler tamamlandı · sonuç +3,28R (+%23,2)",
+"kart": {
+"tur": "hedef",
+"sol": "RTALB · AL · günlük",
+"sag": "H3 görüldü",
+"alt": "H3 seviyesi 4,01 (+%39,8) · kalan pozisyonu kapat · kurulum tamamlandı, sonuç +3,28R (+%23,2)"
+}
+},
+{
+"zaman": "2026-12-28T20:40:00.336462+00:00",
+"id": "bist-CRFSA-4S-AL-202612241000",
+"metin": "⛔ <b>CRFSA</b> AL (4 saatlik) stop oldu: 131,00 · sonuç −1,00R (−%3,5)",
+"kart": {
+"tur": "stop",
+"sol": "CRFSA · AL · 4 saatlik",
+"sag": "−1,00R (−%3,5)",
+"alt": "Stop oldu · çıkış 131,00 · sonuç −%3,5"
+}
+},
+{
+"zaman": "2026-12-28T20:40:00.337323+00:00",
+"id": "bist-KRDMA-4S-AL-202612241400",
+"metin": "⛔ <b>KRDMA</b> AL (4 saatlik) stop oldu: 25,69 · sonuç −1,00R (−%2,5)",
+"kart": {
+"tur": "stop",
+"sol": "KRDMA · AL · 4 saatlik",
+"sag": "−1,00R (−%2,5)",
+"alt": "Stop oldu · çıkış 25,69 · sonuç −%2,5"
+}
+},
+{
+"zaman": "2026-12-28T20:40:00.338346+00:00",
+"id": "bist-ORZAX-G-AL-202612250000",
+"metin": "⛔ <b>ORZAX</b> AL (günlük) stop oldu: 66,50 · sonuç −1,00R (−%8,6)",
+"kart": {
+"tur": "stop",
+"sol": "ORZAX · AL · günlük",
+"sag": "−1,00R (−%8,6)",
+"alt": "Stop oldu · çıkış 66,50 · sonuç −%8,6"
+}
+}
+]
